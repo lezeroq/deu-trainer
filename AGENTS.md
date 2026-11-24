@@ -7,6 +7,17 @@ and conventions).
 The app is plain HTML, CSS and ES modules: no framework, no bundler, no runtime dependencies, no external requests.
 `make` writes `dist/deutsch-a1/`, served at `/deutsch-a1/` (the manifest and service worker scope assume that path).
 
+## Who does what (owner's rule)
+
+The main session is the lead: it talks to the owner, writes the design (`docs/design/`), hands out the work,
+reviews the results and deploys. It does not do the work itself:
+
+- **Opus** agents write and fix code (app, tools, tests).
+- **Sonnet** agents write and proofread texts: translations, glosses, checking and correcting sentences.
+- **Haiku** agents generate example sentences in bulk.
+
+The lead reviews every result before it goes live and sends it back to the same kind of agent for fixes.
+
 ## Layout
 
 | Path                                                                           | What it is                                                                                                          |
