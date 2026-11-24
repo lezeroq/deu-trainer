@@ -6,7 +6,7 @@ UV ?= uv
 PORT ?= 8789
 # the build the e2e test runs against: `make e2e-run WEB=<dir>` after `python3 tools/build_app.py <dir>/deutsch-a1`
 WEB ?= dist
-PYFILES := tools/build_app.py tools/test_build_app.py
+PYFILES := tools/build_app.py tools/test_build_app.py tools/build_lessons.py tools/validate_lessons.py
 
 .DEFAULT_GOAL := app
 .PHONY: app setup lint format test simulate check check-sets serve e2e e2e-run icons clean help

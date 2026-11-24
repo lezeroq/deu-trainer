@@ -21,7 +21,7 @@ line_length = 120
 src_paths = ["tools"]
 
 [tool.pyright]
-include = ["tools/build_app.py", "tools/test_build_app.py"]
+include = ["tools/build_app.py", "tools/test_build_app.py", "tools/build_lessons.py", "tools/validate_lessons.py"]
 extraPaths = ["tools"]
 pythonVersion = "3.11"
 typeCheckingMode = "standard"
