@@ -10,6 +10,11 @@ progress stays on the device.
 - Seven exercise levels: card, choice of two, vowels, letter tiles, letter tiles with extra letters, the word in
   a sentence gap, and recall from the gloss. Then day-based reviews of up to 5 days, a RANDOM mode, statistics
   with a GitHub-style calendar.
+- Verbs with forms: a word with its present tense in the set file (`conj`) shows a table of its forms (endings
+  set apart, irregular spellings highlighted) and gets exercises on every form, ending with the form typed into
+  example sentences ten times (DESIGN section 11).
+- Every word of an example sentence can be tapped: a sheet shows that word's card and closes back to where you
+  were.
 - A light-bulb hint shows the Russian translation of an example sentence, where one exists.
 - Russian (default) and English interface, light and dark theme, German speech when the browser has a voice.
 
@@ -50,6 +55,12 @@ Two wrong answers at a level move it one level down. "Уже знаю" on any ex
 5-day rest, with an undo in the toast. New words arrive ten at a time, most frequent first,
 whenever the young part of the queue runs low. The rules are in `app/js/engine.js` and DESIGN section 6.
 
+A verb with forms takes steps 0–8 instead: card with the table, choice of the infinitive, every form chosen
+(one sitting over all persons), vowels, letters, the infinitive typed, every form chosen again, every form
+typed, and then the form typed into an example sentence until it was right ten times. A sitting is passed when
+every person is right; three mistakes at one of these steps move the word one step back. A review of such a verb
+is one sentence (DESIGN section 11.2).
+
 ## Deviations from the design
 
 - **Gradual waking of reviews (new constant `REVIEW_ROOM = 15`).** In the design every resting word re-enters
@@ -76,6 +87,35 @@ whenever the young part of the queue runs low. The rules are in `app/js/engine.j
     added set also forgets its switches (`settings.sets`, `settings.groupsOff`).
   - No backward compatibility: the app stores under `da1:v2:` and does not read the `da1:v1:` data of the
     previous version; format 1 backups are converted once with `tools/convert_backup.mjs` (owner's decision).
+
+- **Verbs with forms (DESIGN 11)**, where the implementation fills in or differs from the text:
+  - No new stored field: `s` goes up to 8 and, at step 8, `p` counts the right answers (the backup check takes
+    the wider ranges, 0..8 and 0..10, for every word, since a word's set may not be present). A stored state read
+    on the other path (a set gained or lost `conj`) is fitted: a step beyond the path's last step becomes the
+    last step.
+  - Which sentence step 8 shows is computed from the stored counters, not remembered: the person moves on with
+    every right answer (any five right answers in a row cover all five persons), a person's sentences come round
+    in turn, a mistake brings the next sentence of the same person, and never the sentence shown just before
+    (if a person has only one sentence, the next person comes instead). A sentence whose form two persons
+    share (steht: er, ihr) counts for the one with fewer sentences.
+  - The third mistake of a sitting step ends the sitting at once (one step back); the rest is not asked.
+  - Three mistakes in a review of a forms word: back to step 7 and learned again from the start (ten right
+    answers), as a word that drops out of its review stage starts again at one day.
+  - Step 5 (the infinitive typed, "as exercise 5a") keeps 5a's retry for "right word, wrong form"; in the forms
+    typing and in sentences another form of the verb counts as wrong, with a note.
+  - A forms word without any sentence that spells a person's form gets one typed form ("du ___ (sein)") as its
+    step-8 exercise.
+  - The badge of a forms word says "step" (0–8); home and statistics show steps 6–8 while an enabled word has
+    forms.
+  - Tapping words: also the words of phrases are found ("Hause" → "zu Hause"), after the words themselves; a
+    marked word always leads to the sentence's own word first; the sheet lists up to six matches. Words in the
+    gap sentences of ordinary words (exercise 5) are tappable too, the missing word not.
+  - Simulation with the 53 verbs of `sets/artsiom-a1-lessons.json` learned before the core words
+    (`--set-file sets/artsiom-a1-lessons.json` for `tools/simulate.mjs`, 90 % right): a verb needs 44 exercises
+    to its first rest (median 41, p90 65; each question of a sitting counts), the 53 verbs are learned once after
+    20 days. While they fill the queue, new words pause for up to 474 exercises (8 days without a new word at
+    the start). The targets of DESIGN 9 still hold: ordinary words 7.8 exercises, no repeats within 5, queue
+    10–40.
 
 The full numbers are in the report of `make simulate`; the exercise count to a first rest (7.8 at 90 %
 accuracy) is set by the seven exercises the design requires, not by a constant.

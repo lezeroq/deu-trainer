@@ -11,8 +11,9 @@ The app is plain HTML, CSS and ES modules: no framework, no bundler, no runtime 
 
 | Path                                                                           | What it is                                                                                                          |
 | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| `app/js/engine.js`                                                             | Learning rules (DESIGN 6): word state, answering, next exercise, RANDOM. Pure                                       |
+| `app/js/engine.js`                                                             | Learning rules (DESIGN 6, 11.2): word state, the two paths (`TRACKS`), sittings, next exercise, RANDOM. Pure        |
 | `app/js/exercises.js`                                                          | Building exercises (choice, vowels, tiles, gap) and judging typed answers. Pure                                     |
+| `app/js/forms.js`                                                              | Verbs with forms (DESIGN 11): table of forms and the regular pattern, step-8 sentences, tapped-word lookup. Pure    |
 | `app/js/stats.js`                                                              | Per-day statistics, streaks, calendar grid. Pure                                                                    |
 | `app/js/sets.js`                                                               | Word sets (DESIGN 10): set file check, learning order, what changed, links. Pure                                    |
 | `app/js/store.js`                                                              | `localStorage` under `da1:v2:`, added sets in IndexedDB, export, import with a strict check                         |
@@ -26,7 +27,7 @@ The app is plain HTML, CSS and ES modules: no framework, no bundler, no runtime 
 | `tools/simulate.mjs`                                                           | Virtual learner against the engine and the built sets (`make simulate`)                                             |
 | `tools/e2e.mjs`                                                                | Headless Chrome run through every screen, light and dark, with its own test server (`make e2e`)                     |
 | `tools/render_icons.mjs`                                                       | PNG icons from `app/icons/icon.svg` and `assets/icon-square.svg` (`make icons`)                                     |
-| `tools/fixtures/`                                                              | Stored progress in the current shape, the owner's backup (format 1 and converted), a sample set                     |
+| `tools/fixtures/`                                                              | Stored progress, the owner's backup (format 1 and converted), a sample set, a set of verbs with forms               |
 | `sets/`                                                                        | The owner's own set files (`docs/SET_FORMAT.md`), served at `/deutsch-a1/sets/`                                     |
 | `data/words.json`                                                              | The word list. **Contract, read-only**                                                                              |
 | `data/glosses.json`, `data/forms.json`, `data/examples/`, `data/translations/` | Content; written by the content agent (`docs/design/CONTENT.md`)                                                    |
@@ -53,6 +54,11 @@ make format     # black, isort, eslint --fix, prettier
   there being two sets; a new built-in set is one entry in `SETS` in `tools/build_app.py` plus its words. A
   word is identified by `<set id>:<word id>`; built-in word ids (`w0001` …) and set ids never change.
 - Everything shown from a set file is escaped text (`esc()` in `app.js`).
+- Verbs with forms (DESIGN 11): `conj` alone makes a word a forms word (never `pos`, a set id or a group). The
+  engine is told the path of each word through `track(id)` in its context ("forms" or "word"); a word without
+  `conj` follows exactly the rules of DESIGN 6. A forms word keeps the stored shape: `s` goes up to 8 and `p`
+  counts the right answers of step 8. The e2e test reaches every step with `da1.setLevel(id, step, p)` and
+  repeats a sitting with `da1.again(id)`.
 - Engine, exercises and stats stay pure (no DOM, storage or clock); randomness comes in as `rng`. When you
   change a learning rule, change its unit test, run `make simulate` against the targets of DESIGN 9 and note
   any deviation in the README.

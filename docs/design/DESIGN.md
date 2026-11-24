@@ -485,3 +485,33 @@ sets (base word, `forms`, `conj`, plural, adjective endings; case-insensitive at
 prefers the word the sentence belongs to, then enabled sets; several matches are listed in the sheet. A word
 with no match is not tappable-looking but a tap says "not in your sets". Before the answer is given the
 missing word itself cannot be tapped, the others can.
+
+### 11.5 As built (where the implementation fills in or differs)
+
+- **Stored shape:** no new field. `s` goes up to 8; at step 8 `p` counts right answers (it holds the 5/5a bits
+  for other words). The backup check accepts `s` 0..8 and `p` 0..10 for every word. A state read on the other
+  path (a set gained or lost `conj`) is fitted: a step beyond the path's last step becomes its last step.
+- **Engine:** the context carries `track(id)` ("forms" | "word"); `answerSlot` (one question of a sitting, an
+  exercise of its own: tick, n, w, statistics) and `endSitting` (all right: step passed). The third mistake of a
+  sitting step ends the sitting at once. Three mistakes in a review: step 7 and `iv = 0`, so the word needs ten
+  right answers again (as 6.2 resets the interval of a word that drops out of its review stage).
+- **Step 8 rotation** is computed from the stored counters, not remembered: slot = the next one with every
+  right answer (right answers = `n - w`, so any run of right answers as long as the number of slots covers every
+  slot); within a slot the sentences come round in a fixed shuffled order, a mistake (`f`) moves on to the next
+  sentence of the same slot; never the sentence shown just before (a slot with one sentence: the next slot). A
+  sentence whose form two slots share counts for the slot with fewer sentences. No usable sentence: one typed
+  form ("du ___ (sein)") instead.
+- **Step 5** (infinitive typed, as 5a) keeps the 5a retry on "right word, wrong form"; forms typing and
+  sentences count another form as wrong, with a note.
+- **Forms choice options:** distinct forms + infinitive; fewer than 3 are filled up from `forms`, then from the
+  regular forms.
+- **11.3 pattern:** also "-e-" after m/n following a consonant (öffnet, rechnet, atmet); `wir` = the infinitive
+  (tun). Several readings of a form are tried (stem + some ending, no ending against the regular stem or the
+  regular form) and the one that marks least is shown: `n[im]mst` (not `[imm]`), `w[eiß]_`, `k[a]nn_`,
+  `h[ä]lt_`, `[bi]st`, `ha_t`; the `_` is the "missing" marker.
+- **11.4:** words of phrases are found after the words themselves ("Hause" → "zu Hause"); a marked word always
+  leads to the sentence's own word first; up to six matches in the sheet. Gap sentences of exercise 5 also have
+  tappable words (not the gap).
+- **Screens:** the badge of a forms word says "step N"; home and statistics show steps 6–8 while an enabled word
+  has forms; a word's dots are 9 for a forms word. Typing screens keep the field near the top and scroll it
+  just above an on-screen keyboard (visual viewport).

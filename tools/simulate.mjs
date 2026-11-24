@@ -4,8 +4,10 @@
 // Usage: node tools/simulate.mjs [--per-day 150] [--acc 0.9 | --acc-levels 1,.97,.95,.9,.9,.85,.8]
 //                                [--days 200] [--seed 1] [--sets a1-core,a1-extra] [--quiet]
 //                                [--web dist]  (the build to read: <web>/deutsch-a1/data/sets/)
+//                                [--set-file sets/kurs.json]  (an added set, enabled, before the built-in ones)
 //   --acc         probability of a correct answer on every level except the card (level 0 is always "correct")
-//   --acc-levels  per level 0,1,2,3,4,5,5a
+//   --acc-levels  per level 0,1,2,3,4,5,5a; the forms exercises of verbs (DESIGN 11) use --acc-forms
+//   --acc-forms   per forms exercise fc,ft,fs (forms choice, forms typing: each question; form in a sentence)
 //   --sets        the enabled built-in sets (default: the sets that are on by default); their order comes from
 //                 the order numbers of their groups
 import fs from "node:fs";
@@ -13,6 +15,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import * as E from "../app/js/engine.js";
 import * as SE from "../app/js/sets.js";
+import * as F from "../app/js/forms.js";
 
 const args = Object.fromEntries(
   process.argv
@@ -31,7 +34,7 @@ if (args.help) {
       .readFileSync(new URL(import.meta.url))
       .toString()
       .split("\n")
-      .slice(0, 11)
+      .slice(0, 14)
       .join("\n"),
   );
   process.exit(0);
@@ -47,6 +50,8 @@ const acc = Object.fromEntries(
   }),
 );
 acc["0"] = 1;
+for (const [i, l] of ["fc", "ft", "fs"].entries())
+  acc[l] = args["acc-forms"] ? +String(args["acc-forms"]).split(",")[i] : +(args.acc || 0.9);
 
 // The built word sets, in the learning order the app builds (DESIGN 10.5) from the enabled sets.
 const dir = args.web
@@ -61,8 +66,19 @@ const sets = enabled.map((id) => {
   if (!res.set) throw new Error(`set ${id} does not pass the check`);
   return res.set;
 });
-const order = SE.orderedWords(sets).map((r) => r.uid);
+if (args["set-file"]) {
+  const res = SE.parseSet(fs.readFileSync(String(args["set-file"]), "utf8"));
+  if (!res.set) throw new Error(`${args["set-file"]} does not pass the check: ${JSON.stringify(res.problems)}`);
+  sets.unshift(res.set);
+  enabled.unshift(res.set.id);
+}
+const rows = SE.orderedWords(sets);
+const order = rows.map((r) => r.uid);
 const goal = new Set(order.filter((id) => SE.splitUid(id).set === enabled[0])); // the first set, e.g. core
+// The path of each word (DESIGN 11): "forms" for a word with conj, its number of slots for the sittings.
+const slotsOf = new Map(rows.map((r) => [r.uid, F.conjSlots(r.word.conj).length]));
+const track = (id) => (slotsOf.get(id) >= F.MIN_SLOTS ? "forms" : "word");
+const formsWords = order.filter((id) => track(id) === "forms");
 
 const rng = E.seeded(SEED);
 const learner = E.seeded(SEED * 7919 + 1);
@@ -75,6 +91,7 @@ const lastShown = new Map();
 const introducedAt = new Map(); // id -> exercise index of its first exercise
 const exercisesOf = new Map(); // id -> exercises until its first rest
 const toFirstRest = []; // exercises a word needed to reach its first rest
+const formsToFirstRest = []; // ... a forms word (DESIGN 11.2)
 let repeats = 0,
   repeatsSmallQueue = 0,
   backToBack = 0;
@@ -91,6 +108,21 @@ const lateness = []; // days between a review's due day and the day it was shown
 let stalledDays = 0;
 
 const activeCount = () => order.filter((id) => E.isActive(st.progress[id])).length;
+const ctxOf = (day) => ({ order, today: day, rng, track });
+// A sitting of a forms word: every slot once (each question an exercise), the third mistake of the step ends it.
+// Returns { done: exercises used, res } like engine.answer().
+function sitting(id, ex, day, left) {
+  const n = Math.min(slotsOf.get(id), left);
+  let allRight = true;
+  for (let q = 0; q < n; q++) {
+    const right = learner() < acc[ex];
+    allRight &&= right;
+    const res = E.answerSlot(st, id, right, ctxOf(day));
+    if (res.dropped) return { done: q + 1, res };
+  }
+  if (n < slotsOf.get(id)) return { done: n, res: {} }; // the day ended in the middle: asked again later
+  return { done: n, res: E.endSitting(st, id, allRight, ctxOf(day)) };
+}
 
 for (let d = 0; d < DAYS; d++) {
   let done = 0,
@@ -100,7 +132,7 @@ for (let d = 0; d < DAYS; d++) {
   const newLeftAtStart = order.some((id) => !st.progress[id]);
   lastShown.clear(); // a night lies between two days: only repeats within one day count
   for (; done < PER_DAY; done++) {
-    const pick = E.next(st, { order, today: day, rng });
+    const pick = E.next(st, ctxOf(day));
     if (pick.done) break;
     const { id, ex } = pick;
     const newLeft = order.some((w) => !st.progress[w] || st.progress[w].n === 0);
@@ -127,25 +159,31 @@ for (let d = 0; d < DAYS; d++) {
       fresh++;
     }
     if (exercisesOf.has(id)) exercisesOf.set(id, exercisesOf.get(id) + 1);
-    if (ex === "5" || ex === "5a") reviews++;
+    if (["5", "5a", "fs"].includes(ex)) reviews++;
     if (dueOf.has(id)) {
       lateness.push(E.daysBetween(dueOf.get(id), day));
       dueOf.delete(id);
     }
-    const correct = learner() < acc[ex];
-    const res = E.answer(st, id, ex, correct, { today: day, rng });
+    let res;
+    if (ex === "fc" || ex === "ft") {
+      const r = sitting(id, ex, day, PER_DAY - done);
+      res = r.res;
+      done += r.done - 1;
+      exIdx += r.done - 1;
+      if (exercisesOf.has(id)) exercisesOf.set(id, exercisesOf.get(id) + r.done - 1);
+    } else res = E.answer(st, id, ex, learner() < acc[ex], ctxOf(day));
     if (res.completed) {
       dueOf.set(id, st.progress[id].due);
       everLearned.add(id);
     }
     if (res.completed === "first" && exercisesOf.has(id)) {
-      toFirstRest.push(exercisesOf.get(id));
+      (track(id) === "forms" ? formsToFirstRest : toFirstRest).push(exercisesOf.get(id));
       exercisesOf.delete(id);
       learnedToday++;
     }
     exIdx++;
   }
-  const q = E.queueSummary(st, order, day);
+  const q = E.queueSummary(st, order, day, track);
   daily.push({
     day: d + 1,
     done,
@@ -173,7 +211,9 @@ const f1 = (x) => (Number.isFinite(x) ? x.toFixed(1) : "–");
 console.log(
   `learner: ${PER_DAY} exercises/day, accuracy ${LEVELS.map((l) => `${l}:${acc[l]}`).join(" ")}, seed ${SEED}, ${DAYS} days`,
 );
-console.log(`sets: ${enabled.join(" + ")} (${order.length} words), goal = ${enabled[0]} (${goal.size} words)`);
+console.log(
+  `sets: ${enabled.join(" + ")} (${order.length} words, ${formsWords.length} with forms), goal = ${enabled[0]} (${goal.size} words)`,
+);
 console.log(
   `engine: LOW_WATER ${E.LOW_WATER}, MAX_ACTIVE ${E.MAX_ACTIVE}, BATCH ${E.BATCH}, GAP_OK ${E.GAP_OK.join("..")}, GAP_BAD ${E.GAP_BAD.join("..")}`,
 );
@@ -181,6 +221,10 @@ console.log("");
 console.log(
   `exercises per word to its first rest: mean ${f1(avg(toFirstRest))}, median ${pct(toFirstRest, 0.5)}, p90 ${pct(toFirstRest, 0.9)}  (target 8–10 at 90 %)`,
 );
+if (formsWords.length)
+  console.log(
+    `exercises per forms word to its first rest: mean ${f1(avg(formsToFirstRest))}, median ${pct(formsToFirstRest, 0.5)}, p90 ${pct(formsToFirstRest, 0.9)}, ${formsToFirstRest.length} of ${formsWords.length} words  (sittings count each question)`,
+  );
 console.log(
   `new words per 100 exercises while new words are left: ${f1((100 * newWhileLeft) / Math.max(1, exWhileLeft))}`,
 );

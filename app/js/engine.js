@@ -6,8 +6,9 @@
 //   tick      global exercise counter, +1 for every answered exercise
 //   last      id of the word answered last (never shown twice in a row if anything else can be shown)
 //   progress  id -> word state (see fresh() below and DESIGN 6.1)
-// Context:       { order, today, rng }
+// Context:       { order, today, rng, track }
 //   order     ids of the enabled courses in learning order (rank); words outside it are ignored
+//   track     id -> "word" | "forms": the path a word follows (TRACKS below); absent: every word is "word"
 
 // Tuned with tools/simulate.mjs against the targets of DESIGN section 9.
 export const LOW_WATER = 5; // introduce new words when fewer young words (steps 0–2) than this are active
@@ -21,6 +22,39 @@ export const MAX_IV = 5; // longest rest in days
 export const REVIEW = 5; // the review stage (exercises 5 and 5a)
 export const BIT_GAP = 1; // review stage: exercise 5 passed
 export const BIT_RECALL = 2; // review stage: exercise 5a passed
+
+export const FORMS_DROP = 3; // mistakes (over the sittings of a step, or at step 8) that move a forms word down
+export const FORMS_NEED = 10; // right answers at step 8 that make a forms word learned
+export const FORMS_REVIEW = 8; // the last step of a forms word: form in a sentence, reviews
+
+// The path of a word (DESIGN 6 and 11.2). `ex`: the exercise of each step before the last; `review`: the last
+// step (where a word is learned and where reviews happen); `sittings`: steps that ask every form of a verb in
+// one sitting (answerSlot / endSitting); `drop`: wrong answers at a step that move the word one step down.
+// A "forms" word (one with `conj`) keeps the stored shape of a "word": `s` goes up to 8, and at step 8 `p`
+// counts right answers instead of holding the bits of exercises 5 and 5a.
+export const TRACKS = {
+  word: { ex: ["0", "1", "2", "3", "4"], review: REVIEW, sittings: [], drop: () => DROP_AFTER },
+  forms: {
+    ex: ["0", "1", "fc", "2", "3", "5a", "fc", "ft"],
+    review: FORMS_REVIEW,
+    sittings: [2, 6, 7],
+    drop: (s) => ([2, 6, 7, 8].includes(s) ? FORMS_DROP : DROP_AFTER),
+  },
+};
+const trackOf = (ctx, id) => (ctx && typeof ctx.track === "function" && TRACKS[ctx.track(id)] ? ctx.track(id) : "word");
+export const reviewOf = (track) => (TRACKS[track] || TRACKS.word).review;
+// Right answers at step 8 a forms word still needs: ten until it is learned, one in a review.
+export const formsNeed = (e) => (e.iv >= 1 ? 1 : FORMS_NEED);
+
+// A stored state read on another track (a set gained or lost `conj`): a step beyond the track's last step is
+// its last step, and review bits or counts that mean nothing there are cleared. Changes `e`.
+export function fit(e, track = "word") {
+  const T = TRACKS[track] || TRACKS.word;
+  if (e.s > T.review) Object.assign(e, { s: T.review, p: 0 });
+  if (track === "word" && e.p > (BIT_GAP | BIT_RECALL)) e.p = 0;
+  if (track === "forms" && e.p > FORMS_NEED) e.p = FORMS_NEED;
+  return e;
+}
 
 /* ---------------- randomness and dates ---------------- */
 
@@ -77,10 +111,11 @@ export const isLearned = (e) => !!e && e.iv >= 1;
 // A resting word whose day has come re-enters the queue at the review stage, before everything else
 // (at = 0). Waking is gradual: only while fewer than REVIEW_ROOM review-stage words are active, the earliest
 // day first, so a backlog of reviews cannot crowd out new words (see "Deviations" in README.md).
-export function wake(st, today, order = Object.keys(st.progress)) {
+export function wake(st, today, order = Object.keys(st.progress), track = null) {
   const pos = posOf(order);
+  const last = (id) => reviewOf(trackOf({ track }, id));
   const active = order.filter((id) => isActive(st.progress[id]));
-  const reviewing = active.filter((id) => st.progress[id].s === REVIEW).length;
+  const reviewing = active.filter((id) => st.progress[id].s >= last(id)).length;
   const room = Math.min(REVIEW_ROOM - reviewing, MAX_ACTIVE - active.length);
   if (room <= 0) return 0;
   const due = order.filter((id) => isDue(st.progress[id], today));
@@ -92,7 +127,7 @@ export function wake(st, today, order = Object.keys(st.progress)) {
         : pos.get(a) - pos.get(b),
   );
   const woken = due.slice(0, room);
-  for (const id of woken) Object.assign(st.progress[id], { due: null, s: REVIEW, p: 0, at: 0, clean: true, f: 0 });
+  for (const id of woken) Object.assign(st.progress[id], { due: null, s: last(id), p: 0, at: 0, clean: true, f: 0 });
   return woken.length;
 }
 
@@ -121,7 +156,10 @@ export function introduce(st, order) {
 
 // Which exercise a word at its current step gets: "0".."4", or "5" / "5a" in the review stage.
 // Review stage: the one not passed yet; both open: 5 first until the word has been learned once, then random.
-export function exerciseFor(e, rng) {
+// A forms word: the exercise of its step in TRACKS.forms.ex, "fs" (form in a sentence) at step 8.
+export function exerciseFor(e, rng, track = "word") {
+  const T = TRACKS[track] || TRACKS.word;
+  if (track === "forms") return e.s < T.review ? T.ex[e.s] : "fs";
   if (e.s < REVIEW) return String(e.s);
   const gapDone = (e.p & BIT_GAP) !== 0,
     recallDone = (e.p & BIT_RECALL) !== 0;
@@ -157,8 +195,8 @@ function posOf(order) {
 
 // Chooses the next exercise (DESIGN 6.3) and introduces new words when needed (changes `st`).
 // Returns { id, ex, introduced } or { done: true, introduced: [] } when no active word is left.
-export function next(st, { order, today, rng }) {
-  wake(st, today, order);
+export function next(st, { order, today, rng, track = null }) {
+  wake(st, today, order, track);
   const pos = posOf(order);
   const introduced = [];
   let active = activeIds(st, order);
@@ -172,7 +210,10 @@ export function next(st, { order, today, rng }) {
   }
 
   const others = active.filter((id) => id !== st.last);
-  const pick = (id) => ({ id, ex: exerciseFor(st.progress[id], rng), introduced });
+  const pick = (id) => {
+    const tr = trackOf({ track }, id);
+    return { id, ex: exerciseFor(fit(st.progress[id], tr), rng, tr), introduced };
+  };
 
   // 2. The earliest eligible word, never the one just shown.
   const eligible = others.filter((id) => st.progress[id].at <= st.tick);
@@ -193,30 +234,37 @@ export function next(st, { order, today, rng }) {
   return { done: true, introduced };
 }
 
-// Applies an answer (DESIGN 6.2). `ex` is the exercise that was shown ("0".."5a").
+// Applies an answer (DESIGN 6.2; 11.2 for forms words). `ex` is the exercise that was shown ("0".."5a", "fs").
 // Returns what happened, for the statistics: { isNew, entered, completed: null | "first" | "later", dropped }.
-export function answer(st, id, ex, correct, { today, rng, now = 0 }) {
+// A sitting step of a forms word answered here counts as a sitting of one question.
+export function answer(st, id, ex, correct, ctx) {
+  const tr = trackOf(ctx, id);
+  const T = TRACKS[tr];
+  const { today, rng } = ctx;
   let e = st.progress[id];
   if (!e) e = st.progress[id] = fresh(st.tick);
-  const out = { isNew: e.n === 0, entered: false, completed: null, dropped: false };
-  st.tick += 1;
-  st.last = id;
-  e.n += 1;
-  e.t = now;
+  fit(e, tr);
+  if (T.sittings.includes(e.s)) {
+    const out = answerSlot(st, id, correct, ctx);
+    return out.dropped ? out : { ...out, ...endSitting(st, id, correct, ctx) };
+  }
+  const out = count(st, id, e, ctx);
 
   if (correct) {
-    if (e.s < REVIEW) {
+    if (e.s < T.review) {
       e.s += 1;
       e.f = 0;
       e.at = st.tick + randInt(rng, ...GAP_OK);
-      if (e.s === REVIEW) {
-        e.p = 0;
+      if (e.s === T.review) {
+        if (tr === "word") e.p = 0; // a forms word keeps the right answers it had at step 8 (DESIGN 11.2)
         e.clean = true;
         out.entered = true;
       }
     } else {
-      e.p |= ex === "5a" ? BIT_RECALL : BIT_GAP;
-      if (e.p === (BIT_GAP | BIT_RECALL)) {
+      if (tr === "forms") e.p = Math.min(FORMS_NEED, e.p + 1);
+      else e.p |= ex === "5a" ? BIT_RECALL : BIT_GAP;
+      const done = tr === "forms" ? e.p >= formsNeed(e) : e.p === (BIT_GAP | BIT_RECALL);
+      if (done) {
         out.completed = e.iv === 0 ? "first" : "later";
         e.iv = e.clean ? Math.min(MAX_IV, e.iv + 1) : Math.max(1, e.iv);
         e.due = addDays(today, e.iv);
@@ -232,9 +280,9 @@ export function answer(st, id, ex, correct, { today, rng, now = 0 }) {
     e.f += 1;
     e.clean = false;
     e.at = st.tick + randInt(rng, ...GAP_BAD);
-    if (e.f >= DROP_AFTER) {
-      if (e.s === REVIEW) {
-        e.p = 0;
+    if (e.f >= T.drop(e.s)) {
+      if (e.s === T.review) {
+        if (tr === "word") e.p = 0; // forms: the right answers of step 8 are kept
         e.iv = 0;
       }
       e.s = Math.max(0, e.s - 1);
@@ -245,23 +293,79 @@ export function answer(st, id, ex, correct, { today, rng, now = 0 }) {
   return out;
 }
 
+// One answered exercise of a word: the counters every answer moves.
+function count(st, id, e, { now = 0 }) {
+  const out = { isNew: e.n === 0, entered: false, completed: null, dropped: false };
+  st.tick += 1;
+  st.last = id;
+  e.n += 1;
+  e.t = now;
+  return out;
+}
+
+/* ---------------- sittings of a forms word (DESIGN 11.2) ---------------- */
+
+// One question of a sitting (forms choice or forms typing): it counts as an exercise. A wrong one adds to the
+// mistakes of the step; the FORMS_DROP-th moves the word one step down at once (`dropped`: the sitting ends).
+export function answerSlot(st, id, correct, ctx) {
+  const tr = trackOf(ctx, id);
+  let e = st.progress[id];
+  if (!e) e = st.progress[id] = fresh(st.tick);
+  fit(e, tr);
+  const out = count(st, id, e, ctx);
+  if (correct) return out;
+  e.w += 1;
+  e.f += 1;
+  e.clean = false;
+  e.at = st.tick + randInt(ctx.rng, ...GAP_BAD);
+  if (e.f >= TRACKS[tr].drop(e.s)) {
+    e.s = Math.max(0, e.s - 1);
+    e.f = 0;
+    out.dropped = true;
+  }
+  return out;
+}
+
+// The end of a sitting in which every slot was answered once. All right: the step is passed. Otherwise the
+// word comes back after the "wrong" gap and the whole sitting is repeated; its mistakes stay counted.
+// Returns { passed, entered } (entered: the word reached its last step).
+export function endSitting(st, id, allRight, ctx) {
+  const tr = trackOf(ctx, id);
+  const e = fit(st.progress[id], tr);
+  const out = { passed: !!allRight, entered: false };
+  if (!allRight) {
+    e.at = st.tick + randInt(ctx.rng, ...GAP_BAD);
+    return out;
+  }
+  e.s = Math.min(TRACKS[tr].review, e.s + 1);
+  e.f = 0;
+  e.at = st.tick + randInt(ctx.rng, ...GAP_OK);
+  if (e.s === TRACKS[tr].review) {
+    e.clean = true;
+    out.entered = true;
+  }
+  return out;
+}
+
 /* ---------------- RANDOM mode (DESIGN 6.4) ---------------- */
 
 export function learnedIds(st, order) {
   return order.filter((id) => isLearned(st.progress[id]));
 }
 
-// A random learned word (not the one just shown, if there is another) and a random exercise of 5 / 5a.
-export function randomNext(st, { order, rng }) {
+// A random learned word (not the one just shown, if there is another) and a random exercise of 5 / 5a; a forms
+// word gets its step-8 exercise (a form in a sentence).
+export function randomNext(st, { order, rng, track = null }) {
   const ids = learnedIds(st, order);
   if (!ids.length) return { done: true };
   const pool = ids.length > 1 ? ids.filter((id) => id !== st.last) : ids;
   const id = pool[Math.floor(rng() * pool.length)];
-  return { id, ex: rng() < 0.5 ? "5" : "5a" };
+  const ex = rng() < 0.5 ? "5" : "5a";
+  return { id, ex: trackOf({ track }, id) === "forms" ? "fs" : ex };
 }
 
 // A correct answer changes nothing in the schedule; a wrong one sends the word back to the review stage.
-export function randomAnswer(st, id, correct, { rng, now = 0 }) {
+export function randomAnswer(st, id, correct, { rng, now = 0, track = null }) {
   const e = st.progress[id];
   st.tick += 1;
   st.last = id;
@@ -270,7 +374,7 @@ export function randomAnswer(st, id, correct, { rng, now = 0 }) {
   if (correct) return { relearn: false };
   e.w += 1;
   Object.assign(e, {
-    s: REVIEW,
+    s: reviewOf(trackOf({ track }, id)),
     due: null,
     p: 0,
     f: 0,
@@ -287,11 +391,11 @@ export function randomAnswer(st, id, correct, { rng, now = 0 }) {
 // it had completed the review stage with the longest interval. No exercise is counted (tick, n, w unchanged).
 // Returns { prev, counted }: the previous entry (null if the word was new) for undoWord(), and whether it
 // counts as a newly learned word in the statistics (not if it was already learned).
-export function markLearned(st, id, today) {
+export function markLearned(st, id, today, track = "word") {
   const old = st.progress[id];
   const prev = old ? { ...old } : null;
   const e = old || fresh(st.tick);
-  Object.assign(e, { s: REVIEW, p: 0, f: 0, clean: true, iv: MAX_IV, due: addDays(today, MAX_IV) });
+  Object.assign(e, { s: reviewOf(track), p: 0, f: 0, clean: true, iv: MAX_IV, due: addDays(today, MAX_IV) });
   st.progress[id] = e;
   return { prev, counted: !isLearned(prev) };
 }
@@ -308,7 +412,7 @@ export function resetWord(st, id) {
   if (st.last === id) st.last = null;
 }
 
-// Debug: put a word at a step (0..5) and make it the next exercise.
+// Debug: put a word at a step (0..5, a forms word 0..8) and make it the next exercise.
 export function placeAt(st, id, s) {
   const e = st.progress[id] || fresh(st.tick);
   const lowest = Math.min(0, ...Object.values(st.progress).map((x) => x.at));
@@ -327,9 +431,10 @@ export function wordStatus(e) {
   return "learning";
 }
 
-// Queue summary for the home screen.
-export function queueSummary(st, order, today) {
-  const r = { fresh: 0, steps: [0, 0, 0, 0, 0, 0], due: 0, resting: 0, tomorrow: 0, learned: 0, mastered: 0 };
+// Queue summary for the home screen. steps: active words by step, 0..8 (steps 6–8 only forms words have).
+export function queueSummary(st, order, today, track = null) {
+  const steps = Array(FORMS_REVIEW + 1).fill(0);
+  const r = { fresh: 0, steps, due: 0, resting: 0, tomorrow: 0, learned: 0, mastered: 0 };
   const tomorrow = addDays(today, 1);
   for (const id of order) {
     const e = st.progress[id];
@@ -345,8 +450,9 @@ export function queueSummary(st, order, today) {
     } else if (e.due) {
       r.due++; // its day has come, it wakes when the queue has room
     } else {
-      r.steps[e.s]++;
-      if (e.s === REVIEW && e.iv >= 1) r.due++;
+      const last = reviewOf(trackOf({ track }, id));
+      r.steps[Math.min(e.s, last)]++;
+      if (e.s >= last && e.iv >= 1) r.due++;
     }
   }
   r.active = r.steps.reduce((a, b) => a + b, 0);

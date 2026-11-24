@@ -7,6 +7,7 @@
 // IndexedDB (database "deutsch-a1", store "sets"): the sets the owner added, { id, file, source, added, updated }.
 import { LANGS } from "./i18n.js";
 import { checkSet, ID_RE, isUid } from "./sets.js";
+import { FORMS_NEED, FORMS_REVIEW } from "./engine.js";
 
 const NS = "da1:v2:";
 export const APP_ID = "deutsch-a1";
@@ -93,14 +94,17 @@ const between = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
 const sameKeys = (obj, keys) => Object.keys(obj).length === keys.length && keys.every((k) => k in obj);
 const unknownKeys = (obj, allowed) => Object.keys(obj).filter((k) => !allowed.includes(k));
 
+// A word's state (engine.js). The ranges cover both paths of DESIGN 11.2: a word without forms has steps 0..5
+// and review bits 0..3 in p; a forms word has steps 0..8 and, at step 8, counts right answers in p (0..10).
+// Which path a word follows is in its set, which may not be present, so the check takes the wider range.
 export function wordOk(e) {
   return (
     isObj(e) &&
     sameKeys(e, WORD_KEYS) &&
-    between(e.s, 0, 5) &&
+    between(e.s, 0, FORMS_REVIEW) &&
     isCount(e.f) &&
     Number.isInteger(e.at) &&
-    between(e.p, 0, 3) &&
+    between(e.p, 0, FORMS_NEED) &&
     between(e.iv, 0, 5) &&
     (e.due === null || (typeof e.due === "string" && DAY.test(e.due))) &&
     typeof e.clean === "boolean" &&

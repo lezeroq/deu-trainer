@@ -14,6 +14,7 @@ import * as E from "../app/js/engine.js";
 import * as X from "../app/js/exercises.js";
 import * as ST from "../app/js/stats.js";
 import * as SE from "../app/js/sets.js";
+import * as F from "../app/js/forms.js";
 import { checkBackup, DEFAULT_SETTINGS } from "../app/js/store.js";
 import { loadBuiltinSets } from "./builtin_sets.mjs";
 import { LANGS, STR, setLang, t, tn } from "../app/js/i18n.js";
@@ -413,7 +414,7 @@ test("queueSummary counts new, by step, due, resting and mastered words of the e
   st.progress.w0005 = word(5, { iv: 1, due: E.addDays(TODAY, 3) });
   st.progress.w0999 = word(2); // not in the enabled sets
   const q = E.queueSummary(st, order, TODAY);
-  assert.deepEqual(q.steps, [1, 0, 0, 1, 0, 1]);
+  assert.deepEqual(q.steps, [1, 0, 0, 1, 0, 1, 0, 0, 0]);
   assert.deepEqual([q.fresh, q.active, q.due, q.resting, q.tomorrow, q.learned, q.mastered], [3, 3, 1, 2, 1, 3, 1]);
   assert.deepEqual(
     ["w0006", "w0001", "w0003", "w0004"].map((id) => E.wordStatus(st.progress[id])),
@@ -832,10 +833,12 @@ test("every problem code of the check has a text in every language", () => {
     "wordGroup",
     "wordArticle",
     "wordExample",
+    "wordConj",
+    "wordConjSlot",
     "more",
   ];
   const src = fs.readFileSync(new URL("../app/js/sets.js", import.meta.url), "utf8");
-  const used = [...src.matchAll(/code: "(\w+)"/g)].map((m) => m[1]).filter((c) => !c.startsWith("unknown"));
+  const used = [...src.matchAll(/code: "(\w+)"/g)].map((m) => m[1]).filter((c) => !SE.WARNING_CODES.includes(c));
   assert.deepEqual([...new Set(used)].sort(), [...all].sort(), "the list above is complete");
   for (const lang of Object.keys(LANGS)) for (const c of all) assert.ok(`setErr.${c}` in STR[lang], `${lang} ${c}`);
 });
@@ -1138,6 +1141,10 @@ function backup() {
 
 test("checkBackup accepts a backup, with the progress of sets that are not there", () => {
   assert.deepEqual(checkBackup(backup(), BUILTIN), []);
+  const forms = backup();
+  forms.learn.progress["verben-test:sein"] = word(8, { p: 9, f: 2 }); // a forms word at step 8, 9 right answers
+  forms.learn.progress["verben-test:fahren"] = word(7, { p: 10 });
+  assert.deepEqual(checkBackup(forms, BUILTIN), [], "the wider ranges of a forms word (DESIGN 11.2)");
   const fileSource = backup();
   fileSource.sets[0].source = { kind: "file", name: "kurs.json" };
   assert.deepEqual(checkBackup(fileSource, BUILTIN), []);
@@ -1160,7 +1167,8 @@ test("checkBackup rejects broken backups", () => {
     "bare word id": (b) => (b.learn.progress.w0001 = word(1)),
     "bad set id in a key": (b) => (b.learn.progress["Kurs:x"] = word(1)),
     "bare last word": (b) => (b.learn.last = "w0001"),
-    "step out of range": (b) => (b.learn.progress["a1-core:w0001"].s = 6),
+    "step out of range": (b) => (b.learn.progress["a1-core:w0001"].s = 9),
+    "right answers out of range": (b) => (b.learn.progress["a1-core:w0001"].p = 11),
     "interval out of range": (b) => (b.learn.progress["a1-core:w0001"].iv = 9),
     "bad due day": (b) => (b.learn.progress["a1-core:w0001"].due = "tomorrow"),
     "missing field": (b) => delete b.learn.progress["kurs-herbst:wohnung"].clean,
@@ -1220,4 +1228,398 @@ test("every interface language has the keys and placeholders of Russian, and plu
   assert.equal(tn("days", 1), "1 day");
   assert.equal(t("done.set.on", { title: "A2" }), "Turn on “A2”");
   setLang("ru");
+});
+
+/* ---------------- verbs with forms (DESIGN 11) ---------------- */
+
+const formsSet = () => readFixture("forms-set.json");
+const conjOf = (...f) => Object.fromEntries(F.SLOTS.map((s, i) => [s, f[i]]).filter(([, v]) => v));
+// A form as text: [differs], ·ending, _ where the regular form has more letters.
+const showParts = (parts) =>
+  parts.map((p) => (p.k === "irr" ? `[${p.t}]` : p.k === "end" ? `·${p.t}` : p.k === "miss" ? "_" : p.t)).join("");
+const table = (w, ...f) => {
+  const tb = F.formsTable({ w, conj: conjOf(...f) });
+  return [tb.regular, tb.rows.map((r) => showParts(r.parts)).join("  ")];
+};
+
+test("table of forms: endings apart, what differs from the regular pattern marked, regular verbs noted", () => {
+  const cases = {
+    sein: [["bin", "bist", "ist", "sind", "seid"], false, "[bin]  [bi]·st  [is]·t  s[ind]  sei[d]"],
+    haben: [["habe", "hast", "hat", "haben", "habt"], false, "hab·e  ha_·st  ha_·t  hab·en  hab·t"],
+    arbeiten: [
+      ["arbeite", "arbeitest", "arbeitet", "arbeiten", "arbeitet"],
+      true,
+      "arbeit·e  arbeit·est  arbeit·et  arbeit·en  arbeit·et",
+    ],
+    heißen: [["heiße", "heißt", "heißt", "heißen", "heißt"], true, "heiß·e  heiß·t  heiß·t  heiß·en  heiß·t"],
+    fahren: [["fahre", "fährst", "fährt", "fahren", "fahrt"], false, "fahr·e  f[ä]hr·st  f[ä]hr·t  fahr·en  fahr·t"],
+    nehmen: [["nehme", "nimmst", "nimmt", "nehmen", "nehmt"], false, "nehm·e  n[im]m·st  n[im]m·t  nehm·en  nehm·t"],
+    wissen: [["weiß", "weißt", "weiß", "wissen", "wisst"], false, "w[eiß]_  w[eiß]·t  w[eiß]_  wiss·en  wiss·t"],
+    können: [["kann", "kannst", "kann", "können", "könnt"], false, "k[a]nn_  k[a]nn·st  k[a]nn_  könn·en  könn·t"],
+    möchten: [
+      ["möchte", "möchtest", "möchte", "möchten", "möchtet"],
+      false,
+      "möcht·e  möcht·est  möchte_  möcht·en  möcht·et",
+    ],
+    aufstehen: [
+      ["stehe auf", "stehst auf", "steht auf", "stehen auf", "steht auf"],
+      true,
+      "steh·e auf  steh·st auf  steh·t auf  steh·en auf  steh·t auf",
+    ],
+    fernsehen: [
+      ["sehe fern", "siehst fern", "sieht fern", "sehen fern", "seht fern"],
+      false,
+      "seh·e fern  s[i]eh·st fern  s[i]eh·t fern  seh·en fern  seh·t fern",
+    ],
+    einladen: [
+      ["lade ein", "lädst ein", "lädt ein", "laden ein", "ladet ein"],
+      false,
+      "lad·e ein  l[ä]d·st ein  l[ä]d·t ein  lad·en ein  lad·et ein",
+    ],
+    tun: [["tue", "tust", "tut", "tun", "tut"], true, "tu·e  tu·st  tu·t  tu·n  tu·t"],
+    werden: [["werde", "wirst", "wird", "werden", "werdet"], false, "werd·e  w[ir]·st  w[i]rd_  werd·en  werd·et"],
+    wehtun: [
+      ["tue weh", "tust weh", "tut weh", "tun weh", "tut weh"],
+      true,
+      "tu·e weh  tu·st weh  tu·t weh  tu·n weh  tu·t weh",
+    ],
+    öffnen: [["öffne", "öffnest", "öffnet", "öffnen", "öffnet"], true, "öffn·e  öffn·est  öffn·et  öffn·en  öffn·et"],
+    essen: [["esse", "isst", "isst", "essen", "esst"], false, "ess·e  [i]ss·t  [i]ss·t  ess·en  ess·t"],
+    halten: [["halte", "hältst", "hält", "halten", "haltet"], false, "halt·e  h[ä]lt·st  h[ä]lt_  halt·en  halt·et"],
+  };
+  for (const [w, [forms, regular, shown]] of Object.entries(cases))
+    assert.deepEqual(table(w, ...forms), [regular, shown], w);
+  // fewer slots, in slot order whatever the order in the file
+  const two = F.formsTable({ w: "möchten", conj: { er: "möchte", ich: "möchte" } });
+  assert.deepEqual(
+    two.rows.map((r) => [r.slot, r.label]),
+    [
+      ["ich", "ich"],
+      ["er", "er/sie/es"],
+    ],
+  );
+  assert.equal(F.SLOT_LABEL.wir, "wir / sie / Sie");
+});
+
+test("regular pattern: stem without -en/-n and the separable prefix, -e- after t/d, -t after s/ß/z/x", () => {
+  const forms = (w, conj = { ich: "x", du: "y" }) => F.regularForms(w, conj).forms;
+  assert.deepEqual(Object.values(forms("lernen")), ["lerne", "lernst", "lernt", "lernen", "lernt"]);
+  assert.deepEqual(Object.values(forms("arbeiten")), ["arbeite", "arbeitest", "arbeitet", "arbeiten", "arbeitet"]);
+  assert.deepEqual(Object.values(forms("rechnen")), ["rechne", "rechnest", "rechnet", "rechnen", "rechnet"]);
+  assert.deepEqual(Object.values(forms("tanzen")), ["tanze", "tanzt", "tanzt", "tanzen", "tanzt"]);
+  assert.deepEqual(Object.values(forms("wohnen")), ["wohne", "wohnst", "wohnt", "wohnen", "wohnt"]);
+  const r = F.regularForms("aufstehen", { ich: "stehe auf", du: "stehst auf" });
+  assert.deepEqual([r.prefix, r.base, r.stem, r.forms.ihr], ["auf", "stehen", "steh", "steht auf"]);
+  assert.equal(F.separablePrefix({ du: "siehst fern", ich: "sehe fern" }), "fern");
+  assert.equal(F.separablePrefix({ ich: "bin", du: "bist" }), "");
+});
+
+test("slots of an example: the marks joined by a space spell a slot's form; shared forms count for each", () => {
+  const conj = formsSet().words[2].conj; // aufstehen
+  assert.deepEqual(F.exampleSlots("Ich [[stehe]] um sieben Uhr [[auf]].", conj), ["ich"]);
+  assert.deepEqual(F.exampleSlots("[[Steht]] ihr früh [[auf]]?", conj), ["er", "ihr"]);
+  assert.deepEqual(F.exampleSlots("Ich will früh [[aufstehen]].", conj), [], "an infinitive: shown only");
+  assert.deepEqual(F.exampleSlots("Ich [[stehe]] früh.", conj), [], "one part of a separable form is not a form");
+  assert.deepEqual(F.exampleSlots("Kein Wort markiert.", conj), []);
+  const sein = formsSet().words[0].conj;
+  assert.deepEqual(F.exampleSlots("[[Bist]] du zu Hause?", sein), ["du"]);
+});
+
+test("forms choice: the distinct forms and the infinitive, shuffled, at least three", () => {
+  const sein = formsSet().words[0];
+  const opts = F.formOptions(sein, E.seeded(3));
+  assert.deepEqual([...opts].sort(), ["bin", "bist", "ist", "seid", "sein", "sind"]);
+  const auf = formsSet().words[2];
+  assert.deepEqual([...F.formOptions(auf, E.seeded(1))].sort(), [
+    "aufstehen",
+    "stehe auf",
+    "stehen auf",
+    "stehst auf",
+    "steht auf",
+  ]);
+  const few = F.formOptions({ w: "möchten", conj: { ich: "möchte", er: "möchte" }, forms: [] }, E.seeded(2));
+  assert.ok(few.length >= F.MIN_OPTIONS && few.includes("möchte") && few.includes("möchten"), few.join());
+  const orders = new Set([1, 2, 3, 4, 5].map((n) => F.formOptions(sein, E.seeded(n)).join()));
+  assert.ok(orders.size > 1, "shuffled");
+});
+
+test("step 8 sentences: slots rotate with right answers, sentences rotate within a slot, a mistake asks the slot again", () => {
+  const sein = formsSet().words[0];
+  const sentences = sein.ex.map((e) => e[0]);
+  const { slots, bySlot } = F.formSentences(sentences, sein.conj, 7);
+  assert.deepEqual([...slots].sort(), [...F.SLOTS].sort(), "every slot has a sentence");
+  assert.ok(!Object.values(bySlot).flat().includes(6), "the infinitive sentence is never asked");
+  // ten right answers in a row from any start cover every slot
+  for (const start of [0, 3, 11]) {
+    const seen = new Set();
+    for (let r = start; r < start + 10; r++)
+      seen.add(F.pickFormSentence(sentences, sein.conj, { right: r, seed: 7 }).slot);
+    assert.equal(seen.size, F.SLOTS.length, `from ${start}`);
+  }
+  // a slot's sentences come round in turn: "er" has two, so the same one only every second time
+  const er = [];
+  for (let r = 0; r < 20; r++) {
+    const p = F.pickFormSentence(sentences, sein.conj, { right: r, seed: 7 });
+    if (p.slot === "er") er.push(p.idx);
+  }
+  assert.deepEqual(er.slice(0, 2).sort(), [2, 5]);
+  assert.deepEqual(er.slice(2, 4), er.slice(0, 2), "after both, again in the same order");
+  // a wrong answer: the same slot, the next sentence of it
+  const first = F.pickFormSentence(sentences, sein.conj, { right: 4, seed: 7 });
+  const again = F.pickFormSentence(sentences, sein.conj, { right: 4, mistakes: 1, seed: 7 });
+  assert.equal(again.slot, first.slot);
+  if (bySlot[first.slot].length > 1) assert.notEqual(again.idx, first.idx);
+  // never the sentence shown last when there is another
+  const avoid = F.pickFormSentence(sentences, sein.conj, { right: 4, seed: 7, avoid: first.idx });
+  assert.notEqual(avoid.idx, first.idx);
+  assert.equal(F.pickFormSentence(["Ich will [[sein]]."], sein.conj), null, "no sentence spells a form");
+  // a form two slots share goes to the slot with fewer sentences, so each keeps one
+  const auf = formsSet().words[2];
+  const s2 = F.formSentences(
+    auf.ex.map((e) => e[0]),
+    auf.conj,
+  );
+  assert.deepEqual(Object.fromEntries(Object.entries(s2.bySlot).map(([k, v]) => [k, v.length])), {
+    ich: 1,
+    du: 1,
+    er: 1,
+    wir: 1,
+    ihr: 1,
+  });
+});
+
+test("tapping a word: tokens of a sentence, the lookup over forms, conj, plurals and adjective endings", () => {
+  const toks = F.sentenceTokens("Ich [[stehe]] um sieben Uhr [[auf]]. Kommst du?");
+  assert.deepEqual(
+    toks.filter((x) => x.word).map((x) => [x.word, x.mark, x.start, x.part]),
+    [
+      ["Ich", false, true, 0],
+      ["stehe", true, false, 1],
+      ["um", false, false, 2],
+      ["sieben", false, false, 2],
+      ["Uhr", false, false, 2],
+      ["auf", true, false, 3],
+      ["Kommst", false, true, 4],
+      ["du", false, false, 4],
+    ],
+  );
+  assert.equal(
+    toks.map((x) => x.word ?? x.text).join(""),
+    "Ich stehe um sieben Uhr auf. Kommst du?",
+    "nothing of the text is lost",
+  );
+  const words = [
+    { id: "s:aufstehen", w: "aufstehen", forms: ["aufgestanden"], conj: { ich: "stehe auf", du: "stehst auf" } },
+    { id: "s:kommen", w: "kommen", forms: ["kommst", "kommt"] },
+    { id: "s:haus", w: "Haus", pl: "Häuser", pos: "noun" },
+    { id: "s:schoen", w: "schön", pos: "adjective" },
+    { id: "s:leise", w: "leise", pos: "adj / adv / pronoun / prep / other" },
+    { id: "s:essen", w: "essen", forms: ["isst"] },
+    { id: "s:Essen", w: "Essen", pos: "noun" },
+    { id: "x:kommen", w: "kommen", forms: ["kommst"] },
+    { id: "s:zuhause", w: "zu Hause", pos: "phrase" },
+    { id: "s:hause", w: "Hause" },
+  ];
+  const map = F.buildLookup(words);
+  const find = (t, o) => F.lookupWord(map, t, o);
+  assert.deepEqual(find("stehe"), ["s:aufstehen"], "the verb part of a separable form");
+  assert.deepEqual(find("Häuser"), ["s:haus"]);
+  assert.deepEqual(find("schönen"), ["s:schoen"]);
+  assert.deepEqual(find("leisen"), ["s:leise"], "leise + n, not leisee");
+  assert.deepEqual(find("Kommst"), [], "a capital letter inside a sentence: no match");
+  assert.deepEqual(find("Kommst", { start: true }), ["s:kommen", "x:kommen"], "at the start: any case");
+  assert.deepEqual(find("essen"), ["s:essen"], "verb and noun told apart by case");
+  assert.deepEqual(find("Essen", { start: true }), ["s:Essen", "s:essen"]);
+  assert.deepEqual(find("kommst", { own: "x:kommen" }), ["x:kommen", "s:kommen"], "the sentence's word first");
+  assert.deepEqual(
+    find("kommst", { preferred: (id) => id.startsWith("x:") }),
+    ["x:kommen", "s:kommen"],
+    "then the enabled sets",
+  );
+  assert.deepEqual(find("auf", { mark: true, own: "s:aufstehen" }), ["s:aufstehen"], "a marked part: the word itself");
+  assert.deepEqual(find("Wort"), []);
+  assert.deepEqual(find("Hause"), ["s:hause", "s:zuhause"], "a word of a phrase, after the word itself");
+  assert.deepEqual(find("zu"), [], "short words of a phrase are not looked up");
+});
+
+test("set files: conj is checked and kept in slot order; examples that spell no form are a warning", () => {
+  const res = SE.checkSet(formsSet());
+  assert.deepEqual(res.problems, []);
+  assert.deepEqual(res.warnings, [{ code: "conjExamples", n: 1, word: "sein", count: 1, total: 7 }]);
+  const sein = res.set.words[0];
+  assert.deepEqual(sein.conj, { ich: "bin", du: "bist", er: "ist", wir: "sind", ihr: "seid" });
+  const one = (conj) => SE.checkSet({ format: 1, id: "k", title: "T", words: [{ w: "sein", ru: "быть", conj }] });
+  assert.deepEqual(one({ du: " siehst   fern ", ich: "sehe fern" }).set.words[0].conj, {
+    ich: "sehe fern",
+    du: "siehst fern",
+  });
+  assert.deepEqual(codes(one({ ich: "bin" })), ["wordConj"], "at least two slots");
+  assert.deepEqual(codes(one(["bin", "bist"])), ["wordConj"]);
+  assert.deepEqual(codes(one({ ich: "bin", du: 3 })), ["wordConj"]);
+  assert.deepEqual(codes(one({ ich: "bin", sie: "ist" })), ["wordConjSlot"]);
+  assert.equal(one(null).set.words[0].conj, undefined, "null: no forms");
+  assert.equal(SE.checkSet(sample()).set.words[0].conj, undefined, "a word without conj has none");
+  assert.ok(!SE.diffSets(res.set, res.set).changed);
+  const changed = structuredClone(formsSet());
+  changed.words[0].conj.ihr = "seiet";
+  assert.equal(SE.diffSets(res.set, SE.checkSet(changed).set).changed, 1, "a changed form is a changed word");
+});
+
+// A forms word in an engine state: track() says which ids are forms words.
+const FCTX = (extra = {}) => ({
+  today: TODAY,
+  rng: E.seeded(1),
+  track: (id) => (id.startsWith("v") ? "forms" : "word"),
+  ...extra,
+});
+
+test("forms word: the exercise of each step; steps 0, 1, 3, 4, 5 go up on a right answer and down after 2 wrong", () => {
+  const exs = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((s) => E.exerciseFor(word(s), E.seeded(1), "forms"));
+  assert.deepEqual(exs, ["0", "1", "fc", "2", "3", "5a", "fc", "ft", "fs"]);
+  for (const s of [0, 1, 3, 4, 5]) {
+    const st = { tick: 10, last: null, progress: { v1: word(s) } };
+    E.answer(st, "v1", exs[s], true, FCTX());
+    assert.equal(st.progress.v1.s, s + 1, `step ${s} right`);
+    const st2 = { tick: 10, last: null, progress: { v1: word(s) } };
+    E.answer(st2, "v1", exs[s], false, FCTX());
+    const r = E.answer(st2, "v1", exs[s], false, FCTX());
+    assert.equal(st2.progress.v1.s, Math.max(0, s - 1), `step ${s} wrong twice`);
+    assert.equal(r.dropped, true);
+  }
+  // the next() pick gives a forms word its exercise
+  const st = { tick: 5, last: null, progress: { v1: word(2, { at: 0 }), w1: word(2, { at: 1 }) } };
+  const ctx = { order: ["v1", "w1"], ...FCTX() };
+  assert.deepEqual([E.next(st, ctx).ex], ["fc"]);
+});
+
+test("forms sitting: every slot once; all right passes the step, mistakes add up over sittings, the third goes back", () => {
+  const st = { tick: 20, last: null, progress: { v1: word(2, { at: 3 }) } };
+  const e = () => st.progress.v1;
+  // a clean sitting of five questions: five exercises, then one step up
+  for (let i = 0; i < 5; i++) assert.deepEqual(E.answerSlot(st, "v1", true, FCTX()).dropped, false);
+  assert.equal(st.tick, 25);
+  let r = E.endSitting(st, "v1", true, FCTX());
+  assert.deepEqual([r.passed, e().s, e().f, e().n], [true, 3, 0, 5]);
+  assert.ok(between(e().at, E.GAP_OK, 25));
+  // step 6: a sitting with one mistake is repeated later; its mistake stays counted
+  e().s = 6;
+  E.answerSlot(st, "v1", true, FCTX());
+  r = E.answerSlot(st, "v1", false, FCTX());
+  assert.deepEqual([r.dropped, e().f, e().w, e().clean], [false, 1, 1, false]);
+  E.answerSlot(st, "v1", true, FCTX());
+  r = E.endSitting(st, "v1", false, FCTX());
+  assert.deepEqual([r.passed, e().s, e().f], [false, 6, 1]);
+  assert.ok(between(e().at, E.GAP_BAD, st.tick));
+  // the next sitting: two more mistakes; the third of the step moves the word back at once
+  E.answerSlot(st, "v1", false, FCTX());
+  assert.equal(e().f, 2);
+  r = E.answerSlot(st, "v1", false, FCTX());
+  assert.deepEqual([r.dropped, e().s, e().f], [true, 5, 0]);
+  // passing step 7 enters step 8 with the right answers kept and a clean slate
+  const st2 = { tick: 0, last: null, progress: { v1: word(7, { p: 4, clean: false }) } };
+  r = E.endSitting(st2, "v1", true, FCTX());
+  assert.deepEqual([r.entered, st2.progress.v1.s, st2.progress.v1.p, st2.progress.v1.clean], [true, 8, 4, true]);
+  // answer() on a sitting step is a sitting of one question
+  const st3 = { tick: 0, last: null, progress: { v1: word(7) } };
+  r = E.answer(st3, "v1", "ft", true, FCTX());
+  assert.deepEqual([r.entered, st3.progress.v1.s, st3.tick], [true, 8, 1]);
+});
+
+test("forms step 8: ten right answers make the word learned; wrong ones keep the count; three send it to step 7", () => {
+  const st = { tick: 0, last: null, progress: { v1: word(8) } };
+  const e = () => st.progress.v1;
+  for (let i = 1; i < E.FORMS_NEED; i++) {
+    const r = E.answer(st, "v1", "fs", true, FCTX());
+    assert.equal(r.completed, null);
+    assert.equal(e().p, i);
+  }
+  E.answer(st, "v1", "fs", false, FCTX());
+  E.answer(st, "v1", "fs", false, FCTX());
+  assert.deepEqual([e().s, e().p, e().f, e().clean], [8, 9, 2, false], "two wrong: still at step 8, count kept");
+  const r = E.answer(st, "v1", "fs", true, FCTX());
+  assert.equal(r.completed, "first");
+  assert.deepEqual([e().iv, e().due, e().p, e().f, e().s], [1, E.addDays(TODAY, 1), 0, 0, 8]);
+  // three wrong answers: back to step 7, the right answers kept
+  const st2 = { tick: 0, last: null, progress: { v1: word(8, { p: 6 }) } };
+  for (let i = 0; i < 2; i++) assert.equal(E.answer(st2, "v1", "fs", false, FCTX()).dropped, false);
+  const d = E.answer(st2, "v1", "fs", false, FCTX());
+  assert.deepEqual([d.dropped, st2.progress.v1.s, st2.progress.v1.p, st2.progress.v1.f], [true, 7, 6, 0]);
+});
+
+test("forms word reviews: one step-8 exercise; a clean one adds a day, mistakes keep the interval, three relearn", () => {
+  const st = {
+    tick: 50,
+    last: null,
+    progress: { v1: word(8, { iv: 2, due: TODAY, p: 0 }), w1: word(5, { iv: 2, due: TODAY }) },
+  };
+  const ctx = { order: ["v1", "w1"], ...FCTX() };
+  E.wake(st, TODAY, ctx.order, ctx.track);
+  assert.deepEqual(
+    [st.progress.v1.s, st.progress.w1.s, st.progress.v1.due],
+    [8, 5, null],
+    "each wakes at its last step",
+  );
+  const pick = E.next(st, ctx);
+  assert.equal(pick.ex, pick.id === "v1" ? "fs" : "5");
+  let r = E.answer(st, "v1", "fs", true, FCTX());
+  assert.deepEqual([r.completed, st.progress.v1.iv, st.progress.v1.due], ["later", 3, E.addDays(TODAY, 3)]);
+  // a mistake, then right: the interval is kept
+  st.progress.v1 = word(8, { iv: 3 });
+  E.answer(st, "v1", "fs", false, FCTX());
+  r = E.answer(st, "v1", "fs", true, FCTX());
+  assert.deepEqual([r.completed, st.progress.v1.iv], ["later", 3]);
+  // three mistakes in a review: back to step 7, learned again from the start (ten right answers)
+  st.progress.v1 = word(8, { iv: 3 });
+  for (let i = 0; i < 3; i++) r = E.answer(st, "v1", "fs", false, FCTX());
+  assert.deepEqual([r.dropped, st.progress.v1.s, st.progress.v1.iv], [true, 7, 0]);
+  assert.equal(E.formsNeed(st.progress.v1), E.FORMS_NEED);
+});
+
+test("forms word: RANDOM asks a form in a sentence; a mistake sends it back to step 8; 'I know this' rests it there", () => {
+  const st = { tick: 9, last: null, progress: { v1: word(8, { iv: 3, due: "2099-01-01" }) } };
+  const pick = E.randomNext(st, { order: ["v1"], rng: E.seeded(2), track: FCTX().track });
+  assert.deepEqual(pick, { id: "v1", ex: "fs" });
+  E.randomAnswer(st, "v1", false, { rng: E.seeded(1), track: FCTX().track });
+  assert.deepEqual([st.progress.v1.s, st.progress.v1.iv, st.progress.v1.due, st.progress.v1.p], [8, 2, null, 0]);
+  const st2 = { tick: 0, last: null, progress: {} };
+  E.markLearned(st2, "v1", TODAY, "forms");
+  assert.deepEqual([st2.progress.v1.s, st2.progress.v1.iv], [8, 5]);
+});
+
+test("tracks: a forms word's steps 6–8 in the queue summary; a state read on the other track is fitted", () => {
+  const st = {
+    tick: 0,
+    last: null,
+    progress: { v1: word(7), v2: word(8, { iv: 1 }), w1: word(5), w2: word(8, { p: 7 }) },
+  };
+  const q = E.queueSummary(st, ["v1", "v2", "w1", "w2"], TODAY, FCTX().track);
+  assert.deepEqual(q.steps, [0, 0, 0, 0, 0, 2, 0, 1, 1], "w2 (step 8 on the word track) counts as its review stage");
+  assert.equal(q.due, 1);
+  const x = word(8, { p: 7 });
+  E.fit(x, "word");
+  assert.deepEqual([x.s, x.p], [5, 0]);
+  const y = word(5, { p: 3 });
+  E.fit(y, "forms");
+  assert.deepEqual([y.s, y.p], [5, 3]);
+});
+
+test("words without forms behave exactly as before when a track is given", () => {
+  const run = (withTrack) => {
+    const st = E.newState();
+    const order = ids(40);
+    const rng = E.seeded(9);
+    const learner = E.seeded(4);
+    const log = [];
+    let day = TODAY;
+    for (let i = 0; i < 1500; i++) {
+      if (i % 150 === 0) day = E.addDays(day, 1);
+      const ctx = { order, today: day, rng, ...(withTrack ? { track: () => "word" } : {}) };
+      const p = E.next(st, ctx);
+      if (p.done) continue;
+      const res = E.answer(st, p.id, p.ex, learner() < 0.85, ctx);
+      log.push(p.id + p.ex + JSON.stringify(res));
+    }
+    return [log, st];
+  };
+  assert.deepEqual(run(true), run(false));
 });

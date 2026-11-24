@@ -67,8 +67,35 @@ link can be resynced later; progress is kept.
 | `words[].forms`    | no       | Other forms of the word (`bin`, `bist` …): a typed form of the right word is "right word, wrong form"      |
 | `words[].ex`       | no       | Examples: `["German with the [[word]] marked", "translation"]`; the translation is optional                |
 | `words[].f`        | no       | Frequency from 0 to 1, shown as a bar in the word list                                                     |
+| `words[].conj`     | no       | Present tense by person (see below): the word becomes a verb with forms, with exercises on every form      |
 
 The order of `words` is the learning order inside a group.
+
+## Verbs with forms
+
+A word with `conj` gets a longer path: the table of its forms on the card, exercises on every form (choose,
+then type each one), and at the end the form typed into example sentences, ten times right.
+
+```json
+{
+  "w": "aufstehen",
+  "ru": "вставать",
+  "pos": "verb",
+  "conj": { "ich": "stehe auf", "du": "stehst auf", "er": "steht auf", "wir": "stehen auf", "ihr": "steht auf" },
+  "ex": [["Ich [[stehe]] um sieben Uhr [[auf]].", "Я встаю в семь часов."], ["Wann [[stehst]] du [[auf]]?"]]
+}
+```
+
+- Persons: `ich`, `du`, `er` (shown as er/sie/es), `wir` (shown as wir / sie / Sie: the form is the same), `ihr`.
+  At least two of them; each a text. Any other key is an error.
+- A separable verb's form is written as in a main clause, the prefix after a space (`stehe auf`).
+- In an example, mark the form: one mark (`Ich [[bin]] müde.`), or two for a separable verb
+  (`Ich [[stehe]] früh [[auf]].`). The marks joined by a space must be one of the forms in `conj` (any case);
+  that is how the app knows which person a sentence asks. An example whose marks are not a form (an infinitive
+  after a modal verb: `Ich will früh [[aufstehen]].`) is fine but only shown, never asked; the check tool warns
+  about such examples so a typo in a mark does not go unnoticed.
+- `forms` still lists everything a typed answer may be mistaken for.
+- `pos` does not matter for this: a word with `conj` is a verb with forms, a word without is not.
 
 ## Changing a set later
 
@@ -81,7 +108,8 @@ The order of `words` is the learning order inside a group.
 
 The app checks a file before it loads anything from it and says which word and which field is wrong; a file
 with a problem changes nothing. Limits: 5 MB, 20,000 words. Unknown fields are ignored.
-`node tools/check_sets.mjs <file.json>` runs the same check on the computer.
+`node tools/check_sets.mjs <file.json>` runs the same check on the computer and also prints warnings: unknown
+fields, and examples of a verb with forms whose marks spell none of its forms.
 
 ## Your own sets next to the app
 

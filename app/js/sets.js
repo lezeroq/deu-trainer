@@ -4,6 +4,7 @@
 //
 // A problem found in a file is { code, ...details }; the app and tools/check_sets.mjs turn it into text with
 // the "setErr.<code>" strings of i18n.js, so this module holds no interface text.
+import { exampleSlots, marksOf, MIN_SLOTS, SLOTS } from "./forms.js";
 
 export const FORMAT = 1;
 export const MAX_BYTES = 5 * 1024 * 1024;
@@ -17,7 +18,9 @@ export const ARTICLES = ["der", "die", "das"];
 
 const SET_KEYS = ["format", "id", "title", "groups", "words"];
 const GROUP_KEYS = ["id", "title", "order"];
-const WORD_KEYS = ["id", "group", "w", "ru", "pos", "a", "pl", "fem", "forms", "ex", "f"];
+const WORD_KEYS = ["id", "group", "w", "ru", "pos", "a", "pl", "fem", "forms", "ex", "f", "conj"];
+// Codes of the warnings (the file loads; tools/check_sets.mjs prints them). Everything else is a problem.
+export const WARNING_CODES = ["unknownField", "unknownGroupField", "unknownWordField", "conjExamples"];
 // eslint-disable-next-line no-control-regex
 const CONTROL = /[\u0000-\u001f\u007f]/;
 
@@ -76,7 +79,8 @@ export function parseSet(text) {
 
 // Checks a parsed set file and fills in the defaults of docs/SET_FORMAT.md.
 // Normalised set: { format, id, title, groups: [{ id, title, order }], words: [{ id, group, w, ru, pos, a, pl,
-// fem, forms, ex: [[german, russian | null]], f? }] } with every optional field present.
+// fem, forms, ex: [[german, russian | null]], f?, conj? }] } with every optional field present except f and conj
+// (conj: { slot: form } in the order of forms.SLOTS, only on a forms word, DESIGN 11.1).
 export function checkSet(obj) {
   const problems = [];
   const warnings = [];
@@ -179,6 +183,22 @@ export function checkSet(obj) {
     if (x.f !== undefined) {
       if (!Number.isFinite(x.f) || x.f < 0 || x.f > 1) return field("f");
       w.f = x.f;
+    }
+    if (x.conj !== undefined && x.conj !== null) {
+      if (!isObj(x.conj)) return bad({ code: "wordConj", n, word });
+      const slot = Object.keys(x.conj).find((k) => !SLOTS.includes(k));
+      if (slot !== undefined) return bad({ code: "wordConjSlot", n, word, slot });
+      const conj = {};
+      for (const s of SLOTS) {
+        if (x.conj[s] === undefined || x.conj[s] === null) continue;
+        if (!isText(x.conj[s])) return bad({ code: "wordConj", n, word });
+        conj[s] = x.conj[s].trim().replace(/\s+/g, " ");
+      }
+      if (Object.keys(conj).length < MIN_SLOTS) return bad({ code: "wordConj", n, word });
+      w.conj = conj;
+      // examples whose marks spell no slot's form are only shown on the card, never asked (DESIGN 11.1)
+      const odd = w.ex.filter((e) => marksOf(e[0]).length && !exampleSlots(e[0], conj).length).length;
+      if (odd) warnings.push({ code: "conjExamples", n, word, count: odd, total: w.ex.length });
     }
     out.words.push(w);
   });

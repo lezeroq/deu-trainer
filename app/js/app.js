@@ -16,6 +16,7 @@ import {
 import * as SE from "./sets.js";
 import * as E from "./engine.js";
 import * as X from "./exercises.js";
+import * as F from "./forms.js";
 import * as ST from "./stats.js";
 import { VERSION } from "./version.js";
 
@@ -88,11 +89,13 @@ const today = () => E.dayKey(new Date(now()));
 // until loaded), rec (added sets: the IndexedDB record), problems (an added set that no longer passes) }.
 let SETS = [];
 let WORDS = []; // the words of every loaded set in learning order, switches ignored (distractors, synonyms)
-const BY_ID = new Map(); // "<set>:<word>" -> word { id, wid, set, group, w, a, pl, fem, ru, pos, f, forms }
+const BY_ID = new Map(); // "<set>:<word>" -> word { id, wid, set, group, w, a, pl, fem, ru, pos, f, forms, conj }
 const IDX = new Map();
 let EXAMPLES = {}; // id -> [sentence, ...]
 let EXAMPLES_RU = {}; // id -> [ru | null, ...] aligned with EXAMPLES; words without any translation are absent
 let ORDER = []; // learning order of the enabled words (DESIGN 10.5)
+let ENABLED = new Set(); // the ids of ORDER
+let LOOKUP = new Map(); // written form -> word ids, for a word tapped in an example (DESIGN 11.4)
 const SAME_GLOSS = new Map(); // gloss -> words
 let allLoaded = false; // every built-in set loaded (the disabled ones load after the first screen)
 
@@ -105,6 +108,10 @@ const titleOf = (v, fallback = "") => SE.titleText(v, getLang(), fallback);
 const setTitle = (entry) => (entry ? titleOf(entry.title, entry.id) : "");
 const groupOf = (w) => setById(w.set)?.set?.groups.find((g) => g.id === w.group);
 const posText = (pos) => (hasKey("pos." + pos) ? t("pos." + pos) : pos);
+// The path of a word in the engine: "forms" for a word with `conj` (DESIGN 11), else "word".
+const trackOf = (id) => (F.isFormsWord(BY_ID.get(id)) ? "forms" : "word");
+// The engine's context for the learning flow.
+const engineCtx = () => ({ order: ORDER, today: today(), rng: Math.random, now: now(), track: trackOf });
 
 // Rebuilds the word tables from the loaded sets (after a set was loaded, added, updated or deleted).
 function rebuild() {
@@ -116,7 +123,7 @@ function rebuild() {
   EXAMPLES_RU = {};
   for (const { uid, set, word: x } of SE.orderedWords(SETS.filter((e) => e.set).map((e) => e.set))) {
     const w = { id: uid, wid: x.id, set: set.id, group: x.group, w: x.w, a: x.a, pl: x.pl, fem: x.fem, ru: x.ru };
-    Object.assign(w, { pos: x.pos, f: x.f ?? null, forms: x.forms });
+    Object.assign(w, { pos: x.pos, f: x.f ?? null, forms: x.forms, conj: x.conj ?? null });
     IDX.set(uid, WORDS.length);
     WORDS.push(w);
     BY_ID.set(uid, w);
@@ -127,11 +134,13 @@ function rebuild() {
       if (x.ex.some((e) => e[1])) EXAMPLES_RU[uid] = x.ex.map((e) => e[1]);
     }
   }
+  LOOKUP = F.buildLookup(WORDS);
   computeOrder();
 }
 
 function computeOrder() {
   ORDER = WORDS.filter(wordOn).map((w) => w.id);
+  ENABLED = new Set(ORDER);
 }
 
 // The first set that is off and still has new words in its enabled groups (offered on the done screen).
@@ -199,12 +208,17 @@ const formsOf = (w) => {
 };
 const synonymsOf = (w) =>
   (SAME_GLOSS.get(w.ru) || []).filter((o) => o.id !== w.id).map((o) => ({ w: o.w, forms: o.forms }));
+// What a typed form of a forms word may be mistaken for: every form of the verb (DESIGN 11.2).
+const verbForms = (w) => [...F.conjSlots(w.conj).map((s) => w.conj[s]), ...w.forms];
+// The same for one gap of a separable form: every word of every form.
+const verbParts = (w) => [...new Set(verbForms(w).flatMap((f) => f.split(" ")))];
 
 /* ---------------- ui state ---------------- */
 
 const ui = {
   tab: "learn",
   run: null, // { mode: "learn" | "random", ex, fb, done, relearned }
+  peek: null, // { word, ids }: the card sheet of a word tapped in an example (DESIGN 11.4)
   wordId: null,
   hints: new Set(), // example sentences whose translation is open ("id:index"); reset with every exercise
   undo: null, // { id, day, prev, counted }: the last "I know this", until the next answer
@@ -276,7 +290,7 @@ function advance() {
   const r = ui.run;
   r.fb = null;
   ui.hints = new Set();
-  const ctx = { order: ORDER, today: today(), rng: Math.random };
+  const ctx = engineCtx();
   const pick = r.mode === "random" ? E.randomNext(S.learn, ctx) : E.next(S.learn, ctx);
   save("learn");
   if (pick.done) {
@@ -290,7 +304,15 @@ function advance() {
 
 function buildExercise(id, level) {
   const word = BY_ID.get(id);
+  const e = S.learn.progress[id];
   const ex = { id, level, screen: level, word, article: null, retried: false, note: null };
+  ex.forms = F.isFormsWord(word);
+  ex.step = e ? e.s : 0;
+  if (level === "fc" || level === "ft") {
+    // a sitting: every slot once, in random order (DESIGN 11.2)
+    ex.sit = { slots: shuffle(F.conjSlots(word.conj)), i: 0, results: [], shown: false };
+    prepSlot(ex);
+  } else if (level === "fs") buildFormGap(ex, e);
   if (level === "1") {
     const d = X.distractor(WORDS, IDX.get(id), Math.random);
     ex.options = shuffle(
@@ -317,6 +339,45 @@ function buildExercise(id, level) {
   return ex;
 }
 
+// The current question of a sitting: its slot, the right form and, for the forms choice, the options.
+function prepSlot(ex) {
+  const sit = ex.sit;
+  ex.slot = sit.slots[sit.i];
+  ex.target = ex.word.conj[ex.slot];
+  ex.picked = null;
+  ex.typed = null;
+  ex.verdict = null;
+  ex.note = null;
+  if (ex.level === "fc")
+    ex.options = F.formOptions(ex.word, Math.random).map((text) => ({ text, ok: X.same(text, ex.target) }));
+}
+
+// Step 8: an example with the form missing (two gaps for a separable verb), rotating over slots and sentences;
+// a word without such a sentence gets one typed form instead.
+function buildFormGap(ex, e) {
+  const list = EXAMPLES[ex.id] || [];
+  const pick = F.pickFormSentence(list, ex.word.conj, {
+    right: e ? e.n - e.w : 0,
+    mistakes: e ? e.f : 0,
+    seed: F.hashSeed(ex.id),
+    avoid: ui.lastSentence.get(ex.id) ?? -1,
+  });
+  if (!pick) {
+    const slots = F.conjSlots(ex.word.conj);
+    ex.slot = slots[Math.floor(Math.random() * slots.length)];
+    ex.targets = [ex.word.conj[ex.slot]];
+    ex.target = ex.targets[0];
+    ex.sentence = null;
+    return;
+  }
+  ui.lastSentence.set(ex.id, pick.idx);
+  const parts = X.parseSentence(list[pick.idx]);
+  ex.sentence = { idx: pick.idx, parts };
+  ex.slot = pick.slot;
+  ex.targets = parts.filter((p) => p.mark !== undefined).map((p) => p.mark);
+  ex.target = ex.targets.join(" … ");
+}
+
 // Records the answer of the current exercise and opens the feedback sheet (level 0: goes straight on).
 function finish(correct, extra = {}) {
   const r = ui.run,
@@ -326,7 +387,7 @@ function finish(correct, extra = {}) {
     ui.undo = null; // undo is offered until the next answer
     hideToast();
   }
-  const ctx = { today: today(), rng: Math.random, now: now() };
+  const ctx = engineCtx();
   let res;
   if (r.mode === "random") {
     res = E.randomAnswer(S.learn, ex.id, correct, ctx);
@@ -343,9 +404,67 @@ function finish(correct, extra = {}) {
     autoPlay();
     return;
   }
-  r.fb = { correct, res, given: extra.given ?? null, unknown: !!extra.unknown };
+  r.fb = { correct, res, given: extra.given ?? null, unknown: !!extra.unknown, wrongForm: !!extra.wrongForm };
   render();
   if (S.settings.autoplay) speak(X.withArticle(ex.word));
+}
+
+/* ---------------- sittings of a forms word (DESIGN 11.2) ---------------- */
+
+// One answered question of a sitting: it counts as an exercise at once. Right: the next slot; wrong: the
+// right form is shown until "next"; the third mistake of the step ends the sitting (one step back).
+function sitAnswer(correct, given = null) {
+  const r = ui.run,
+    ex = r.ex,
+    sit = ex?.sit;
+  if (!sit || r.fb || sit.shown) return;
+  if (ui.undo) {
+    ui.undo = null;
+    hideToast();
+  }
+  const res = E.answerSlot(S.learn, ex.id, correct, engineCtx());
+  ST.countAnswer(S.days, today(), correct, res);
+  save("learn", "days");
+  sit.results.push({ slot: ex.slot, ok: correct, given });
+  if (res.dropped) {
+    r.fb = { correct: false, res, sitting: true };
+    render();
+    return;
+  }
+  if (correct) return sitNext();
+  sit.shown = true;
+  render();
+  focusAnswer();
+}
+
+// The next question, or the end of the sitting: all right passes the step, otherwise it is asked again later.
+function sitNext() {
+  const r = ui.run,
+    ex = r.ex,
+    sit = ex?.sit;
+  if (!sit || r.fb) return;
+  sit.i += 1;
+  sit.shown = false;
+  if (sit.i < sit.slots.length) {
+    prepSlot(ex);
+    render();
+    focusAnswer();
+    return;
+  }
+  const allRight = sit.results.every((x) => x.ok);
+  const res = E.endSitting(S.learn, ex.id, allRight, engineCtx());
+  save("learn");
+  r.fb = { correct: allRight, res, sitting: true };
+  render();
+  if (S.settings.autoplay) speak(ex.word.w);
+}
+
+// Keeps the keyboard up between typed questions: the answer field (or the first empty gap) gets the focus.
+function focusAnswer() {
+  const ex = ui.run?.ex;
+  if (!ex || ui.run.fb || !["5", "5a", "ft", "fs"].includes(ex.screen)) return;
+  const fields = [...document.querySelectorAll("#view .gap-in, #answer")];
+  (fields.find((f) => !f.value && !f.readOnly) || fields[0])?.focus({ preventScroll: true });
 }
 
 function autoPlay() {
@@ -357,16 +476,66 @@ function autoPlay() {
 
 const lenClass = (s) => (s.length > 18 ? " len-xl" : s.length > 12 ? " len-l" : "");
 
-function sentenceHTML(s, gap = null) {
+// An example sentence: the marked word in bold, every word tappable (DESIGN 11.4). `own`: the id of the word
+// the sentence belongs to; `gap(mark, i)`: the HTML that replaces the i-th mark (an exercise before its answer).
+function sentenceHTML(s, own = null, gap = null) {
+  const toks = F.sentenceTokens(s);
+  let mi = 0;
   return X.parseSentence(s)
+    .map((p, part) => {
+      if (p.mark !== undefined && gap) return gap(p.mark, mi++);
+      const html = toks
+        .filter((x) => x.part === part)
+        .map((x) => (x.word === undefined ? esc(x.text) : tapWord(x, own)))
+        .join("");
+      return p.mark !== undefined ? `<b>${html}</b>` : html;
+    })
+    .join("");
+}
+
+const lookupOpts = (x, own) => ({ start: x.start, mark: x.mark, own, preferred: (id) => ENABLED.has(id) });
+// A word of an example: tappable; one that matches no word of the loaded sets does not look so.
+function tapWord(x, own) {
+  const hit = F.lookupWord(LOOKUP, x.word, lookupOpts(x, own)).length > 0;
+  return `<span class="tw${hit ? "" : " none"}" data-act="tap" data-t="${esc(x.word)}"${x.start ? ' data-s="1"' : ""}${x.mark ? ' data-m="1"' : ""}${own ? ` data-own="${esc(own)}"` : ""}>${esc(x.word)}</span>`;
+}
+
+/* ---------------- the table of forms (DESIGN 11.3) ---------------- */
+
+const partsHTML = (parts) =>
+  parts
     .map((p) =>
-      p.mark !== undefined
-        ? gap === null
-          ? `<b>${esc(p.mark)}</b>`
-          : `<span class="gap">${esc(gap)}</span>`
-        : esc(p.text),
+      p.k === "irr"
+        ? `<mark class="fi">${esc(p.t)}</mark>`
+        : p.k === "end"
+          ? `<span class="fe">${esc(p.t)}</span>`
+          : p.k === "miss"
+            ? `<span class="fm" title="${esc(t("forms.missing"))}"></span>`
+            : esc(p.t),
     )
     .join("");
+
+// The forms of a verb by person, endings quiet, what is irregular in the accent colour. `results`: the answers
+// of a sitting by slot ({ ok, given }), shown in a third column.
+function formsTableHTML(w, results = null) {
+  const tb = F.formsTable(w);
+  const rows = tb.rows
+    .map((r) => {
+      const res = results?.[r.slot];
+      const mark = !results
+        ? ""
+        : !res
+          ? "<td></td>"
+          : res.ok
+            ? `<td class="fres ok">${ICONS.check}</td>`
+            : `<td class="fres bad">${res.given ? `<s lang="de">${esc(res.given)}</s>` : ICONS.cross}</td>`;
+      return `<tr${res && !res.ok ? ' class="missed"' : ""}><th scope="row" lang="de">${esc(r.label)}</th><td class="ff" lang="de">${partsHTML(r.parts)}</td>${mark}</tr>`;
+    })
+    .join("");
+  const legend = tb.regular
+    ? t("forms.regular")
+    : `<span class="fe">-e</span> <mark class="fi">ä</mark> ${esc(t("forms.legend"))}`;
+  return `<div class="fbox"><p class="forms-h">${esc(t("forms.title"))}</p><table class="ftable"><tbody>${rows}</tbody></table><p class="flegend">${tb.regular ? esc(legend) : legend}</p></div>`;
 }
 
 // The Russian translation of example sentence `idx` of a word, if the translations have loaded and have it.
@@ -400,20 +569,24 @@ function wordHead(w, big = true) {
   </div>`;
 }
 
-function dotsHTML(e) {
-  const filled = !e ? 0 : e.iv >= 1 ? 6 : e.s + (e.s === E.REVIEW && e.p ? 0.5 : 0);
-  return `<span class="dots${e && e.iv >= 1 ? " done" : ""}" aria-hidden="true">${[0, 1, 2, 3, 4, 5]
-    .map((i) => `<i class="${i < Math.floor(filled) ? "on" : ""}"></i>`)
-    .join("")}</span>`;
+// One dot per step (6 for a word, 9 for a forms word), filled up to the word's step.
+function dotsHTML(e, track = "word") {
+  const last = E.reviewOf(track);
+  const filled = !e ? 0 : e.iv >= 1 ? last + 1 : Math.min(e.s, last);
+  return `<span class="dots${e && e.iv >= 1 ? " done" : ""}${track === "forms" ? " forms" : ""}" aria-hidden="true">${Array.from(
+    { length: last + 1 },
+    (_, i) => `<i class="${i < filled ? "on" : ""}"></i>`,
+  ).join("")}</span>`;
 }
 
-function statusText(e) {
+function statusText(e, track = "word") {
   const td = today();
+  const last = E.reviewOf(track);
   if (!e) return t("status.new");
   if (E.isResting(e, td))
     return `${t(e.iv >= E.MAX_IV ? "status.mastered" : "status.learned")} · ${t("status.resting", { date: fmtDay(e.due, { day: "numeric", month: "long" }) })}`;
-  if (e.iv >= 1 && e.s === E.REVIEW) return `${t("status.learned")} · ${t("status.learning", { level: "5" })}`;
-  return t("status.learning", { level: e.s === E.REVIEW ? "5" : e.s });
+  if (e.iv >= 1 && e.s >= last) return `${t("status.learned")} · ${t("status.learning", { level: String(last) })}`;
+  return t("status.learning", { level: Math.min(e.s, last) });
 }
 
 function confirmBox(text, yesAct, yesLabel) {
@@ -425,14 +598,20 @@ const switchRow = (id, label, note, on, disabled = false, attrs = "") =>
 
 /* ---------------- view: home ---------------- */
 
+// The steps the queue summary shows: 0–5, and 6–8 too when an enabled word has forms (DESIGN 11.2).
+const hasFormsWords = () => ORDER.some((id) => trackOf(id) === "forms");
+const shownSteps = (q) => q.steps.slice(0, hasFormsWords() ? E.FORMS_REVIEW + 1 : E.REVIEW + 1);
+
 function viewHome() {
   const td = today();
-  E.wake(S.learn, td, ORDER);
-  const q = E.queueSummary(S.learn, ORDER, td);
+  E.wake(S.learn, td, ORDER, trackOf);
+  const q = E.queueSummary(S.learn, ORDER, td, trackOf);
   const d = S.days[td] || ST.emptyDay();
   const learnedAll = E.learnedIds(S.learn, ORDER).length;
   const done = q.active === 0 && q.fresh === 0;
-  const levels = q.steps.map((n, i) => `<li><span class="lvl">${i === 5 ? "5" : i}</span><b>${n}</b></li>`).join("");
+  const levels = shownSteps(q)
+    .map((n, i) => `<li><span class="lvl">${i}</span><b>${n}</b></li>`)
+    .join("");
   const main = done
     ? `<section class="card done-card"><div class="done-mark">${ICONS.check}</div><div><h2>${esc(t("done.title"))}</h2><p class="muted">${esc(t("done.body", { resting: q.resting, tomorrow: q.tomorrow }))}</p><button type="button" class="btn small" data-act="go" data-tab="sets">${esc(t("home.sets"))}</button></div></section>`
     : `<button type="button" class="btn primary big" data-act="start" data-mode="learn"><span>${esc(t("home.learn"))}</span><small>${esc(t("home.learn.sub", { active: q.active, fresh: q.fresh }))}</small></button>`;
@@ -459,7 +638,7 @@ function viewHome() {
       <ul class="qrows">
         <li><span>${esc(t("q.new"))}</span><b>${q.fresh}</b></li>
         <li><span>${esc(t("q.learning"))}</span><b>${q.active}</b></li>
-        <li class="sub"><ul class="lvls" aria-label="${esc(t("q.levels"))}">${levels}</ul></li>
+        <li class="sub"><ul class="lvls${hasFormsWords() ? " nine" : ""}" aria-label="${esc(t("q.levels"))}">${levels}</ul></li>
         <li><span>${esc(t("q.due"))}</span><b>${q.due}</b></li>
         <li><span>${esc(t("q.resting"))}</span><b>${q.resting}</b></li>
         <li><span>${esc(t("q.learned"))}</span><b>${q.learned}</b></li>
@@ -482,7 +661,7 @@ function runTop() {
 
 function viewDone() {
   const td = today();
-  const q = E.queueSummary(S.learn, ORDER, td);
+  const q = E.queueSummary(S.learn, ORDER, td, trackOf);
   const more = nextDisabledSet();
   const learned = E.learnedIds(S.learn, ORDER).length;
   return `${runTop()}
@@ -503,7 +682,28 @@ function viewDone() {
 function badge(ex) {
   const random = ui.run.mode === "random";
   const lv = ex.level === "5" && ex.screen === "5a" ? "5a" : ex.level;
-  return `<div class="ex-badges">${random ? `<span class="badge lv new">${esc(t("level.random"))} · ${esc(t("level.badge", { n: lv }))}</span>` : `<span class="badge lv">${esc(t("level.badge", { n: lv }))} · ${esc(t("level." + lv))}</span>`}${ex.screen !== "0" && !ui.run.fb ? `<button type="button" class="know-btn" data-act="know-now">${ICONS.check}<span>${esc(t("ex.know"))}</span></button>` : ""}</div>`;
+  // a forms word counts steps 0–8 (DESIGN 11.2); its exercise is named as for other words
+  const num = ex.forms ? t("level.step", { n: random ? E.FORMS_REVIEW : ex.step }) : t("level.badge", { n: lv });
+  return `<div class="ex-badges">${random ? `<span class="badge lv new">${esc(t("level.random"))} · ${esc(num)}</span>` : `<span class="badge lv">${esc(num)} · ${esc(t("level." + lv))}</span>`}${ex.screen !== "0" && !ui.run.fb ? `<button type="button" class="know-btn" data-act="know-now">${ICONS.check}<span>${esc(t("ex.know"))}</span></button>` : ""}</div>`;
+}
+
+// The slots of a sitting as a row of chips: answered right or wrong, the current one, the ones to come.
+function sitBar(ex) {
+  const sit = ex.sit;
+  const chips = sit.slots
+    .map((slot, i) => {
+      const r = sit.results[i];
+      const cls = r ? (r.ok ? " ok" : " bad") : i === sit.i ? " cur" : "";
+      return `<li class="chip${cls}" lang="de">${esc(F.SLOT_LABEL[slot])}</li>`;
+    })
+    .join("");
+  return `<ol class="sitbar" aria-label="${esc(t("sit.progress", { i: sit.i + 1, n: sit.slots.length }))}">${chips}</ol>`;
+}
+
+// "du ___ (sein)": the person, the gap, the infinitive.
+function slotPrompt(ex) {
+  const shown = ex.sit?.shown || ui.run.fb;
+  return `<p class="fprompt" lang="de"><span class="fpron">${esc(F.SLOT_LABEL[ex.slot])}</span> <span class="gap">${shown && ex.screen === "fc" ? esc(ex.target) : "&nbsp;"}</span> <span class="finf">(${esc(ex.word.w)})</span></p>`;
 }
 
 function prompt(ex, title) {
@@ -544,7 +744,7 @@ function viewExercise() {
     case "0": {
       const s = X.cardSentence(EXAMPLES[w.id]);
       const si = s ? EXAMPLES[w.id].indexOf(s) : -1;
-      body = `<section class="card wcard">${wordHead(w)}<p class="gloss">${esc(w.ru)}</p>${s ? sentenceBlock(w.id, si, sentenceHTML(s), "example") : ""}</section>`;
+      body = `<section class="card wcard">${wordHead(w)}<p class="gloss">${esc(w.ru)}</p>${ex.forms ? formsTableHTML(w) : ""}${s ? sentenceBlock(w.id, si, sentenceHTML(s, w.id), "example") : ""}</section>`;
       bar = `<button type="button" class="btn" data-act="know-now">${esc(t("ex.know"))}</button><button type="button" class="btn primary" data-act="card-next">${esc(t("next"))}</button>`;
       break;
     }
@@ -608,11 +808,11 @@ function viewExercise() {
           ? `${sentenceBlock(
               w.id,
               ex.sentence.idx,
-              ex.sentence.parts
-                .map((p) =>
-                  p.mark !== undefined ? `<span class="gap">${fb ? esc(p.mark) : "&nbsp;"}</span>` : esc(p.text),
-                )
-                .join(""),
+              sentenceHTML(
+                EXAMPLES[w.id][ex.sentence.idx],
+                w.id,
+                (mark) => `<span class="gap">${fb ? esc(mark) : "&nbsp;"}</span>`,
+              ),
               "sentence",
             )}<p class="hint">${esc(t("ex.hint", { gloss: w.ru }))}</p>`
           : "";
@@ -621,6 +821,61 @@ function viewExercise() {
       body = `${head}${articlePicker(ex)}
         <form class="typed" data-form="typed" autocomplete="off">
           <input id="answer" class="answer" type="text" lang="de" value="${esc(fb ? (ex.typed ?? "") : "")}" aria-label="${esc(t("ex.input"))}" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"${fb ? " disabled" : ""}>
+          ${ex.note ? `<p class="fb-note warn" role="status">${esc(ex.note)}</p>` : ""}
+          <div class="row-btns typed-btns">${dontKnow}<button type="submit" class="btn primary"${fb ? " disabled" : ""}>${esc(t("check"))}</button></div>
+        </form>`;
+      break;
+    }
+    case "fc": {
+      const sit = ex.sit;
+      const lock = sit.shown;
+      body = `${prompt(ex, t("ex.forms.choose"))}${sitBar(ex)}${slotPrompt(ex)}<div class="choices fchoices">${ex.options
+        .map((o, i) => {
+          let cls = "";
+          if (lock) cls = o.ok ? " is-correct" : ex.picked === i ? " is-wrong" : " dim";
+          return `<button type="button" class="choice${cls}${lenClass(o.text)}" data-act="fchoose" data-i="${i}" lang="de"${lock ? ' aria-disabled="true"' : ""}>${esc(o.text)}</button>`;
+        })
+        .join("")}</div>`;
+      bar = lock
+        ? `<button type="button" class="btn primary" data-act="sit-next">${esc(t("next"))}</button>`
+        : dontKnow;
+      break;
+    }
+    case "ft": {
+      const sit = ex.sit;
+      const lock = sit.shown;
+      body = `${prompt(ex, t("ex.forms.type"))}${sitBar(ex)}
+        <form class="typed" data-form="slot" autocomplete="off">
+          ${slotPrompt(ex)}
+          <input id="answer" class="answer${lock ? " bad" : ""}" type="text" lang="de" value="${esc(lock ? (ex.typed ?? "") : "")}" aria-label="${esc(t("ex.forms.input"))}" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="${lock ? "next" : "done"}"${lock ? " readonly" : ""}>
+          ${lock ? `<p class="fcorr" role="status"><span>${esc(t("fb.correct"))}</span> <b lang="de">${esc(ex.target)}</b></p>` : ""}
+          ${ex.note ? `<p class="fb-note warn" role="status">${esc(ex.note)}</p>` : ""}
+          <div class="row-btns typed-btns">${
+            lock
+              ? `<button type="submit" class="btn primary">${esc(t("next"))}</button>`
+              : `${dontKnow}<button type="submit" class="btn primary">${esc(t("check"))}</button>`
+          }</div>
+        </form>`;
+      break;
+    }
+    case "fs": {
+      const two = ex.targets.length > 1;
+      const field = (i, last) =>
+        `<input class="gap-in${ex.sentence ? "" : " answer"}" ${ex.sentence ? "" : 'id="answer" '}data-i="${i}" type="text" lang="de" value="${esc(fb ? (ex.typedGaps?.[i] ?? "") : "")}" aria-label="${esc(two ? t("ex.forms.gapInput", { n: i + 1 }) : t("ex.forms.input"))}" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="${last ? "done" : "next"}"${fb ? " disabled" : ""}>`;
+      const sentence = ex.sentence
+        ? sentenceBlock(
+            w.id,
+            ex.sentence.idx,
+            sentenceHTML(EXAMPLES[w.id][ex.sentence.idx], w.id, (mark, i) =>
+              fb ? `<span class="gap">${esc(mark)}</span>` : field(i, i === ex.targets.length - 1),
+            ),
+            "sentence fsent",
+          )
+        : `${slotPrompt(ex)}${field(0, true)}`;
+      body = `<p class="ex-title">${esc(t(two ? "ex.forms.gap2" : "ex.forms.gap"))}</p>
+        <form class="typed" data-form="gaps" autocomplete="off">
+          ${sentence}
+          <p class="hint">${esc(t("ex.forms.hint", { verb: w.w, gloss: w.ru }))}</p>
           ${ex.note ? `<p class="fb-note warn" role="status">${esc(ex.note)}</p>` : ""}
           <div class="row-btns typed-btns">${dontKnow}<button type="submit" class="btn primary"${fb ? " disabled" : ""}>${esc(t("check"))}</button></div>
         </form>`;
@@ -637,26 +892,62 @@ function feedbackHTML() {
     ex = r.ex,
     fb = r.fb,
     w = ex.word;
+  if (fb.sitting) return sittingFeedbackHTML();
   const head = fb.correct
     ? `<p class="fb good">${ICONS.check}<b>${esc(t("fb.right"))}</b></p>`
     : `<p class="fb bad">${ICONS.cross}<b>${esc(t(fb.unknown ? "fb.unknown" : "fb.wrong"))}</b></p>`;
-  const right = ex.screen === "5" ? ex.target : ex.askArticle ? X.withArticle(w) : w.w;
+  const right = ["5", "fs"].includes(ex.screen) ? ex.target : ex.askArticle ? X.withArticle(w) : w.w;
   const compare =
     !fb.correct && fb.given
       ? `<dl class="compare"><dt>${esc(t("fb.yours"))}</dt><dd class="yours" lang="de">${esc(fb.given)}</dd><dt>${esc(t("fb.correct"))}</dt><dd lang="de">${esc(right)}</dd></dl>`
       : "";
-  const sentence = ex.screen === "5" ? EXAMPLES[w.id][ex.sentence.idx] : X.cardSentence(EXAMPLES[w.id]);
-  const sentIdx = sentence ? EXAMPLES[w.id].indexOf(sentence) : -1;
+  const sentence = ex.sentence ? EXAMPLES[w.id][ex.sentence.idx] : X.cardSentence(EXAMPLES[w.id]);
+  const sentIdx = ex.sentence ? ex.sentence.idx : sentence ? EXAMPLES[w.id].indexOf(sentence) : -1;
+  const e = S.learn.progress[w.id];
   const notes = [];
-  if (fb.res.completed) notes.push(t("fb.completed", { days: tn("days", S.learn.progress[w.id].iv) }));
-  if (fb.res.entered) notes.push(t("fb.entered"));
+  if (fb.wrongForm) notes.push(t("ex.forms.wrongForm"));
+  if (fb.res.completed) notes.push(t("fb.completed", { days: tn("days", e.iv) }));
+  if (fb.res.entered) notes.push(t(ex.forms ? "fb.formsEntered" : "fb.entered"));
+  if (ex.screen === "fs" && r.mode === "learn" && !fb.res.completed && !fb.res.dropped && e.iv === 0)
+    notes.push(t("fb.formsCount", { n: e.p, need: E.FORMS_NEED }));
   if (fb.res.dropped) notes.push(t("fb.dropped"));
   if (fb.res.relearn) notes.push(t("fb.relearn"));
   return `<div class="sheet ${fb.correct ? "good" : "bad"}" role="dialog" aria-live="polite">
     ${head}${compare}
     ${wordHead(w, false)}
     <p class="gloss small">${esc(w.ru)}</p>
-    ${sentence ? sentenceBlock(w.id, sentIdx, sentenceHTML(sentence), "example") : ""}
+    ${sentence ? sentenceBlock(w.id, sentIdx, sentenceHTML(sentence, w.id), "example") : ""}
+    ${notes.map((n) => `<p class="fb-note">${esc(n)}</p>`).join("")}
+    <button type="button" class="btn primary wide" id="fb-next" data-act="next">${esc(t("next"))}</button>
+  </div>`;
+}
+
+// The end of a sitting: every form with what was answered, and what happens to the word.
+function sittingFeedbackHTML() {
+  const r = ui.run,
+    ex = r.ex,
+    fb = r.fb,
+    w = ex.word,
+    sit = ex.sit;
+  const wrong = sit.results.filter((x) => !x.ok).length;
+  const head = fb.correct
+    ? `<p class="fb good">${ICONS.check}<b>${esc(t("sit.right"))}</b></p>`
+    : `<p class="fb bad">${ICONS.cross}<b>${esc(fb.res.dropped ? t("fb.wrong") : t("sit.wrong", { n: wrong, total: sit.results.length }))}</b></p>`;
+  const results = Object.fromEntries(sit.results.map((x) => [x.slot, x]));
+  const notes = [];
+  if (fb.res.dropped) notes.push(t("fb.dropped"));
+  else if (fb.res.passed) {
+    notes.push(t("sit.passed"));
+    if (fb.res.entered) notes.push(t("fb.formsEntered"));
+  } else {
+    notes.push(t("sit.again"));
+    notes.push(t("sit.mistakes", { n: S.learn.progress[w.id].f }));
+  }
+  return `<div class="sheet ${fb.correct ? "good" : "bad"}" role="dialog" aria-live="polite">
+    ${head}
+    ${wordHead(w, false)}
+    <p class="gloss small">${esc(w.ru)}</p>
+    ${formsTableHTML(w, results)}
     ${notes.map((n) => `<p class="fb-note">${esc(n)}</p>`).join("")}
     <button type="button" class="btn primary wide" id="fb-next" data-act="next">${esc(t("next"))}</button>
   </div>`;
@@ -699,6 +990,99 @@ function renderKeepInput(value) {
   }
 }
 
+// A typed form in a sitting (step 7). Another form of the verb is wrong, with a note (DESIGN 11.2).
+function submitSlot() {
+  const ex = ui.run?.ex;
+  if (!ex?.sit || ui.run.fb) return;
+  if (ex.sit.shown) return sitNext();
+  const typed = $("#answer")?.value ?? "";
+  const v = X.judge(typed, { target: ex.target, word: ex.word, forms: verbForms(ex.word) });
+  if (v === "empty") {
+    ex.note = t("ex.empty");
+    return renderKeepInput(typed);
+  }
+  ex.typed = typed;
+  ex.verdict = v;
+  ex.note = v === "form" ? t("ex.forms.wrongForm") : null;
+  sitAnswer(v === "ok", typed.trim());
+}
+
+// Step 8: the gaps of a sentence (two for a separable verb). Enter in a gap moves on to an empty one first.
+function submitGaps() {
+  const ex = ui.run?.ex;
+  if (!ex || ex.screen !== "fs" || ui.run.fb) return;
+  const fields = [...document.querySelectorAll("#view .gap-in")];
+  const values = fields.map((f) => f.value);
+  const empty = fields.findIndex((f) => !f.value.trim());
+  if (empty >= 0) {
+    const from = fields.indexOf(document.activeElement);
+    if (from >= 0 && empty > from && values.some((v) => v.trim())) return fields[empty].focus();
+    ex.note = t(fields.length > 1 ? "ex.forms.fill" : "ex.empty");
+    render();
+    document.querySelectorAll("#view .gap-in").forEach((f, i) => {
+      f.value = values[i];
+      growGap(f);
+    });
+    return document.querySelectorAll("#view .gap-in")[empty]?.focus();
+  }
+  const two = ex.targets.length > 1;
+  const verdicts = values.map((v, i) =>
+    X.judge(v, { target: ex.targets[i], word: ex.word, forms: two ? verbParts(ex.word) : verbForms(ex.word) }),
+  );
+  ex.typedGaps = values;
+  const correct = verdicts.every((v) => v === "ok");
+  const wrongForm = !correct && verdicts.some((v) => v === "form");
+  finish(correct, { given: values.map((v) => v.trim()).join(" … "), wrongForm });
+}
+
+/* ---------------- the card of a word tapped in an example (DESIGN 11.4) ---------------- */
+
+const PEEK_MAX = 6;
+
+function peekWordHTML(w) {
+  const set = setById(w.set);
+  const group = groupOf(w);
+  const where = [setTitle(set)];
+  if (group && set.set.groups.length > 1) where.push(titleOf(group.title, group.id));
+  const off = !ENABLED.has(w.id);
+  return `<section class="peek-word" data-peek="${esc(w.id)}">
+    ${wordHead(w, false)}
+    <p class="gloss small">${esc(w.ru)}</p>
+    ${F.isFormsWord(w) ? formsTableHTML(w) : ""}
+    <p class="note">${esc(where.join(" · "))}${off ? ` · ${esc(t("peek.off"))}` : ""}</p>
+  </section>`;
+}
+
+function renderPeek() {
+  let el = $("#peek");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "peek";
+    document.body.append(el);
+  }
+  const p = ui.peek;
+  if (!p) {
+    el.innerHTML = "";
+    return;
+  }
+  const words = p.ids.map((id) => BY_ID.get(id)).filter(Boolean);
+  const [first, ...others] = words.slice(0, PEEK_MAX);
+  el.innerHTML = `<div class="peek-back" data-act="peek-close"></div>
+    <div class="sheet peek" role="dialog" aria-modal="true" aria-label="${esc(t("peek.label"))}" tabindex="-1">
+      <div class="peek-top"><span class="peek-t" lang="de">${esc(p.word)}</span><button type="button" class="icon-btn" data-act="peek-close" aria-label="${esc(t("close"))}">${ICONS.close}</button></div>
+      ${first ? peekWordHTML(first) : ""}
+      ${others.length ? `<p class="peek-sub">${esc(t("peek.others"))}</p>${others.map(peekWordHTML).join("")}` : ""}
+    </div>`;
+  el.querySelector(".sheet.peek")?.focus({ preventScroll: true });
+}
+
+function closePeek() {
+  if (!ui.peek) return;
+  ui.peek = null;
+  renderPeek();
+  focusAnswer();
+}
+
 /* ---------------- view: words ---------------- */
 
 function wordMatches(w, term, filter) {
@@ -737,7 +1121,7 @@ function renderWordList() {
         .map(
           (w) => `<li><button type="button" class="wrow" data-act="open-word" data-id="${esc(w.id)}">
         <span class="wmain"><span class="wde-s" lang="de">${esc(X.withArticle(w))}</span><span class="wru">${esc(w.ru)}</span></span>
-        <span class="wside">${dotsHTML(S.learn.progress[w.id])}${freqBar(w)}</span>
+        <span class="wside">${dotsHTML(S.learn.progress[w.id], trackOf(w.id))}${freqBar(w)}</span>
       </button></li>`,
         )
         .join("")}</ul>
@@ -756,7 +1140,10 @@ function viewWordCard(w) {
   const list = EXAMPLES[w.id] || [];
   const group = groupOf(w);
   const debug = DEBUG
-    ? `<section class="group debug"><h2>${esc(t("debug.level"))}</h2><div class="row-btns">${[0, 1, 2, 3, 4, 5]
+    ? `<section class="group debug"><h2>${esc(t("debug.level"))}</h2><div class="row-btns">${Array.from(
+        { length: E.reviewOf(trackOf(w.id)) + 1 },
+        (_, i) => i,
+      )
         .map(
           (s) =>
             `<button type="button" class="btn small" data-act="debug-level" data-id="${esc(w.id)}" data-s="${s}">${s}</button>`,
@@ -765,8 +1152,9 @@ function viewWordCard(w) {
     : "";
   return `<div class="subhead"><button type="button" class="back" data-act="close-word">${ICONS.left}<span>${esc(t("back"))}</span></button></div>
     <section class="card wcard">${wordHead(w)}<p class="gloss">${esc(w.ru)}</p>
+      ${F.isFormsWord(w) ? formsTableHTML(w) : ""}
       <dl class="facts">
-        <dt>${esc(t("card.status"))}</dt><dd>${dotsHTML(e)} ${esc(statusText(e))}</dd>
+        <dt>${esc(t("card.status"))}</dt><dd>${dotsHTML(e, trackOf(w.id))} ${esc(statusText(e, trackOf(w.id)))}</dd>
         <dt>${esc(t("card.set"))}</dt><dd>${esc(setTitle(setById(w.set)))} · ${esc(posText(w.pos))}</dd>
         ${group && setById(w.set).set.groups.length > 1 ? `<dt>${esc(t("card.group"))}</dt><dd>${esc(titleOf(group.title, group.id))} · ${esc(t("sets.order", { n: group.order }))}</dd>` : ""}
         ${w.f == null ? "" : `<dt>${esc(t("card.freq"))}</dt><dd>${freqBar(w, true)}</dd>`}
@@ -783,7 +1171,7 @@ function viewWordCard(w) {
         ? `<ul class="examples">${list
             .map((s, i) => {
               const h = hintParts(w.id, i);
-              return `<li><div class="sent-row"><span lang="de">${sentenceHTML(s)}</span>${speakBtn(X.plainSentence(s), "small")}${h.btn}</div>${h.tr}</li>`;
+              return `<li><div class="sent-row"><span lang="de">${sentenceHTML(s, w.id)}</span>${speakBtn(X.plainSentence(s), "small")}${h.btn}</div>${h.tr}</li>`;
             })
             .join("")}</ul>`
         : `<p class="empty">${esc(t("card.noExamples"))}</p>`
@@ -843,10 +1231,11 @@ function viewStats() {
         })
       : t("stats.calendar.empty", { date });
   }
-  E.wake(S.learn, td, ORDER);
-  const q = E.queueSummary(S.learn, ORDER, td);
-  const maxLv = Math.max(1, ...q.steps);
-  const bars = q.steps
+  E.wake(S.learn, td, ORDER, trackOf);
+  const q = E.queueSummary(S.learn, ORDER, td, trackOf);
+  const steps = shownSteps(q);
+  const maxLv = Math.max(1, ...steps);
+  const bars = steps
     .map(
       (n, i) =>
         `<div class="bar"><b>${n}</b><span class="col"><i style="height:${((n / maxLv) * 100).toFixed(1)}%"></i></span><em>${i === 5 ? "5/5a" : i}</em></div>`,
@@ -890,8 +1279,8 @@ function viewStats() {
       <p class="note" id="cal-sel" aria-live="polite">${esc(sel || t("stats.calendar.hint"))}</p>
     </section>
     <section class="group"><h2>${esc(t("stats.levels"))}</h2>
-      <div class="bars">${bars}</div>
-      <p class="note">${esc(t("stats.levels.note"))}</p>
+      <div class="bars${steps.length > E.REVIEW + 1 ? " nine" : ""}">${bars}</div>
+      <p class="note">${esc(t("stats.levels.note"))}${steps.length > E.REVIEW + 1 ? " " + esc(t("stats.levels.forms")) : ""}</p>
     </section>`;
 }
 
@@ -1085,8 +1474,7 @@ function render(toTop) {
     const sc = $("#cal-scroll");
     if (sc && !ui.calSel) sc.scrollLeft = sc.scrollWidth;
   }
-  if (ui.run?.ex && !ui.run.fb && (ui.run.ex.screen === "5" || ui.run.ex.screen === "5a"))
-    $("#answer")?.focus({ preventScroll: true });
+  focusAnswer();
   if (toTop) window.scrollTo(0, 0);
 }
 
@@ -1097,6 +1485,7 @@ function route() {
   ui.sets.confirm = null;
   if (ui.tab !== "sets") ui.sets.msg = null;
   ui.run = null;
+  closePeek();
   render(true);
 }
 
@@ -1123,7 +1512,7 @@ function hideToast() {
 // "I know this" (exercise screens and the word card): learned at once, with an undo in the toast.
 function markWordLearned(id) {
   const day = today();
-  const res = E.markLearned(S.learn, id, day);
+  const res = E.markLearned(S.learn, id, day, trackOf(id));
   if (res.counted) ST.countMarked(S.days, day, 1);
   save("learn", "days");
   ui.undo = { id, day, prev: res.prev, counted: res.counted };
@@ -1355,8 +1744,30 @@ const A = {
   "card-next": () => finish(true),
   "dont-know": () => {
     const ex = ui.run?.ex;
-    if (ex) finish(false, { unknown: true });
+    if (ex?.sit) sitAnswer(false);
+    else if (ex) finish(false, { unknown: true });
   },
+  fchoose: (el) => {
+    const ex = ui.run?.ex;
+    if (!ex?.sit || ui.run.fb || ex.sit.shown) return;
+    ex.picked = +el.dataset.i;
+    const o = ex.options[ex.picked];
+    sitAnswer(o.ok, o.text);
+  },
+  "sit-next": () => sitNext(),
+  tap: (el) => {
+    const word = el.dataset.t;
+    const ids = F.lookupWord(LOOKUP, word, {
+      start: el.dataset.s === "1",
+      mark: el.dataset.m === "1",
+      own: el.dataset.own || null,
+      preferred: (id) => ENABLED.has(id),
+    });
+    if (!ids.length) return toast(t("peek.none", { word }));
+    ui.peek = { word, ids };
+    renderPeek();
+  },
+  "peek-close": () => closePeek(),
   choose: (el) => {
     const ex = ui.run.ex;
     if (ui.run.fb) return;
@@ -1609,6 +2020,12 @@ document.addEventListener("submit", (e) => {
   if (e.target.dataset.form === "typed") {
     e.preventDefault();
     submitTyped();
+  } else if (e.target.dataset.form === "slot") {
+    e.preventDefault();
+    submitSlot();
+  } else if (e.target.dataset.form === "gaps") {
+    e.preventDefault();
+    submitGaps();
   } else if (e.target.dataset.form === "set-link") {
     e.preventDefault();
     const typed = $("#set-link")?.value ?? "";
@@ -1649,8 +2066,15 @@ document.addEventListener("change", (e) => {
   }
 });
 
+// A gap of a sentence grows with what is typed into it (its first width tells nothing about the answer).
+function growGap(el) {
+  if (el.classList.contains("answer")) return; // the one field of a word without sentences is full width
+  el.style.width = el.value.length > 4 ? `calc(${el.value.length + 1.5}ch + 8px)` : "";
+}
+
 let searchTimer = null;
 document.addEventListener("input", (e) => {
+  if (e.target.classList?.contains("gap-in")) growGap(e.target);
   if (e.target.id === "set-link") ui.sets.link = e.target.value;
   if (e.target.id !== "word-search") return;
   ui.words.term = e.target.value;
@@ -1659,11 +2083,18 @@ document.addEventListener("input", (e) => {
   searchTimer = setTimeout(renderWordList, 150);
 });
 
-// Keyboard: Enter goes on from the feedback sheet and the card; 1/2 pick an option.
+// Keyboard: Enter goes on from the feedback sheet and the card; 1/2 pick an option (1–6 a form); Escape closes
+// the card of a tapped word.
 document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && ui.peek) return closePeek();
   const r = ui.run;
-  if (!r || e.metaKey || e.ctrlKey || e.altKey) return;
-  if (e.key === "Enter" && r.fb && !e.target.matches("button")) {
+  if (!r || e.metaKey || e.ctrlKey || e.altKey || ui.peek) return;
+  if (e.key === "Enter" && r.ex?.sit?.shown && !r.fb && !e.target.matches("button, input")) {
+    e.preventDefault();
+    sitNext();
+  } else if (/^[1-9]$/.test(e.key) && r.ex?.screen === "fc" && !r.fb && !e.target.matches("input")) {
+    $(`[data-act="fchoose"][data-i="${+e.key - 1}"]`)?.click();
+  } else if (e.key === "Enter" && r.fb && !e.target.matches("button")) {
     e.preventDefault();
     A.next();
   } else if (e.key === "Enter" && r.ex?.screen === "0" && !e.target.matches("button, input")) {
@@ -1681,12 +2112,23 @@ window.addEventListener("hashchange", route);
 const debugApi = {
   state: S,
   words: () => WORDS,
+  conj: (id) => BY_ID.get(id)?.conj ?? null,
+  peek: () => ui.peek,
+  lookup: (word, opts = {}) => F.lookupWord(LOOKUP, word, { preferred: (id) => ENABLED.has(id), ...opts }),
   examples: () => EXAMPLES,
   current: () => ui.run && ui.run.ex,
   today: () => today(),
   setLevel(id, s, p = 0) {
     E.placeAt(S.learn, id, s);
     S.learn.progress[id].p = p;
+    save("learn");
+    if (!ui.run) render();
+  },
+  // The word comes next, its state otherwise as it is (mistakes, right answers): a sitting or step 8 again.
+  again(id) {
+    const e = S.learn.progress[id];
+    e.at = Math.min(0, ...Object.values(S.learn.progress).map((x) => x.at)) - 1;
+    if (S.learn.last === id) S.learn.last = null;
     save("learn");
     if (!ui.run) render();
   },
@@ -1707,7 +2149,8 @@ const debugApi = {
   // Every enabled word learned and resting until tomorrow: the next start is "done".
   restAll() {
     const tomorrow = E.addDays(today(), 1);
-    for (const id of ORDER) S.learn.progress[id] = { ...E.fresh(0), s: E.REVIEW, iv: 1, due: tomorrow, n: 7, t: now() };
+    for (const id of ORDER)
+      S.learn.progress[id] = { ...E.fresh(0), s: E.reviewOf(trackOf(id)), iv: 1, due: tomorrow, n: 7, t: now() };
     save("learn");
     render();
   },
@@ -1735,6 +2178,19 @@ const debugApi = {
   },
 };
 if (DEBUG) window.da1 = debugApi;
+
+// The on-screen keyboard must not hide what is typed into: when it opens (the visual viewport shrinks) or a field
+// gets the focus, the field is scrolled up just into the visible part, so as much as possible of the sentence and
+// the prompt above it stays in view (the typing screens keep them above the field).
+function keepFieldVisible() {
+  const el = document.activeElement;
+  const vv = window.visualViewport;
+  if (!vv || !el?.matches?.("#view input[type=text]")) return;
+  const over = el.getBoundingClientRect().bottom - vv.offsetTop - (vv.height - 12);
+  if (over > 0) window.scrollBy(0, over);
+}
+window.visualViewport?.addEventListener("resize", () => setTimeout(keepFieldVisible, 50));
+document.addEventListener("focusin", () => setTimeout(keepFieldVisible, 300));
 
 /* ---------------- service worker ---------------- */
 
