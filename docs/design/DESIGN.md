@@ -515,3 +515,27 @@ missing word itself cannot be tapped, the others can.
 - **Screens:** the badge of a forms word says "step N"; home and statistics show steps 6–8 while an enabled word
   has forms; a word's dots are 9 for a forms word. Typing screens keep the field near the top and scroll it
   just above an on-screen keyboard (visual viewport).
+
+### 11.6 Shorter path (owner's correction, 2026-11-25). Replaces the table of 11.2
+
+Only **irregular** forms get their own exercises. A slot is irregular when its form differs from the computed
+regular pattern of 11.3 (`heißt`, `arbeitet` are regular; `bin`, `fährst`, `kann`, `weiß` are not).
+
+| Step | Exercise                                                            | Passed when      |
+| ---- | ------------------------------------------------------------------- | ---------------- |
+| 0    | Card with the table of forms                                        | "continue"       |
+| 1    | Choice of the infinitive                                            | right            |
+| 2    | Missing vowels of the infinitive                                    | right            |
+| 3    | Build the infinitive from letters                                   | right            |
+| 4    | Type the infinitive                                                 | right            |
+| 5    | Forms choice, **irregular slots only**                              | all of them right |
+| 6    | Forms typing, **irregular slots only**                              | all of them right |
+| 7    | Form in a sentence                                                  | 10 right answers |
+
+- A verb with no irregular slot skips steps 5 and 6: after step 4 comes step 7. So a regular verb is learned
+  in 15 right answers, `sein` in 25 (5 + 5 + 5 + 10), `fahren` in 19 (two irregular slots).
+- There is no forms choice early in the path any more.
+- Step 7 uses all slots, regular and irregular: the ten right answers cover every slot the word has
+  sentences for at least once, the rest are spread evenly.
+- The other rules of 11.2 stay: a sitting, 3 mistakes on a forms step send the word one step back, a wrong
+  sentence does not take away right ones, reviews are one sentence.
