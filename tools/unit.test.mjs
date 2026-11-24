@@ -1301,6 +1301,23 @@ test("table of forms: endings apart, what differs from the regular pattern marke
   assert.equal(F.SLOT_LABEL.wir, "wir / sie / Sie");
 });
 
+test("table of forms: a verb whose every form is irregular is shown plain; one regular form keeps the marks", () => {
+  const plain = (w, ...f) => F.formsTable({ w, conj: conjOf(...f) }).plain;
+  assert.equal(plain("sein", "bin", "bist", "ist", "sind", "seid"), true);
+  assert.equal(plain("haben", "habe", "hast", "hat", "haben", "habt"), false);
+  assert.equal(plain("wissen", "weiß", "weißt", "weiß", "wissen", "wisst"), false);
+  assert.equal(plain("können", "kann", "kannst", "kann", "können", "könnt"), false);
+  assert.equal(plain("werden", "werde", "wirst", "wird", "werden", "werdet"), false);
+  assert.equal(plain("arbeiten", "arbeite", "arbeitest", "arbeitet", "arbeiten", "arbeitet"), false);
+  const sein = F.formsTable({ w: "sein", conj: conjOf("bin", "bist", "ist", "sind", "seid") });
+  assert.deepEqual(F.irregularSlots({ w: "sein", conj: conjOf("bin", "bist", "ist", "sind", "seid") }).length, 5);
+  assert.deepEqual(
+    sein.rows.map((r) => r.parts.map((p) => p.t).join("")),
+    ["bin", "bist", "ist", "sind", "seid"],
+    "the parts still spell the forms",
+  );
+});
+
 test("regular pattern: stem without -en/-n and the separable prefix, -e- after t/d, -t after s/ß/z/x", () => {
   const forms = (w, conj = { ich: "x", du: "y" }) => F.regularForms(w, conj).forms;
   assert.deepEqual(Object.values(forms("lernen")), ["lerne", "lernst", "lernt", "lernen", "lernt"]);

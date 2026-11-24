@@ -152,8 +152,9 @@ export function formParts(real, slot, reg) {
 
 const differs = (parts) => parts.some((p) => p.k === "irr" || p.k === "miss");
 
-// The table of forms of a word: { rows: [{ slot, label, form, parts, irregular }], regular } (regular: no form
-// differs from the pattern).
+// The table of forms of a word: { rows: [{ slot, label, form, parts, irregular }], regular, plain } (regular: no
+// form differs from the pattern; plain: every form does, as in sein, so there is no rule to compare with and the
+// table shows the forms without endings or highlights).
 export function formsTable(word) {
   const conj = word.conj;
   const reg = regularForms(word.w, conj);
@@ -162,7 +163,7 @@ export function formsTable(word) {
     const parts = formParts(form, slot, reg);
     return { slot, label: SLOT_LABEL[slot], form, parts, irregular: differs(parts) };
   });
-  return { rows, regular: rows.every((r) => !r.irregular) };
+  return { rows, regular: rows.every((r) => !r.irregular), plain: rows.every((r) => r.irregular) };
 }
 
 // The irregular slots of a verb: those whose form differs from the regular pattern (DESIGN 11.2: only they get

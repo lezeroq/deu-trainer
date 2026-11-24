@@ -715,20 +715,24 @@ check(
   ).join(" | ") === "ich bin | du bist | er/sie/es ist | wir / sie / Sie sind | ihr seid",
   "the card has the table: persons and forms in order",
 );
-check((await page.$$(".wcard .ftable mark.fi")).length === 5, "sein: every form differs from the pattern");
+check(
+  !(await page.$(".wcard .ftable mark.fi, .wcard .ftable .fe, .wcard .ftable .fm")),
+  "sein: every form is irregular, so the forms are shown plain",
+);
+check(!(await page.$(".wcard .fnote")), "no note under the table");
 await shot("forms-card-irregular");
 await noOverflow("card with the table of forms");
 ex = await exerciseFor(V("fahren"), 0);
 check(
   (await page.$$eval(".wcard .ftable mark.fi", (m) => m.map((x) => x.textContent))).join() === "ä,ä" &&
-    (await text(".wcard .flegend")).includes("отличие"),
-  "fahren: f[ä]hrst, f[ä]hrt and a legend",
+    !(await page.$(".wcard .fnote")),
+  "fahren: f[ä]hrst, f[ä]hrt highlighted, no legend",
 );
 check((await page.$$(".wcard .fe")).length >= 5, "the endings are set apart");
 await shot("forms-card-stem-change");
 ex = await exerciseFor(V("arbeiten"), 0);
 check(
-  !(await page.$(".wcard .ftable mark.fi")) && (await text(".wcard .flegend")).includes("Правильный"),
+  !(await page.$(".wcard .ftable mark.fi")) && (await text(".wcard .fnote")) === "Правильный глагол.",
   "arbeiten: regular",
 );
 await shot("forms-card-regular");
@@ -1058,6 +1062,8 @@ await shot("dark-level4");
 await exerciseFor(byAnswer("Fahrkartenschalter").id, 0);
 await shot("dark-level0-long");
 await noOverflow("level 0 long word");
+await exerciseFor("verben-test:sein", 0);
+await shot("dark-forms-card-sein");
 await exerciseFor("verben-test:fahren", 0);
 await shot("dark-forms-card");
 await click(".wcard .tw");

@@ -504,6 +504,11 @@ without `-en`/`-n` (and without the separable prefix, which is the last word of 
 common beginning and common end of the regular and the real form (`f[ä]hrst`, `n[imm]st`, `[weiß]`, a
 missing ending in `ich kann_`). A verb with no difference gets the note "regular".
 
+Owner's correction (2026-11-25): there is no legend under the table (no texts that explain the interface). A
+verb in which every slot is irregular (`sein`) has no rule to compare with: its forms are shown plain, without
+endings set apart or highlights (`formsTable(word).plain`). Every verb with at least one regular slot keeps the
+highlighting. The forms exercises of 11.2 are unaffected (`sein` still has five irregular slots).
+
 ### 11.4 Tapping a word in an example
 
 Every word of an example sentence (card, exercises after the answer was given, word page) can be tapped; a
@@ -547,7 +552,8 @@ missing word itself cannot be tapped, the others can.
 - **11.3 pattern:** also "-e-" after m/n following a consonant (öffnet, rechnet, atmet); `wir` = the infinitive
   (tun). Several readings of a form are tried (stem + some ending, no ending against the regular stem or the
   regular form) and the one that marks least is shown: `n[im]mst` (not `[imm]`), `w[eiß]_`, `k[a]nn_`,
-  `h[ä]lt_`, `[bi]st`, `ha_t`; the `_` is the "missing" marker. A slot is irregular when its form has a mark.
+  `h[ä]lt_`, `[bi]st`, `ha_t`; the `_` is the "missing" marker (no tooltip). A slot is irregular when its form has
+  a mark.
 - **11.4:** words of phrases are found after the words themselves ("Hause" → "zu Hause"); a marked word always
   leads to the sentence's own word first; up to six matches in the sheet. Gap sentences of exercise 5 also have
   tappable words (not the gap).

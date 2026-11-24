@@ -510,18 +510,20 @@ function tapWord(x, own) {
 
 /* ---------------- the table of forms (DESIGN 11.3) ---------------- */
 
-const partsHTML = (parts) =>
-  parts
-    .map((p) =>
-      p.k === "irr"
-        ? `<mark class="fi">${esc(p.t)}</mark>`
-        : p.k === "end"
-          ? `<span class="fe">${esc(p.t)}</span>`
-          : p.k === "miss"
-            ? `<span class="fm" title="${esc(t("forms.missing"))}"></span>`
-            : esc(p.t),
-    )
-    .join("");
+const partsHTML = (parts, plain = false) =>
+  plain
+    ? esc(parts.map((p) => p.t).join(""))
+    : parts
+        .map((p) =>
+          p.k === "irr"
+            ? `<mark class="fi">${esc(p.t)}</mark>`
+            : p.k === "end"
+              ? `<span class="fe">${esc(p.t)}</span>`
+              : p.k === "miss"
+                ? `<span class="fm" aria-hidden="true"></span>`
+                : esc(p.t),
+        )
+        .join("");
 
 // The forms of a verb by person, endings quiet, what is irregular in the accent colour. `results`: the answers
 // of a sitting by slot ({ ok, given }), shown in a third column.
@@ -537,13 +539,11 @@ function formsTableHTML(w, results = null) {
           : res.ok
             ? `<td class="fres ok">${ICONS.check}</td>`
             : `<td class="fres bad">${res.given ? `<s lang="de">${esc(res.given)}</s>` : ICONS.cross}</td>`;
-      return `<tr${res && !res.ok ? ' class="missed"' : ""}><th scope="row" lang="de">${esc(r.label)}</th><td class="ff" lang="de">${partsHTML(r.parts)}</td>${mark}</tr>`;
+      return `<tr${res && !res.ok ? ' class="missed"' : ""}><th scope="row" lang="de">${esc(r.label)}</th><td class="ff" lang="de">${partsHTML(r.parts, tb.plain)}</td>${mark}</tr>`;
     })
     .join("");
-  const legend = tb.regular
-    ? t("forms.regular")
-    : `<span class="fe">-e</span> <mark class="fi">ä</mark> ${esc(t("forms.legend"))}`;
-  return `<div class="fbox"><p class="forms-h">${esc(t("forms.title"))}</p><table class="ftable"><tbody>${rows}</tbody></table><p class="flegend">${tb.regular ? esc(legend) : legend}</p></div>`;
+  const note = tb.regular ? `<p class="fnote">${esc(t("forms.regular"))}</p>` : "";
+  return `<div class="fbox"><p class="forms-h">${esc(t("forms.title"))}</p><table class="ftable"><tbody>${rows}</tbody></table>${note}</div>`;
 }
 
 // The Russian translation of example sentence `idx` of a word, if the translations have loaded and have it.
@@ -1331,7 +1331,6 @@ function viewSettings() {
       <ul class="set-summary">${SETS.filter(setOn)
         .map((x) => `<li>${esc(setTitle(x))}</li>`)
         .join("")}</ul>
-      <p class="note">${esc(t("set.sets.note"))}</p>
       <button type="button" class="btn wide" data-act="go" data-tab="sets">${esc(t("sets.open"))}${ICONS.right}</button>
     </section>
     <section class="group"><h2>${esc(t("set.learning"))}</h2>
@@ -1431,7 +1430,6 @@ function viewSets() {
   const db = dbAvailable();
   return `<div class="subhead"><button type="button" class="back" data-act="go" data-tab="settings">${ICONS.left}<span>${esc(t("back"))}</span></button></div>
     <div id="sets-msg">${setsMsgHTML()}${replace}</div>
-    <p class="note">${esc(t("sets.note"))}</p>
     ${SETS.map(setBlock).join("")}
     <section class="group"><h2>${esc(t("sets.add"))}</h2>
       ${db ? "" : `<p class="note warn-note">${esc(t("sets.noDb"))}</p>`}

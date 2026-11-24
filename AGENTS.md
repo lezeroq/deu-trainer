@@ -66,6 +66,8 @@ make format     # black, isort, eslint --fix, prettier
 - Engine, exercises and stats stay pure (no DOM, storage or clock); randomness comes in as `rng`. When you
   change a learning rule, change its unit test, run `make simulate` against the targets of DESIGN 9 and note
   any deviation in the README.
+- No texts that explain the interface (legends, how-to hints, notes on what a screen does): the owner does not
+  want them. Facts about a word or a set are fine.
 - Interface text lives only in `app/js/i18n.js`, for every language in `LANGS`; the unit tests check keys,
   placeholders and plural forms.
 - The progress shape (`learn`, `days`, `settings`) and the backup (format 2) are checked strictly on import

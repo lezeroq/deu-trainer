@@ -1758,14 +1758,10 @@ mark.fi {
   vertical-align: -0.1em;
   border-bottom: 2.5px solid var(--accent);
 }
-.flegend {
+.fnote {
   margin: 2px 0 0;
   font-size: 13px;
   color: var(--muted);
-}
-.flegend .fe,
-.flegend mark.fi {
-  font: 700 13px/1 var(--round);
 }
 .ftable .fres {
   width: 1%;
