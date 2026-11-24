@@ -698,7 +698,7 @@ const keyboardCheck = async (what, top) => {
 await upload("tools/fixtures/forms-set.json");
 check((await waitMsg("добавлен")).includes("4 слова"), "a set of verbs with forms is added");
 await click('[data-act="go"][data-tab="learn"]');
-check((await page.$$(".lvls li")).length === 9, "home shows steps 0–8 once forms words are on");
+check((await page.$$(".lvls li")).length === 8, "home shows steps 0–7 once forms words are on");
 
 // step 0: the card with the table of forms, irregular parts marked
 ex = await exerciseFor(V("sein"), 0);
@@ -759,12 +759,27 @@ ex = await exerciseFor(V("sein"), 1);
 check(ex.level === "1" && ex.options.some((o) => o.text === "sein"), "step 1: choice of the infinitive");
 await click(`[data-act="choose"][data-i="${ex.options.findIndex((o) => o.ok)}"]`);
 await page.waitForSelector(".sheet.good");
-check((await progressOf(V("sein"))).s === 2, "step 1 passed");
+check((await progressOf(V("sein"))).s === 2, "step 1 passed: vowels next (no early forms choice)");
+await click("#fb-next");
+check(
+  (await exerciseFor(V("sein"), 2)).level === "2" && (await exerciseFor(V("sein"), 4)).level === "5a",
+  "steps 2–4 of a verb: vowels, letters, the infinitive typed",
+);
+await click('[data-act="close-run"]');
+
+// a regular verb: after typing the infinitive straight to the sentences
+ex = await exerciseFor(V("arbeiten"), 4);
+check(ex.level === "5a", "arbeiten at step 4: type the infinitive");
+await page.type("#answer", "arbeiten");
+await page.keyboard.press("Enter");
+await page.waitForSelector(".sheet.good");
+let pr = await progressOf(V("arbeiten"));
+check(pr.s === 7 && (await text(".sheet")).includes("10 верных"), "a regular verb skips the forms steps: step 7");
 await click("#fb-next");
 
-// step 2: forms choice, every person once, all right
-ex = await exerciseFor(V("sein"), 2);
-check(ex.level === "fc" && ex.sit.slots.length === 5, "step 2: a sitting over the five persons");
+// step 5: forms choice of the irregular persons (sein: all five), all right
+ex = await exerciseFor(V("sein"), 5);
+check(ex.level === "fc" && ex.sit.slots.length === 5, "step 5: a sitting over sein's five irregular persons");
 check(
   [...ex.options.map((o) => o.text)].sort().join() === "bin,bist,ist,seid,sein,sind",
   "options: the forms and the infinitive",
@@ -780,13 +795,18 @@ for (let i = 0; i < 5; i++) {
 }
 await page.waitForSelector(".sheet.good");
 check((await text(".sheet .fb")).includes("Все формы верно"), "all right: the sitting is passed");
-check((await progressOf(V("sein"))).s === 3, "… and the word is at step 3");
+check((await progressOf(V("sein"))).s === 6, "… and the word is at step 6");
 check((await dayEx()) === exBefore + 5, "each question counts as an exercise");
 await shot("forms-choice-done");
 await click("#fb-next");
 
-// step 6: a mistake: the right form is shown, the sitting is repeated later, the mistake counted
-ex = await exerciseFor(V("fahren"), 6);
+// fahren: only du and er are irregular; a mistake shows the right form, the sitting is repeated later
+ex = await exerciseFor(V("fahren"), 5);
+check(
+  [...ex.sit.slots].sort().join() === "du,er" && (await page.$$(".sitbar .chip")).length === 2,
+  "only the irregular persons are asked, and only they have a chip",
+);
+check(ex.options.length === 5, "the options are still all the forms of the verb");
 await click(`[data-act="fchoose"][data-i="${ex.options.findIndex((o) => !o.ok)}"]`);
 await page.waitForSelector('[data-act="sit-next"]');
 check(
@@ -795,15 +815,14 @@ check(
 );
 await shot("forms-choice-wrong");
 await click('[data-act="sit-next"]');
-for (let i = 1; i < 5; i++) {
-  const cur = await current();
-  await click(`[data-act="fchoose"][data-i="${cur.options.findIndex((o) => o.ok)}"]`);
-}
+ex = await current();
+await click(`[data-act="fchoose"][data-i="${ex.options.findIndex((o) => o.ok)}"]`);
 await page.waitForSelector(".sheet.bad");
-check((await text(".sheet .fb")).includes("Ошибок: 1 из 5"), "one mistake: the sitting is not passed");
-let pr = await progressOf(V("fahren"));
-check(pr.s === 6 && pr.f === 1, "still step 6, one mistake counted");
+check((await text(".sheet .fb")).includes("Ошибок: 1 из 2"), "one mistake: the sitting is not passed");
+pr = await progressOf(V("fahren"));
+check(pr.s === 5 && pr.f === 1, "still step 5, one mistake counted");
 check((await page.$$(".sheet .ftable tr.missed")).length === 1, "the table marks the missed person");
+check((await page.$$(".sheet .ftable tr")).length === 5, "… in the whole table of forms");
 await shot("forms-choice-again");
 await click("#fb-next");
 // the next sitting: two more mistakes make three, the word goes one step back at once
@@ -814,15 +833,15 @@ ex = await current();
 await click(`[data-act="fchoose"][data-i="${ex.options.findIndex((o) => !o.ok)}"]`);
 await page.waitForSelector(".sheet.bad");
 pr = await progressOf(V("fahren"));
-check(pr.s === 5 && pr.f === 0, "the third mistake of the step: one step back");
+check(pr.s === 4 && pr.f === 0, "the third mistake at step 5: back to step 4");
 check((await text(".sheet")).includes("уровень ниже"), "… and the sheet says so");
 await click("#fb-next");
 
-// step 7: forms typing (separable verb); another form of the verb is wrong, with a note
-ex = await exerciseFor(V("aufstehen"), 7);
-check(ex.level === "ft" && (await text(".fprompt")).includes("(aufstehen)"), "step 7: type the form");
+// step 6: forms typing; another form of the verb is wrong, with a note
+ex = await exerciseFor(V("sein"), 6);
+check(ex.level === "ft" && (await text(".fprompt")).includes("(sein)"), "step 6: type the form");
 await keyboardCheck("forms-typing", ".fprompt");
-const otherForm = Object.values(conjOf("aufstehen")).find((f) => f !== ex.target);
+const otherForm = Object.values(conjOf("sein")).find((f) => f !== ex.target);
 await page.type("#answer", otherForm);
 await page.keyboard.press("Enter");
 await page.waitForSelector(".fcorr");
@@ -842,9 +861,9 @@ for (let i = 1; i < 5; i++) {
   await sleep(80);
 }
 await page.waitForSelector(".sheet.bad");
-check((await text(".sheet .fb")).includes("1 из 5"), "step 7: one mistake, repeated later");
+check((await text(".sheet .fb")).includes("1 из 5"), "step 6: one mistake, repeated later");
 await click("#fb-next");
-ex = await again(V("aufstehen"));
+ex = await again(V("sein"));
 for (let i = 0; i < 5; i++) {
   const cur = await current();
   await page.type("#answer", cur.target.toUpperCase());
@@ -852,14 +871,14 @@ for (let i = 0; i < 5; i++) {
   await sleep(80);
 }
 await page.waitForSelector(".sheet.good");
-pr = await progressOf(V("aufstehen"));
-check(pr.s === 8 && pr.p === 0, "step 7 passed: step 8, no right answers yet");
+pr = await progressOf(V("sein"));
+check(pr.s === 7 && pr.p === 0, "step 6 passed: step 7, no right answers yet");
 check((await text(".sheet")).includes("10 верных"), "the sheet says what comes next");
 await click("#fb-next");
 
-// step 8: the form in a sentence, two gaps for a separable verb; ten right answers make it learned
-ex = await exerciseFor(V("aufstehen"), 8, 9);
-check(ex.level === "fs" && ex.targets.length === 2, `step 8: two gaps (${ex.targets.join(" … ")})`);
+// step 7: the form in a sentence, two gaps for a separable verb; ten right answers make it learned
+ex = await exerciseFor(V("aufstehen"), 7, 9);
+check(ex.level === "fs" && ex.targets.length === 2, `step 7: two gaps (${ex.targets.join(" … ")})`);
 check((await page.$$(".exercise .gap-in")).length === 2, "two fields in the sentence");
 check(
   !(await page.$(".exercise .fsent b")) && (await page.$$(".exercise .fsent .tw")).length > 0,
@@ -884,13 +903,29 @@ check(true, "after the answer every word of the sentence is tappable");
 await click('.peek-top [data-act="peek-close"]');
 await click("#fb-next");
 
-// step 8 rotation: each right answer asks the next person with another sentence
-ex = await exerciseFor(V("sein"), 8);
+// step 7 rotation: each right answer asks the next person with another sentence
+ex = await exerciseFor(V("sein"), 7);
 const slotsAsked = [],
   sentencesAsked = [];
 for (let i = 0; i < 5; i++) {
   slotsAsked.push(ex.slot);
   sentencesAsked.push(ex.sentence.idx);
+  if (i === 1) {
+    // a form of another verb of the sets fits the gap: no mistake the first time, the translation opens
+    check(!(await page.$(".exercise .hint")), "the sentence step does not name the verb");
+    const before = await progressOf(V("sein"));
+    await page.type(".gap-in", "arbeite");
+    await page.keyboard.press("Enter");
+    await page.waitForSelector(".typed .fb-note.warn");
+    check((await text(".typed .fb-note.warn")).includes("другое слово"), "another verb typed: “another word”");
+    check(await trShown(".exercise"), "… the translation of the sentence opens");
+    check(
+      JSON.stringify(await progressOf(V("sein"))) === JSON.stringify(before) && !(await page.$(".sheet")),
+      "… and it is no answer: nothing counted",
+    );
+    check((await page.$eval(".gap-in", (el) => el.value)) === "", "… the gap is empty for one more try");
+    await shot("forms-gap1-other-word");
+  }
   await page.type(".gap-in", ex.targets[0]);
   await page.keyboard.press("Enter");
   await page.waitForSelector(".sheet.good");
@@ -909,9 +944,9 @@ const wrongForm = Object.values(conjOf("sein")).find((f) => f.toLowerCase() !== 
 await page.type(".gap-in", wrongForm);
 await page.keyboard.press("Enter");
 await page.waitForSelector(".sheet.bad");
-check((await text(".sheet")).includes("форма того же глагола"), "step 8: another form is wrong, with a note");
+check((await text(".sheet")).includes("форма того же глагола"), "step 7: another form is wrong, with a note");
 pr = await progressOf(V("sein"));
-check(pr.p === 5 && pr.f === 1 && pr.s === 8, "a wrong answer does not take away right ones");
+check(pr.p === 5 && pr.f === 1 && pr.s === 7, "a wrong answer does not take away right ones");
 check((await text(".sheet")).includes("5 из 10"), "the sheet counts the right answers");
 await click("#fb-next");
 ex = await again(V("sein"));
@@ -927,7 +962,7 @@ await page.$eval("#word-search", (el) => {
 await sleep(400);
 await click(`[data-act="open-word"][data-id="${V("sein")}"]`);
 await page.waitForSelector(".wcard .ftable");
-check((await page.$$(".debug [data-act='debug-level']")).length === 9, "debug: steps 0–8 for a forms word");
+check((await page.$$(".debug [data-act='debug-level']")).length === 8, "debug: steps 0–7 for a forms word");
 check((await page.$$(".examples .tw")).length > 20, "the examples' words are tappable");
 const unknownWord = await page.$(".examples .tw.none");
 check(!!unknownWord, "a word in no set does not look tappable");
@@ -942,8 +977,8 @@ await page.$eval("#word-search", (el) => {
   el.dispatchEvent(new Event("input", { bubbles: true }));
 });
 await click('[data-act="go"][data-tab="stats"]');
-await page.waitForSelector(".bars.nine");
-check((await page.$$(".bars .bar")).length === 9, "statistics: steps 0–8");
+await page.waitForSelector(".bars.eight");
+check((await page.$$(".bars .bar")).length === 8, "statistics: steps 0–7");
 await (await page.$(".bars")).evaluate((e) => e.scrollIntoView({ block: "center" }));
 await shot("stats-levels-forms");
 
@@ -1008,10 +1043,10 @@ await click(".wcard .tw");
 await page.waitForSelector(".sheet.peek");
 await shot("dark-peek");
 await click('.peek-top [data-act="peek-close"]');
-ex = await exerciseFor("verben-test:sein", 6);
+ex = await exerciseFor("verben-test:sein", 5);
 await click(`[data-act="fchoose"][data-i="${ex.options.findIndex((o) => !o.ok)}"]`);
 await shot("dark-forms-choice-wrong");
-ex = await exerciseFor("verben-test:aufstehen", 8);
+ex = await exerciseFor("verben-test:aufstehen", 7);
 await page.type(".gap-in[data-i='0']", ex.targets[0]);
 await shot("dark-forms-gap2");
 await click('[data-act="close-run"]');
@@ -1042,6 +1077,54 @@ check(
 );
 await page.emulateMediaFeatures([{ name: "prefers-color-scheme", value: "light" }]);
 await click('[data-act="set-lang"][data-v="ru"]');
+
+/* ---------------- verbs in progress from the path before (DESIGN 11.2) ---------------- */
+
+// Progress written by the version with steps 0–8 (an early forms choice at step 2) moves once, at the next start,
+// to the same exercise on the new path; a regular verb has no forms steps and falls back to step 4.
+await click('[data-act="go"][data-tab="learn"]');
+await page.evaluate(() => {
+  const p = window.da1.state.learn.progress;
+  const old = (s, extra = {}) => ({ s, f: 1, at: 0, p: 0, iv: 0, due: null, clean: true, n: 9, w: 1, t: 0, ...extra });
+  p["verben-test:sein"] = old(8, { p: 4 });
+  p["verben-test:fahren"] = old(3);
+  p["verben-test:arbeiten"] = old(6);
+  p["verben-test:aufstehen"] = old(8, { iv: 2, due: "2099-01-01" });
+  localStorage.removeItem("da1:v2:mark:formsPath2");
+  window.da1.again("verben-test:sein"); // saves the progress
+});
+await page.reload({ waitUntil: "networkidle0" });
+await page.waitForSelector(".kpis");
+const migrated = await page.evaluate(() =>
+  ["sein", "fahren", "arbeiten", "aufstehen"].map((id) => {
+    const e = window.da1.state.learn.progress["verben-test:" + id];
+    return [e.s, e.p, e.f, e.due];
+  }),
+);
+check(
+  JSON.stringify(migrated) ===
+    JSON.stringify([
+      [7, 4, 0, null],
+      [2, 0, 0, null],
+      [4, 0, 0, null],
+      [7, 0, 0, "2099-01-01"],
+    ]),
+  `old steps of verbs moved to the new path: ${JSON.stringify(migrated)}`,
+);
+check(
+  await page.evaluate(() => localStorage.getItem("da1:v2:mark:formsPath2") !== null),
+  "… once: the device remembers it",
+);
+await page.evaluate(() => {
+  window.da1.state.learn.progress["verben-test:fahren"].s = 3;
+  window.da1.again("verben-test:fahren");
+});
+await page.reload({ waitUntil: "networkidle0" });
+await page.waitForSelector(".kpis");
+check(
+  (await page.evaluate(() => window.da1.state.learn.progress["verben-test:fahren"].s)) === 3,
+  "new progress is not moved again",
+);
 
 /* ---------------- persistence and offline ---------------- */
 

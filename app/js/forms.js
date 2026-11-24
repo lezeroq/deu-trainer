@@ -150,16 +150,29 @@ export function formParts(real, slot, reg) {
   return merge(parts);
 }
 
-// The table of forms of a word: { rows: [{ slot, label, form, parts }], regular } (regular: no part differs).
+const differs = (parts) => parts.some((p) => p.k === "irr" || p.k === "miss");
+
+// The table of forms of a word: { rows: [{ slot, label, form, parts, irregular }], regular } (regular: no form
+// differs from the pattern).
 export function formsTable(word) {
   const conj = word.conj;
   const reg = regularForms(word.w, conj);
   const rows = conjSlots(conj).map((slot) => {
     const form = conj[slot];
-    return { slot, label: SLOT_LABEL[slot], form, parts: formParts(form, slot, reg) };
+    const parts = formParts(form, slot, reg);
+    return { slot, label: SLOT_LABEL[slot], form, parts, irregular: differs(parts) };
   });
-  return { rows, regular: rows.every((r) => r.parts.every((p) => p.k !== "irr" && p.k !== "miss")) };
+  return { rows, regular: rows.every((r) => !r.irregular) };
 }
+
+// The irregular slots of a verb: those whose form differs from the regular pattern (DESIGN 11.2: only they get
+// the forms choice and the forms typing). [] for a regular verb.
+export const irregularSlots = (word) =>
+  isFormsWord(word)
+    ? formsTable(word)
+        .rows.filter((r) => r.irregular)
+        .map((r) => r.slot)
+    : [];
 
 /* ---------------- the forms choice ---------------- */
 
@@ -372,4 +385,17 @@ export function lookupWord(map, token, { start = false, mark = false, own = null
   const ranked = [...words, ...tier(PHRASE, words)];
   if (own && (mark || ranked.includes(own))) return [own, ...ranked.filter((id) => id !== own)];
   return ranked;
+}
+
+// The other words of the loaded sets that a typed answer spells (DESIGN 11.2: a gap may fit several words, "Ich
+// ___ in Berlin."): their ids, the asked word left out; [] when it is no word of the sets. The first word of what
+// was typed counts (the verb part of a separable form); any case.
+export function otherWords(map, typed, ownId) {
+  const word = String(typed ?? "")
+    .normalize("NFC")
+    .trim()
+    .split(/\s+/)[0];
+  if (!word) return [];
+  const ids = [...lookupWord(map, word, { start: true }), ...lookupWord(map, word[0].toUpperCase() + word.slice(1))];
+  return [...new Set(ids)].filter((id) => id !== ownId);
 }

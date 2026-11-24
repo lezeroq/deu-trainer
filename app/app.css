@@ -1697,15 +1697,15 @@ body.focus .toast {
 }
 
 /* ---------- verbs with forms (DESIGN 11) ---------- */
-.lvls.nine,
-.bars.nine {
-  grid-template-columns: repeat(9, minmax(0, 1fr));
+.lvls.eight,
+.bars.eight {
+  grid-template-columns: repeat(8, minmax(0, 1fr));
 }
-.lvls.nine {
-  gap: 4px;
-}
-.bars.nine {
+.lvls.eight {
   gap: 5px;
+}
+.bars.eight {
+  gap: 6px;
 }
 .dots.forms {
   gap: 2px;

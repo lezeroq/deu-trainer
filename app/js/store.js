@@ -48,6 +48,10 @@ export function save(...keys) {
   for (const k of keys) write(k, S[k]);
 }
 
+// One-off markers of this device, outside the progress and the backups (a migration that ran, say).
+export const hasMark = (name) => read("mark:" + name, null) !== null;
+export const setMark = (name) => write("mark:" + name, 1);
+
 /* ---------------- export and import ---------------- */
 
 // addedSets: the records of the added sets ({ id, file, source, ... }).
@@ -95,13 +99,16 @@ const sameKeys = (obj, keys) => Object.keys(obj).length === keys.length && keys.
 const unknownKeys = (obj, allowed) => Object.keys(obj).filter((k) => !allowed.includes(k));
 
 // A word's state (engine.js). The ranges cover both paths of DESIGN 11.2: a word without forms has steps 0..5
-// and review bits 0..3 in p; a forms word has steps 0..8 and, at step 8, counts right answers in p (0..10).
-// Which path a word follows is in its set, which may not be present, so the check takes the wider range.
+// and review bits 0..3 in p; a forms word has steps 0..7 and, at step 7, counts right answers in p (0..10).
+// Which path a word follows is in its set, which may not be present, so the check takes the wider range. Step 8
+// is the last step of the version before the shorter path of DESIGN 11.2: such a backup still loads, and the
+// engine places the word on its path (engine.fit).
+const MAX_STEP = FORMS_REVIEW + 1;
 export function wordOk(e) {
   return (
     isObj(e) &&
     sameKeys(e, WORD_KEYS) &&
-    between(e.s, 0, FORMS_REVIEW) &&
+    between(e.s, 0, MAX_STEP) &&
     isCount(e.f) &&
     Number.isInteger(e.at) &&
     between(e.p, 0, FORMS_NEED) &&

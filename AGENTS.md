@@ -55,10 +55,11 @@ make format     # black, isort, eslint --fix, prettier
   word is identified by `<set id>:<word id>`; built-in word ids (`w0001` …) and set ids never change.
 - Everything shown from a set file is escaped text (`esc()` in `app.js`).
 - Verbs with forms (DESIGN 11): `conj` alone makes a word a forms word (never `pos`, a set id or a group). The
-  engine is told the path of each word through `track(id)` in its context ("forms" or "word"); a word without
-  `conj` follows exactly the rules of DESIGN 6. A forms word keeps the stored shape: `s` goes up to 8 and `p`
-  counts the right answers of step 8. The e2e test reaches every step with `da1.setLevel(id, step, p)` and
-  repeats a sitting with `da1.again(id)`.
+  engine is told the path of each word through `track(id)` in its context: "forms" (a verb with irregular
+  persons, `forms.irregularSlots`), "formsRegular" (none: steps 0–4 and 7) or "word"; a word without `conj`
+  follows exactly the rules of DESIGN 6. A forms word keeps the stored shape: `s` goes up to 7 and `p` counts the
+  right answers of step 7. The e2e test reaches every step with `da1.setLevel(id, step, p)` and repeats a
+  sitting with `da1.again(id)`.
 - Engine, exercises and stats stay pure (no DOM, storage or clock); randomness comes in as `rng`. When you
   change a learning rule, change its unit test, run `make simulate` against the targets of DESIGN 9 and note
   any deviation in the README.

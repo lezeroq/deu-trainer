@@ -11,8 +11,8 @@ progress stays on the device.
   a sentence gap, and recall from the gloss. Then day-based reviews of up to 5 days, a RANDOM mode, statistics
   with a GitHub-style calendar.
 - Verbs with forms: a word with its present tense in the set file (`conj`) shows a table of its forms (endings
-  set apart, irregular spellings highlighted) and gets exercises on every form, ending with the form typed into
-  example sentences ten times (DESIGN section 11).
+  set apart, irregular spellings highlighted) and gets exercises on its irregular forms, ending with the form
+  typed into example sentences ten times (DESIGN section 11).
 - Every word of an example sentence can be tapped: a sheet shows that word's card and closes back to where you
   were.
 - A light-bulb hint shows the Russian translation of an example sentence, where one exists.
@@ -55,11 +55,11 @@ Two wrong answers at a level move it one level down. "Уже знаю" on any ex
 5-day rest, with an undo in the toast. New words arrive ten at a time, most frequent first,
 whenever the young part of the queue runs low. The rules are in `app/js/engine.js` and DESIGN section 6.
 
-A verb with forms takes steps 0–8 instead: card with the table, choice of the infinitive, every form chosen
-(one sitting over all persons), vowels, letters, the infinitive typed, every form chosen again, every form
-typed, and then the form typed into an example sentence until it was right ten times. A sitting is passed when
-every person is right; three mistakes at one of these steps move the word one step back. A review of such a verb
-is one sentence (DESIGN section 11.2).
+A verb with forms takes steps 0–7 instead: card with the table, choice of the infinitive, vowels, letters, the
+infinitive typed, then the forms that differ from the regular pattern chosen and typed (one sitting over those
+persons each; a regular verb skips them), and then the form typed into an example sentence until it was right
+ten times. A sitting is passed when every person asked is right; three mistakes at one of these steps move the
+word one step back. A review of such a verb is one sentence (DESIGN section 11.2).
 
 ## Deviations from the design
 
@@ -89,33 +89,40 @@ is one sentence (DESIGN section 11.2).
     previous version; format 1 backups are converted once with `tools/convert_backup.mjs` (owner's decision).
 
 - **Verbs with forms (DESIGN 11)**, where the implementation fills in or differs from the text:
-  - No new stored field: `s` goes up to 8 and, at step 8, `p` counts the right answers (the backup check takes
-    the wider ranges, 0..8 and 0..10, for every word, since a word's set may not be present). A stored state read
-    on the other path (a set gained or lost `conj`) is fitted: a step beyond the path's last step becomes the
-    last step.
-  - Which sentence step 8 shows is computed from the stored counters, not remembered: the person moves on with
+  - No new stored field: `s` goes up to 7 and, at step 7, `p` counts the right answers (the backup check takes
+    the wider ranges, 0..8 and 0..10, for every word, since a word's set may not be present; 8 is the last step
+    of the first version of the verb path). A stored state read on another path (a set gained or lost `conj`, a
+    verb's forms changed) is fitted: a step beyond the path's last step becomes the last step, a step the path
+    does not have (5 and 6 for a regular verb) the one before.
+  - Verbs in progress from the first version of the path (steps 0–8, deployed for a few hours) move once per
+    device to the step of the same exercise (old 2 and 3 → 2, 4 → 3, … 8 → 7; a regular verb at old 6–7 → 4);
+    a marker `da1:v2:mark:formsPath2`, outside the progress and the backups, makes it happen only once.
+  - Which sentence step 7 shows is computed from the stored counters, not remembered: the person moves on with
     every right answer (any five right answers in a row cover all five persons), a person's sentences come round
     in turn, a mistake brings the next sentence of the same person, and never the sentence shown just before
     (if a person has only one sentence, the next person comes instead). A sentence whose form two persons
     share (steht: er, ihr) counts for the one with fewer sentences.
+  - "Another word in the gap" (no mistake the first time, translation opened, one more try) uses the tapped-word
+    lookup on the first word typed. Exercise 5 of ordinary words, which already had this kind of retry for
+    synonyms, follows the same rule; there is one such retry per exercise.
   - The third mistake of a sitting step ends the sitting at once (one step back); the rest is not asked.
-  - Three mistakes in a review of a forms word: back to step 7 and learned again from the start (ten right
+  - Three mistakes in a review of a forms word: one step back and learned again from the start (ten right
     answers), as a word that drops out of its review stage starts again at one day.
-  - Step 5 (the infinitive typed, "as exercise 5a") keeps 5a's retry for "right word, wrong form"; in the forms
+  - Step 4 (the infinitive typed, "as exercise 5a") keeps 5a's retry for "right word, wrong form"; in the forms
     typing and in sentences another form of the verb counts as wrong, with a note.
   - A forms word without any sentence that spells a person's form gets one typed form ("du ___ (sein)") as its
-    step-8 exercise.
-  - The badge of a forms word says "step" (0–8); home and statistics show steps 6–8 while an enabled word has
-    forms.
+    step-7 exercise.
+  - The badge of a forms word says "step" (0–7); home and statistics show steps 6 and 7 while an enabled word
+    has forms.
   - Tapping words: also the words of phrases are found ("Hause" → "zu Hause"), after the words themselves; a
     marked word always leads to the sentence's own word first; the sheet lists up to six matches. Words in the
     gap sentences of ordinary words (exercise 5) are tappable too, the missing word not.
   - Simulation with the 53 verbs of `sets/artsiom-a1-lessons.json` learned before the core words
-    (`--set-file sets/artsiom-a1-lessons.json` for `tools/simulate.mjs`, 90 % right): a verb needs 44 exercises
-    to its first rest (median 41, p90 65; each question of a sitting counts), the 53 verbs are learned once after
-    20 days. While they fill the queue, new words pause for up to 474 exercises (8 days without a new word at
-    the start). The targets of DESIGN 9 still hold: ordinary words 7.8 exercises, no repeats within 5, queue
-    10–40.
+    (`--set-file sets/artsiom-a1-lessons.json` for `tools/simulate.mjs`, 90 % right, seeds 1–5): a regular verb
+    needs 16 exercises to its first rest (p90 17–19), a verb with two irregular persons 21–22 (p90 24–26), `sein`
+    26–56 (38 in the middle); all 53 verbs are learned once after 10–11 days; new words pause for up to 340–390
+    exercises (1–2 days without a new word at the start). The targets of DESIGN 9 still hold: ordinary words 7.8
+    exercises, no repeats within 5, queue 10–40.
 
 The full numbers are in the report of `make simulate`; the exercise count to a first rest (7.8 at 90 %
 accuracy) is set by the seven exercises the design requires, not by a constant.

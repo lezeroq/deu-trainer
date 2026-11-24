@@ -75,10 +75,12 @@ if (args["set-file"]) {
 const rows = SE.orderedWords(sets);
 const order = rows.map((r) => r.uid);
 const goal = new Set(order.filter((id) => SE.splitUid(id).set === enabled[0])); // the first set, e.g. core
-// The path of each word (DESIGN 11): "forms" for a word with conj, its number of slots for the sittings.
-const slotsOf = new Map(rows.map((r) => [r.uid, F.conjSlots(r.word.conj).length]));
-const track = (id) => (slotsOf.get(id) >= F.MIN_SLOTS ? "forms" : "word");
-const formsWords = order.filter((id) => track(id) === "forms");
+// The path of each word (DESIGN 11.2): a word with conj is "forms" when it has irregular persons (asked in the
+// sittings), else "formsRegular"; slotsOf: the number of irregular persons.
+const slotsOf = new Map(rows.map((r) => [r.uid, F.irregularSlots(r.word).length]));
+const hasForms = new Set(rows.filter((r) => F.isFormsWord(r.word)).map((r) => r.uid));
+const track = (id) => (!hasForms.has(id) ? "word" : slotsOf.get(id) ? "forms" : "formsRegular");
+const formsWords = order.filter((id) => hasForms.has(id));
 
 const rng = E.seeded(SEED);
 const learner = E.seeded(SEED * 7919 + 1);
@@ -177,7 +179,8 @@ for (let d = 0; d < DAYS; d++) {
       everLearned.add(id);
     }
     if (res.completed === "first" && exercisesOf.has(id)) {
-      (track(id) === "forms" ? formsToFirstRest : toFirstRest).push(exercisesOf.get(id));
+      if (hasForms.has(id)) formsToFirstRest.push({ id, n: exercisesOf.get(id) });
+      else toFirstRest.push(exercisesOf.get(id));
       exercisesOf.delete(id);
       learnedToday++;
     }
@@ -221,10 +224,18 @@ console.log("");
 console.log(
   `exercises per word to its first rest: mean ${f1(avg(toFirstRest))}, median ${pct(toFirstRest, 0.5)}, p90 ${pct(toFirstRest, 0.9)}  (target 8–10 at 90 %)`,
 );
-if (formsWords.length)
+if (formsWords.length) {
+  const all = formsToFirstRest.map((x) => x.n);
   console.log(
-    `exercises per forms word to its first rest: mean ${f1(avg(formsToFirstRest))}, median ${pct(formsToFirstRest, 0.5)}, p90 ${pct(formsToFirstRest, 0.9)}, ${formsToFirstRest.length} of ${formsWords.length} words  (sittings count each question)`,
+    `exercises per forms word to its first rest: mean ${f1(avg(all))}, median ${pct(all, 0.5)}, p90 ${pct(all, 0.9)}, ${all.length} of ${formsWords.length} words  (sittings count each question)`,
   );
+  for (const k of [...new Set(formsWords.map((id) => slotsOf.get(id)))].sort((a, b) => a - b)) {
+    const ns = formsToFirstRest.filter((x) => slotsOf.get(x.id) === k).map((x) => x.n);
+    console.log(
+      `  ${k} irregular person${k === 1 ? "" : "s"}: ${formsWords.filter((id) => slotsOf.get(id) === k).length} words, median ${pct(ns, 0.5)}, p90 ${pct(ns, 0.9)} exercises`,
+    );
+  }
+}
 console.log(
   `new words per 100 exercises while new words are left: ${f1((100 * newWhileLeft) / Math.max(1, exWhileLeft))}`,
 );

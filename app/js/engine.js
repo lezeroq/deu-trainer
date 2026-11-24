@@ -8,7 +8,7 @@
 //   progress  id -> word state (see fresh() below and DESIGN 6.1)
 // Context:       { order, today, rng, track }
 //   order     ids of the enabled courses in learning order (rank); words outside it are ignored
-//   track     id -> "word" | "forms": the path a word follows (TRACKS below); absent: every word is "word"
+//   track     id -> "word" | "forms" | "formsRegular": the path a word follows (TRACKS below); absent: "word"
 
 // Tuned with tools/simulate.mjs against the targets of DESIGN section 9.
 export const LOW_WATER = 5; // introduce new words when fewer young words (steps 0–2) than this are active
@@ -23,37 +23,80 @@ export const REVIEW = 5; // the review stage (exercises 5 and 5a)
 export const BIT_GAP = 1; // review stage: exercise 5 passed
 export const BIT_RECALL = 2; // review stage: exercise 5a passed
 
-export const FORMS_DROP = 3; // mistakes (over the sittings of a step, or at step 8) that move a forms word down
-export const FORMS_NEED = 10; // right answers at step 8 that make a forms word learned
-export const FORMS_REVIEW = 8; // the last step of a forms word: form in a sentence, reviews
+export const FORMS_DROP = 3; // mistakes (over the sittings of a step, or at step 7) that move a forms word down
+export const FORMS_NEED = 10; // right answers at step 7 that make a forms word learned
+export const FORMS_REVIEW = 7; // the last step of a forms word: form in a sentence, reviews
 
-// The path of a word (DESIGN 6 and 11.2). `ex`: the exercise of each step before the last; `review`: the last
-// step (where a word is learned and where reviews happen); `sittings`: steps that ask every form of a verb in
-// one sitting (answerSlot / endSitting); `drop`: wrong answers at a step that move the word one step down.
-// A "forms" word (one with `conj`) keeps the stored shape of a "word": `s` goes up to 8, and at step 8 `p`
-// counts right answers instead of holding the bits of exercises 5 and 5a.
+// The exercise of each step of a verb with forms before its last one (DESIGN 11.2): card, choice of the
+// infinitive, vowels, letters, the infinitive typed, forms choice and forms typing of the irregular persons.
+const FORMS_EX = { 0: "0", 1: "1", 2: "2", 3: "3", 4: "5a", 5: "fc", 6: "ft" };
+const formsDrop = (s) => ([5, 6, FORMS_REVIEW].includes(s) ? FORMS_DROP : DROP_AFTER);
+
+// The paths of a word (DESIGN 6 and 11.2). `steps`: the steps in order (a word goes up and down along them);
+// `ex(s)`: the exercise of a step before the last; `review`: the last step (where a word is learned and where
+// reviews happen); `sittings`: steps that ask the irregular forms of a verb in one sitting (answerSlot /
+// endSitting); `drop(s)`: wrong answers at a step that move the word one step down.
+//   word          a word without forms: steps 0–5 (5 = exercises 5 and 5a)
+//   forms         a verb with irregular forms: steps 0–7
+//   formsRegular  a verb whose every form is regular: steps 0–4, then 7 (no sittings)
+// A forms word keeps the stored shape of a "word": `s` goes up to 7, and at step 7 `p` counts right answers
+// instead of holding the bits of exercises 5 and 5a.
 export const TRACKS = {
-  word: { ex: ["0", "1", "2", "3", "4"], review: REVIEW, sittings: [], drop: () => DROP_AFTER },
+  word: { steps: [0, 1, 2, 3, 4, 5], ex: (s) => String(s), review: REVIEW, sittings: [], drop: () => DROP_AFTER },
   forms: {
-    ex: ["0", "1", "fc", "2", "3", "5a", "fc", "ft"],
+    steps: [0, 1, 2, 3, 4, 5, 6, 7],
+    ex: (s) => FORMS_EX[s],
     review: FORMS_REVIEW,
-    sittings: [2, 6, 7],
-    drop: (s) => ([2, 6, 7, 8].includes(s) ? FORMS_DROP : DROP_AFTER),
+    sittings: [5, 6],
+    drop: formsDrop,
+  },
+  formsRegular: {
+    steps: [0, 1, 2, 3, 4, 7],
+    ex: (s) => FORMS_EX[s],
+    review: FORMS_REVIEW,
+    sittings: [],
+    drop: formsDrop,
   },
 };
 const trackOf = (ctx, id) => (ctx && typeof ctx.track === "function" && TRACKS[ctx.track(id)] ? ctx.track(id) : "word");
+export const isFormsTrack = (track) => track === "forms" || track === "formsRegular";
 export const reviewOf = (track) => (TRACKS[track] || TRACKS.word).review;
-// Right answers at step 8 a forms word still needs: ten until it is learned, one in a review.
+// The step after `s` on a path, and the one before (not below the first).
+export function stepUp(track, s) {
+  const steps = (TRACKS[track] || TRACKS.word).steps;
+  return steps[Math.min(steps.length - 1, steps.indexOf(s) + 1)];
+}
+export function stepDown(track, s) {
+  const steps = (TRACKS[track] || TRACKS.word).steps;
+  return steps[Math.max(0, steps.indexOf(s) - 1)];
+}
+// Right answers at step 7 a forms word still needs: ten until it is learned, one in a review.
 export const formsNeed = (e) => (e.iv >= 1 ? 1 : FORMS_NEED);
 
-// A stored state read on another track (a set gained or lost `conj`): a step beyond the track's last step is
-// its last step, and review bits or counts that mean nothing there are cleared. Changes `e`.
+// A stored state read on another path (a set gained or lost `conj`, a verb's forms changed): a step beyond the
+// path's last step is its last step, a step the path does not have is the one before it, and review bits or
+// counts that mean nothing there are cleared. Changes `e`.
 export function fit(e, track = "word") {
   const T = TRACKS[track] || TRACKS.word;
   if (e.s > T.review) Object.assign(e, { s: T.review, p: 0 });
+  if (!T.steps.includes(e.s)) Object.assign(e, { s: Math.max(...T.steps.filter((x) => x < e.s)), f: 0 });
   if (track === "word" && e.p > (BIT_GAP | BIT_RECALL)) e.p = 0;
-  if (track === "forms" && e.p > FORMS_NEED) e.p = FORMS_NEED;
+  if (isFormsTrack(track) && e.p > FORMS_NEED) e.p = FORMS_NEED;
   return e;
+}
+
+// The steps of a forms word before the shorter path of DESIGN 11.2 (owner's correction, 2026-11-25): 0 card,
+// 1 choice, 2 forms choice, 3 vowels, 4 letters, 5 infinitive typed, 6 forms choice, 7 forms typing, 8 sentences.
+// Old step -> new step: the step of the same exercise, or the one before when it is gone (the early forms
+// choice). Used once on the progress of the version before (app.js, boot); fit() then places a step a regular
+// verb does not have (5, 6) on step 4. The right answers of the sentences (p) are kept; mistakes start again.
+export const OLD_FORMS_STEP = [0, 1, 2, 2, 3, 4, 5, 6, 7];
+export function migrateFormsStep(e, track) {
+  if (!e || !isFormsTrack(track)) return false;
+  const s = OLD_FORMS_STEP[Math.min(8, Math.max(0, e.s))];
+  Object.assign(e, { s, f: 0 });
+  fit(e, track);
+  return true;
 }
 
 /* ---------------- randomness and dates ---------------- */
@@ -156,10 +199,10 @@ export function introduce(st, order) {
 
 // Which exercise a word at its current step gets: "0".."4", or "5" / "5a" in the review stage.
 // Review stage: the one not passed yet; both open: 5 first until the word has been learned once, then random.
-// A forms word: the exercise of its step in TRACKS.forms.ex, "fs" (form in a sentence) at step 8.
+// A forms word: the exercise of its step (TRACKS), "fs" (form in a sentence) at step 7.
 export function exerciseFor(e, rng, track = "word") {
   const T = TRACKS[track] || TRACKS.word;
-  if (track === "forms") return e.s < T.review ? T.ex[e.s] : "fs";
+  if (isFormsTrack(track)) return e.s < T.review ? T.ex(e.s) : "fs";
   if (e.s < REVIEW) return String(e.s);
   const gapDone = (e.p & BIT_GAP) !== 0,
     recallDone = (e.p & BIT_RECALL) !== 0;
@@ -252,18 +295,19 @@ export function answer(st, id, ex, correct, ctx) {
 
   if (correct) {
     if (e.s < T.review) {
-      e.s += 1;
+      e.s = stepUp(tr, e.s);
       e.f = 0;
       e.at = st.tick + randInt(rng, ...GAP_OK);
       if (e.s === T.review) {
-        if (tr === "word") e.p = 0; // a forms word keeps the right answers it had at step 8 (DESIGN 11.2)
+        if (tr === "word") e.p = 0; // a forms word keeps the right answers it had at step 7 (DESIGN 11.2)
         e.clean = true;
         out.entered = true;
       }
     } else {
-      if (tr === "forms") e.p = Math.min(FORMS_NEED, e.p + 1);
+      const forms = isFormsTrack(tr);
+      if (forms) e.p = Math.min(FORMS_NEED, e.p + 1);
       else e.p |= ex === "5a" ? BIT_RECALL : BIT_GAP;
-      const done = tr === "forms" ? e.p >= formsNeed(e) : e.p === (BIT_GAP | BIT_RECALL);
+      const done = forms ? e.p >= formsNeed(e) : e.p === (BIT_GAP | BIT_RECALL);
       if (done) {
         out.completed = e.iv === 0 ? "first" : "later";
         e.iv = e.clean ? Math.min(MAX_IV, e.iv + 1) : Math.max(1, e.iv);
@@ -282,10 +326,10 @@ export function answer(st, id, ex, correct, ctx) {
     e.at = st.tick + randInt(rng, ...GAP_BAD);
     if (e.f >= T.drop(e.s)) {
       if (e.s === T.review) {
-        if (tr === "word") e.p = 0; // forms: the right answers of step 8 are kept
+        if (tr === "word") e.p = 0; // forms: the right answers of step 7 are kept
         e.iv = 0;
       }
-      e.s = Math.max(0, e.s - 1);
+      e.s = stepDown(tr, e.s);
       e.f = 0;
       out.dropped = true;
     }
@@ -319,7 +363,7 @@ export function answerSlot(st, id, correct, ctx) {
   e.clean = false;
   e.at = st.tick + randInt(ctx.rng, ...GAP_BAD);
   if (e.f >= TRACKS[tr].drop(e.s)) {
-    e.s = Math.max(0, e.s - 1);
+    e.s = stepDown(tr, e.s);
     e.f = 0;
     out.dropped = true;
   }
@@ -337,7 +381,7 @@ export function endSitting(st, id, allRight, ctx) {
     e.at = st.tick + randInt(ctx.rng, ...GAP_BAD);
     return out;
   }
-  e.s = Math.min(TRACKS[tr].review, e.s + 1);
+  e.s = stepUp(tr, e.s);
   e.f = 0;
   e.at = st.tick + randInt(ctx.rng, ...GAP_OK);
   if (e.s === TRACKS[tr].review) {
@@ -361,7 +405,7 @@ export function randomNext(st, { order, rng, track = null }) {
   const pool = ids.length > 1 ? ids.filter((id) => id !== st.last) : ids;
   const id = pool[Math.floor(rng() * pool.length)];
   const ex = rng() < 0.5 ? "5" : "5a";
-  return { id, ex: trackOf({ track }, id) === "forms" ? "fs" : ex };
+  return { id, ex: isFormsTrack(trackOf({ track }, id)) ? "fs" : ex };
 }
 
 // A correct answer changes nothing in the schedule; a wrong one sends the word back to the review stage.
@@ -412,7 +456,7 @@ export function resetWord(st, id) {
   if (st.last === id) st.last = null;
 }
 
-// Debug: put a word at a step (0..5, a forms word 0..8) and make it the next exercise.
+// Debug: put a word at a step (0..5, a forms word 0..7) and make it the next exercise.
 export function placeAt(st, id, s) {
   const e = st.progress[id] || fresh(st.tick);
   const lowest = Math.min(0, ...Object.values(st.progress).map((x) => x.at));
@@ -431,7 +475,7 @@ export function wordStatus(e) {
   return "learning";
 }
 
-// Queue summary for the home screen. steps: active words by step, 0..8 (steps 6–8 only forms words have).
+// Queue summary for the home screen. steps: active words by step, 0..7 (steps 6 and 7 only forms words have).
 export function queueSummary(st, order, today, track = null) {
   const steps = Array(FORMS_REVIEW + 1).fill(0);
   const r = { fresh: 0, steps, due: 0, resting: 0, tomorrow: 0, learned: 0, mastered: 0 };

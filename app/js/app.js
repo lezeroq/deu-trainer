@@ -12,6 +12,8 @@ import {
   loadAddedSets,
   putAddedSet,
   deleteAddedSet,
+  hasMark,
+  setMark,
 } from "./store.js";
 import * as SE from "./sets.js";
 import * as E from "./engine.js";
@@ -108,8 +110,13 @@ const titleOf = (v, fallback = "") => SE.titleText(v, getLang(), fallback);
 const setTitle = (entry) => (entry ? titleOf(entry.title, entry.id) : "");
 const groupOf = (w) => setById(w.set)?.set?.groups.find((g) => g.id === w.group);
 const posText = (pos) => (hasKey("pos." + pos) ? t("pos." + pos) : pos);
-// The path of a word in the engine: "forms" for a word with `conj` (DESIGN 11), else "word".
-const trackOf = (id) => (F.isFormsWord(BY_ID.get(id)) ? "forms" : "word");
+// The path of a word in the engine (DESIGN 11.2): a word with `conj` is "forms" when some of its forms are
+// irregular (they get the sittings), "formsRegular" when none is; every other word is "word".
+const trackOf = (id) => {
+  const w = BY_ID.get(id);
+  return !F.isFormsWord(w) ? "word" : w.irr.length ? "forms" : "formsRegular";
+};
+const isForms = (id) => trackOf(id) !== "word";
 // The engine's context for the learning flow.
 const engineCtx = () => ({ order: ORDER, today: today(), rng: Math.random, now: now(), track: trackOf });
 
@@ -124,6 +131,7 @@ function rebuild() {
   for (const { uid, set, word: x } of SE.orderedWords(SETS.filter((e) => e.set).map((e) => e.set))) {
     const w = { id: uid, wid: x.id, set: set.id, group: x.group, w: x.w, a: x.a, pl: x.pl, fem: x.fem, ru: x.ru };
     Object.assign(w, { pos: x.pos, f: x.f ?? null, forms: x.forms, conj: x.conj ?? null });
+    w.irr = F.irregularSlots(w); // the persons asked in the sittings
     IDX.set(uid, WORDS.length);
     WORDS.push(w);
     BY_ID.set(uid, w);
@@ -309,8 +317,8 @@ function buildExercise(id, level) {
   ex.forms = F.isFormsWord(word);
   ex.step = e ? e.s : 0;
   if (level === "fc" || level === "ft") {
-    // a sitting: every slot once, in random order (DESIGN 11.2)
-    ex.sit = { slots: shuffle(F.conjSlots(word.conj)), i: 0, results: [], shown: false };
+    // a sitting: every irregular person once, in random order (DESIGN 11.2)
+    ex.sit = { slots: shuffle(word.irr), i: 0, results: [], shown: false };
     prepSlot(ex);
   } else if (level === "fs") buildFormGap(ex, e);
   if (level === "1") {
@@ -573,7 +581,7 @@ function wordHead(w, big = true) {
 function dotsHTML(e, track = "word") {
   const last = E.reviewOf(track);
   const filled = !e ? 0 : e.iv >= 1 ? last + 1 : Math.min(e.s, last);
-  return `<span class="dots${e && e.iv >= 1 ? " done" : ""}${track === "forms" ? " forms" : ""}" aria-hidden="true">${Array.from(
+  return `<span class="dots${e && e.iv >= 1 ? " done" : ""}${E.isFormsTrack(track) ? " forms" : ""}" aria-hidden="true">${Array.from(
     { length: last + 1 },
     (_, i) => `<i class="${i < filled ? "on" : ""}"></i>`,
   ).join("")}</span>`;
@@ -599,7 +607,7 @@ const switchRow = (id, label, note, on, disabled = false, attrs = "") =>
 /* ---------------- view: home ---------------- */
 
 // The steps the queue summary shows: 0–5, and 6–8 too when an enabled word has forms (DESIGN 11.2).
-const hasFormsWords = () => ORDER.some((id) => trackOf(id) === "forms");
+const hasFormsWords = () => ORDER.some(isForms);
 const shownSteps = (q) => q.steps.slice(0, hasFormsWords() ? E.FORMS_REVIEW + 1 : E.REVIEW + 1);
 
 function viewHome() {
@@ -638,7 +646,7 @@ function viewHome() {
       <ul class="qrows">
         <li><span>${esc(t("q.new"))}</span><b>${q.fresh}</b></li>
         <li><span>${esc(t("q.learning"))}</span><b>${q.active}</b></li>
-        <li class="sub"><ul class="lvls${hasFormsWords() ? " nine" : ""}" aria-label="${esc(t("q.levels"))}">${levels}</ul></li>
+        <li class="sub"><ul class="lvls${hasFormsWords() ? " eight" : ""}" aria-label="${esc(t("q.levels"))}">${levels}</ul></li>
         <li><span>${esc(t("q.due"))}</span><b>${q.due}</b></li>
         <li><span>${esc(t("q.resting"))}</span><b>${q.resting}</b></li>
         <li><span>${esc(t("q.learned"))}</span><b>${q.learned}</b></li>
@@ -875,7 +883,6 @@ function viewExercise() {
       body = `<p class="ex-title">${esc(t(two ? "ex.forms.gap2" : "ex.forms.gap"))}</p>
         <form class="typed" data-form="gaps" autocomplete="off">
           ${sentence}
-          <p class="hint">${esc(t("ex.forms.hint", { verb: w.w, gloss: w.ru }))}</p>
           ${ex.note ? `<p class="fb-note warn" role="status">${esc(ex.note)}</p>` : ""}
           <div class="row-btns typed-btns">${dontKnow}<button type="submit" class="btn primary"${fb ? " disabled" : ""}>${esc(t("check"))}</button></div>
         </form>`;
@@ -975,6 +982,12 @@ function submitTyped() {
     renderKeepInput("");
     return;
   }
+  // exercise 5: another word of the sets that fits the gap gets one more try, with the translation shown
+  if (v === "wrong" && ex.screen === "5" && !ex.retried && F.otherWords(LOOKUP, typed, ex.id).length) {
+    otherWordRetry(ex);
+    renderKeepInput("");
+    return;
+  }
   const articleOk = !ex.askArticle || X.articleRight(ex.word, ex.article);
   const given = (ex.askArticle ? ex.article + " " : "") + typed.trim();
   ex.typed = typed;
@@ -1029,10 +1042,27 @@ function submitGaps() {
   const verdicts = values.map((v, i) =>
     X.judge(v, { target: ex.targets[i], word: ex.word, forms: two ? verbParts(ex.word) : verbForms(ex.word) }),
   );
-  ex.typedGaps = values;
   const correct = verdicts.every((v) => v === "ok");
+  // The gap may fit another verb: what was typed (the pair together) is no form of this verb but a word of the
+  // sets. The first time that is no mistake: a note, the translation, one more try (DESIGN 11.2).
+  const ofThisVerb = verdicts.some((v) => v === "ok" || v === "form");
+  if (!correct && !ofThisVerb && !ex.retried && ex.sentence && F.otherWords(LOOKUP, values[0], ex.id).length) {
+    otherWordRetry(ex);
+    render();
+    return focusAnswer();
+  }
+  ex.typedGaps = values;
   const wrongForm = !correct && verdicts.some((v) => v === "form");
   finish(correct, { given: values.map((v) => v.trim()).join(" … "), wrongForm });
+}
+
+// One more try after "another word fits here": the note and, where there is one, the sentence's translation.
+function otherWordRetry(ex) {
+  ex.retried = true;
+  const key = ex.sentence ? `${ex.id}:${ex.sentence.idx}` : null;
+  const hint = key && ruOf(ex.id, ex.sentence.idx);
+  if (hint) ui.hints.add(key);
+  ex.note = t(hint ? "ex.otherWord" : "ex.otherWordNoHint");
 }
 
 /* ---------------- the card of a word tapped in an example (DESIGN 11.4) ---------------- */
@@ -1140,10 +1170,9 @@ function viewWordCard(w) {
   const list = EXAMPLES[w.id] || [];
   const group = groupOf(w);
   const debug = DEBUG
-    ? `<section class="group debug"><h2>${esc(t("debug.level"))}</h2><div class="row-btns">${Array.from(
-        { length: E.reviewOf(trackOf(w.id)) + 1 },
-        (_, i) => i,
-      )
+    ? `<section class="group debug"><h2>${esc(t("debug.level"))}</h2><div class="row-btns">${E.TRACKS[
+        trackOf(w.id)
+      ].steps
         .map(
           (s) =>
             `<button type="button" class="btn small" data-act="debug-level" data-id="${esc(w.id)}" data-s="${s}">${s}</button>`,
@@ -1279,7 +1308,7 @@ function viewStats() {
       <p class="note" id="cal-sel" aria-live="polite">${esc(sel || t("stats.calendar.hint"))}</p>
     </section>
     <section class="group"><h2>${esc(t("stats.levels"))}</h2>
-      <div class="bars${steps.length > E.REVIEW + 1 ? " nine" : ""}">${bars}</div>
+      <div class="bars${steps.length > E.REVIEW + 1 ? " eight" : ""}">${bars}</div>
       <p class="note">${esc(t("stats.levels.note"))}${steps.length > E.REVIEW + 1 ? " " + esc(t("stats.levels.forms")) : ""}</p>
     </section>`;
 }
@@ -2250,6 +2279,18 @@ function setTranslations(data) {
 
 /* ---------------- boot ---------------- */
 
+// Verbs in progress from the version before the shorter path of DESIGN 11.2 (steps 0–8, an early forms choice):
+// once per device their steps move to the same exercise on the new path (engine.migrateFormsStep).
+const FORMS_PATH_MARK = "formsPath2";
+function migrateFormsPath() {
+  if (hasMark(FORMS_PATH_MARK)) return;
+  let moved = 0;
+  for (const [id, e] of Object.entries(S.learn.progress))
+    if (BY_ID.has(id) && isForms(id) && E.migrateFormsStep(e, trackOf(id))) moved++;
+  if (moved) save("learn");
+  setMark(FORMS_PATH_MARK);
+}
+
 async function boot() {
   applyLang();
   applyTheme();
@@ -2291,6 +2332,7 @@ async function boot() {
     return failed();
   }
   rebuild();
+  migrateFormsPath();
   if ("speechSynthesis" in window) {
     findVoice();
     speechSynthesis.addEventListener?.("voiceschanged", () => {

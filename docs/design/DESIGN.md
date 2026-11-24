@@ -433,33 +433,47 @@ A word may carry `conj`, its present tense by slot:
 
 ### 11.2 The path of a forms word
 
-| Step | Exercise                                                                                   | Passed when        |
-| ---- | ------------------------------------------------------------------------------------------ | ------------------ |
-| 0    | Card: word, translation, the table of forms (11.3), one example                            | "continue"         |
-| 1    | Choice of the infinitive for the Russian word (as exercise 1)                              | right              |
-| 2    | **Forms choice**: for every slot, "du ___ (sein)" with the verb's forms as options         | all slots right    |
-| 3    | Missing vowels of the infinitive (as exercise 2)                                           | right              |
-| 4    | Build the infinitive from letters (as exercise 3)                                          | right              |
-| 5    | Type the infinitive for the Russian word (as exercise 5a)                                  | right              |
-| 6    | Forms choice again                                                                         | all slots right    |
-| 7    | **Forms typing**: for every slot, "du ___ (sein)", typed                                   | all slots right    |
-| 8    | **Form in a sentence**: an example with the form missing, typed (two fields if separable)  | 10 right answers   |
+Only **irregular** forms get exercises of their own (owner's correction, 2026-11-25). A slot is irregular when
+its form differs from the computed regular pattern of 11.3 (`heißt`, `arbeitet` are regular; `bin`, `fährst`,
+`kann`, `weiß` are not).
 
-- A forms step (2, 6, 7) is one sitting: the slots one after another in random order, each answered once,
-  the right form shown after a mistake. All right: the step is passed. Otherwise the word comes back (after
-  the "wrong" gap) and the whole sitting is repeated. Mistakes add up over the sittings of the step; at
-  **3** the word goes back one step (the counter starts again). On the other steps the rule stays 2.
-- Options of the forms choice: the distinct forms of the verb, plus the infinitive when it is not among them,
-  shuffled; at least 3 options.
-- Step 8: each time another example. Examples rotate so that none repeats before all were used, and the
-  slots rotate so that ten right answers cover every slot the word has examples for at least once. The
-  translation hint is available as elsewhere. A wrong answer does not take away right ones; 3 wrong answers
-  send the word back to step 7 (the count of right answers is kept). After the 10th right answer the word is
-  **learned** and rests as other words do (next day, then 2, 3 … 5 days).
-- A review of a forms word is one step-8 exercise; RANDOM mode uses step-8 exercises for forms words.
+| Step | Exercise                                                                                   | Passed when       |
+| ---- | ------------------------------------------------------------------------------------------ | ----------------- |
+| 0    | Card: word, translation, the whole table of forms (11.3), one example                      | "continue"        |
+| 1    | Choice of the infinitive for the Russian word (as exercise 1)                              | right             |
+| 2    | Missing vowels of the infinitive (as exercise 2)                                           | right             |
+| 3    | Build the infinitive from letters (as exercise 3)                                          | right             |
+| 4    | Type the infinitive for the Russian word (as exercise 5a)                                  | right             |
+| 5    | **Forms choice**, irregular slots only: "du ___ (sein)" with the verb's forms as options    | all of them right |
+| 6    | **Forms typing**, irregular slots only: "du ___ (sein)", typed                              | all of them right |
+| 7    | **Form in a sentence**: an example with the form missing, typed (two fields if separable)  | 10 right answers  |
+
+- A verb with no irregular slot skips steps 5 and 6: after step 4 comes step 7. A regular verb is learned in
+  15 right answers, `fahren` (two irregular slots) in 19, `sein` in 25 (5 + 5 + 5 + 10).
+- A forms step (5, 6) is one sitting: the irregular slots one after another in random order, each answered
+  once, the right form shown after a mistake; the row of person chips shows only the slots asked. All right:
+  the step is passed. Otherwise the word comes back (after the "wrong" gap) and the whole sitting is repeated.
+  Mistakes add up over the sittings of the step; at **3** the word goes back one step (the counter starts
+  again): from step 5 to step 4, from step 6 to step 5. On steps 1–4 the rule stays 2.
+- Options of the forms choice: the distinct forms of the verb (all slots, also when only two are asked), plus
+  the infinitive when it is not among them, shuffled; at least 3 options.
+- Step 7 uses all slots, regular and irregular: each time another example. Examples rotate so that none
+  repeats before all were used, and the slots rotate so that ten right answers cover every slot the word has
+  examples for at least once, the rest spread evenly. A wrong answer does not take away right ones; 3 wrong
+  answers send the word back one step (to step 6, or to step 4 for a verb without irregular slots; the count of
+  right answers is kept). After the 10th right answer the word is **learned** and rests as other words do
+  (next day, then 2, 3 … 5 days).
+- Step 7 does not name the verb: the learner works out from the German sentence which verb is missing and its
+  form, as in exercise 5; the light bulb shows the sentence's Russian translation, nothing else. After the
+  answer (right or wrong) the feedback shows the verb and its gloss.
+- A gap can fit several verbs ("Ich ___ in Berlin."). If what was typed is no form of this verb but a form of
+  another word of the loaded sets, that is no mistake the first time: the app says "another word is meant here
+  — see the hint", opens the translation and lets the learner answer once more; the second answer is judged
+  normally. A wrong form of the right verb stays a mistake ("right verb, wrong form"). Two gaps are judged as a
+  pair. The same holds in reviews and RANDOM.
+- A review of a forms word is one step-7 exercise; RANDOM mode uses step-7 exercises for forms words.
 - "Mark as learned" works as for other words.
-- Stored progress keeps its shape if at all possible (`s` just goes higher, the right answers of step 8 are
-  counted in an existing or one new optional field). The owner has imported progress in the deployed app.
+- Stored progress keeps its shape (`s` goes up to 7, the right answers of step 7 are counted in `p`).
 - Each question of a sitting counts as an exercise in the statistics.
 
 Typed forms are judged like other typed answers (ä/ae, ß/ss, case); a different form of the same verb is
@@ -488,54 +502,41 @@ missing word itself cannot be tapped, the others can.
 
 ### 11.5 As built (where the implementation fills in or differs)
 
-- **Stored shape:** no new field. `s` goes up to 8; at step 8 `p` counts right answers (it holds the 5/5a bits
-  for other words). The backup check accepts `s` 0..8 and `p` 0..10 for every word. A state read on the other
-  path (a set gained or lost `conj`) is fitted: a step beyond the path's last step becomes its last step.
-- **Engine:** the context carries `track(id)` ("forms" | "word"); `answerSlot` (one question of a sitting, an
-  exercise of its own: tick, n, w, statistics) and `endSitting` (all right: step passed). The third mistake of a
-  sitting step ends the sitting at once. Three mistakes in a review: step 7 and `iv = 0`, so the word needs ten
-  right answers again (as 6.2 resets the interval of a word that drops out of its review stage).
-- **Step 8 rotation** is computed from the stored counters, not remembered: slot = the next one with every
+- **Stored shape:** no new field. `s` goes up to 7; at step 7 `p` counts right answers (it holds the 5/5a bits
+  for other words). The backup check accepts `s` 0..8 (8: the last step of the first version of this path, so
+  such a backup still loads) and `p` 0..10 for every word. A state read on another path (a set gained or lost
+  `conj`, a verb's forms changed) is fitted: a step beyond the path's last step becomes its last step, a step
+  the path does not have (5, 6 for a regular verb) the one before it.
+- **Progress of the first version** (steps 0–8 with an early forms choice at step 2, deployed for a few hours
+  on 2026-11-24/25): once per device (a marker `da1:v2:mark:formsPath2`, outside the progress and the backups)
+  every forms word moves to the step of the same exercise: 0→0, 1→1, 2→2, 3→2, 4→3, 5→4, 6→5, 7→6, 8→7 (a
+  regular verb: 5, 6, 7 → 4); right answers of the sentences and rests are kept, mistakes start again.
+- **Engine:** the context carries `track(id)`: "word", "forms" (a verb with irregular slots) or "formsRegular"
+  (none; steps 0–4 and 7). `answerSlot` (one question of a sitting, an exercise of its own: tick, n, w,
+  statistics) and `endSitting` (all right: step passed). The third mistake of a sitting step ends the sitting at
+  once. Three mistakes in a review: one step back and `iv = 0`, so the word needs ten right answers again (as
+  6.2 resets the interval of a word that drops out of its review stage).
+- **Step 7 rotation** is computed from the stored counters, not remembered: slot = the next one with every
   right answer (right answers = `n - w`, so any run of right answers as long as the number of slots covers every
   slot); within a slot the sentences come round in a fixed shuffled order, a mistake (`f`) moves on to the next
   sentence of the same slot; never the sentence shown just before (a slot with one sentence: the next slot). A
   sentence whose form two slots share counts for the slot with fewer sentences. No usable sentence: one typed
   form ("du ___ (sein)") instead.
-- **Step 5** (infinitive typed, as 5a) keeps the 5a retry on "right word, wrong form"; forms typing and
+- **Another word in the gap:** "a form of another word" means: the first word typed is found by the lookup of
+  11.4 (any case) in a word other than the asked one, and no gap holds a form of the asked verb. The retry is
+  shared with the other retries of an exercise (one per exercise). Exercise 5 of ordinary words, which already
+  had such a retry for synonyms, gets the same rule.
+- **Step 4** (infinitive typed, as 5a) keeps the 5a retry on "right word, wrong form"; forms typing and
   sentences count another form as wrong, with a note.
 - **Forms choice options:** distinct forms + infinitive; fewer than 3 are filled up from `forms`, then from the
   regular forms.
 - **11.3 pattern:** also "-e-" after m/n following a consonant (öffnet, rechnet, atmet); `wir` = the infinitive
   (tun). Several readings of a form are tried (stem + some ending, no ending against the regular stem or the
   regular form) and the one that marks least is shown: `n[im]mst` (not `[imm]`), `w[eiß]_`, `k[a]nn_`,
-  `h[ä]lt_`, `[bi]st`, `ha_t`; the `_` is the "missing" marker.
+  `h[ä]lt_`, `[bi]st`, `ha_t`; the `_` is the "missing" marker. A slot is irregular when its form has a mark.
 - **11.4:** words of phrases are found after the words themselves ("Hause" → "zu Hause"); a marked word always
   leads to the sentence's own word first; up to six matches in the sheet. Gap sentences of exercise 5 also have
   tappable words (not the gap).
-- **Screens:** the badge of a forms word says "step N"; home and statistics show steps 6–8 while an enabled word
-  has forms; a word's dots are 9 for a forms word. Typing screens keep the field near the top and scroll it
+- **Screens:** the badge of a forms word says "step N"; home and statistics show steps 6 and 7 while an enabled
+  word has forms; a word's dots are 8 for a forms word. Typing screens keep the field near the top and scroll it
   just above an on-screen keyboard (visual viewport).
-
-### 11.6 Shorter path (owner's correction, 2026-11-25). Replaces the table of 11.2
-
-Only **irregular** forms get their own exercises. A slot is irregular when its form differs from the computed
-regular pattern of 11.3 (`heißt`, `arbeitet` are regular; `bin`, `fährst`, `kann`, `weiß` are not).
-
-| Step | Exercise                                                            | Passed when      |
-| ---- | ------------------------------------------------------------------- | ---------------- |
-| 0    | Card with the table of forms                                        | "continue"       |
-| 1    | Choice of the infinitive                                            | right            |
-| 2    | Missing vowels of the infinitive                                    | right            |
-| 3    | Build the infinitive from letters                                   | right            |
-| 4    | Type the infinitive                                                 | right            |
-| 5    | Forms choice, **irregular slots only**                              | all of them right |
-| 6    | Forms typing, **irregular slots only**                              | all of them right |
-| 7    | Form in a sentence                                                  | 10 right answers |
-
-- A verb with no irregular slot skips steps 5 and 6: after step 4 comes step 7. So a regular verb is learned
-  in 15 right answers, `sein` in 25 (5 + 5 + 5 + 10), `fahren` in 19 (two irregular slots).
-- There is no forms choice early in the path any more.
-- Step 7 uses all slots, regular and irregular: the ten right answers cover every slot the word has
-  sentences for at least once, the rest are spread evenly.
-- The other rules of 11.2 stay: a sitting, 3 mistakes on a forms step send the word one step back, a wrong
-  sentence does not take away right ones, reviews are one sentence.

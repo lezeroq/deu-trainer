@@ -414,7 +414,7 @@ test("queueSummary counts new, by step, due, resting and mastered words of the e
   st.progress.w0005 = word(5, { iv: 1, due: E.addDays(TODAY, 3) });
   st.progress.w0999 = word(2); // not in the enabled sets
   const q = E.queueSummary(st, order, TODAY);
-  assert.deepEqual(q.steps, [1, 0, 0, 1, 0, 1, 0, 0, 0]);
+  assert.deepEqual(q.steps, [1, 0, 0, 1, 0, 1, 0, 0]);
   assert.deepEqual([q.fresh, q.active, q.due, q.resting, q.tomorrow, q.learned, q.mastered], [3, 3, 1, 2, 1, 3, 1]);
   assert.deepEqual(
     ["w0006", "w0001", "w0003", "w0004"].map((id) => E.wordStatus(st.progress[id])),
@@ -1142,8 +1142,8 @@ function backup() {
 test("checkBackup accepts a backup, with the progress of sets that are not there", () => {
   assert.deepEqual(checkBackup(backup(), BUILTIN), []);
   const forms = backup();
-  forms.learn.progress["verben-test:sein"] = word(8, { p: 9, f: 2 }); // a forms word at step 8, 9 right answers
-  forms.learn.progress["verben-test:fahren"] = word(7, { p: 10 });
+  forms.learn.progress["verben-test:sein"] = word(7, { p: 9, f: 2 }); // a forms word at step 7, 9 right answers
+  forms.learn.progress["verben-test:fahren"] = word(8, { p: 10 }); // step 8 of the path before (DESIGN 11.2)
   assert.deepEqual(checkBackup(forms, BUILTIN), [], "the wider ranges of a forms word (DESIGN 11.2)");
   const fileSource = backup();
   fileSource.sets[0].source = { kind: "file", name: "kurs.json" };
@@ -1440,6 +1440,12 @@ test("tapping a word: tokens of a sentence, the lookup over forms, conj, plurals
   assert.deepEqual(find("Wort"), []);
   assert.deepEqual(find("Hause"), ["s:hause", "s:zuhause"], "a word of a phrase, after the word itself");
   assert.deepEqual(find("zu"), [], "short words of a phrase are not looked up");
+  // a typed answer that is another word of the sets (a gap that fits several verbs): any case, the first word
+  assert.deepEqual(F.otherWords(map, "Kommst", "s:aufstehen"), ["s:kommen", "x:kommen"]);
+  assert.deepEqual(F.otherWords(map, "stehe auf", "s:aufstehen"), [], "the asked word itself is left out");
+  assert.deepEqual(F.otherWords(map, "haus", "s:x"), ["s:haus"], "a noun typed in small letters");
+  assert.deepEqual(F.otherWords(map, "blabla", "s:x"), []);
+  assert.deepEqual(F.otherWords(map, "  ", "s:x"), []);
 });
 
 test("set files: conj is checked and kept in slot order; examples that spell no form are a warning", () => {
@@ -1465,18 +1471,27 @@ test("set files: conj is checked and kept in slot order; examples that spell no 
   assert.equal(SE.diffSets(res.set, SE.checkSet(changed).set).changed, 1, "a changed form is a changed word");
 });
 
-// A forms word in an engine state: track() says which ids are forms words.
+// A forms word in an engine state: track() says which ids are forms words ("v": irregular forms, "r": all regular).
 const FCTX = (extra = {}) => ({
   today: TODAY,
   rng: E.seeded(1),
-  track: (id) => (id.startsWith("v") ? "forms" : "word"),
+  track: (id) => (id.startsWith("v") ? "forms" : id.startsWith("r") ? "formsRegular" : "word"),
   ...extra,
 });
 
-test("forms word: the exercise of each step; steps 0, 1, 3, 4, 5 go up on a right answer and down after 2 wrong", () => {
-  const exs = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((s) => E.exerciseFor(word(s), E.seeded(1), "forms"));
-  assert.deepEqual(exs, ["0", "1", "fc", "2", "3", "5a", "fc", "ft", "fs"]);
-  for (const s of [0, 1, 3, 4, 5]) {
+test("irregular slots: the persons whose form differs from the regular pattern", () => {
+  const ws = Object.fromEntries(formsSet().words.map((w) => [w.id, w]));
+  assert.deepEqual(F.irregularSlots(ws.sein), ["ich", "du", "er", "wir", "ihr"]);
+  assert.deepEqual(F.irregularSlots(ws.fahren), ["du", "er"]);
+  assert.deepEqual(F.irregularSlots(ws.arbeiten), []);
+  assert.deepEqual(F.irregularSlots(ws.aufstehen), []);
+  assert.deepEqual(F.irregularSlots({ w: "Haus", ru: "дом" }), [], "no conj, no forms");
+});
+
+test("forms word: the exercise of each step; steps 0–4 go up on a right answer and down after 2 wrong", () => {
+  const exs = [0, 1, 2, 3, 4, 5, 6, 7].map((s) => E.exerciseFor(word(s), E.seeded(1), "forms"));
+  assert.deepEqual(exs, ["0", "1", "2", "3", "5a", "fc", "ft", "fs"]);
+  for (const s of [0, 1, 2, 3, 4]) {
     const st = { tick: 10, last: null, progress: { v1: word(s) } };
     E.answer(st, "v1", exs[s], true, FCTX());
     assert.equal(st.progress.v1.s, s + 1, `step ${s} right`);
@@ -1487,22 +1502,73 @@ test("forms word: the exercise of each step; steps 0, 1, 3, 4, 5 go up on a righ
     assert.equal(r.dropped, true);
   }
   // the next() pick gives a forms word its exercise
-  const st = { tick: 5, last: null, progress: { v1: word(2, { at: 0 }), w1: word(2, { at: 1 }) } };
+  const st = { tick: 5, last: null, progress: { v1: word(5, { at: 0 }), w1: word(2, { at: 1 }) } };
   const ctx = { order: ["v1", "w1"], ...FCTX() };
   assert.deepEqual([E.next(st, ctx).ex], ["fc"]);
 });
 
-test("forms sitting: every slot once; all right passes the step, mistakes add up over sittings, the third goes back", () => {
-  const st = { tick: 20, last: null, progress: { v1: word(2, { at: 3 }) } };
+test("a verb without irregular forms: from step 4 straight to the sentences, and back to step 4", () => {
+  assert.deepEqual(E.TRACKS.formsRegular.steps, [0, 1, 2, 3, 4, 7]);
+  const st = { tick: 0, last: null, progress: { r1: word(4) } };
+  const r = E.answer(st, "r1", "5a", true, FCTX());
+  assert.deepEqual([r.entered, st.progress.r1.s, st.progress.r1.clean], [true, 7, true]);
+  assert.equal(E.exerciseFor(st.progress.r1, E.seeded(1), "formsRegular"), "fs");
+  for (let i = 0; i < 3; i++) E.answer(st, "r1", "fs", false, FCTX());
+  assert.equal(st.progress.r1.s, 4, "three wrong sentences: back to step 4");
+  // the right answers to learn it: 4 (steps 1–4, the card is no answer) + 10 sentences, and the card
+  const st2 = { tick: 0, last: null, progress: {} };
+  let rights = 0;
+  for (let i = 0; i < 30 && !st2.progress.r2?.iv; i++) {
+    const e = st2.progress.r2 || E.fresh(0);
+    const res = E.answer(st2, "r2", E.exerciseFor(e, E.seeded(1), "formsRegular"), true, FCTX());
+    rights++;
+    if (res.completed) break;
+  }
+  assert.equal(rights, 15, "a regular verb: 15 right answers (card included)");
+  // fit: a stored step the path does not have falls back to the one before
+  const x = word(6, { f: 2 });
+  E.fit(x, "formsRegular");
+  assert.deepEqual([x.s, x.f], [4, 0]);
+});
+
+test("right answers until a verb is learned: regular 15, fahren 19 (two irregular persons), sein 25", () => {
+  const ws = Object.fromEntries(formsSet().words.map((w) => [w.id, w]));
+  const rightsToLearn = (w) => {
+    const irr = F.irregularSlots(w);
+    const track = () => (irr.length ? "forms" : "formsRegular");
+    const ctx = FCTX({ track });
+    const st = { tick: 0, last: null, progress: { x: E.fresh(0) } };
+    let rights = 0;
+    for (let i = 0; i < 40; i++) {
+      const e = st.progress.x;
+      const ex = E.exerciseFor(e, E.seeded(1), track());
+      if (ex === "fc" || ex === "ft") {
+        irr.forEach(() => E.answerSlot(st, "x", true, ctx));
+        rights += irr.length;
+        E.endSitting(st, "x", true, ctx);
+      } else {
+        rights++;
+        if (E.answer(st, "x", ex, true, ctx).completed) return rights;
+      }
+    }
+    return null;
+  };
+  assert.deepEqual(
+    ["arbeiten", "aufstehen", "fahren", "sein"].map((id) => rightsToLearn(ws[id])),
+    [15, 15, 19, 25],
+  );
+});
+
+test("forms sitting: the irregular persons once; all right passes the step, mistakes add up, the third goes back", () => {
+  const st = { tick: 20, last: null, progress: { v1: word(5, { at: 3 }) } };
   const e = () => st.progress.v1;
   // a clean sitting of five questions: five exercises, then one step up
   for (let i = 0; i < 5; i++) assert.deepEqual(E.answerSlot(st, "v1", true, FCTX()).dropped, false);
   assert.equal(st.tick, 25);
   let r = E.endSitting(st, "v1", true, FCTX());
-  assert.deepEqual([r.passed, e().s, e().f, e().n], [true, 3, 0, 5]);
+  assert.deepEqual([r.passed, e().s, e().f, e().n], [true, 6, 0, 5]);
   assert.ok(between(e().at, E.GAP_OK, 25));
   // step 6: a sitting with one mistake is repeated later; its mistake stays counted
-  e().s = 6;
   E.answerSlot(st, "v1", true, FCTX());
   r = E.answerSlot(st, "v1", false, FCTX());
   assert.deepEqual([r.dropped, e().f, e().w, e().clean], [false, 1, 1, false]);
@@ -1515,18 +1581,21 @@ test("forms sitting: every slot once; all right passes the step, mistakes add up
   assert.equal(e().f, 2);
   r = E.answerSlot(st, "v1", false, FCTX());
   assert.deepEqual([r.dropped, e().s, e().f], [true, 5, 0]);
-  // passing step 7 enters step 8 with the right answers kept and a clean slate
-  const st2 = { tick: 0, last: null, progress: { v1: word(7, { p: 4, clean: false }) } };
+  // three mistakes at step 5: back to step 4
+  for (let i = 0; i < 3; i++) r = E.answerSlot(st, "v1", false, FCTX());
+  assert.deepEqual([r.dropped, e().s], [true, 4]);
+  // passing step 6 enters step 7 with the right answers kept and a clean slate
+  const st2 = { tick: 0, last: null, progress: { v1: word(6, { p: 4, clean: false }) } };
   r = E.endSitting(st2, "v1", true, FCTX());
-  assert.deepEqual([r.entered, st2.progress.v1.s, st2.progress.v1.p, st2.progress.v1.clean], [true, 8, 4, true]);
+  assert.deepEqual([r.entered, st2.progress.v1.s, st2.progress.v1.p, st2.progress.v1.clean], [true, 7, 4, true]);
   // answer() on a sitting step is a sitting of one question
-  const st3 = { tick: 0, last: null, progress: { v1: word(7) } };
+  const st3 = { tick: 0, last: null, progress: { v1: word(6) } };
   r = E.answer(st3, "v1", "ft", true, FCTX());
-  assert.deepEqual([r.entered, st3.progress.v1.s, st3.tick], [true, 8, 1]);
+  assert.deepEqual([r.entered, st3.progress.v1.s, st3.tick], [true, 7, 1]);
 });
 
-test("forms step 8: ten right answers make the word learned; wrong ones keep the count; three send it to step 7", () => {
-  const st = { tick: 0, last: null, progress: { v1: word(8) } };
+test("forms step 7: ten right answers make the word learned; wrong ones keep the count; three send it to step 6", () => {
+  const st = { tick: 0, last: null, progress: { v1: word(7) } };
   const e = () => st.progress.v1;
   for (let i = 1; i < E.FORMS_NEED; i++) {
     const r = E.answer(st, "v1", "fs", true, FCTX());
@@ -1535,28 +1604,28 @@ test("forms step 8: ten right answers make the word learned; wrong ones keep the
   }
   E.answer(st, "v1", "fs", false, FCTX());
   E.answer(st, "v1", "fs", false, FCTX());
-  assert.deepEqual([e().s, e().p, e().f, e().clean], [8, 9, 2, false], "two wrong: still at step 8, count kept");
+  assert.deepEqual([e().s, e().p, e().f, e().clean], [7, 9, 2, false], "two wrong: still at step 7, count kept");
   const r = E.answer(st, "v1", "fs", true, FCTX());
   assert.equal(r.completed, "first");
-  assert.deepEqual([e().iv, e().due, e().p, e().f, e().s], [1, E.addDays(TODAY, 1), 0, 0, 8]);
-  // three wrong answers: back to step 7, the right answers kept
-  const st2 = { tick: 0, last: null, progress: { v1: word(8, { p: 6 }) } };
+  assert.deepEqual([e().iv, e().due, e().p, e().f, e().s], [1, E.addDays(TODAY, 1), 0, 0, 7]);
+  // three wrong answers: back to step 6, the right answers kept
+  const st2 = { tick: 0, last: null, progress: { v1: word(7, { p: 6 }) } };
   for (let i = 0; i < 2; i++) assert.equal(E.answer(st2, "v1", "fs", false, FCTX()).dropped, false);
   const d = E.answer(st2, "v1", "fs", false, FCTX());
-  assert.deepEqual([d.dropped, st2.progress.v1.s, st2.progress.v1.p, st2.progress.v1.f], [true, 7, 6, 0]);
+  assert.deepEqual([d.dropped, st2.progress.v1.s, st2.progress.v1.p, st2.progress.v1.f], [true, 6, 6, 0]);
 });
 
-test("forms word reviews: one step-8 exercise; a clean one adds a day, mistakes keep the interval, three relearn", () => {
+test("forms word reviews: one sentence; a clean one adds a day, mistakes keep the interval, three relearn", () => {
   const st = {
     tick: 50,
     last: null,
-    progress: { v1: word(8, { iv: 2, due: TODAY, p: 0 }), w1: word(5, { iv: 2, due: TODAY }) },
+    progress: { v1: word(7, { iv: 2, due: TODAY, p: 0 }), w1: word(5, { iv: 2, due: TODAY }) },
   };
   const ctx = { order: ["v1", "w1"], ...FCTX() };
   E.wake(st, TODAY, ctx.order, ctx.track);
   assert.deepEqual(
     [st.progress.v1.s, st.progress.w1.s, st.progress.v1.due],
-    [8, 5, null],
+    [7, 5, null],
     "each wakes at its last step",
   );
   const pick = E.next(st, ctx);
@@ -1564,36 +1633,36 @@ test("forms word reviews: one step-8 exercise; a clean one adds a day, mistakes 
   let r = E.answer(st, "v1", "fs", true, FCTX());
   assert.deepEqual([r.completed, st.progress.v1.iv, st.progress.v1.due], ["later", 3, E.addDays(TODAY, 3)]);
   // a mistake, then right: the interval is kept
-  st.progress.v1 = word(8, { iv: 3 });
+  st.progress.v1 = word(7, { iv: 3 });
   E.answer(st, "v1", "fs", false, FCTX());
   r = E.answer(st, "v1", "fs", true, FCTX());
   assert.deepEqual([r.completed, st.progress.v1.iv], ["later", 3]);
-  // three mistakes in a review: back to step 7, learned again from the start (ten right answers)
-  st.progress.v1 = word(8, { iv: 3 });
+  // three mistakes in a review: back to step 6, learned again from the start (ten right answers)
+  st.progress.v1 = word(7, { iv: 3 });
   for (let i = 0; i < 3; i++) r = E.answer(st, "v1", "fs", false, FCTX());
-  assert.deepEqual([r.dropped, st.progress.v1.s, st.progress.v1.iv], [true, 7, 0]);
+  assert.deepEqual([r.dropped, st.progress.v1.s, st.progress.v1.iv], [true, 6, 0]);
   assert.equal(E.formsNeed(st.progress.v1), E.FORMS_NEED);
 });
 
-test("forms word: RANDOM asks a form in a sentence; a mistake sends it back to step 8; 'I know this' rests it there", () => {
-  const st = { tick: 9, last: null, progress: { v1: word(8, { iv: 3, due: "2099-01-01" }) } };
+test("forms word: RANDOM asks a form in a sentence; a mistake sends it back to step 7; 'I know this' rests it there", () => {
+  const st = { tick: 9, last: null, progress: { v1: word(7, { iv: 3, due: "2099-01-01" }) } };
   const pick = E.randomNext(st, { order: ["v1"], rng: E.seeded(2), track: FCTX().track });
   assert.deepEqual(pick, { id: "v1", ex: "fs" });
   E.randomAnswer(st, "v1", false, { rng: E.seeded(1), track: FCTX().track });
-  assert.deepEqual([st.progress.v1.s, st.progress.v1.iv, st.progress.v1.due, st.progress.v1.p], [8, 2, null, 0]);
+  assert.deepEqual([st.progress.v1.s, st.progress.v1.iv, st.progress.v1.due, st.progress.v1.p], [7, 2, null, 0]);
   const st2 = { tick: 0, last: null, progress: {} };
-  E.markLearned(st2, "v1", TODAY, "forms");
-  assert.deepEqual([st2.progress.v1.s, st2.progress.v1.iv], [8, 5]);
+  E.markLearned(st2, "r1", TODAY, "formsRegular");
+  assert.deepEqual([st2.progress.r1.s, st2.progress.r1.iv], [7, 5]);
 });
 
-test("tracks: a forms word's steps 6–8 in the queue summary; a state read on the other track is fitted", () => {
+test("tracks: a forms word's steps 6 and 7 in the queue summary; a state read on the other track is fitted", () => {
   const st = {
     tick: 0,
     last: null,
-    progress: { v1: word(7), v2: word(8, { iv: 1 }), w1: word(5), w2: word(8, { p: 7 }) },
+    progress: { v1: word(6), v2: word(7, { iv: 1 }), w1: word(5), w2: word(8, { p: 7 }) },
   };
   const q = E.queueSummary(st, ["v1", "v2", "w1", "w2"], TODAY, FCTX().track);
-  assert.deepEqual(q.steps, [0, 0, 0, 0, 0, 2, 0, 1, 1], "w2 (step 8 on the word track) counts as its review stage");
+  assert.deepEqual(q.steps, [0, 0, 0, 0, 0, 2, 1, 1], "w2 (step 8 on the word track) counts as its review stage");
   assert.equal(q.due, 1);
   const x = word(8, { p: 7 });
   E.fit(x, "word");
@@ -1601,6 +1670,28 @@ test("tracks: a forms word's steps 6–8 in the queue summary; a state read on t
   const y = word(5, { p: 3 });
   E.fit(y, "forms");
   assert.deepEqual([y.s, y.p], [5, 3]);
+});
+
+test("verbs in progress from the path before (steps 0–8) move once to the same exercise on the new path", () => {
+  // old: 0 card, 1 choice, 2 forms choice, 3 vowels, 4 letters, 5 infinitive typed, 6 forms choice, 7 forms typing,
+  // 8 sentences
+  const moved = (s, track = "forms", extra = {}) => {
+    const e = word(s, { f: 1, ...extra });
+    E.migrateFormsStep(e, track);
+    return e;
+  };
+  assert.deepEqual(
+    [0, 1, 2, 3, 4, 5, 6, 7, 8].map((s) => moved(s).s),
+    [0, 1, 2, 2, 3, 4, 5, 6, 7],
+  );
+  assert.deepEqual(
+    [5, 6, 7, 8].map((s) => moved(s, "formsRegular").s),
+    [4, 4, 4, 7],
+    "a regular verb has no sittings: back to typing the infinitive",
+  );
+  const e = moved(8, "forms", { p: 6, iv: 2, due: "2026-03-29" });
+  assert.deepEqual([e.s, e.p, e.f, e.iv, e.due], [7, 6, 0, 2, "2026-03-29"], "right answers and rest kept");
+  assert.equal(E.migrateFormsStep(word(3), "word"), false, "words without forms are left alone");
 });
 
 test("words without forms behave exactly as before when a track is given", () => {

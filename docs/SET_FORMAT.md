@@ -67,14 +67,15 @@ link can be resynced later; progress is kept.
 | `words[].forms`    | no       | Other forms of the word (`bin`, `bist` …): a typed form of the right word is "right word, wrong form"      |
 | `words[].ex`       | no       | Examples: `["German with the [[word]] marked", "translation"]`; the translation is optional                |
 | `words[].f`        | no       | Frequency from 0 to 1, shown as a bar in the word list                                                     |
-| `words[].conj`     | no       | Present tense by person (see below): the word becomes a verb with forms, with exercises on every form      |
+| `words[].conj`     | no       | Present tense by person (see below): the word becomes a verb with forms, with exercises on its forms       |
 
 The order of `words` is the learning order inside a group.
 
 ## Verbs with forms
 
-A word with `conj` gets a longer path: the table of its forms on the card, exercises on every form (choose,
-then type each one), and at the end the form typed into example sentences, ten times right.
+A word with `conj` gets a longer path: the table of its forms on the card, exercises on the forms that differ
+from the regular pattern (choose, then type each one; a regular verb has none), and at the end the form typed
+into example sentences, ten times right, over all persons.
 
 ```json
 {
