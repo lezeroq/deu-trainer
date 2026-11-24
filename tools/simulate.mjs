@@ -1,0 +1,195 @@
+// Plays a virtual learner over many days against the real engine (app/js/engine.js) and the built word list,
+// and prints the numbers DESIGN section 9 sets targets for. Run `make` first (or `make simulate`).
+//
+// Usage: node tools/simulate.mjs [--per-day 150] [--acc 0.9 | --acc-levels 1,.97,.95,.9,.9,.85,.8]
+//                                [--days 200] [--seed 1] [--sets a1-core,a1-extra] [--quiet]
+//   --acc         probability of a correct answer on every level except the card (level 0 is always "correct")
+//   --acc-levels  per level 0,1,2,3,4,5,5a
+//   --sets        the enabled sets, in learning order (default: the sets that are on by default)
+import fs from "node:fs";
+import * as E from "../app/js/engine.js";
+
+const args = Object.fromEntries(
+  process.argv
+    .slice(2)
+    .join(" ")
+    .split(/\s*--/)
+    .filter(Boolean)
+    .map((a) => {
+      const [k, ...v] = a.split(/\s+/);
+      return [k, v.join(" ") || true];
+    }),
+);
+if (args.help) {
+  console.log(
+    fs
+      .readFileSync(new URL(import.meta.url))
+      .toString()
+      .split("\n")
+      .slice(0, 9)
+      .join("\n"),
+  );
+  process.exit(0);
+}
+const PER_DAY = +(args["per-day"] || 150);
+const DAYS = +(args.days || 200);
+const SEED = +(args.seed || 1);
+const LEVELS = ["0", "1", "2", "3", "4", "5", "5a"];
+const acc = Object.fromEntries(
+  LEVELS.map((l, i) => {
+    if (args["acc-levels"]) return [l, +String(args["acc-levels"]).split(",")[i]];
+    return [l, l === "0" ? 1 : +(args.acc || 0.9)];
+  }),
+);
+acc["0"] = 1;
+
+const dir = new URL("../dist/deutsch-a1/data/", import.meta.url);
+const words = JSON.parse(fs.readFileSync(new URL("words.json", dir)));
+const sets = JSON.parse(fs.readFileSync(new URL("sets.json", dir)));
+const enabled = args.sets ? String(args.sets).split(",") : sets.filter((s) => s.default).map((s) => s.id);
+const order = enabled.flatMap((sid) => words.filter((w) => w.set === sid).map((w) => w.id));
+const goal = new Set(words.filter((w) => w.set === enabled[0]).map((w) => w.id)); // the first set, e.g. core
+
+const rng = E.seeded(SEED);
+const learner = E.seeded(SEED * 7919 + 1);
+const st = E.newState();
+let day = "2026-01-05"; // a Monday
+
+// per-exercise trace
+let exIdx = 0;
+const lastShown = new Map();
+const introducedAt = new Map(); // id -> exercise index of its first exercise
+const exercisesOf = new Map(); // id -> exercises until its first rest
+const toFirstRest = []; // exercises a word needed to reach its first rest
+let repeats = 0,
+  repeatsSmallQueue = 0,
+  backToBack = 0;
+let runNoNew = 0,
+  longestNoNew = 0,
+  newWhileLeft = 0,
+  exWhileLeft = 0;
+const activeSizes = [];
+let goalDay = null;
+const daily = [];
+const everLearned = new Set();
+const dueOf = new Map(); // id -> the day its review was due (set when a review stage completes)
+const lateness = []; // days between a review's due day and the day it was shown
+let stalledDays = 0;
+
+const activeCount = () => order.filter((id) => E.isActive(st.progress[id])).length;
+
+for (let d = 0; d < DAYS; d++) {
+  let done = 0,
+    reviews = 0,
+    fresh = 0,
+    learnedToday = 0;
+  const newLeftAtStart = order.some((id) => !st.progress[id]);
+  lastShown.clear(); // a night lies between two days: only repeats within one day count
+  for (; done < PER_DAY; done++) {
+    const pick = E.next(st, { order, today: day, rng });
+    if (pick.done) break;
+    const { id, ex } = pick;
+    const newLeft = order.some((w) => !st.progress[w] || st.progress[w].n === 0);
+    const act = activeCount();
+    // repeats within 5 exercises
+    if (lastShown.has(id) && exIdx - lastShown.get(id) <= 5) {
+      if (act >= 6) repeats++;
+      else repeatsSmallQueue++;
+      if (exIdx - lastShown.get(id) === 1) backToBack++;
+    }
+    lastShown.set(id, exIdx);
+    const isNew = st.progress[id].n === 0;
+    if (newLeft) {
+      exWhileLeft++;
+      activeSizes.push(act);
+      if (isNew) {
+        newWhileLeft++;
+        runNoNew = 0;
+      } else longestNoNew = Math.max(longestNoNew, ++runNoNew);
+    }
+    if (isNew) {
+      introducedAt.set(id, exIdx);
+      exercisesOf.set(id, 0);
+      fresh++;
+    }
+    if (exercisesOf.has(id)) exercisesOf.set(id, exercisesOf.get(id) + 1);
+    if (ex === "5" || ex === "5a") reviews++;
+    if (dueOf.has(id)) {
+      lateness.push(E.daysBetween(dueOf.get(id), day));
+      dueOf.delete(id);
+    }
+    const correct = learner() < acc[ex];
+    const res = E.answer(st, id, ex, correct, { today: day, rng });
+    if (res.completed) {
+      dueOf.set(id, st.progress[id].due);
+      everLearned.add(id);
+    }
+    if (res.completed === "first" && exercisesOf.has(id)) {
+      toFirstRest.push(exercisesOf.get(id));
+      exercisesOf.delete(id);
+      learnedToday++;
+    }
+    exIdx++;
+  }
+  const q = E.queueSummary(st, order, day);
+  daily.push({
+    day: d + 1,
+    done,
+    fresh,
+    reviews,
+    learnedToday,
+    active: q.active,
+    due: q.due,
+    resting: q.resting,
+    learned: q.learned,
+    newLeft: q.fresh,
+  });
+  if (newLeftAtStart && fresh === 0) stalledDays++;
+  if (goalDay === null && [...goal].every((id) => everLearned.has(id))) goalDay = d + 1;
+  day = E.addDays(day, 1);
+}
+
+const avg = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : NaN);
+const pct = (a, p) => {
+  const s = [...a].sort((x, y) => x - y);
+  return s.length ? s[Math.min(s.length - 1, Math.floor(p * s.length))] : NaN;
+};
+const f1 = (x) => (Number.isFinite(x) ? x.toFixed(1) : "–");
+
+console.log(
+  `learner: ${PER_DAY} exercises/day, accuracy ${LEVELS.map((l) => `${l}:${acc[l]}`).join(" ")}, seed ${SEED}, ${DAYS} days`,
+);
+console.log(`sets: ${enabled.join(" + ")} (${order.length} words), goal = ${enabled[0]} (${goal.size} words)`);
+console.log(
+  `engine: LOW_WATER ${E.LOW_WATER}, MAX_ACTIVE ${E.MAX_ACTIVE}, BATCH ${E.BATCH}, GAP_OK ${E.GAP_OK.join("..")}, GAP_BAD ${E.GAP_BAD.join("..")}`,
+);
+console.log("");
+console.log(
+  `exercises per word to its first rest: mean ${f1(avg(toFirstRest))}, median ${pct(toFirstRest, 0.5)}, p90 ${pct(toFirstRest, 0.9)}  (target 8–10 at 90 %)`,
+);
+console.log(
+  `new words per 100 exercises while new words are left: ${f1((100 * newWhileLeft) / Math.max(1, exWhileLeft))}`,
+);
+console.log(`longest run without a new word while new words are left: ${longestNoNew} exercises`);
+console.log(`days with new words left but none started: ${stalledDays}`);
+console.log(
+  `repeats within 5 exercises: ${repeats} with a queue of 6+ words (target 0), ${repeatsSmallQueue} with a smaller queue; back to back: ${backToBack}`,
+);
+console.log(
+  `active queue while new words are left: min ${Math.min(...activeSizes)}, p10 ${pct(activeSizes, 0.1)}, median ${pct(activeSizes, 0.5)}, p90 ${pct(activeSizes, 0.9)}, max ${Math.max(...activeSizes)}  (target 15–40)`,
+);
+console.log(`days until every ${enabled[0]} word is learned once: ${goalDay ?? `not within ${DAYS} days`}`);
+console.log(
+  `reviews shown after their day: mean ${f1(avg(lateness))} days late, median ${pct(lateness, 0.5)}, p90 ${pct(lateness, 0.9)}, on time ${f1((100 * lateness.filter((x) => x <= 0).length) / Math.max(1, lateness.length))} %`,
+);
+if (!args.quiet) {
+  console.log("\nday  done  new  rev(5/5a)  learned  active  due-waiting  resting  learned-total  new-left");
+  for (const r of daily) {
+    if (r.day <= 10 || r.day % 10 === 0 || r.day === goalDay)
+      console.log(
+        [r.day, r.done, r.fresh, r.reviews, r.learnedToday, r.active, r.due, r.resting, r.learned, r.newLeft]
+          .map((x, i) => String(x).padStart([3, 5, 4, 10, 8, 7, 12, 8, 14, 9][i]))
+          .join(" "),
+      );
+  }
+}

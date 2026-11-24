@@ -1,0 +1,245 @@
+// Building an exercise from a word (DESIGN section 5) and judging typed answers.
+// Pure: no DOM, no storage; randomness comes from the `rng` passed in, so tests can seed it.
+//
+// A word here is an entry of the built data/words.json: { id, w, a, pl, fem, ru, pos, imp, f, d }.
+
+export const VOWELS = "aeiouäöüy";
+const CONSONANTS = "bcdfghjklmnpqrstvwxz";
+export const ARTICLES = ["der", "die", "das"];
+
+const isVowel = (c) => VOWELS.includes(c.toLowerCase());
+// Letters and digits are typed or placed; spaces, hyphens, apostrophes and dots are fixed in place.
+export const isLetter = (c) => /[\p{L}\p{N}]/u.test(c);
+
+function shuffle(arr, rng) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function sample(arr, n, rng) {
+  return shuffle(arr, rng).slice(0, n);
+}
+
+/* ---------------- comparing typed text ---------------- */
+
+// Lower case, one kind of apostrophe, hyphen and space, no trailing sentence punctuation.
+export function norm(s) {
+  return String(s ?? "")
+    .normalize("NFC")
+    .toLowerCase()
+    .replace(/[\u2018\u2019\u201a\u201b\u02bc\u0060\u00b4]/g, "'")
+    .replace(/[\u2010-\u2015\u2212\u00ad]/g, "-")
+    .replace(/[\s\u00a0\u2000-\u200b\u202f\u205f\u3000]+/g, " ")
+    .replace(/\s*-\s*/g, "-")
+    .trim()
+    .replace(/[\s.!?,;:]+$/, "")
+    .trim();
+}
+
+// As norm(), with ä ö ü ß spelled out, so "Strasse" matches "Straße".
+export function fold(s) {
+  return norm(s).replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss");
+}
+
+export const same = (a, b) => fold(a) === fold(b);
+
+const ARTICLE_PREFIX = /^(der|die|das|den|dem|des)\s+/i;
+
+// Judges a typed answer.
+//   target  the expected text (the form in the sentence on level 5, the answer on 5a)
+//   word    the word asked for; forms: its known forms (data/forms.json), base form included or not
+//   others  words with the same gloss: [{ w, forms }]
+// Returns "ok", "form" (right word, wrong form), "synonym" (another word with this meaning), "wrong" or "empty".
+export function judge(input, { target, word, forms = [], others = [] }) {
+  let typed = norm(input);
+  if (!typed) return "empty";
+  if (word && word.pos === "noun" && !ARTICLE_PREFIX.test(target)) typed = typed.replace(ARTICLE_PREFIX, "");
+  if (same(typed, target)) return "ok";
+  if (word && [word.w, ...forms].some((f) => same(typed, f))) return "form";
+  for (const o of others) if ([o.w, ...(o.forms || [])].some((f) => same(typed, f))) return "synonym";
+  return "wrong";
+}
+
+/* ---------------- level 1: choice ---------------- */
+
+const RANK_WINDOW = 40;
+
+// Another word for the two-option choice: same part of speech, another gloss and spelling, close in rank,
+// preferably of similar length or with the same first letter.
+// words: all words in rank order; idx: the word's position in it.
+export function distractor(words, idx, rng) {
+  const word = words[idx];
+  const ok = (o) => o.id !== word.id && o.ru !== word.ru && fold(o.w) !== fold(word.w);
+  let pool = [];
+  for (let span = RANK_WINDOW; !pool.length; span *= 4) {
+    const lo = Math.max(0, idx - span),
+      hi = Math.min(words.length, idx + span + 1);
+    pool = words.slice(lo, hi).filter((o) => o.pos === word.pos && ok(o));
+    if (lo === 0 && hi === words.length) break;
+  }
+  if (!pool.length) pool = words.filter(ok);
+  if (!pool.length) return null;
+  const pos = new Map(words.map((o, i) => [o.id, i]));
+  const score = (o) => {
+    let s = Math.abs(pos.get(o.id) - idx) / RANK_WINDOW;
+    if (Math.abs(o.w.length - word.w.length) <= 2) s -= 0.6;
+    if (o.w[0].toLowerCase() === word.w[0].toLowerCase()) s -= 0.4;
+    return s + rng() * 0.3;
+  };
+  return pool.map((o) => [score(o), o]).sort((a, b) => a[0] - b[0])[0][1];
+}
+
+/* ---------------- level 2: vowels ---------------- */
+
+// Blanks 2 vowels of words up to 5 letters, 3 of 6–9, 4 of longer ones (never more than there are, at least 1).
+// Words without a vowel (SMS, DVD) get one letter blanked and letter buttons instead.
+// Returns { chars, blanks: positions in order, need: the letters to tap, in order, options: up to 6 buttons }.
+export function blankVowels(text, rng) {
+  const chars = [...text];
+  const letters = chars.filter(isLetter).length;
+  let positions = chars.map((c, i) => (isVowel(c) ? i : -1)).filter((i) => i >= 0);
+  let alphabet = VOWELS;
+  if (!positions.length) {
+    positions = chars.map((c, i) => (/\p{L}/u.test(c) ? i : -1)).filter((i) => i >= 0);
+    alphabet = CONSONANTS;
+  }
+  const want = letters <= 5 ? 2 : letters <= 9 ? 3 : 4;
+  const n = alphabet === VOWELS ? Math.max(1, Math.min(want, positions.length)) : 1;
+  const blanks = sample(positions, n, rng).sort((a, b) => a - b);
+  const need = blanks.map((i) => chars[i].toLowerCase());
+  const options = [...new Set(need)];
+  for (const c of shuffle([...alphabet], rng)) {
+    if (options.length >= 6) break;
+    if (!options.includes(c)) options.push(c);
+  }
+  options.sort((a, b) => alphabet.indexOf(a) - alphabet.indexOf(b));
+  return { chars, blanks, need, options };
+}
+
+/* ---------------- levels 3 and 4: letter tiles ---------------- */
+
+// Letters a learner plausibly confuses with each letter.
+const NEAR = {
+  a: ["ä", "e", "o"],
+  e: ["ä", "i", "a"],
+  i: ["e", "ü", "j"],
+  o: ["ö", "u", "a"],
+  u: ["ü", "o"],
+  ä: ["a", "e"],
+  ö: ["o", "ü"],
+  ü: ["u", "i", "y"],
+  y: ["i", "j", "ü"],
+  s: ["ß", "z"],
+  ß: ["s"],
+  z: ["s", "c"],
+  d: ["t"],
+  t: ["d"],
+  b: ["p"],
+  p: ["b"],
+  g: ["k"],
+  k: ["g", "c"],
+  c: ["k", "z"],
+  f: ["v", "w"],
+  v: ["f", "w"],
+  w: ["v"],
+  m: ["n"],
+  n: ["m"],
+  l: ["r"],
+  r: ["l"],
+  h: ["ch"],
+};
+const FILLER = "enrstaiolu";
+
+// 2–4 wrong letters that are not in the word: neighbours of its letters first.
+export function distractorLetters(text, rng) {
+  const present = new Set([...text.toLowerCase()].filter(isLetter));
+  const letters = [...present].length;
+  const len = [...text].filter(isLetter).length;
+  const n = len <= 5 ? 2 : len <= 9 ? 3 : 4;
+  const near = shuffle([...new Set([...present].flatMap((c) => NEAR[c] || []))], rng).filter(
+    (c) => c.length === 1 && !present.has(c),
+  );
+  const out = near.slice(0, n);
+  for (const c of shuffle([...FILLER], rng)) {
+    if (out.length >= n || letters + out.length >= 30) break;
+    if (!present.has(c) && !out.includes(c)) out.push(c);
+  }
+  return out;
+}
+
+// Slots for the word (fixed characters prefilled) and shuffled tiles { id, ch }.
+export function buildTiles(text, rng, withDistractors = false) {
+  const chars = [...text];
+  const slots = chars.map((c) => (isLetter(c) ? null : c));
+  const letters = chars.filter(isLetter);
+  const extra = withDistractors ? distractorLetters(text, rng) : [];
+  const all = letters.concat(extra);
+  let order = shuffle(all, rng);
+  for (let i = 0; i < 5 && all.length > 1 && order.slice(0, letters.length).join("") === letters.join(""); i++)
+    order = shuffle(all, rng);
+  return { chars, slots, tiles: order.map((ch, id) => ({ id, ch })) };
+}
+
+// The text a filled set of slots spells; true when it matches the word (case does not matter).
+export const spelled = (slots) => slots.map((s) => (s == null ? "" : s)).join("");
+export const tilesRight = (slots, text) => slots.every((s) => s != null) && norm(spelled(slots)) === norm(text);
+
+/* ---------------- level 5: gap in a sentence ---------------- */
+
+// "Der [[Tag]] ist schön." -> [{ text: "Der " }, { mark: "Tag" }, { text: " ist schön." }]
+export function parseSentence(s) {
+  const parts = [];
+  const re = /\[\[(.+?)\]\]/g;
+  let last = 0,
+    m;
+  while ((m = re.exec(s))) {
+    if (m.index > last) parts.push({ text: s.slice(last, m.index) });
+    parts.push({ mark: m[1] });
+    last = re.lastIndex;
+  }
+  if (last < s.length) parts.push({ text: s.slice(last) });
+  return parts;
+}
+
+export const marksIn = (s) => (s.match(/\[\[.+?\]\]/g) || []).length;
+export const plainSentence = (s) => s.replace(/\[\[(.+?)\]\]/g, "$1");
+
+// Index of a sentence with exactly one mark, not the one shown last time if there is another; -1 if none.
+export function pickGapSentence(sentences, lastIdx, rng) {
+  const ok = (sentences || []).map((s, i) => (marksIn(s) === 1 ? i : -1)).filter((i) => i >= 0);
+  if (!ok.length) return -1;
+  const pool = ok.length > 1 ? ok.filter((i) => i !== lastIdx) : ok;
+  return pool[Math.floor(rng() * pool.length)];
+}
+
+// A sentence for the card: the first marked one (the content's simplest), else the first one.
+export function cardSentence(sentences) {
+  if (!sentences || !sentences.length) return null;
+  return sentences.find((s) => marksIn(s) >= 1) || sentences[0];
+}
+
+/* ---------------- display ---------------- */
+
+const capitalized = (w) => /^\p{Lu}/u.test(w);
+
+// "der Tag", "der/die Angestellte", "Schweiz" (no article known).
+export function withArticle(word) {
+  if (word.pos !== "noun" || !word.a || !word.a.length) return word.w;
+  return `${word.a.join("/")} ${word.w}`;
+}
+
+// "die Tage" for the plural line; a lower-case plural ("heiße Schokoladen") keeps its own form.
+export function pluralText(word) {
+  if (!word.pl) return null;
+  return capitalized(word.pl) || word.pl.startsWith("3") ? `die ${word.pl}` : word.pl;
+}
+
+// Nouns with a known article get the der/die/das question on levels 3, 4 and 5a (setting "ask for articles").
+export const asksArticle = (word, ex, setting) =>
+  !!setting && word.pos === "noun" && !!word.a && word.a.length > 0 && ["3", "4", "5a"].includes(ex);
+
+export const articleRight = (word, picked) => word.a.includes(picked);

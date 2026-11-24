@@ -1,0 +1,9 @@
+build/
+dist/
+node_modules/
+.venv/
+# written by the content agent
+data/
+# owned by the lead
+docs/
+package-lock.json

@@ -1,0 +1,288 @@
+# Deutsch A1 Wörter: design
+
+An offline phone app (PWA) for learning the German A1 vocabulary (Russian speakers). One user, no backend, progress on
+the device. Sister project of `~/workspace/lebenindeutschland`: same stack, same build and repo conventions (read its
+`AGENTS.md`).
+
+## 1. Decisions the owner made
+
+- Two courses. **Core** = the 876 core words, on by default. **Extra** = the other 1,095 words, off by default, a switch
+  in Settings.
+- Every word has a frequency number; words are learned most-common first.
+- Every word has a few tens of example sentences that use only words from the list.
+- Seven exercise types ("levels") of rising difficulty, a learning queue with spaced returns, day-based review
+  with a maximum interval of 5 days, a RANDOM mode, and a statistics page with time spent and a GitHub-style
+  calendar.
+
+### Word sets (owner's clarification)
+
+The goal is the Core words. Everything else is an optional additional **set**, and more sets will come later
+(A2 and so on). So the app knows nothing about "important" or "extra": it works with a list of sets.
+
+- The build ships `data/sets.json`: `[{ "id": "a1-core", "title": {"ru": "A1: основные слова", "en": "A1:
+  core words"}, "count": 876, "default": true }, { "id": "a1-extra", "title": {…}, "count": 1095, "default":
+  false }]`, and every word in `words.json` carries `set: "<id>"`. Today `tools/build_app.py` derives the two
+  sets from `important`; a future set is one more entry and more words, with no app change.
+- Settings shows one switch per set. New words are taken from the enabled sets in list order: all of a set
+  before the next one starts, by `rank` inside a set. Disabling a set stops new words from it and hides its
+  words from the lists and statistics; their progress is kept and comes back when it is enabled again.
+- Home, the word list and the statistics show progress per enabled set. "Done" and the Core progress never
+  depend on a disabled set.
+- Wherever this document says "course", read "set".
+
+## 2. Decisions made here (owner said: no questions before a prototype)
+
+| Topic | Decision |
+| --- | --- |
+| Interface language | Russian (default) and English, in `app/js/i18n.js` |
+| Served at | `/deutsch-a1/`, built into `dist/deutsch-a1/` |
+| "Dropped back to -1 level" | One level down from the current one, not below level 0 |
+| Day boundary | Local midnight |
+| What is typed | The word without article (`answer` in the data), compared case-insensitively; `ae/oe/ue/ss` accepted for `ä/ö/ü/ß`; typographic variants of spaces, apostrophes and hyphens ignored |
+| Noun articles | Shown on levels 0–2. On levels 3, 4 and 5a the user first picks `der / die / das` (setting "ask for articles", on by default); a wrong article is a wrong answer |
+| Level 5 (gap in a sentence) | The gap wants the form used in the sentence. If the user types the base form instead (or another correct form), the app says "right word, wrong form" and allows one retry without penalty |
+| Synonyms | If the typed word is a different word of the list with the same Russian gloss, the app says "also correct, but another word is meant" and lets the user retry without penalty |
+| Sound | Speaker button and optional auto-play using the browser's German speech synthesis; hidden when no German voice exists |
+| Time tracking | Time counts while the app is visible and the user is active; a pause longer than 60 s without interaction is not counted |
+
+## 3. Repository layout
+
+| Path | What | Owner |
+| --- | --- | --- |
+| `data/words.json` | Word list: ids, frequency, difficulty, rank. **Contract, read-only for agents** | lead |
+| `data/glosses.json`, `data/forms.json`, `data/examples/*.json` | Cleaned Russian glosses, inflected forms, example sentences | content agent |
+| `tools/validate_examples.py`, `tools/content_*.py` | Content checks and helpers | content agent |
+| `app/` | App source (HTML, CSS, ES modules, icons, service worker template) | app agent |
+| `tools/build_app.py`, `tools/unit.test.mjs`, `tools/simulate.mjs`, `tools/e2e.mjs`, `Makefile` | Build and tests | app agent |
+| `dist/deutsch-a1/` | Built app, ignored by git | build |
+
+## 4. Data
+
+### 4.1 `data/words.json` (exists)
+
+Array of 1,971 objects:
+
+```jsonc
+{
+  "id": "w0007",            // stable, never renumber
+  "lemma": "Tag",           // dictionary form
+  "answer": "Tag",          // what the user types; no article, no "?", "!", "(…)", no leading/trailing "-"
+  "pos": "noun",            // noun | verb | adj / adv / pronoun / prep / other | phrase / expression | determiner | proper noun / language / sport | prefix | suffix | interjection
+  "important": true,        // Core course
+  "articles": ["der"],      // nouns only, sometimes two, sometimes empty
+  "plural": "Tage",         // null if none; "A/B" if two
+  "feminine": null,         // e.g. "die Lehrerin, -nen" on "Lehrer"
+  "ru": "день",             // raw gloss; glosses.json overrides it
+  "forms": ["der Tag, -e"], "source_examples": ["…"],
+  "zipf": 5.69, "freq": 0.759,   // general German frequency (wordfreq); freq = zipf / 7.5
+  "difficulty": 0.136,           // 0..1 spelling/recall difficulty heuristic
+  "rank": 131                    // learning order over all words: freq - 0.2*difficulty, 1 = first
+}
+```
+
+Notes: two different words can share an `answer` (`sein` verb / `sein` possessive, `mal`); they are told
+apart by their gloss. Phrases have spaces in `answer` (`Guten Tag`, `Rad fahren`).
+
+### 4.2 Content files (content agent writes them; see `CONTENT.md`)
+
+- `data/glosses.json`: `{ "w0007": "день" }`: one short, clean Russian gloss per word.
+- `data/forms.json`: `{ "w0012": ["sein","bin","bist","ist","sind","seid","war", …] }`.
+- `data/examples/<nnn>.json`: `{ "w0007": ["Der [[Tag]] ist schön.", …] }`. The word's form in the sentence is
+  wrapped in `[[ ]]`. A separable verb split in two has two marks: `Ich [[kaufe]] heute [[ein]].`
+- `data/translations/*.json`: `{ "w0007": { "Der [[Tag]] ist schön.": "День прекрасен." } }`: Russian translations of
+  the example sentences, keyed by the sentence exactly as in `data/examples/` (with marks), or for a source-list
+  fallback sentence by the raw `source_examples` text. A sentence whose text changed has none.
+- Any of these may be missing or partial at build time. The app must work with what exists.
+
+### 4.3 What the build ships (`dist/deutsch-a1/data/`)
+
+`tools/build_app.py` merges the sources into compact files:
+
+- `words.json`: array sorted by `rank`:
+  `{ id, w (answer), a (articles), pl, fem, ru, pos, imp (0/1), f (freq), d (difficulty) }`.
+  `ru` is the gloss from `glosses.json`, else the raw one.
+- `examples.json`: `{ id: [sentence, …] }`. First the content agent's sentences; if a word has none, its
+  `source_examples` with the word marked by a best-effort match (case-insensitive prefix of at least 4 letters, or the
+  exact answer); a source sentence where nothing matches is shipped unmarked and used on level 0 only.
+- `examples-ru.json`: `{ id: [ru | null, …] }`, aligned index by index with `examples.json`; words without
+  any translation are left out. The app loads it in the background after the first screen.
+- All are precached by the service worker.
+
+## 5. Exercises
+
+"Prompt" is the Russian gloss. For nouns the German side is shown as `der Tag` plus `(мн. die Tage)` when a
+plural exists, and the feminine form when there is one.
+
+| Level | Screen | Correct when |
+| --- | --- | --- |
+| 0 Card | German word, gloss, one example with the word in bold. Button "Дальше" | always |
+| 1 Choice | Gloss; two German options, one right, one wrong | right option tapped |
+| 2 Vowels | Gloss; the German word with 2–4 vowels blanked; a row of vowel buttons fills the blanks left to right | all blanks right |
+| 3 Letters | Gloss; shuffled letter tiles of the word; tap to build it, tap a placed letter to take it back | built word equals answer |
+| 4 Letters+ | As 3, plus 2–4 wrong letters among the tiles | as 3 |
+| 5 Gap | An example sentence with the word missing; text input, no tiles; gloss shown as a hint | typed form equals the missing form |
+| 5a Recall | Gloss only; text input | typed word equals answer |
+
+Details:
+
+- Level 1 distractor: another word with the same `pos` and a different gloss, close in rank; prefer one of
+  similar length or first letter. For nouns both options show their article.
+- Level 2: vowels are `a e i o u ä ö ü y`. Blank 2 for words up to 5 letters, 3 for 6–9, 4 for 10+, never
+  more than the word has, never fewer than 1. The buttons offered are the blanked vowels plus others up to 6.
+  A wrong tap marks the exercise wrong immediately and shows the answer.
+- Levels 3–4: spaces and hyphens of phrases are fixed in place, not tiles. The exercise is checked when all
+  slots are filled (button "Проверить"); a wrong letter does not fail early. Distractor letters for level 4
+  are plausible ones (neighbour vowels, `ä` for `a`, `s/ß`, `d/t`, `b/p`, `ie/ei`) not present in the word.
+- Level 5 uses only sentences with exactly one `[[ ]]` mark. If the word has none, level 5 falls back to the
+  level 5a screen. Sentences rotate so the same one is not shown twice in a row.
+- Text inputs: `autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false"`, Enter submits.
+  No helper buttons for `ä ö ü ß` (the phone keyboard has them; `ae/oe/ue/ss` are accepted too).
+- After every answer a feedback sheet: right/wrong, the full word with article and plural, the gloss, one
+  example, the speaker button, "Дальше". On a wrong answer the user's input is shown against the right one.
+- A "?" button on levels 1–5a ("не знаю") counts as a wrong answer and shows the feedback sheet.
+- Every example sentence with a translation (level 0 card, level 5 gap, feedback sheet, word card) has a
+  light-bulb button that shows the Russian translation under it and hides it again. It is a hint: it never
+  counts as an answer or changes the schedule, it is closed at the start of every exercise.
+- Every exercise screen (levels 0–5a, next to "Дальше" on the card) has an "Уже знаю" button; the word card in
+  "Слова" has the same action ("я это знаю"). It marks the word learned at once (6.2), moves straight on to the
+  next exercise and shows a toast with "Отменить", which restores the word and the day's counters.
+
+## 6. Learning rules
+
+All of this is pure logic in `app/js/engine.js`, without DOM or storage access, with unit tests and a
+simulation (section 9). Constants live at the top of the file.
+
+### 6.1 State of a word
+
+```jsonc
+// progress[id]
+{
+  "s": 3,        // step: 0..4 = levels 0..4, 5 = review stage (levels 5 and 5a)
+  "f": 0,        // wrong answers at the current step since it was entered
+  "at": 412,     // exercise counter at which the word may be shown again
+  "p": 0,        // review stage only: bit 1 = level 5 passed, bit 2 = level 5a passed
+  "iv": 0,       // interval in days of the last completed review: 0 never completed, 1..5
+  "due": null,   // "YYYY-MM-DD": hidden until this day (set when the review stage is completed)
+  "clean": true, // no wrong answer since the review stage was last entered
+  "n": 12, "w": 2, "t": 1730000000000  // totals: answers, wrong answers, last seen
+}
+```
+
+A word without an entry is **new**. A word with `due` in the future is **resting**. A word with `iv >= 1` has
+been **learned** at least once; `iv == 5` is **mastered** (it still comes back every 5 days).
+The global exercise counter `tick` grows by one with every answered exercise and is stored with the progress.
+
+### 6.2 Answering
+
+- **Correct, steps 0–4:** `s += 1`, `f = 0`, `at = tick + random(8..14)`. Entering step 5 sets `p = 0`,
+  `clean = true`.
+- **Correct, step 5:** set the bit of the exercise just done. If both bits are set the review is complete:
+  `iv = clean ? min(5, iv + 1) : max(1, iv)`, `due = today + iv days`, `p = 0`, `clean = true`. Otherwise
+  `at = tick + random(8..14)` and the other exercise comes next.
+- **Wrong, any step:** `f += 1`, `clean = false`, `at = tick + random(20..30)`. If `f == 2`: one level down:
+  `s = max(0, s - 1)`, `f = 0`; and if the word was at step 5, `p = 0` and `iv = 0` (it will start again at one
+  day).
+- At step 5 the exercise shown is a random one of those not yet passed (5 or 5a). On the first pass through
+  the levels the order is always 5, then 5a.
+- When a resting word's `due` day arrives it re-enters the queue at step 5 with `p = 0`, `at = 0`,
+  `clean = true`.
+- **"Уже знаю" (I know this):** without an answer, the word leaves the queue as if it had completed the review
+  stage with the longest interval: `s = 5`, `p = 0`, `f = 0`, `clean = true`, `iv = 5`, `due = today + 5 days`.
+  It counts as a learned word of the day (only if it was not learned already), not as an exercise or a correct
+  answer.
+
+### 6.3 Choosing the next exercise
+
+`active` = words with an entry that are not resting. `eligible` = active words with `at <= tick`.
+
+1. If fewer than `LOW_WATER = 5` active words are at steps 0–2, `active.length < MAX_ACTIVE = 40`, and new
+   words are left in the enabled courses: introduce the next `BATCH = 10` new words in `rank` order at step 0
+   with `at = tick, tick+1, …` so they are shown one after another.
+2. If `eligible` is not empty: take the one with the smallest `at` (ties: lower `rank`), never the word just
+   shown unless it is the only one.
+3. If nothing is eligible but new words are left and `active.length < MAX_ACTIVE`: introduce a batch (as in 1).
+4. If nothing is eligible and active words exist: take the one with the smallest `at` early (the queue is
+   short; waiting would stall the session).
+5. If there are no active words: the session is **done for today** (6.4).
+
+This gives the intended start: ten new cards, ten more new cards, then the first ten come back one level up
+mixed with the rest, and a new ten joins whenever the young part of the queue runs low. The numbers
+(`8..14`, `LOW_WATER`, `MAX_ACTIVE`) are tuned with `tools/simulate.mjs`; targets in section 9.
+
+### 6.4 Done for today, and RANDOM mode
+
+When no active words remain: a screen says how many words rest until tomorrow and recommends coming back then.
+It offers (not forces):
+
+- **RANDOM**: endless exercises of levels 5 and 5a over all learned words (`iv >= 1`), random word, random of
+  the two types. A correct answer changes nothing in the schedule. A wrong answer sends the word back to the
+  learning queue at step 5: `due = null`, `p = 0`, `f = 0`, `clean = false`, `iv = max(1, iv - 1)`,
+  `at = tick + random(20..30)`; the user is then told that there are words to learn again.
+- **Extra course** switch, if it is off and Core has no new words left.
+
+RANDOM is also reachable from the home screen at any time once at least 10 words are learned.
+
+### 6.5 Sessions
+
+There is no fixed session length. The home screen has one big "Учить" button; the exercise screen shows a thin
+progress line for the day (exercises done, words learned today) and can be left at any time. Every answer is
+saved immediately; closing the app loses nothing.
+
+## 7. Screens
+
+Bottom tab bar: **Учить**, **Слова**, **Статистика**, **Настройки**.
+
+- **Учить (home):** today's numbers (time, exercises, words learned), the queue summary (new / in learning by
+  level / due today / resting / mastered), the "Учить" button, the RANDOM button.
+- **Exercise:** full-screen, level badge (0–5a), the exercise, feedback sheet, close button.
+- **Слова:** searchable list of the enabled courses in rank order: word, gloss, level dots, frequency bar.
+  Filters: all / new / learning / learned. Tapping a word opens its card with all examples and two actions:
+  "я это знаю" (marks it learned, see 6.2) and "учить заново" (reset).
+- **Статистика:** see section 8.
+- **Настройки:** Extra course switch, ask-for-articles switch, auto-play sound switch, interface language,
+  theme (system / light / dark), export / import / reset of progress, About (source of the vocabulary,
+  version).
+
+Design: phone first (360–430 px wide), one-hand use, large tap targets (at least 48 px), big German word,
+light and dark theme, no external fonts or requests. Take the visual language of `lebenindeutschland/app`
+(colours, cards, tab bar) so the two apps feel related. Letter tiles and vowel buttons must stay comfortable
+for 20-letter words (wrap to several rows).
+
+## 8. Statistics
+
+Stored per day in `days["YYYY-MM-DD"] = { ms, ex, ok, new, learned, reviewed }`: active time, exercises
+answered, correct answers, new words started, words that completed the review stage for the first time,
+words that completed a later review.
+
+The page shows:
+
+- Today: time spent, exercises, accuracy, new words, words learned.
+- Totals: words by state (new / learning / learned / mastered) per course as a stacked bar, current and
+  longest streak of days with at least one exercise, total time.
+- **Calendar:** a GitHub-style grid, columns = weeks (Monday first), the last 26 weeks, scrolls horizontally.
+  A square's green has 5 shades by `learned + reviewed` of that day (0, 1–4, 5–9, 10–19, 20+); a day with
+  time but no completed word gets the lightest shade. Tapping a square shows the date, the time spent, the
+  exercises and the words learned and reviewed. Today is outlined.
+- Words by level (0, 1, 2, 3, 4, 5/5a) as a small bar chart.
+
+## 9. Engineering
+
+- Stack as in `lebenindeutschland`: plain HTML, CSS, ES modules, no framework, no bundler, no runtime dependencies.
+  `make` builds `dist/deutsch-a1/`; `make serve` serves it at `http://127.0.0.1:8788/deutsch-a1/`. Hash-versioned
+  service worker with an update banner, manifest with icons (own icon: not the other app's, nothing that looks
+  official).
+- Modules: `engine.js` (section 6, pure), `exercises.js` (building an exercise from a word: blanks, tiles,
+  distractors, answer comparison; pure, seeded random for tests), `store.js` (localStorage under the prefix
+  `da1:v1:`, export/import with a strict check), `stats.js`, `i18n.js`, `app.js` (UI and routing).
+- `tools/unit.test.mjs` (`node --test`): the engine rules of 6.2–6.4 one by one, answer comparison
+  (umlauts, case, forms, synonyms), vowel blanking, tile building, date arithmetic over month and DST edges.
+- `tools/simulate.mjs`: plays a virtual learner over many days (parameters: exercises per day, accuracy per
+  level) against the real engine and data and prints: exercises per learned word, new words per 100
+  exercises, the longest run without a new word, queue size over time, days until the Core course is learned
+  at 150 exercises a day. Targets: with 90 % accuracy a word needs 8–10 exercises to its first rest; no word
+  repeats within 5 exercises unless the queue has fewer than 6 words; the active queue stays within 15–40
+  words while new words are left.
+- `tools/e2e.mjs` (puppeteer-core with the installed Chrome, as in the other project): clicks through one
+  exercise of every level, the done screen, RANDOM, the word list, the statistics page with a fake history,
+  in light and dark; screenshots into `build/e2e/`. A `?debug` query adds a way to jump a word to a level and
+  to shift the clock so this is testable.

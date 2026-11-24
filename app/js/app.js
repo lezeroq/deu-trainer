@@ -1,0 +1,1417 @@
+// UI and routing. The learning rules live in engine.js, exercise building in exercises.js, statistics in
+// stats.js, storage in store.js and every interface string in i18n.js.
+import { LANGS, t, tn, setLang, getLang, fmtDay, fmtDuration } from "./i18n.js";
+import { S, save, exportData, importData, resetProgress } from "./store.js";
+import * as E from "./engine.js";
+import * as X from "./exercises.js";
+import * as ST from "./stats.js";
+import { VERSION } from "./version.js";
+
+const RANDOM_MIN = 10; // learned words needed before RANDOM appears on the home screen
+const DAY_GOAL = 100; // exercises that fill the thin progress line of the day
+const LIST_PAGE = 300; // words rendered at once in the word list
+
+const ICON = (d) =>
+  `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ICONS = {
+  learn: ICON(
+    '<path d="M4 5.5h6.5a2 2 0 0 1 2 2V19a1.6 1.6 0 0 0-1.6-1.6H4z"/><path d="M20 5.5h-6.5a2 2 0 0 0-1 .3"/><path d="M20 5.5v11.9h-6.9a1.6 1.6 0 0 0-1.6 1.6"/>',
+  ),
+  words: ICON(
+    '<path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.5" cy="6.5" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="17.5" r="1.2"/>',
+  ),
+  stats: ICON('<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>'),
+  settings: ICON(
+    '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+  ),
+  close: ICON('<path d="M6 6l12 12M18 6 6 18"/>'),
+  left: ICON('<path d="m15 5-7 7 7 7"/>'),
+  right: ICON('<path d="m9 5 7 7-7 7"/>'),
+  check: ICON('<path d="m5 12.5 4.5 4.5L19 7.5"/>'),
+  cross: ICON('<path d="M7 7l10 10M17 7 7 17"/>'),
+  speaker: ICON(
+    '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',
+  ),
+  shuffle: ICON(
+    '<path d="M3 7h3.5c4.5 0 6.5 10 11 10H21M3 17h3.5c1.7 0 3-1.4 4.1-3.2M14 10.2C15 8.4 16.3 7 18 7h3M18.5 4.5 21 7l-2.5 2.5M18.5 14.5 21 17l-2.5 2.5"/>',
+  ),
+  bulb: ICON(
+    '<path d="M9.5 18h5M10.5 21h3"/><path d="M12 3a6 6 0 0 0-3.7 10.7c.7.6 1.2 1.4 1.2 2.3h5c0-.9.5-1.7 1.2-2.3A6 6 0 0 0 12 3Z"/>',
+  ),
+  moon: ICON('<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/>'),
+};
+
+const $ = (sel, root = document) => root.querySelector(sel);
+const esc = (s) =>
+  String(s ?? "").replace(
+    /[&<>"']/g,
+    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
+  );
+const shuffle = (arr) => {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+};
+
+/* ---------------- clock (shiftable with ?debug) ---------------- */
+
+const DEBUG = new URLSearchParams(location.search).has("debug");
+const SHIFT_KEY = "da1:debug:shift";
+let shiftDays = 0;
+try {
+  if (DEBUG) shiftDays = +(localStorage.getItem(SHIFT_KEY) || 0);
+} catch {
+  /* no storage: no shift */
+}
+const now = () => Date.now() + shiftDays * 864e5;
+const today = () => E.dayKey(new Date(now()));
+
+/* ---------------- data ---------------- */
+
+let WORDS = []; // rank order
+let SETS = []; // data/sets.json: [{ id, title: { lang: text }, count, default }] in learning order
+const BY_ID = new Map();
+const IDX = new Map();
+let EXAMPLES = {};
+let EXAMPLES_RU = null; // data/examples-ru.json, loaded in the background: { id: [ru | null, ...] } like EXAMPLES
+let FORMS = {};
+let ORDER = []; // learning order: the enabled sets one after another, by rank inside a set
+const SAME_GLOSS = new Map(); // gloss -> words
+
+const setOn = (set) => S.settings.sets?.[set.id] ?? !!set.default;
+const enabledSets = () => SETS.filter(setOn);
+const setTitle = (set) => (set ? set.title?.[getLang()] || set.title?.ru || set.id : "");
+const setOf = (w) => SETS.find((x) => x.id === w.set);
+
+function computeOrder() {
+  ORDER = enabledSets().flatMap((set) => WORDS.filter((w) => w.set === set.id).map((w) => w.id));
+}
+
+// The first disabled set that still has new words (offered on the done screen), with their number.
+function nextDisabledSet() {
+  for (const set of SETS) {
+    if (setOn(set)) continue;
+    const n = WORDS.filter((w) => w.set === set.id && !S.learn.progress[w.id]).length;
+    if (n) return { set, n };
+  }
+  return null;
+}
+
+function setCounts(set) {
+  const r = { fresh: 0, learning: 0, learned: 0, mastered: 0, total: 0 };
+  for (const w of WORDS) {
+    if (w.set !== set.id) continue;
+    r.total++;
+    const st = E.wordStatus(S.learn.progress[w.id]);
+    if (st === "new") r.fresh++;
+    else r[st]++;
+  }
+  return r;
+}
+
+async function loadJSON(path, fallback) {
+  try {
+    const res = await fetch(path);
+    if (!res.ok) throw new Error(res.status);
+    return await res.json();
+  } catch (e) {
+    if (fallback === undefined) throw e;
+    return fallback;
+  }
+}
+
+const formsOf = (w) => {
+  const list = FORMS[w.id] ? FORMS[w.id].slice() : [];
+  if (w.pl) list.push(...w.pl.split("/").map((p) => p.replace(/\s*\(.*\)\s*/g, "").trim()));
+  return list;
+};
+const synonymsOf = (w) =>
+  (SAME_GLOSS.get(w.ru) || []).filter((o) => o.id !== w.id).map((o) => ({ w: o.w, forms: FORMS[o.id] || [] }));
+
+/* ---------------- ui state ---------------- */
+
+const ui = {
+  tab: "learn",
+  run: null, // { mode: "learn" | "random", ex, fb, done, relearned }
+  wordId: null,
+  hints: new Set(), // example sentences whose translation is open ("id:index"); reset with every exercise
+  undo: null, // { id, day, prev, counted }: the last "I know this", until the next answer
+  words: { filter: "all", term: "", limit: LIST_PAGE },
+  confirm: null,
+  calSel: null,
+  lastSentence: new Map(), // word id -> index of the gap sentence shown last
+};
+let swReg = null;
+
+/* ---------------- speech ---------------- */
+
+let germanVoice = null;
+function findVoice() {
+  if (!("speechSynthesis" in window)) return;
+  const voices = speechSynthesis.getVoices();
+  germanVoice = voices.find((v) => v.lang === "de-DE") || voices.find((v) => /^de\b|^de[-_]/i.test(v.lang)) || null;
+}
+function speak(text) {
+  if (!germanVoice || !text) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.voice = germanVoice;
+  u.lang = germanVoice.lang;
+  u.rate = 0.9;
+  speechSynthesis.speak(u);
+}
+const speakBtn = (text, cls = "") =>
+  germanVoice
+    ? `<button type="button" class="icon-btn speak ${cls}" data-act="speak" data-text="${esc(text)}" aria-label="${esc(t("speak.label"))}">${ICONS.speaker}</button>`
+    : "";
+
+/* ---------------- time tracking ---------------- */
+
+let lastInteraction = 0;
+let lastTimeSave = 0;
+function interacted() {
+  const n = now();
+  ST.addTime(S.days, today(), ST.activeGap(lastInteraction, n));
+  lastInteraction = n;
+  if (n - lastTimeSave > 10_000) {
+    lastTimeSave = n;
+    save("days");
+  }
+}
+for (const ev of ["pointerdown", "keydown", "input"]) document.addEventListener(ev, interacted, { passive: true });
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") {
+    save("days", "learn");
+    lastInteraction = 0;
+  } else {
+    if (swReg) swReg.update().catch(() => {});
+    if (!ui.run) render();
+  }
+});
+
+/* ---------------- learning flow ---------------- */
+
+function startRun(mode) {
+  ui.run = { mode, ex: null, fb: null, done: false, relearned: 0 };
+  advance();
+  render(true);
+}
+
+function advance() {
+  const r = ui.run;
+  r.fb = null;
+  ui.hints = new Set();
+  const ctx = { order: ORDER, today: today(), rng: Math.random };
+  const pick = r.mode === "random" ? E.randomNext(S.learn, ctx) : E.next(S.learn, ctx);
+  save("learn");
+  if (pick.done) {
+    r.ex = null;
+    r.done = true;
+    return;
+  }
+  r.done = false;
+  r.ex = buildExercise(pick.id, pick.ex);
+}
+
+function buildExercise(id, level) {
+  const word = BY_ID.get(id);
+  const ex = { id, level, screen: level, word, article: null, retried: false, note: null };
+  if (level === "1") {
+    const d = X.distractor(WORDS, IDX.get(id), Math.random);
+    ex.options = shuffle(
+      [{ text: X.withArticle(word), ok: true }].concat(d ? [{ text: X.withArticle(d), ok: false }] : []),
+    );
+  } else if (level === "2") {
+    ex.vowels = { ...X.blankVowels(word.w, Math.random), filled: [] };
+  } else if (level === "3" || level === "4") {
+    const tl = X.buildTiles(word.w, Math.random, level === "4");
+    ex.tiles = { ...tl, used: tl.slots.map(() => null) }; // slot -> tile id
+  } else if (level === "5") {
+    const list = EXAMPLES[id] || [];
+    const i = X.pickGapSentence(list, ui.lastSentence.get(id), Math.random);
+    if (i < 0) ex.screen = "5a";
+    else {
+      ui.lastSentence.set(id, i);
+      const parts = X.parseSentence(list[i]);
+      ex.sentence = { idx: i, parts };
+      ex.target = parts.find((p) => p.mark).mark;
+    }
+  }
+  if (ex.screen === "5a") ex.target = word.w;
+  ex.askArticle = X.asksArticle(word, ex.screen, S.settings.articles);
+  return ex;
+}
+
+// Records the answer of the current exercise and opens the feedback sheet (level 0: goes straight on).
+function finish(correct, extra = {}) {
+  const r = ui.run,
+    ex = r.ex;
+  if (!ex || r.fb) return;
+  if (ui.undo) {
+    ui.undo = null; // undo is offered until the next answer
+    hideToast();
+  }
+  const ctx = { today: today(), rng: Math.random, now: now() };
+  let res;
+  if (r.mode === "random") {
+    res = E.randomAnswer(S.learn, ex.id, correct, ctx);
+    if (res.relearn) r.relearned++;
+    ST.countAnswer(S.days, today(), correct, {});
+  } else {
+    res = E.answer(S.learn, ex.id, ex.level, correct, ctx);
+    ST.countAnswer(S.days, today(), correct, res);
+  }
+  save("learn", "days");
+  if (ex.level === "0" && r.mode === "learn") {
+    advance();
+    render(true);
+    autoPlay();
+    return;
+  }
+  r.fb = { correct, res, given: extra.given ?? null, unknown: !!extra.unknown };
+  render();
+  if (S.settings.autoplay) speak(X.withArticle(ex.word));
+}
+
+function autoPlay() {
+  const ex = ui.run?.ex;
+  if (S.settings.autoplay && ex && ex.screen === "0") speak(X.withArticle(ex.word));
+}
+
+/* ---------------- building blocks ---------------- */
+
+const lenClass = (s) => (s.length > 18 ? " len-xl" : s.length > 12 ? " len-l" : "");
+
+function sentenceHTML(s, gap = null) {
+  return X.parseSentence(s)
+    .map((p) =>
+      p.mark !== undefined
+        ? gap === null
+          ? `<b>${esc(p.mark)}</b>`
+          : `<span class="gap">${esc(gap)}</span>`
+        : esc(p.text),
+    )
+    .join("");
+}
+
+// The Russian translation of example sentence `idx` of a word, if the translations have loaded and have it.
+const ruOf = (id, idx) => (EXAMPLES_RU && idx >= 0 && EXAMPLES_RU[id] && EXAMPLES_RU[id][idx]) || null;
+
+// Light-bulb button and the (hidden until tapped) translation of an example sentence; empty without one.
+function hintParts(id, idx) {
+  const ru = ruOf(id, idx);
+  if (!ru) return { btn: "", tr: "" };
+  const key = `${id}:${idx}`,
+    open = ui.hints.has(key);
+  return {
+    btn: `<button type="button" class="hint-btn" data-act="hint" data-key="${key}" aria-pressed="${open}" aria-label="${esc(t("hint.label"))}">${ICONS.bulb}</button>`,
+    tr: `<p class="tr" lang="ru" data-tr="${key}"${open ? "" : " hidden"}>${esc(ru)}</p>`,
+  };
+}
+
+// An example sentence (already rendered HTML) with its hint button and translation.
+function sentenceBlock(id, idx, html, cls) {
+  const h = hintParts(id, idx);
+  if (!h.btn) return `<p class="${cls}" lang="de">${html}</p>`;
+  return `<div class="sent"><div class="sent-row"><p class="${cls}" lang="de">${html}</p>${h.btn}</div>${h.tr}</div>`;
+}
+
+function wordHead(w, big = true) {
+  const pl = X.pluralText(w);
+  return `<div class="whead${big ? " big" : ""}">
+    <div class="wline"><span class="wde${lenClass(X.withArticle(w))}" lang="de">${esc(X.withArticle(w))}</span>${speakBtn(X.withArticle(w))}</div>
+    ${pl ? `<p class="wpl" lang="de">${esc(t("plural"))} ${esc(pl)}</p>` : ""}
+    ${w.fem ? `<p class="wpl" lang="de">${esc(w.fem)}</p>` : ""}
+  </div>`;
+}
+
+function dotsHTML(e) {
+  const filled = !e ? 0 : e.iv >= 1 ? 6 : e.s + (e.s === E.REVIEW && e.p ? 0.5 : 0);
+  return `<span class="dots${e && e.iv >= 1 ? " done" : ""}" aria-hidden="true">${[0, 1, 2, 3, 4, 5]
+    .map((i) => `<i class="${i < Math.floor(filled) ? "on" : ""}"></i>`)
+    .join("")}</span>`;
+}
+
+function statusText(e) {
+  const td = today();
+  if (!e) return t("status.new");
+  if (E.isResting(e, td))
+    return `${t(e.iv >= E.MAX_IV ? "status.mastered" : "status.learned")} · ${t("status.resting", { date: fmtDay(e.due, { day: "numeric", month: "long" }) })}`;
+  if (e.iv >= 1 && e.s === E.REVIEW) return `${t("status.learned")} · ${t("status.learning", { level: "5" })}`;
+  return t("status.learning", { level: e.s === E.REVIEW ? "5" : e.s });
+}
+
+function confirmBox(text, yesAct, yesLabel) {
+  return `<div class="confirm" role="alert"><p>${esc(text)}</p><div class="row-btns"><button type="button" class="btn danger" data-act="${yesAct}">${esc(yesLabel)}</button><button type="button" class="btn" data-act="confirm-cancel">${esc(t("cancel"))}</button></div></div>`;
+}
+
+const switchRow = (id, label, note, on, disabled = false, attrs = "") =>
+  `<label class="switch-row${disabled ? " disabled" : ""}"><span><b>${esc(label)}</b>${note ? `<small>${esc(note)}</small>` : ""}</span><input type="checkbox" class="switch" id="${esc(id)}"${on ? " checked" : ""}${disabled ? " disabled" : ""} ${attrs}></label>`;
+
+/* ---------------- view: home ---------------- */
+
+function viewHome() {
+  const td = today();
+  E.wake(S.learn, td, ORDER);
+  const q = E.queueSummary(S.learn, ORDER, td);
+  const d = S.days[td] || ST.emptyDay();
+  const learnedAll = E.learnedIds(S.learn, ORDER).length;
+  const done = q.active === 0 && q.fresh === 0;
+  const levels = q.steps.map((n, i) => `<li><span class="lvl">${i === 5 ? "5" : i}</span><b>${n}</b></li>`).join("");
+  const main = done
+    ? `<section class="card done-card"><div class="done-mark">${ICONS.check}</div><div><h2>${esc(t("done.title"))}</h2><p class="muted">${esc(t("done.body", { resting: q.resting, tomorrow: q.tomorrow }))}</p></div></section>`
+    : `<button type="button" class="btn primary big" data-act="start" data-mode="learn"><span>${esc(t("home.learn"))}</span><small>${esc(t("home.learn.sub", { active: q.active, fresh: q.fresh }))}</small></button>`;
+  const random =
+    learnedAll >= RANDOM_MIN || (done && learnedAll > 0)
+      ? `<button type="button" class="btn big" data-act="start" data-mode="random">${ICONS.shuffle}<span>${esc(t("home.random"))}</span><small>${esc(t("home.random.sub"))}</small></button>`
+      : `<p class="note center">${esc(t("home.random.locked"))}</p>`;
+  return `
+    <section class="kpis">
+      <div><b>${esc(fmtDuration(d.ms))}</b><span>${esc(t("kpi.time"))}</span></div>
+      <div><b>${d.ex}</b><span>${esc(t("kpi.exercises"))}</span></div>
+      <div><b>${d.learned}</b><span>${esc(t("kpi.learnedToday"))}</span></div>
+    </section>
+    ${main}
+    ${random}
+    ${enabledSets()
+      .map((set) => {
+        const c = setCounts(set);
+        return `<section class="card set-card"><div class="pc-top"><h2>${esc(setTitle(set))}</h2><span class="muted small">${esc(t("home.setLearned", { n: c.learned + c.mastered, total: c.total }))}</span></div>${stackBar(c, false)}</section>`;
+      })
+      .join("")}
+    <section class="card queue">
+      <div class="pc-top"><h2>${esc(t("home.queue"))}</h2></div>
+      <ul class="qrows">
+        <li><span>${esc(t("q.new"))}</span><b>${q.fresh}</b></li>
+        <li><span>${esc(t("q.learning"))}</span><b>${q.active}</b></li>
+        <li class="sub"><ul class="lvls" aria-label="${esc(t("q.levels"))}">${levels}</ul></li>
+        <li><span>${esc(t("q.due"))}</span><b>${q.due}</b></li>
+        <li><span>${esc(t("q.resting"))}</span><b>${q.resting}</b></li>
+        <li><span>${esc(t("q.learned"))}</span><b>${q.learned}</b></li>
+        <li><span>${esc(t("q.mastered"))}</span><b>${q.mastered}</b></li>
+      </ul>
+    </section>`;
+}
+
+/* ---------------- view: exercise ---------------- */
+
+function runTop() {
+  const d = S.days[today()] || ST.emptyDay();
+  const pct = Math.min(100, Math.round((d.ex / DAY_GOAL) * 100));
+  return `<div class="focus-top">
+      <button type="button" class="icon-btn" data-act="close-run" aria-label="${esc(t("close"))}">${ICONS.close}</button>
+      <div class="meter" role="progressbar" aria-valuemin="0" aria-valuemax="${DAY_GOAL}" aria-valuenow="${Math.min(d.ex, DAY_GOAL)}"><span style="width:${pct}%"></span></div>
+    </div>
+    <p class="run-meta">${esc(t("run.progress", { ex: d.ex, learned: d.learned }))}</p>`;
+}
+
+function viewDone() {
+  const td = today();
+  const q = E.queueSummary(S.learn, ORDER, td);
+  const more = nextDisabledSet();
+  const learned = E.learnedIds(S.learn, ORDER).length;
+  return `${runTop()}
+    <section class="card summary-card done-screen">
+      <div class="done-mark">${ICONS.check}</div>
+      <h2>${esc(t("done.title"))}</h2>
+      <p class="muted">${esc(t("done.body", { resting: q.resting, tomorrow: q.tomorrow }))}</p>
+      ${ui.run.relearned ? `<p class="fb-note warn">${esc(t("done.relearn"))}</p>` : ""}
+    </section>
+    <div class="stack">
+      ${learned ? `<p class="note">${esc(t("done.random"))}</p><button type="button" class="btn primary big" data-act="start" data-mode="random">${ICONS.shuffle}<span>${esc(t("home.random"))}</span></button>` : ""}
+      ${more ? `<p class="note">${esc(t("done.set", { title: setTitle(more.set), words: tn("words", more.n) }))}</p><button type="button" class="btn" data-act="set-on" data-set="${esc(more.set.id)}">${esc(t("done.set.on", { title: setTitle(more.set) }))}</button>` : ""}
+      <button type="button" class="btn" data-act="close-run">${esc(t("done.home"))}</button>
+    </div>`;
+}
+
+function badge(ex) {
+  const random = ui.run.mode === "random";
+  const lv = ex.level === "5" && ex.screen === "5a" ? "5a" : ex.level;
+  return `<div class="ex-badges">${random ? `<span class="badge lv new">${esc(t("level.random"))} · ${esc(t("level.badge", { n: lv }))}</span>` : `<span class="badge lv">${esc(t("level.badge", { n: lv }))} · ${esc(t("level." + lv))}</span>`}${ex.screen !== "0" && !ui.run.fb ? `<button type="button" class="know-btn" data-act="know-now">${ICONS.check}<span>${esc(t("ex.know"))}</span></button>` : ""}</div>`;
+}
+
+function prompt(ex, title) {
+  return `<p class="ex-title">${esc(title)}</p><p class="gloss${ex.word.ru.length > 34 ? " long" : ""}">${esc(ex.word.ru)}</p>`;
+}
+
+function articlePicker(ex) {
+  if (!ex.askArticle) return "";
+  const lock = !!ui.run.fb;
+  return `<div class="articles" role="group" aria-label="${esc(t("ex.article"))}">${X.ARTICLES.map((a) => {
+    let cls = ex.article === a ? " on" : "";
+    if (lock && X.articleRight(ex.word, a)) cls += " ok";
+    else if (lock && ex.article === a) cls += " bad";
+    return `<button type="button" class="art${cls}" data-act="article" data-a="${a}" aria-pressed="${ex.article === a}" lang="de">${a}</button>`;
+  }).join("")}</div>`;
+}
+
+// Characters of a word in boxes, grouped by its words so phrases wrap at spaces.
+function charBoxes(chars, cell) {
+  const groups = [[]];
+  chars.forEach((c, i) => {
+    if (c === " ") groups.push([]);
+    else groups[groups.length - 1].push(i);
+  });
+  const long = chars.length > 12 ? " small" : "";
+  return `<div class="boxes${long}" lang="de">${groups.map((g) => `<span class="bgroup">${g.map((i) => cell(chars[i], i)).join("")}</span>`).join("")}</div>`;
+}
+
+function viewExercise() {
+  const r = ui.run,
+    ex = r.ex,
+    w = ex.word,
+    fb = r.fb;
+  let body = "",
+    bar = "";
+  const dontKnow = `<button type="button" class="btn" data-act="dont-know"${fb ? " disabled" : ""}>${esc(t("dontKnow"))}</button>`;
+  switch (ex.screen) {
+    case "0": {
+      const s = X.cardSentence(EXAMPLES[w.id]);
+      const si = s ? EXAMPLES[w.id].indexOf(s) : -1;
+      body = `<section class="card wcard">${wordHead(w)}<p class="gloss">${esc(w.ru)}</p>${s ? sentenceBlock(w.id, si, sentenceHTML(s), "example") : ""}</section>`;
+      bar = `<button type="button" class="btn" data-act="know-now">${esc(t("ex.know"))}</button><button type="button" class="btn primary" data-act="card-next">${esc(t("next"))}</button>`;
+      break;
+    }
+    case "1": {
+      body = `${prompt(ex, t("ex.choose"))}<div class="choices">${ex.options
+        .map((o, i) => {
+          let cls = "";
+          if (fb) cls = o.ok ? " is-correct" : ex.picked === i ? " is-wrong" : " dim";
+          return `<button type="button" class="choice${cls}${lenClass(o.text)}" data-act="choose" data-i="${i}" lang="de"${fb ? ' aria-disabled="true"' : ""}>${esc(o.text)}</button>`;
+        })
+        .join("")}</div>`;
+      bar = dontKnow;
+      break;
+    }
+    case "2": {
+      const v = ex.vowels;
+      const cell = (c, i) => {
+        const bi = v.blanks.indexOf(i);
+        if (bi < 0) return `<span class="cell">${esc(c)}</span>`;
+        const got = v.filled[bi];
+        const show = got ?? (fb ? c : "");
+        const cls =
+          got && got !== v.need[bi] ? " bad" : got ? " ok" : fb ? " shown" : bi === v.filled.length ? " cur" : "";
+        return `<span class="cell blank${cls}">${esc(show)}</span>`;
+      };
+      body = `${prompt(ex, t("ex.vowels"))}${charBoxes(v.chars, cell)}<div class="keys vowels">${v.options
+        .map(
+          (c) =>
+            `<button type="button" class="key" data-act="vowel" data-c="${esc(c)}"${fb ? " disabled" : ""} lang="de">${esc(c)}</button>`,
+        )
+        .join("")}</div>`;
+      bar = dontKnow;
+      break;
+    }
+    case "3":
+    case "4": {
+      const tl = ex.tiles;
+      const cell = (c, i) => {
+        if (tl.slots[i] !== null) return `<span class="cell fixed">${esc(c === " " ? "" : c)}</span>`;
+        const tid = tl.used[i];
+        const ch = tid === null ? "" : tl.tiles[tid].ch;
+        let cls = tid === null ? "" : " filled";
+        if (fb) cls += X.same(ch, c) ? " ok" : " bad";
+        return `<button type="button" class="cell slot${cls}" data-act="slot" data-i="${i}"${tid === null || fb ? " disabled" : ""}>${esc(ch)}</button>`;
+      };
+      const usedIds = new Set(tl.used.filter((x) => x !== null));
+      const full = tl.used.every((x, i) => x !== null || tl.slots[i] !== null);
+      body = `${prompt(ex, t("ex.letters"))}${articlePicker(ex)}${charBoxes(tl.chars, cell)}<div class="keys tiles">${tl.tiles
+        .map(
+          (tile) =>
+            `<button type="button" class="key tile${usedIds.has(tile.id) ? " used" : ""}" data-act="tile" data-id="${tile.id}"${usedIds.has(tile.id) || fb ? " disabled" : ""} lang="de">${esc(tile.ch)}</button>`,
+        )
+        .join("")}</div>`;
+      bar = `${dontKnow}<button type="button" class="btn primary" data-act="check-tiles"${full && !fb ? "" : " disabled"}>${esc(t("check"))}</button>`;
+      break;
+    }
+    case "5":
+    case "5a": {
+      const sentence =
+        ex.screen === "5"
+          ? `${sentenceBlock(
+              w.id,
+              ex.sentence.idx,
+              ex.sentence.parts
+                .map((p) =>
+                  p.mark !== undefined ? `<span class="gap">${fb ? esc(p.mark) : "&nbsp;"}</span>` : esc(p.text),
+                )
+                .join(""),
+              "sentence",
+            )}<p class="hint">${esc(t("ex.hint", { gloss: w.ru }))}</p>`
+          : "";
+      const head =
+        ex.screen === "5" ? `<p class="ex-title">${esc(t("ex.gap"))}</p>${sentence}` : prompt(ex, t("ex.recall"));
+      body = `${head}${articlePicker(ex)}
+        <form class="typed" data-form="typed" autocomplete="off">
+          <input id="answer" class="answer" type="text" lang="de" value="${esc(fb ? (ex.typed ?? "") : "")}" aria-label="${esc(t("ex.input"))}" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"${fb ? " disabled" : ""}>
+          ${ex.note ? `<p class="fb-note warn" role="status">${esc(ex.note)}</p>` : ""}
+          <div class="row-btns typed-btns">${dontKnow}<button type="submit" class="btn primary"${fb ? " disabled" : ""}>${esc(t("check"))}</button></div>
+        </form>`;
+      break;
+    }
+  }
+  return `${runTop()}${badge(ex)}<div class="exercise${fb ? " answered" : ""}" data-level="${ex.level}" data-screen="${ex.screen}" data-id="${ex.id}">${body}</div>
+    ${bar && !fb ? `<div class="actionbar">${bar}</div>` : ""}
+    ${fb ? feedbackHTML() : ""}`;
+}
+
+function feedbackHTML() {
+  const r = ui.run,
+    ex = r.ex,
+    fb = r.fb,
+    w = ex.word;
+  const head = fb.correct
+    ? `<p class="fb good">${ICONS.check}<b>${esc(t("fb.right"))}</b></p>`
+    : `<p class="fb bad">${ICONS.cross}<b>${esc(t(fb.unknown ? "fb.unknown" : "fb.wrong"))}</b></p>`;
+  const right = ex.screen === "5" ? ex.target : ex.askArticle ? X.withArticle(w) : w.w;
+  const compare =
+    !fb.correct && fb.given
+      ? `<dl class="compare"><dt>${esc(t("fb.yours"))}</dt><dd class="yours" lang="de">${esc(fb.given)}</dd><dt>${esc(t("fb.correct"))}</dt><dd lang="de">${esc(right)}</dd></dl>`
+      : "";
+  const sentence = ex.screen === "5" ? EXAMPLES[w.id][ex.sentence.idx] : X.cardSentence(EXAMPLES[w.id]);
+  const sentIdx = sentence ? EXAMPLES[w.id].indexOf(sentence) : -1;
+  const notes = [];
+  if (fb.res.completed) notes.push(t("fb.completed", { days: tn("days", S.learn.progress[w.id].iv) }));
+  if (fb.res.entered) notes.push(t("fb.entered"));
+  if (fb.res.dropped) notes.push(t("fb.dropped"));
+  if (fb.res.relearn) notes.push(t("fb.relearn"));
+  return `<div class="sheet ${fb.correct ? "good" : "bad"}" role="dialog" aria-live="polite">
+    ${head}${compare}
+    ${wordHead(w, false)}
+    <p class="gloss small">${esc(w.ru)}</p>
+    ${sentence ? sentenceBlock(w.id, sentIdx, sentenceHTML(sentence), "example") : ""}
+    ${notes.map((n) => `<p class="fb-note">${esc(n)}</p>`).join("")}
+    <button type="button" class="btn primary wide" id="fb-next" data-act="next">${esc(t("next"))}</button>
+  </div>`;
+}
+
+function submitTyped() {
+  const ex = ui.run?.ex;
+  if (!ex || ui.run.fb) return;
+  const input = $("#answer");
+  const typed = input ? input.value : "";
+  if (ex.askArticle && !ex.article) {
+    ex.note = t("ex.pickArticle");
+    renderKeepInput(typed);
+    return;
+  }
+  const v = X.judge(typed, { target: ex.target, word: ex.word, forms: formsOf(ex.word), others: synonymsOf(ex.word) });
+  if (v === "empty") {
+    ex.note = t("ex.empty");
+    renderKeepInput(typed);
+    return;
+  }
+  if ((v === "form" || v === "synonym") && !ex.retried) {
+    ex.retried = true;
+    ex.note = t(v === "form" ? "ex.form" : "ex.synonym");
+    renderKeepInput("");
+    return;
+  }
+  const articleOk = !ex.askArticle || X.articleRight(ex.word, ex.article);
+  const given = (ex.askArticle ? ex.article + " " : "") + typed.trim();
+  ex.typed = typed;
+  finish(v === "ok" && articleOk, { given });
+}
+
+function renderKeepInput(value) {
+  render();
+  const input = $("#answer");
+  if (input) {
+    input.value = value;
+    input.focus();
+  }
+}
+
+/* ---------------- view: words ---------------- */
+
+function wordMatches(w, term, filter) {
+  const e = S.learn.progress[w.id];
+  if (filter === "new" && e) return false;
+  if (filter === "learning" && !(e && e.iv === 0)) return false;
+  if (filter === "learned" && !(e && e.iv >= 1)) return false;
+  if (!term) return true;
+  return X.fold(w.w).includes(X.fold(term)) || w.ru.toLowerCase().includes(term.toLowerCase());
+}
+
+function viewWords() {
+  if (ui.wordId && BY_ID.has(ui.wordId)) return viewWordCard(BY_ID.get(ui.wordId));
+  const f = ui.words.filter;
+  return `<div class="list-controls">
+      <input id="word-search" class="search" type="search" placeholder="${esc(t("words.search"))}" value="${esc(ui.words.term)}" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false">
+      <div class="seg" role="group">${["all", "new", "learning", "learned"]
+        .map(
+          (k) =>
+            `<button type="button" class="seg-btn" data-act="word-filter" data-f="${k}" aria-pressed="${f === k}">${esc(t("words." + k))}</button>`,
+        )
+        .join("")}</div>
+    </div>
+    <div id="word-list"></div>`;
+}
+
+function renderWordList() {
+  const el = $("#word-list");
+  if (!el) return;
+  const term = ui.words.term.trim();
+  const hits = ORDER.map((id) => BY_ID.get(id)).filter((w) => wordMatches(w, term, ui.words.filter));
+  const shown = hits.slice(0, ui.words.limit);
+  el.innerHTML = hits.length
+    ? `<p class="note">${esc(t("words.count", { n: hits.length, total: ORDER.length }))}</p>
+      <ul class="wrows">${shown
+        .map(
+          (w) => `<li><button type="button" class="wrow" data-act="open-word" data-id="${w.id}">
+        <span class="wmain"><span class="wde-s" lang="de">${esc(X.withArticle(w))}</span><span class="wru">${esc(w.ru)}</span></span>
+        <span class="wside">${dotsHTML(S.learn.progress[w.id])}<span class="freq" title="${esc(t("card.freq"))}"><i style="width:${Math.round(w.f * 100)}%"></i></span></span>
+      </button></li>`,
+        )
+        .join("")}</ul>
+      ${hits.length > shown.length ? `<button type="button" class="btn wide" data-act="words-more">${esc(t("words.more"))}</button>` : ""}`
+    : `<p class="empty">${esc(t("words.empty"))}</p>`;
+}
+
+function viewWordCard(w) {
+  const e = S.learn.progress[w.id];
+  const list = EXAMPLES[w.id] || [];
+  const debug = DEBUG
+    ? `<section class="group debug"><h2>${esc(t("debug.level"))}</h2><div class="row-btns">${[0, 1, 2, 3, 4, 5]
+        .map(
+          (s) =>
+            `<button type="button" class="btn small" data-act="debug-level" data-id="${w.id}" data-s="${s}">${s}</button>`,
+        )
+        .join("")}</div></section>`
+    : "";
+  return `<div class="subhead"><button type="button" class="back" data-act="close-word">${ICONS.left}<span>${esc(t("back"))}</span></button></div>
+    <section class="card wcard">${wordHead(w)}<p class="gloss">${esc(w.ru)}</p>
+      <dl class="facts">
+        <dt>${esc(t("card.status"))}</dt><dd>${dotsHTML(e)} ${esc(statusText(e))}</dd>
+        <dt>${esc(t("card.set"))}</dt><dd>${esc(setTitle(setOf(w)))} · ${esc(t("pos." + w.pos))}</dd>
+        <dt>${esc(t("card.freq"))}</dt><dd><span class="freq wide"><i style="width:${Math.round(w.f * 100)}%"></i></span></dd>
+      </dl>
+    </section>
+    <div class="stack">
+      <button type="button" class="btn" data-act="know" data-id="${w.id}">${esc(t("card.know"))}</button>
+      <p class="note">${esc(t("card.know.note"))}</p>
+      ${e ? `<button type="button" class="btn danger-outline" data-act="relearn" data-id="${w.id}">${esc(t("card.reset"))}</button>` : ""}
+    </div>
+    <h2 class="section-h">${esc(t("card.examples"))} <span class="muted">${list.length || ""}</span></h2>
+    ${
+      list.length
+        ? `<ul class="examples">${list
+            .map((s, i) => {
+              const h = hintParts(w.id, i);
+              return `<li><div class="sent-row"><span lang="de">${sentenceHTML(s)}</span>${speakBtn(X.plainSentence(s), "small")}${h.btn}</div>${h.tr}</li>`;
+            })
+            .join("")}</ul>`
+        : `<p class="empty">${esc(t("card.noExamples"))}</p>`
+    }
+    ${debug}`;
+}
+
+/* ---------------- view: statistics ---------------- */
+
+function stackBar(c, legend = true) {
+  const w = (n) => `${((n / Math.max(1, c.total)) * 100).toFixed(2)}%`;
+  const bar = `<div class="segbar" role="img" aria-label="${esc(`${t("q.mastered")} ${c.mastered}, ${t("q.learned")} ${c.learned}, ${t("q.learning")} ${c.learning}, ${t("q.new")} ${c.fresh}`)}"><span class="s-mastered" style="width:${w(c.mastered)}"></span><span class="s-learned" style="width:${w(c.learned)}"></span><span class="s-learning" style="width:${w(c.learning)}"></span></div>`;
+  const legendHTML = `<ul class="legend">
+      <li><i class="sw s-mastered"></i>${esc(t("q.mastered"))} <b>${c.mastered}</b></li>
+      <li><i class="sw s-learned"></i>${esc(t("q.learned"))} <b>${c.learned}</b></li>
+      <li><i class="sw s-learning"></i>${esc(t("q.learning"))} <b>${c.learning}</b></li>
+      <li><i class="sw s-new"></i>${esc(t("q.new"))} <b>${c.fresh}</b></li>
+    </ul>`;
+  return legend ? bar + legendHTML : bar;
+}
+
+function viewStats() {
+  const td = today();
+  const d = S.days[td] || ST.emptyDay();
+  const tot = ST.totals(S.days);
+  const sk = ST.streaks(S.days, td);
+  const acc = d.ex ? `${Math.round((d.ok / d.ex) * 100)}%` : "–";
+  const cal = ST.calendar(S.days, td);
+  const months = cal
+    .map((c, i) => {
+      const first = c.days.find((x) => x && x.day.endsWith("-01")) || (i === 0 ? c.days[0] : null);
+      return `<span>${first ? esc(fmtDay(first.day, { month: "short" })) : ""}</span>`;
+    })
+    .join("");
+  const squares = cal
+    .map((c) =>
+      c.days
+        .map((x) =>
+          x
+            ? `<button type="button" class="sq s${x.shade}${x.today ? " today" : ""}${ui.calSel === x.day ? " sel" : ""}" data-act="cal" data-day="${x.day}" aria-label="${esc(fmtDay(x.day))}"></button>`
+            : `<span class="sq none"></span>`,
+        )
+        .join(""),
+    )
+    .join("");
+  let sel = "";
+  if (ui.calSel) {
+    const sd = S.days[ui.calSel];
+    const date = fmtDay(ui.calSel);
+    sel = sd
+      ? t("stats.calendar.day", {
+          date,
+          time: fmtDuration(sd.ms),
+          ex: sd.ex,
+          learned: sd.learned,
+          reviewed: sd.reviewed,
+        })
+      : t("stats.calendar.empty", { date });
+  }
+  E.wake(S.learn, td, ORDER);
+  const q = E.queueSummary(S.learn, ORDER, td);
+  const maxLv = Math.max(1, ...q.steps);
+  const bars = q.steps
+    .map(
+      (n, i) =>
+        `<div class="bar"><b>${n}</b><span class="col"><i style="height:${((n / maxLv) * 100).toFixed(1)}%"></i></span><em>${i === 5 ? "5/5a" : i}</em></div>`,
+    )
+    .join("");
+  const wd = [0, 1, 2, 3, 4, 5, 6].map((i) =>
+    i % 2 === 0 ? fmtDay(E.addDays("2024-01-01", i), { weekday: "short" }) : "",
+  );
+  return `
+    <section class="group"><h2>${esc(t("stats.today"))}</h2>
+      <div class="kpis inset five">
+        <div><b>${esc(fmtDuration(d.ms))}</b><span>${esc(t("kpi.time"))}</span></div>
+        <div><b>${d.ex}</b><span>${esc(t("kpi.exercises"))}</span></div>
+        <div><b>${acc}</b><span>${esc(t("stats.accuracy"))}</span></div>
+        <div><b>${d.new}</b><span>${esc(t("stats.new"))}</span></div>
+        <div><b>${d.learned}</b><span>${esc(t("stats.learned"))}</span></div>
+      </div>
+    </section>
+    <section class="group"><h2>${esc(t("stats.totals"))}</h2>
+      ${enabledSets()
+        .map((set) => {
+          const c = setCounts(set);
+          return `<p class="label">${esc(setTitle(set))} <span class="muted">${c.total}</span></p>${stackBar(c)}`;
+        })
+        .join("")}
+      <div class="kpis inset">
+        <div><b>${sk.current}</b><span>${esc(t("stats.streak"))}</span></div>
+        <div><b>${sk.longest}</b><span>${esc(t("stats.longest"))}</span></div>
+        <div><b>${esc(fmtDuration(tot.ms, true))}</b><span>${esc(t("stats.totalTime"))}</span></div>
+      </div>
+    </section>
+    <section class="group"><h2>${esc(t("stats.calendar"))}</h2>
+      <div class="cal-wrap">
+        <div class="cal-days" aria-hidden="true"><span></span>${wd.map((x) => `<span>${esc(x)}</span>`).join("")}</div>
+        <div class="cal-scroll" id="cal-scroll">
+          <div class="cal-months" style="--weeks:${cal.length}" aria-hidden="true">${months}</div>
+          <div class="cal" style="--weeks:${cal.length}">${squares}</div>
+        </div>
+      </div>
+      <div class="cal-legend"><span>${esc(t("less"))}</span>${[0, 1, 2, 3, 4].map((s) => `<i class="sq s${s}"></i>`).join("")}<span>${esc(t("more"))}</span></div>
+      <p class="note" id="cal-sel" aria-live="polite">${esc(sel || t("stats.calendar.hint"))}</p>
+    </section>
+    <section class="group"><h2>${esc(t("stats.levels"))}</h2>
+      <div class="bars">${bars}</div>
+      <p class="note">${esc(t("stats.levels.note"))}</p>
+    </section>`;
+}
+
+/* ---------------- view: settings ---------------- */
+
+function viewSettings() {
+  const s = S.settings;
+  const seg = (act, key, values, label) =>
+    `<div class="seg" role="group">${values
+      .map(
+        ([v, name]) =>
+          `<button type="button" class="seg-btn" data-act="${act}" data-v="${v}" aria-pressed="${s[key] === v}"${label ? ` lang="${v}"` : ""}>${esc(name)}</button>`,
+      )
+      .join("")}</div>`;
+  const debug = DEBUG
+    ? `<section class="group debug"><h2>${esc(t("debug.title"))}</h2>
+        <p class="note">${esc(t("debug.shift", { n: shiftDays, today: today() }))}</p>
+        <div class="row-btns">
+          <button type="button" class="btn small" data-act="debug-day">${esc(t("debug.plusDay"))}</button>
+          <button type="button" class="btn small" data-act="debug-rest">${esc(t("debug.restAll"))}</button>
+          <button type="button" class="btn small" data-act="debug-history">${esc(t("debug.history"))}</button>
+        </div></section>`
+    : "";
+  return `
+    <section class="group"><h2>${esc(t("set.sets"))}</h2>
+      ${SETS.map((set) => switchRow(`set-${set.id}`, setTitle(set), tn("words", WORDS.filter((w) => w.set === set.id).length), setOn(set), false, `data-set="${esc(set.id)}"`)).join("")}
+      <p class="note">${esc(t("set.sets.note"))}</p>
+    </section>
+    <section class="group"><h2>${esc(t("set.learning"))}</h2>
+      ${switchRow("set-articles", t("set.articles"), t("set.articles.note"), s.articles)}
+      ${switchRow("set-autoplay", t("set.autoplay"), germanVoice ? t("set.autoplay.note") : t("set.autoplay.none"), s.autoplay && !!germanVoice, !germanVoice)}
+    </section>
+    <section class="group"><h2>${esc(t("set.language"))}</h2>${seg(
+      "set-lang",
+      "lang",
+      Object.entries(LANGS).map(([k, l]) => [k, l.name]),
+      true,
+    )}</section>
+    <section class="group"><h2>${esc(t("set.theme"))}</h2>${seg(
+      "set-theme",
+      "theme",
+      ["system", "light", "dark"].map((k) => [k, t("theme." + k)]),
+    )}</section>
+    <section class="group"><h2>${esc(t("set.data"))}</h2><p class="note">${esc(t("set.data.note"))}</p>
+      <div class="stack">
+        <button type="button" class="btn" data-act="export">${esc(t("set.export"))}</button>
+        <button type="button" class="btn" data-act="import">${esc(t("set.import"))}</button>
+        <input type="file" id="import-file" accept="application/json,.json" hidden>
+        <button type="button" class="btn danger-outline" data-act="ask-reset">${esc(t("set.reset"))}</button>
+        ${ui.confirm === "reset" ? confirmBox(t("confirm.reset"), "reset-do", t("confirm.yes")) : ""}
+      </div>
+    </section>
+    ${debug}
+    <section class="group about"><h2>${esc(t("about.title"))}</h2>
+      <p class="note">${esc(t("about.source"))}</p>
+      <p class="note">${esc(t("about.privacy"))}</p>
+      <p class="note mono">${esc(t("about.version", { v: VERSION }))}</p>
+    </section>`;
+}
+
+/* ---------------- shell ---------------- */
+
+function applyTheme() {
+  const th = S.settings.theme;
+  if (th === "light" || th === "dark") document.documentElement.dataset.theme = th;
+  else delete document.documentElement.dataset.theme;
+}
+
+function applyLang() {
+  setLang(S.settings.lang);
+  document.documentElement.lang = S.settings.lang;
+  document.title = t("app.title");
+}
+
+function tabbarHTML() {
+  return ["learn", "words", "stats", "settings"]
+    .map(
+      (k) =>
+        `<button type="button" data-act="go" data-tab="${k}"${ui.tab === k && !ui.run ? ' aria-current="page"' : ""}>${ICONS[k]}<span>${esc(t("tab." + k))}</span></button>`,
+    )
+    .join("");
+}
+
+function render(toTop) {
+  if (!WORDS.length) return;
+  applyLang();
+  applyTheme();
+  const focus = !!ui.run;
+  document.body.classList.toggle("focus", focus);
+  $("#topbar").innerHTML = focus ? "" : `<h1 class="tb-title">${esc(t("tab." + ui.tab))}</h1>`;
+  $("#tabbar").innerHTML = focus ? "" : tabbarHTML();
+  let view;
+  if (ui.run) view = ui.run.done ? viewDone() : viewExercise();
+  else if (ui.tab === "words") view = viewWords();
+  else if (ui.tab === "stats") view = viewStats();
+  else if (ui.tab === "settings") view = viewSettings();
+  else view = viewHome();
+  $("#view").innerHTML = view;
+  if (!ui.run && ui.tab === "words" && !ui.wordId) renderWordList();
+  if (!ui.run && ui.tab === "stats") {
+    const sc = $("#cal-scroll");
+    if (sc && !ui.calSel) sc.scrollLeft = sc.scrollWidth;
+  }
+  if (ui.run?.ex && !ui.run.fb && (ui.run.ex.screen === "5" || ui.run.ex.screen === "5a"))
+    $("#answer")?.focus({ preventScroll: true });
+  if (toTop) window.scrollTo(0, 0);
+}
+
+function route() {
+  const tab = location.hash.replace("#", "");
+  ui.tab = ["learn", "words", "stats", "settings"].includes(tab) ? tab : "learn";
+  ui.confirm = null;
+  ui.run = null;
+  render(true);
+}
+
+function go(tab) {
+  if (location.hash === "#" + tab) route();
+  else location.hash = tab;
+}
+
+let toastTimer = null;
+// A short message; with an action ({ label, act }) it has a button and stays a little longer.
+function toast(msg, action = null) {
+  const el = $("#toast");
+  el.innerHTML = `<span>${esc(msg)}</span>${action ? `<button type="button" class="toast-btn" data-act="${action.act}">${esc(action.label)}</button>` : ""}`;
+  el.classList.toggle("has-action", !!action);
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(hideToast, action ? 6000 : 2400);
+}
+function hideToast() {
+  clearTimeout(toastTimer);
+  $("#toast").classList.remove("show", "has-action");
+}
+
+// "I know this" (exercise screens and the word card): learned at once, with an undo in the toast.
+function markWordLearned(id) {
+  const day = today();
+  const res = E.markLearned(S.learn, id, day);
+  if (res.counted) ST.countMarked(S.days, day, 1);
+  save("learn", "days");
+  ui.undo = { id, day, prev: res.prev, counted: res.counted };
+  toast(t("known.toast", { word: X.withArticle(BY_ID.get(id)) }), { label: t("undo"), act: "undo-known" });
+}
+
+/* ---------------- actions ---------------- */
+
+const A = {
+  go: (el) => {
+    ui.wordId = el.dataset.tab === "words" && ui.tab === "words" ? null : ui.wordId;
+    go(el.dataset.tab);
+  },
+  start: (el) => {
+    startRun(el.dataset.mode);
+    autoPlay();
+  },
+  "close-run": () => {
+    ui.run = null;
+    save("learn", "days");
+    render(true);
+  },
+  next: () => {
+    advance();
+    render(true);
+    autoPlay();
+  },
+  "card-next": () => finish(true),
+  "dont-know": () => {
+    const ex = ui.run?.ex;
+    if (ex) finish(false, { unknown: true });
+  },
+  choose: (el) => {
+    const ex = ui.run.ex;
+    if (ui.run.fb) return;
+    ex.picked = +el.dataset.i;
+    const o = ex.options[ex.picked];
+    finish(o.ok, { given: o.text });
+  },
+  vowel: (el) => {
+    const ex = ui.run.ex,
+      v = ex.vowels;
+    if (ui.run.fb) return;
+    const c = el.dataset.c;
+    v.filled.push(c);
+    if (c !== v.need[v.filled.length - 1]) {
+      const given = v.chars
+        .map((ch, i) => {
+          const bi = v.blanks.indexOf(i);
+          return bi < 0 ? ch : (v.filled[bi] ?? "_");
+        })
+        .join("");
+      finish(false, { given });
+    } else if (v.filled.length === v.need.length) finish(true);
+    else render();
+  },
+  tile: (el) => {
+    const tl = ui.run.ex.tiles;
+    const slot = tl.used.findIndex((x, i) => x === null && tl.slots[i] === null);
+    if (slot < 0 || ui.run.fb) return;
+    tl.used[slot] = +el.dataset.id;
+    render();
+  },
+  slot: (el) => {
+    if (ui.run.fb) return;
+    ui.run.ex.tiles.used[+el.dataset.i] = null;
+    render();
+  },
+  "check-tiles": () => {
+    const ex = ui.run.ex,
+      tl = ex.tiles;
+    if (ex.askArticle && !ex.article) {
+      toast(t("ex.pickArticle"));
+      return;
+    }
+    const slots = tl.chars.map((c, i) =>
+      tl.slots[i] !== null ? c : tl.used[i] === null ? null : tl.tiles[tl.used[i]].ch,
+    );
+    const ok = X.tilesRight(slots, ex.word.w) && (!ex.askArticle || X.articleRight(ex.word, ex.article));
+    finish(ok, { given: (ex.askArticle ? ex.article + " " : "") + X.spelled(slots) });
+  },
+  article: (el) => {
+    const ex = ui.run.ex;
+    if (ui.run.fb) return;
+    ex.article = el.dataset.a;
+    if (ex.note === t("ex.pickArticle")) ex.note = null;
+    const input = $("#answer");
+    if (input) renderKeepInput(input.value);
+    else render();
+  },
+  speak: (el) => speak(el.dataset.text),
+  "set-on": (el) => {
+    S.settings.sets = { ...S.settings.sets, [el.dataset.set]: true };
+    save("settings");
+    computeOrder();
+    startRun("learn");
+  },
+
+  "word-filter": (el) => {
+    ui.words.filter = el.dataset.f;
+    ui.words.limit = LIST_PAGE;
+    render();
+  },
+  "words-more": () => {
+    ui.words.limit += LIST_PAGE;
+    renderWordList();
+  },
+  hint: (el) => {
+    const key = el.dataset.key;
+    const open = !ui.hints.has(key);
+    if (open) ui.hints.add(key);
+    else ui.hints.delete(key);
+    // no re-render: the typed answer and the keyboard stay as they are
+    document.querySelectorAll(`[data-key="${key}"]`).forEach((b) => b.setAttribute("aria-pressed", String(open)));
+    document.querySelectorAll(`[data-tr="${key}"]`).forEach((p) => (p.hidden = !open));
+  },
+  "open-word": (el) => {
+    ui.hints = new Set();
+    ui.words.scroll = window.scrollY;
+    ui.wordId = el.dataset.id;
+    render(true);
+  },
+  "close-word": () => {
+    ui.wordId = null;
+    render();
+    window.scrollTo(0, ui.words.scroll || 0);
+  },
+  know: (el) => {
+    markWordLearned(el.dataset.id);
+    render();
+  },
+  "know-now": () => {
+    const r = ui.run;
+    if (!r?.ex || r.fb) return;
+    markWordLearned(r.ex.id);
+    advance();
+    render(true);
+    autoPlay();
+  },
+  "undo-known": () => {
+    const u = ui.undo;
+    if (!u) return;
+    E.undoWord(S.learn, u.id, u.prev);
+    if (u.counted) ST.countMarked(S.days, u.day, -1);
+    save("learn", "days");
+    ui.undo = null;
+    hideToast();
+    if (ui.run?.done) advance();
+    const input = $("#answer");
+    if (input) renderKeepInput(input.value);
+    else render();
+  },
+  relearn: (el) => {
+    E.resetWord(S.learn, el.dataset.id);
+    save("learn");
+    toast(t("card.reset.toast"));
+    render();
+  },
+  cal: (el) => {
+    ui.calSel = el.dataset.day;
+    const sc = $("#cal-scroll");
+    const left = sc ? sc.scrollLeft : 0;
+    render();
+    const sc2 = $("#cal-scroll");
+    if (sc2) sc2.scrollLeft = left;
+  },
+
+  "set-lang": (el) => {
+    S.settings.lang = el.dataset.v;
+    save("settings");
+    render();
+  },
+  "set-theme": (el) => {
+    S.settings.theme = el.dataset.v;
+    save("settings");
+    render();
+  },
+  "ask-reset": () => {
+    ui.confirm = ui.confirm === "reset" ? null : "reset";
+    render();
+  },
+  "confirm-cancel": () => {
+    ui.confirm = null;
+    render();
+  },
+  "reset-do": () => {
+    resetProgress();
+    ui.confirm = null;
+    toast(t("reset.toast"));
+    render();
+  },
+  export: async () => {
+    const name = `deutsch-a1-${today()}.json`;
+    const blob = new Blob([JSON.stringify(exportData())], { type: "application/json" });
+    const file = new File([blob], name, { type: "application/json" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: name });
+        return;
+      } catch (e) {
+        if (e.name === "AbortError") return;
+      }
+    }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.append(a);
+    a.click();
+    setTimeout(() => {
+      URL.revokeObjectURL(a.href);
+      a.remove();
+    }, 1500);
+  },
+  import: () => $("#import-file").click(),
+  "update-reload": () => {
+    const w = swReg && swReg.waiting;
+    if (w) w.postMessage("skipWaiting");
+    else location.reload();
+  },
+
+  "debug-level": (el) => {
+    E.placeAt(S.learn, el.dataset.id, +el.dataset.s);
+    save("learn");
+    toast(`${el.dataset.id} → ${el.dataset.s}`);
+    render();
+  },
+  "debug-day": () => debugApi.shiftDays(1),
+  "debug-rest": () => debugApi.restAll(),
+  "debug-history": () => debugApi.fakeHistory(),
+};
+
+document.addEventListener("click", (e) => {
+  const el = e.target.closest("[data-act]");
+  if (!el || el.disabled || el.getAttribute("aria-disabled") === "true") return;
+  const fn = A[el.dataset.act];
+  if (fn) fn(el, e);
+});
+
+document.addEventListener("submit", (e) => {
+  if (e.target.dataset.form === "typed") {
+    e.preventDefault();
+    submitTyped();
+  }
+});
+
+document.addEventListener("change", (e) => {
+  const el = e.target;
+  if (el.dataset.set) {
+    S.settings.sets = { ...S.settings.sets, [el.dataset.set]: el.checked };
+    save("settings");
+    computeOrder();
+    render();
+  } else if (el.id === "set-articles") {
+    S.settings.articles = el.checked;
+    save("settings");
+  } else if (el.id === "set-autoplay") {
+    S.settings.autoplay = el.checked;
+    save("settings");
+  } else if (el.id === "import-file" && el.files[0]) {
+    el.files[0].text().then((txt) => {
+      let problems;
+      try {
+        problems = importData(
+          JSON.parse(txt),
+          BY_ID,
+          SETS.map((x) => x.id),
+        );
+      } catch (err) {
+        problems = [String(err)];
+      }
+      if (problems.length) console.warn("import rejected:", problems);
+      else computeOrder();
+      toast(t(problems.length ? "set.import.bad" : "set.import.ok"));
+      el.value = "";
+      if (!problems.length) render(true);
+    });
+  }
+});
+
+let searchTimer = null;
+document.addEventListener("input", (e) => {
+  if (e.target.id !== "word-search") return;
+  ui.words.term = e.target.value;
+  ui.words.limit = LIST_PAGE;
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(renderWordList, 150);
+});
+
+// Keyboard: Enter goes on from the feedback sheet and the card; 1/2 pick an option.
+document.addEventListener("keydown", (e) => {
+  const r = ui.run;
+  if (!r || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === "Enter" && r.fb && !e.target.matches("button")) {
+    e.preventDefault();
+    A.next();
+  } else if (e.key === "Enter" && r.ex?.screen === "0" && !e.target.matches("button, input")) {
+    e.preventDefault();
+    finish(true);
+  } else if (/^[12]$/.test(e.key) && r.ex?.screen === "1" && !r.fb && !e.target.matches("input")) {
+    $(`[data-act="choose"][data-i="${+e.key - 1}"]`)?.click();
+  }
+});
+
+window.addEventListener("hashchange", route);
+
+/* ---------------- debug (?debug) ---------------- */
+
+const debugApi = {
+  state: S,
+  words: () => WORDS,
+  examples: () => EXAMPLES,
+  current: () => ui.run && ui.run.ex,
+  today: () => today(),
+  setLevel(id, s, p = 0) {
+    E.placeAt(S.learn, id, s);
+    S.learn.progress[id].p = p;
+    save("learn");
+    if (!ui.run) render();
+  },
+  exportData: () => exportData(),
+  shiftDays(n) {
+    shiftDays += n;
+    try {
+      localStorage.setItem(SHIFT_KEY, String(shiftDays));
+    } catch {
+      /* ignore */
+    }
+    render();
+  },
+  // Every word of the enabled courses learned and resting until tomorrow: the next start is "done".
+  restAll() {
+    const tomorrow = E.addDays(today(), 1);
+    for (const id of ORDER) S.learn.progress[id] = { ...E.fresh(0), s: E.REVIEW, iv: 1, due: tomorrow, n: 7, t: now() };
+    save("learn");
+    render();
+  },
+  // Six months of plausible days for the statistics page.
+  translations: () => EXAMPLES_RU,
+  setTranslations: (data) => setTranslations(data),
+  fakeHistory() {
+    const rng = E.seeded(7);
+    const td = today();
+    for (let i = 1; i < 182; i++) {
+      if (rng() < 0.3) continue;
+      const ex = E.randInt(rng, 5, 220);
+      const learned = Math.floor((ex / 12) * rng());
+      S.days[E.addDays(td, -i)] = {
+        ms: ex * E.randInt(rng, 5000, 12000),
+        ex,
+        ok: Math.round(ex * (0.7 + 0.3 * rng())),
+        new: Math.floor(ex / 10),
+        learned,
+        reviewed: rng() < 0.3 ? 0 : E.randInt(rng, 0, 25),
+      };
+    }
+    save("days");
+    render();
+  },
+};
+if (DEBUG) window.da1 = debugApi;
+
+/* ---------------- service worker ---------------- */
+
+function showUpdate() {
+  const el = $("#update");
+  el.innerHTML = `<span>${esc(t("update.text"))}</span><button type="button" class="btn small primary" data-act="update-reload">${esc(t("update.reload"))}</button>`;
+  el.hidden = false;
+}
+
+function registerSW() {
+  if (!("serviceWorker" in navigator)) return;
+  // The first service worker only takes over a page that is already up to date (clients.claim()), so
+  // just a change of an existing controller, i.e. an update, possibly accepted in another tab, reloads.
+  let hadController = !!navigator.serviceWorker.controller;
+  let reloading = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!hadController) hadController = true;
+    else if (!reloading) {
+      reloading = true;
+      location.reload();
+    }
+  });
+  navigator.serviceWorker
+    .register("sw.js")
+    .then((reg) => {
+      swReg = reg;
+      if (reg.waiting && navigator.serviceWorker.controller) showUpdate();
+      reg.addEventListener("updatefound", () => {
+        const w = reg.installing;
+        w &&
+          w.addEventListener("statechange", () => {
+            if (w.state === "installed" && navigator.serviceWorker.controller) showUpdate();
+          });
+      });
+    })
+    .catch(() => {});
+}
+
+/* ---------------- translations of the example sentences ---------------- */
+
+// Large and optional, so loaded after the first screen; hint buttons appear once it is there.
+async function loadTranslations() {
+  const data = await loadJSON("data/examples-ru.json", null);
+  if (data && typeof data === "object") setTranslations(data);
+}
+
+function setTranslations(data) {
+  EXAMPLES_RU = data;
+  if (!((ui.run && ui.run.ex) || (ui.tab === "words" && ui.wordId))) return;
+  // re-render the screen with sentences, keeping what was typed
+  const input = $("#answer");
+  const value = input ? input.value : null,
+    focused = input && document.activeElement === input,
+    y = window.scrollY;
+  render();
+  const again = $("#answer");
+  if (again && value !== null) {
+    again.value = value;
+    if (focused) again.focus({ preventScroll: true });
+  }
+  window.scrollTo(0, y);
+}
+
+/* ---------------- boot ---------------- */
+
+async function boot() {
+  applyLang();
+  applyTheme();
+  $("#view").innerHTML = `<p class="loading">${esc(t("loading"))}</p>`;
+  try {
+    [WORDS, SETS, EXAMPLES, FORMS] = await Promise.all([
+      loadJSON("data/words.json"),
+      loadJSON("data/sets.json"),
+      loadJSON("data/examples.json", {}),
+      loadJSON("data/forms.json", {}),
+    ]);
+  } catch {
+    $("#view").innerHTML = `<p class="empty">${esc(t("error.load"))}</p>`;
+    return;
+  }
+  WORDS.forEach((w, i) => {
+    BY_ID.set(w.id, w);
+    IDX.set(w.id, i);
+    if (!SAME_GLOSS.has(w.ru)) SAME_GLOSS.set(w.ru, []);
+    SAME_GLOSS.get(w.ru).push(w);
+  });
+  // Drop progress of words that no longer exist (the word list is a contract, but be safe).
+  for (const id of Object.keys(S.learn.progress)) if (!BY_ID.has(id)) delete S.learn.progress[id];
+  computeOrder();
+  if ("speechSynthesis" in window) {
+    findVoice();
+    speechSynthesis.addEventListener?.("voiceschanged", () => {
+      const had = !!germanVoice;
+      findVoice();
+      if (had !== !!germanVoice) render();
+    });
+  }
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  route();
+  registerSW();
+  setTimeout(loadTranslations, 200);
+}
+
+boot();

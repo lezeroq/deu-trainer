@@ -1,0 +1,19 @@
+{
+  "name": "Deutsch A1 – слова",
+  "short_name": "Deutsch A1",
+  "description": "Немецкие слова уровня A1: карточки, упражнения и повторение, офлайн.",
+  "lang": "ru",
+  "id": "/deutsch-a1/",
+  "start_url": "/deutsch-a1/",
+  "scope": "/deutsch-a1/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f2f5f4",
+  "theme_color": "#17463a",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
