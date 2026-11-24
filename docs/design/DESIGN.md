@@ -404,3 +404,84 @@ Settings gets a **Sets** screen (one tap from Settings and from Home's "done" ca
 
 Home and the statistics show per-set progress as before, counting enabled groups only. The word card shows
 set and group.
+
+## 11. Verbs with forms, tappable words (owner's request, 2026-11-24)
+
+The owner learns verbs whose spelling changes with the person (`sein`: bin, bist, ist, sind, seid). Such a
+word gets a longer path with exercises on every form. First content: the set `artsiom-a1-lessons`
+(`sets/artsiom-a1-lessons.json`, group `verben-1` with order 1, 53 verbs, 50 examples each).
+
+### 11.1 Data
+
+A word may carry `conj`, its present tense by slot:
+
+```json
+{ "w": "aufstehen", "ru": "вставать", "pos": "verb",
+  "conj": { "ich": "stehe auf", "du": "stehst auf", "er": "steht auf", "wir": "stehen auf", "ihr": "steht auf" },
+  "ex": [["Ich [[stehe]] um sieben Uhr [[auf]].", "Я встаю в семь часов."]] }
+```
+
+- Slots are `ich`, `du`, `er` (shown as "er/sie/es"), `wir` (shown as "wir / sie / Sie": the form is the
+  same), `ihr`. A word may have fewer slots, at least two. A separable verb's form is written as it stands in
+  a main clause, the prefix after a space.
+- A word with `conj` is a **forms word**; nothing else decides it (not `pos`, not the set).
+- In an example of a forms word every mark is part of one slot's form: one mark (`[[bin]]`), or two for a
+  separable verb (`[[stehe]] … [[auf]]`); the marks joined by a space equal the slot's form. The app finds
+  the slot of an example this way (a form shared by two slots, `steht`, counts for either). Examples whose
+  marks are not a slot's form (an infinitive after a modal verb) are allowed but are only used on the card.
+- `forms` still lists everything a typed answer may be mistaken for; the build of a set is not the app's job.
+
+### 11.2 The path of a forms word
+
+| Step | Exercise                                                                                   | Passed when        |
+| ---- | ------------------------------------------------------------------------------------------ | ------------------ |
+| 0    | Card: word, translation, the table of forms (11.3), one example                            | "continue"         |
+| 1    | Choice of the infinitive for the Russian word (as exercise 1)                              | right              |
+| 2    | **Forms choice**: for every slot, "du ___ (sein)" with the verb's forms as options         | all slots right    |
+| 3    | Missing vowels of the infinitive (as exercise 2)                                           | right              |
+| 4    | Build the infinitive from letters (as exercise 3)                                          | right              |
+| 5    | Type the infinitive for the Russian word (as exercise 5a)                                  | right              |
+| 6    | Forms choice again                                                                         | all slots right    |
+| 7    | **Forms typing**: for every slot, "du ___ (sein)", typed                                   | all slots right    |
+| 8    | **Form in a sentence**: an example with the form missing, typed (two fields if separable)  | 10 right answers   |
+
+- A forms step (2, 6, 7) is one sitting: the slots one after another in random order, each answered once,
+  the right form shown after a mistake. All right: the step is passed. Otherwise the word comes back (after
+  the "wrong" gap) and the whole sitting is repeated. Mistakes add up over the sittings of the step; at
+  **3** the word goes back one step (the counter starts again). On the other steps the rule stays 2.
+- Options of the forms choice: the distinct forms of the verb, plus the infinitive when it is not among them,
+  shuffled; at least 3 options.
+- Step 8: each time another example. Examples rotate so that none repeats before all were used, and the
+  slots rotate so that ten right answers cover every slot the word has examples for at least once. The
+  translation hint is available as elsewhere. A wrong answer does not take away right ones; 3 wrong answers
+  send the word back to step 7 (the count of right answers is kept). After the 10th right answer the word is
+  **learned** and rests as other words do (next day, then 2, 3 … 5 days).
+- A review of a forms word is one step-8 exercise; RANDOM mode uses step-8 exercises for forms words.
+- "Mark as learned" works as for other words.
+- Stored progress keeps its shape if at all possible (`s` just goes higher, the right answers of step 8 are
+  counted in an existing or one new optional field). The owner has imported progress in the deployed app.
+- Each question of a sitting counts as an exercise in the statistics.
+
+Typed forms are judged like other typed answers (ä/ae, ß/ss, case); a different form of the same verb is
+"right word, wrong form" and counts as wrong.
+
+### 11.3 The table of forms and what is irregular
+
+The card and the word page of a forms word show the table: pronoun, form. In each form the ending (`-e`,
+`-st`, `-t`, `-en`) is set apart quietly, and whatever differs from the regular pattern is highlighted in
+the accent colour, with a one-line legend. The regular pattern is computed, not stored: stem = infinitive
+without `-en`/`-n` (and without the separable prefix, which is the last word of the `ich` form), endings
+`e, st, t, en, t`, with the usual `-e-` after `t`/`d` stems (`arbeitet`) and `-t` instead of `-st` after
+`s`/`ß`/`z`/`x` (`heißt`); these two count as regular. The highlighted part is what remains between the
+common beginning and common end of the regular and the real form (`f[ä]hrst`, `n[imm]st`, `[weiß]`, a
+missing ending in `ich kann_`). A verb with no difference gets the note "regular".
+
+### 11.4 Tapping a word in an example
+
+Every word of an example sentence (card, exercises after the answer was given, word page) can be tapped; a
+sheet opens over the current screen with that word's card (word, article, plural, translation, table of
+forms if any, set) and closes back to where the learner was. The lookup goes over the forms of all loaded
+sets (base word, `forms`, `conj`, plural, adjective endings; case-insensitive at the start of a sentence),
+prefers the word the sentence belongs to, then enabled sets; several matches are listed in the sheet. A word
+with no match is not tappable-looking but a tap says "not in your sets". Before the answer is given the
+missing word itself cannot be tapped, the others can.
