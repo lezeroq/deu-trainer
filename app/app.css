@@ -1719,7 +1719,7 @@ body.focus .toast {
 }
 .ftable th,
 .ftable td {
-  padding: 5px 0;
+  padding: 15px 0 3px; /* room above a form for the letters of the regular form it lacks (.fm) */
   border-top: 0.5px solid var(--line);
   vertical-align: baseline;
   text-align: left;
@@ -1750,18 +1750,34 @@ mark.fi {
   background: var(--accent-soft);
   color: var(--accent);
 }
+/* where the regular form has more letters (ha|st, kann|): an empty inline anchor that takes no space, the
+   letters drawn struck through above the join, a thin tick pointing down to it; the word itself is untouched */
 .fm {
-  display: inline-block;
-  width: 0.5em;
-  height: 0.9em;
-  margin: 0 1px;
-  vertical-align: -0.1em;
-  border-bottom: 2.5px solid var(--accent);
+  position: relative;
 }
-.fnote {
-  margin: 2px 0 0;
-  font-size: 13px;
-  color: var(--muted);
+.fm::before,
+.fm::after {
+  position: absolute;
+  left: 0;
+  pointer-events: none;
+}
+.fm::before {
+  content: attr(data-m);
+  bottom: calc(100% + 0.2em);
+  transform: translateX(-50%);
+  font: 600 0.6em/1 var(--round);
+  color: var(--accent);
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+  white-space: nowrap;
+}
+.fm::after {
+  content: "";
+  bottom: calc(100% - 0.14em);
+  width: 1px;
+  height: 0.3em;
+  margin-left: -0.5px;
+  background: var(--accent);
 }
 .ftable .fres {
   width: 1%;

@@ -1,8 +1,17 @@
 {
   "format": 1,
   "id": "verben-test",
-  "title": { "ru": "Глаголы (тест)", "en": "Verbs (test)" },
-  "groups": [{ "id": "verben-1", "title": "Verben 1", "order": 1 }],
+  "title": {
+    "ru": "Глаголы (тест)",
+    "en": "Verbs (test)"
+  },
+  "groups": [
+    {
+      "id": "verben-1",
+      "title": "Verben 1",
+      "order": 1
+    }
+  ],
   "words": [
     {
       "id": "sein",
@@ -10,7 +19,13 @@
       "ru": "быть",
       "pos": "verb",
       "forms": ["bin", "bist", "ist", "sind", "seid", "war", "gewesen"],
-      "conj": { "ich": "bin", "du": "bist", "er": "ist", "wir": "sind", "ihr": "seid" },
+      "conj": {
+        "ich": "bin",
+        "du": "bist",
+        "er": "ist",
+        "wir": "sind",
+        "ihr": "seid"
+      },
       "ex": [
         ["Ich [[bin]] heute müde.", "Я сегодня устал."],
         ["[[Bist]] du zu Hause?", "Ты дома?"],
@@ -27,7 +42,13 @@
       "ru": "работать",
       "pos": "verb",
       "forms": ["arbeite", "arbeitest", "arbeitet", "gearbeitet"],
-      "conj": { "ich": "arbeite", "du": "arbeitest", "er": "arbeitet", "wir": "arbeiten", "ihr": "arbeitet" },
+      "conj": {
+        "ich": "arbeite",
+        "du": "arbeitest",
+        "er": "arbeitet",
+        "wir": "arbeiten",
+        "ihr": "arbeitet"
+      },
       "ex": [
         ["Ich [[arbeite]] in Berlin.", "Я работаю в Берлине."],
         ["Wo [[arbeitest]] du?", "Где ты работаешь?"],
@@ -42,7 +63,13 @@
       "ru": "вставать",
       "pos": "verb",
       "forms": ["stehe auf", "stehst auf", "steht auf", "stehen auf", "aufgestanden"],
-      "conj": { "ich": "stehe auf", "du": "stehst auf", "er": "steht auf", "wir": "stehen auf", "ihr": "steht auf" },
+      "conj": {
+        "ich": "stehe auf",
+        "du": "stehst auf",
+        "er": "steht auf",
+        "wir": "stehen auf",
+        "ihr": "steht auf"
+      },
       "ex": [
         ["Ich [[stehe]] um sieben Uhr [[auf]].", "Я встаю в семь часов."],
         ["Wann [[stehst]] du [[auf]]?", "Когда ты встаёшь?"],
@@ -57,7 +84,13 @@
       "ru": "ехать",
       "pos": "verb",
       "forms": ["fahre", "fährst", "fährt", "fahrt", "gefahren"],
-      "conj": { "ich": "fahre", "du": "fährst", "er": "fährt", "wir": "fahren", "ihr": "fahrt" },
+      "conj": {
+        "ich": "fahre",
+        "du": "fährst",
+        "er": "fährt",
+        "wir": "fahren",
+        "ihr": "fahrt"
+      },
       "ex": [
         ["Ich [[fahre]] nach Hause.", "Я еду домой."],
         ["[[Fährst]] du mit dem Bus?", "Ты едешь на автобусе?"],
@@ -65,6 +98,68 @@
         ["Wir [[fahren]] morgen nach Wien.", "Завтра мы едем в Вену."],
         ["Ihr [[fahrt]] zu schnell.", "Вы едете слишком быстро."]
       ]
+    },
+    {
+      "id": "haben",
+      "w": "haben",
+      "ru": "иметь",
+      "pos": "verb",
+      "conj": {
+        "ich": "habe",
+        "du": "hast",
+        "er": "hat",
+        "wir": "haben",
+        "ihr": "habt"
+      },
+      "ex": [
+        ["Ich [[habe]] heute Zeit.", "Сегодня у меня есть время."],
+        ["[[Hast]] du ein Auto?", "У тебя есть машина?"]
+      ]
+    },
+    {
+      "id": "können",
+      "w": "können",
+      "ru": "мочь, уметь",
+      "pos": "verb",
+      "conj": {
+        "ich": "kann",
+        "du": "kannst",
+        "er": "kann",
+        "wir": "können",
+        "ihr": "könnt"
+      },
+      "ex": [
+        ["Ich [[kann]] gut schwimmen.", "Я хорошо умею плавать."],
+        ["Er [[kann]] heute nicht kommen.", "Он сегодня не может прийти."]
+      ]
+    },
+    {
+      "id": "werden",
+      "w": "werden",
+      "ru": "становиться",
+      "pos": "verb",
+      "conj": {
+        "ich": "werde",
+        "du": "wirst",
+        "er": "wird",
+        "wir": "werden",
+        "ihr": "werdet"
+      },
+      "ex": [["Er [[wird]] Arzt.", "Он станет врачом."]]
+    },
+    {
+      "id": "zurückfahren",
+      "w": "zurückfahren",
+      "ru": "ехать обратно",
+      "pos": "verb",
+      "conj": {
+        "ich": "fahre zurück",
+        "du": "fährst zurück",
+        "er": "fährt zurück",
+        "wir": "fahren zurück",
+        "ihr": "fahrt zurück"
+      },
+      "ex": [["Wann [[fährst]] du [[zurück]]?", "Когда ты едешь обратно?"]]
     }
   ]
 }

@@ -92,7 +92,7 @@ function diff(real, regular) {
   const parts = [];
   if (pre) parts.push({ t: real.slice(0, pre) });
   if (mid) parts.push({ t: mid, k: "irr" });
-  else if (regular.length - suf > pre) parts.push({ t: "", k: "miss" });
+  else if (regular.length - suf > pre) parts.push({ t: "", k: "miss", m: regular.slice(pre, regular.length - suf) });
   if (suf) parts.push({ t: real.slice(real.length - suf) });
   return { parts, pre, suf, mid };
 }
@@ -106,12 +106,20 @@ const merge = (parts) => {
   }
   return out;
 };
-const missing = (parts) => (parts.at(-1)?.k === "miss" ? parts : [...parts, { t: "", k: "miss" }]);
+// The regular ending a form lacks, as shown: without the linking "-e-" (er wird lacks "-t" of werd-e-t).
+const lacked = (ending) => (ending === "est" || ending === "et" ? ending.slice(1) : ending);
+// A form without an ending: the ending goes into the "missing" mark at its end (one mark, letters joined).
+const missing = (parts, letters) => {
+  const last = parts.at(-1);
+  if (last?.k === "miss") return [...parts.slice(0, -1), { ...last, m: last.m + letters }];
+  return [...parts, { t: "", k: "miss", m: letters }];
+};
 // How much a reading of a form marks as irregular: highlighted letters, half a letter per gap.
 const score = (parts) => parts.reduce((n, p) => n + (p.k === "irr" ? [...p.t].length : p.k === "miss" ? 0.5 : 0), 0);
 
-// One form split for the table: [{ t, k }] with k undefined (plain), "end" (the ending, shown quietly),
-// "irr" (differs from the regular pattern), "miss" (an empty marker: the regular form has more here).
+// One form split for the table: [{ t, k, m? }] with k undefined (plain), "end" (the ending, shown quietly),
+// "irr" (differs from the regular pattern), "miss" (an empty part where the regular form has more letters: `m`,
+// the letters it would have, drawn struck through above the word: ha(b)st, kann(e), wird(t)).
 // Several readings are tried (stem + some ending, the form without an ending against the regular stem or the
 // whole regular form); the one that marks the least wins, the regular ending first on a tie.
 export function formParts(real, slot, reg) {
@@ -132,7 +140,7 @@ export function formParts(real, slot, reg) {
     const parts = diff(coreStem, stem).parts;
     if (coreStem === stem && v !== ending) {
       // the stem is regular, the ending is not: a shorter one (lädst) is a gap, a longer one highlighted
-      if (v.length < ending.length) parts.push({ t: "", k: "miss" });
+      if (v.length < ending.length) parts.push({ t: "", k: "miss", m: ending.slice(0, ending.length - v.length) });
       parts.push({ t: v, k: v.length < ending.length ? "end" : "irr" });
     } else parts.push({ t: v, k: "end" });
     readings.push(parts);
@@ -141,8 +149,10 @@ export function formParts(real, slot, reg) {
   // for a form that begins otherwise and has an ending (b-ist is bi-st, not "seist" with a b)
   const whole = diff(core, regular);
   if (!readings.length || whole.pre > 0) {
-    if (core !== regular) readings.push(missing(diff(core, stem).parts));
-    readings.push(whole.mid && whole.pre > 0 && core.length < regular.length ? missing(whole.parts) : whole.parts);
+    if (core !== regular) readings.push(missing(diff(core, stem).parts, lacked(ending)));
+    readings.push(
+      whole.mid && whole.pre > 0 && core.length < regular.length ? missing(whole.parts, lacked(ending)) : whole.parts,
+    );
   }
   let parts = readings[0];
   for (const r of readings) if (score(r) < score(parts)) parts = r;

@@ -520,7 +520,7 @@ const partsHTML = (parts, plain = false) =>
             : p.k === "end"
               ? `<span class="fe">${esc(p.t)}</span>`
               : p.k === "miss"
-                ? `<span class="fm" aria-hidden="true"></span>`
+                ? `<span class="fm" data-m="${esc(p.m)}" aria-hidden="true"></span>`
                 : esc(p.t),
         )
         .join("");
@@ -539,11 +539,10 @@ function formsTableHTML(w, results = null) {
           : res.ok
             ? `<td class="fres ok">${ICONS.check}</td>`
             : `<td class="fres bad">${res.given ? `<s lang="de">${esc(res.given)}</s>` : ICONS.cross}</td>`;
-      return `<tr${res && !res.ok ? ' class="missed"' : ""}><th scope="row" lang="de">${esc(r.label)}</th><td class="ff" lang="de">${partsHTML(r.parts, tb.plain)}</td>${mark}</tr>`;
+      return `<tr${res && !res.ok ? ' class="missed"' : ""}><th scope="row" lang="de">${esc(r.label)}</th><td class="ff" lang="de" aria-label="${esc(r.form)}">${partsHTML(r.parts, tb.plain)}</td>${mark}</tr>`;
     })
     .join("");
-  const note = tb.regular ? `<p class="fnote">${esc(t("forms.regular"))}</p>` : "";
-  return `<div class="fbox"><p class="forms-h">${esc(t("forms.title"))}</p><table class="ftable"><tbody>${rows}</tbody></table>${note}</div>`;
+  return `<div class="fbox"><p class="forms-h">${esc(t("forms.title"))}</p><table class="ftable"><tbody>${rows}</tbody></table></div>`;
 }
 
 // The Russian translation of example sentence `idx` of a word, if the translations have loaded and have it.

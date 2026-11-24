@@ -502,12 +502,22 @@ without `-en`/`-n` (and without the separable prefix, which is the last word of 
 `e, st, t, en, t`, with the usual `-e-` after `t`/`d` stems (`arbeitet`) and `-t` instead of `-st` after
 `s`/`ß`/`z`/`x` (`heißt`); these two count as regular. The highlighted part is what remains between the
 common beginning and common end of the regular and the real form (`f[ä]hrst`, `n[imm]st`, `[weiß]`, a
-missing ending in `ich kann_`). A verb with no difference gets the note "regular".
+missing ending in `ich kann_`). A verb with no difference has no note (owner's correction, 2026-11-25): its
+table simply shows the greyed endings.
 
 Owner's correction (2026-11-25): there is no legend under the table (no texts that explain the interface). A
 verb in which every slot is irregular (`sein`) has no rule to compare with: its forms are shown plain, without
 endings set apart or highlights (`formsTable(word).plain`). Every verb with at least one regular slot keeps the
 highlighting. The forms exercises of 11.2 are unaffected (`sein` still has five irregular slots).
+
+Owner's correction (2026-11-25, "missing letters"): a form that lacks letters of the regular pattern (`hast`,
+`hat` for hab-, `kann` for könn-e, `wird` for werd-e-t) reads as a normal unbroken word, endings grey and
+deviations highlighted as elsewhere. At the join a zero-width anchor carries the lacking letters, drawn above
+the word, centred on the join, struck through, in the accent colour (about 0.55em, weight 600), with a thin
+accent tick (1px × 0.3em) pointing down to the join: a small crossed-out "b" above ha|st, "e" after kann, "t"
+after wird (the linking "-e-" of werd-e-t is not shown, the ending is "-t"). No letter of the word moves; the
+rows have room above for it. A form may have both a highlight and lacking letters (k[a]nn + e). The form's
+accessible name is the form itself; no tooltip.
 
 ### 11.4 Tapping a word in an example
 
@@ -551,9 +561,9 @@ missing word itself cannot be tapped, the others can.
   regular forms.
 - **11.3 pattern:** also "-e-" after m/n following a consonant (öffnet, rechnet, atmet); `wir` = the infinitive
   (tun). Several readings of a form are tried (stem + some ending, no ending against the regular stem or the
-  regular form) and the one that marks least is shown: `n[im]mst` (not `[imm]`), `w[eiß]_`, `k[a]nn_`,
-  `h[ä]lt_`, `[bi]st`, `ha_t`; the `_` is the "missing" marker (no tooltip). A slot is irregular when its form has
-  a mark.
+  regular form) and the one that marks least is shown: `n[im]mst` (not `[imm]`), `w[eiß]` + e, `k[a]nn` + e,
+  `h[ä]lt` + t, `[bi]st`, `ha` + b + `t` (the lacking letters are drawn above the join, see 11.3). A slot is
+  irregular when its form has a mark.
 - **11.4:** words of phrases are found after the words themselves ("Hause" → "zu Hause"); a marked word always
   leads to the sentence's own word first; up to six matches in the sheet. Gap sentences of exercise 5 also have
   tappable words (not the gap).

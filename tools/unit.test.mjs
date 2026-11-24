@@ -1234,9 +1234,11 @@ test("every interface language has the keys and placeholders of Russian, and plu
 
 const formsSet = () => readFixture("forms-set.json");
 const conjOf = (...f) => Object.fromEntries(F.SLOTS.map((s, i) => [s, f[i]]).filter(([, v]) => v));
-// A form as text: [differs], ·ending, _ where the regular form has more letters.
+// A form as text: [differs], ·ending, _x where the regular form has the letters x more.
 const showParts = (parts) =>
-  parts.map((p) => (p.k === "irr" ? `[${p.t}]` : p.k === "end" ? `·${p.t}` : p.k === "miss" ? "_" : p.t)).join("");
+  parts
+    .map((p) => (p.k === "irr" ? `[${p.t}]` : p.k === "end" ? `·${p.t}` : p.k === "miss" ? `_${p.m}` : p.t))
+    .join("");
 const table = (w, ...f) => {
   const tb = F.formsTable({ w, conj: conjOf(...f) });
   return [tb.regular, tb.rows.map((r) => showParts(r.parts)).join("  ")];
@@ -1245,7 +1247,7 @@ const table = (w, ...f) => {
 test("table of forms: endings apart, what differs from the regular pattern marked, regular verbs noted", () => {
   const cases = {
     sein: [["bin", "bist", "ist", "sind", "seid"], false, "[bin]  [bi]·st  [is]·t  s[ind]  sei[d]"],
-    haben: [["habe", "hast", "hat", "haben", "habt"], false, "hab·e  ha_·st  ha_·t  hab·en  hab·t"],
+    haben: [["habe", "hast", "hat", "haben", "habt"], false, "hab·e  ha_b·st  ha_b·t  hab·en  hab·t"],
     arbeiten: [
       ["arbeite", "arbeitest", "arbeitet", "arbeiten", "arbeitet"],
       true,
@@ -1254,12 +1256,12 @@ test("table of forms: endings apart, what differs from the regular pattern marke
     heißen: [["heiße", "heißt", "heißt", "heißen", "heißt"], true, "heiß·e  heiß·t  heiß·t  heiß·en  heiß·t"],
     fahren: [["fahre", "fährst", "fährt", "fahren", "fahrt"], false, "fahr·e  f[ä]hr·st  f[ä]hr·t  fahr·en  fahr·t"],
     nehmen: [["nehme", "nimmst", "nimmt", "nehmen", "nehmt"], false, "nehm·e  n[im]m·st  n[im]m·t  nehm·en  nehm·t"],
-    wissen: [["weiß", "weißt", "weiß", "wissen", "wisst"], false, "w[eiß]_  w[eiß]·t  w[eiß]_  wiss·en  wiss·t"],
-    können: [["kann", "kannst", "kann", "können", "könnt"], false, "k[a]nn_  k[a]nn·st  k[a]nn_  könn·en  könn·t"],
+    wissen: [["weiß", "weißt", "weiß", "wissen", "wisst"], false, "w[eiß]_e  w[eiß]·t  w[eiß]_t  wiss·en  wiss·t"],
+    können: [["kann", "kannst", "kann", "können", "könnt"], false, "k[a]nn_e  k[a]nn·st  k[a]nn_t  könn·en  könn·t"],
     möchten: [
       ["möchte", "möchtest", "möchte", "möchten", "möchtet"],
       false,
-      "möcht·e  möcht·est  möchte_  möcht·en  möcht·et",
+      "möcht·e  möcht·est  möchte_t  möcht·en  möcht·et",
     ],
     aufstehen: [
       ["stehe auf", "stehst auf", "steht auf", "stehen auf", "steht auf"],
@@ -1277,7 +1279,7 @@ test("table of forms: endings apart, what differs from the regular pattern marke
       "lad·e ein  l[ä]d·st ein  l[ä]d·t ein  lad·en ein  lad·et ein",
     ],
     tun: [["tue", "tust", "tut", "tun", "tut"], true, "tu·e  tu·st  tu·t  tu·n  tu·t"],
-    werden: [["werde", "wirst", "wird", "werden", "werdet"], false, "werd·e  w[ir]·st  w[i]rd_  werd·en  werd·et"],
+    werden: [["werde", "wirst", "wird", "werden", "werdet"], false, "werd·e  w[ir]·st  w[i]rd_t  werd·en  werd·et"],
     wehtun: [
       ["tue weh", "tust weh", "tut weh", "tun weh", "tut weh"],
       true,
@@ -1285,7 +1287,7 @@ test("table of forms: endings apart, what differs from the regular pattern marke
     ],
     öffnen: [["öffne", "öffnest", "öffnet", "öffnen", "öffnet"], true, "öffn·e  öffn·est  öffn·et  öffn·en  öffn·et"],
     essen: [["esse", "isst", "isst", "essen", "esst"], false, "ess·e  [i]ss·t  [i]ss·t  ess·en  ess·t"],
-    halten: [["halte", "hältst", "hält", "halten", "haltet"], false, "halt·e  h[ä]lt·st  h[ä]lt_  halt·en  halt·et"],
+    halten: [["halte", "hältst", "hält", "halten", "haltet"], false, "halt·e  h[ä]lt·st  h[ä]lt_t  halt·en  halt·et"],
   };
   for (const [w, [forms, regular, shown]] of Object.entries(cases))
     assert.deepEqual(table(w, ...forms), [regular, shown], w);
@@ -1299,6 +1301,31 @@ test("table of forms: endings apart, what differs from the regular pattern marke
     ],
   );
   assert.equal(F.SLOT_LABEL.wir, "wir / sie / Sie");
+});
+
+test("table of forms: the letters the regular form would have where a form has fewer", () => {
+  const missingOf = (w, ...f) =>
+    F.formsTable({ w, conj: conjOf(...f) }).rows.map((r) =>
+      r.parts
+        .filter((p) => p.k === "miss")
+        .map((p) => p.m)
+        .join(),
+    );
+  assert.deepEqual(missingOf("haben", "habe", "hast", "hat", "haben", "habt"), ["", "b", "b", "", ""]);
+  assert.deepEqual(missingOf("können", "kann", "kannst", "kann", "können", "könnt"), ["e", "", "t", "", ""]);
+  // er wird against werd-e-t: the missing ending is -t (the linking -e- is not shown), with the changed vowel
+  assert.deepEqual(missingOf("werden", "werde", "wirst", "wird", "werden", "werdet"), ["", "", "t", "", ""]);
+  const wird = F.formsTable({ w: "werden", conj: conjOf("werde", "wirst", "wird", "werden", "werdet") }).rows[2];
+  assert.deepEqual(
+    wird.parts.map((p) => [p.t, p.k ?? "", p.m ?? ""]),
+    [
+      ["w", "", ""],
+      ["i", "irr", ""],
+      ["rd", "", ""],
+      ["", "miss", "t"],
+    ],
+  );
+  assert.equal(wird.parts.map((p) => p.t).join(""), "wird", "the parts spell the form: the mark takes no letters");
 });
 
 test("table of forms: a verb whose every form is irregular is shown plain; one regular form keeps the marks", () => {

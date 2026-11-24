@@ -696,7 +696,7 @@ const keyboardCheck = async (what, top) => {
   await sleep(150);
 };
 await upload("tools/fixtures/forms-set.json");
-check((await waitMsg("добавлен")).includes("4 слова"), "a set of verbs with forms is added");
+check((await waitMsg("добавлен")).includes("8 слов"), "a set of verbs with forms is added");
 await click('[data-act="go"][data-tab="learn"]');
 check(
   (await page.$$eval(".lvls .lvl", (els) => els.map((e) => e.textContent))).join() === "0,1,2,3,4,5",
@@ -732,12 +732,80 @@ check((await page.$$(".wcard .fe")).length >= 5, "the endings are set apart");
 await shot("forms-card-stem-change");
 ex = await exerciseFor(V("arbeiten"), 0);
 check(
-  !(await page.$(".wcard .ftable mark.fi")) && (await text(".wcard .fnote")) === "Правильный глагол.",
-  "arbeiten: regular",
+  !(await page.$(".wcard .ftable mark.fi")) && !(await page.$(".wcard .fnote, .wcard .fbox > p + p")),
+  "arbeiten: regular, only the endings greyed and no note",
 );
 await shot("forms-card-regular");
 await click('[data-act="card-next"]');
 check((await progressOf(V("arbeiten"))).s === 1, "the card leads to step 1");
+
+// Letters the regular form would have (ha|b|st, kann|e|, wird|t|): drawn struck through above the join; the
+// word itself is not moved by a pixel and the letters do not reach the row above.
+const missingMarks = () =>
+  page.evaluate(() =>
+    [...document.querySelectorAll(".wcard .ftable tr, .sheet.peek .ftable tr")].map((tr) => {
+      const td = tr.querySelector(".ff");
+      const width = (el) => {
+        const r = document.createRange();
+        r.selectNodeContents(el);
+        return r.getBoundingClientRect().width;
+      };
+      const plain = td.cloneNode(true);
+      plain.querySelectorAll(".fm").forEach((m) => m.remove());
+      td.after(plain);
+      const same = Math.abs(width(td) - width(plain)) < 0.01;
+      plain.remove();
+      const ghosts = [...td.querySelectorAll(".fm")].map((m) => {
+        const before = getComputedStyle(m, "::before");
+        return { m: m.dataset.m, strike: before.textDecorationLine.includes("line-through") };
+      });
+      const fm = td.querySelector(".fm");
+      // the ghost's top: the anchor's top minus the drawn letters (bottom offset + their line height)
+      const clear =
+        !fm ||
+        fm.getBoundingClientRect().top - 0.8 * parseFloat(getComputedStyle(td).fontSize) >=
+          tr.getBoundingClientRect().top - 1;
+      return { form: td.getAttribute("aria-label"), text: td.textContent, same, ghosts, clear };
+    }),
+  );
+ex = await exerciseFor(V("haben"), 0);
+let marks = await missingMarks();
+check(
+  JSON.stringify(marks.map((r) => r.ghosts.map((g) => g.m).join())) === JSON.stringify(["", "b", "b", "", ""]) &&
+    marks.every((r) => r.ghosts.every((g) => g.strike)),
+  "haben: a struck-through b above ha|st and ha|t",
+);
+check(
+  marks.every((r) => r.same && r.clear && r.text === r.form),
+  "the words read unbroken (no letter moved, the label is the form) and the letters stay below the row above: " +
+    JSON.stringify(marks),
+);
+await shot("forms-card-haben");
+ex = await exerciseFor(V("können"), 0);
+marks = await missingMarks();
+check(
+  JSON.stringify(marks.map((r) => r.ghosts.map((g) => g.m).join())) === JSON.stringify(["e", "", "t", "", ""]) &&
+    marks.every((r) => r.same && r.clear),
+  "können: e after ich kann, t after er kann, with k[a]nn highlighted: " + JSON.stringify(marks),
+);
+check((await page.$$(".wcard .ftable mark.fi")).length === 3, "können: the changed vowel is highlighted too");
+await shot("forms-card-koennen");
+await click('.wcard .tw[data-m="1"]');
+await page.waitForSelector(".sheet.peek .ftable");
+check((await missingMarks()).filter((r) => r.ghosts.length).length >= 2, "the word sheet draws them too");
+await shot("peek-koennen");
+await click('.peek-top [data-act="peek-close"]');
+ex = await exerciseFor(V("werden"), 0);
+marks = await missingMarks();
+check(
+  JSON.stringify(marks.map((r) => r.ghosts.map((g) => g.m).join())) === JSON.stringify(["", "", "t", "", ""]) &&
+    marks.every((r) => r.same && r.clear),
+  "werden: w[i]rd with a t after it: " + JSON.stringify(marks),
+);
+await shot("forms-card-werden");
+ex = await exerciseFor(V("zurückfahren"), 0);
+await noOverflow("a long separable form: fährst zurück");
+await shot("forms-card-long");
 
 // tapping words of an example: a word of the sets opens its card over the exercise, closing goes back
 ex = await exerciseFor(V("aufstehen"), 0);
@@ -998,6 +1066,20 @@ await shot("forms-word-page", true);
 await noOverflow("word page with forms");
 await click('[data-act="close-word"]');
 await page.$eval("#word-search", (el) => {
+  el.value = "können";
+  el.dispatchEvent(new Event("input", { bubbles: true }));
+});
+await sleep(400);
+await click(`[data-act="open-word"][data-id="${V("können")}"]`);
+await page.waitForSelector(".wcard .ftable .fm");
+marks = await missingMarks();
+check(
+  marks.every((r) => r.same && r.clear),
+  "word page: the lacking letters drawn, words unmoved: " + JSON.stringify(marks),
+);
+await shot("forms-word-page-koennen");
+await click('[data-act="close-word"]');
+await page.$eval("#word-search", (el) => {
   el.value = "";
   el.dispatchEvent(new Event("input", { bubbles: true }));
 });
@@ -1066,6 +1148,8 @@ await exerciseFor("verben-test:sein", 0);
 await shot("dark-forms-card-sein");
 await exerciseFor("verben-test:fahren", 0);
 await shot("dark-forms-card");
+await exerciseFor("verben-test:können", 0);
+await shot("dark-forms-card-koennen");
 await click(".wcard .tw");
 await page.waitForSelector(".sheet.peek");
 await shot("dark-peek");
