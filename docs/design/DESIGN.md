@@ -14,21 +14,11 @@ the device. Sister project of `~/workspace/lebenindeutschland`: same stack, same
   with a maximum interval of 5 days, a RANDOM mode, and a statistics page with time spent and a GitHub-style
   calendar.
 
-### Word sets (owner's clarification)
+### Word sets
 
-The goal is the Core words. Everything else is an optional additional **set**, and more sets will come later
-(A2 and so on). So the app knows nothing about "important" or "extra": it works with a list of sets.
-
-- The build ships `data/sets.json`: `[{ "id": "a1-core", "title": {"ru": "A1: основные слова", "en": "A1:
-  core words"}, "count": 876, "default": true }, { "id": "a1-extra", "title": {…}, "count": 1095, "default":
-  false }]`, and every word in `words.json` carries `set: "<id>"`. Today `tools/build_app.py` derives the two
-  sets from `important`; a future set is one more entry and more words, with no app change.
-- Settings shows one switch per set. New words are taken from the enabled sets in list order: all of a set
-  before the next one starts, by `rank` inside a set. Disabling a set stops new words from it and hides its
-  words from the lists and statistics; their progress is kept and comes back when it is enabled again.
-- Home, the word list and the statistics show progress per enabled set. "Done" and the Core progress never
-  depend on a disabled set.
-- Wherever this document says "course", read "set".
+Superseded by section 10 (word sets as separate files with groups, sets added from a file or a link). In
+short: the goal is the Core words, everything else is an optional set; the app knows nothing about
+"important" or "extra" and works with a list of sets. Wherever this document says "course", read "set".
 
 ## 2. Decisions made here (owner said: no questions before a prototype)
 
@@ -96,17 +86,11 @@ apart by their gloss. Phrases have spaces in `answer` (`Guten Tag`, `Rad fahren`
 
 ### 4.3 What the build ships (`dist/deutsch-a1/data/`)
 
-`tools/build_app.py` merges the sources into compact files:
-
-- `words.json`: array sorted by `rank`:
-  `{ id, w (answer), a (articles), pl, fem, ru, pos, imp (0/1), f (freq), d (difficulty) }`.
-  `ru` is the gloss from `glosses.json`, else the raw one.
-- `examples.json`: `{ id: [sentence, …] }`. First the content agent's sentences; if a word has none, its
-  `source_examples` with the word marked by a best-effort match (case-insensitive prefix of at least 4 letters, or the
-  exact answer); a source sentence where nothing matches is shipped unmarked and used on level 0 only.
-- `examples-ru.json`: `{ id: [ru | null, …] }`, aligned index by index with `examples.json`; words without
-  any translation are left out. The app loads it in the background after the first screen.
-- All are precached by the service worker.
+Superseded by section 10.3: one file per built-in set, `data/sets/<id>.json`, in the set format of 10.1 (words in rank
+order with gloss, forms, examples and their translations inside), and `data/sets/index.json`. The gloss is the one of
+`glosses.json`, else the raw one; a word without content sentences gets its `source_examples` with the word marked by a
+best-effort match (case-insensitive prefix of at least 4 letters, or the exact answer); a source sentence where nothing
+matches is shipped unmarked and used on level 0 only.
 
 ## 5. Exercises
 
@@ -273,7 +257,8 @@ The page shows:
   official).
 - Modules: `engine.js` (section 6, pure), `exercises.js` (building an exercise from a word: blanks, tiles,
   distractors, answer comparison; pure, seeded random for tests), `store.js` (localStorage under the prefix
-  `da1:v1:`, export/import with a strict check), `stats.js`, `i18n.js`, `app.js` (UI and routing).
+  `da1:v2:` since section 10, export/import with a strict check; IndexedDB for added sets), `sets.js` (set
+  file check, learning order, changes of a set, links; pure), `stats.js`, `i18n.js`, `app.js` (UI and routing).
 - `tools/unit.test.mjs` (`node --test`): the engine rules of 6.2–6.4 one by one, answer comparison
   (umlauts, case, forms, synonyms), vowel blanking, tile building, date arithmetic over month and DST edges.
 - `tools/simulate.mjs`: plays a virtual learner over many days (parameters: exercises per day, accuracy per
@@ -334,6 +319,10 @@ the same loader. `docs/SET_FORMAT.md` is the reference for people who write such
 - The loader rejects a file with a clear message (which word, which field) instead of loading it partly.
   Limits: 5 MB, 20,000 words. All text from a set is shown as text, never as HTML.
 
+Accepted beyond the letter of this format, so hand-written files load: unknown fields are ignored (the check
+tool warns), an example may be a plain string, `a` may be one string, a numeric word `id` is taken as text.
+`words[].f` (optional, 0..1) is a frequency, shown as a bar; the built-in sets carry it.
+
 A word without examples gets exercise 5a where 5 would be due (this already happens for words without a
 single-mark sentence).
 
@@ -344,11 +333,14 @@ under it, so the same German word in two sets is two cards with separate progres
 depends on the group, the title, the position or where the set came from, so moving a word to another group
 or re-importing a set keeps its progress.
 
-Stored progress written before this change has bare ids (`w0001`). On start the store migrates it once:
-each bare id becomes `<set>:<id>` using the built-in sets; `learn.last` likewise; the untouched old value is
-kept under `da1:v1:learn-before-sets` and the stored data gets a `schema: 2` marker. The migration changes
-nothing but the keys. `tools/fixtures/progress-v1.json` must migrate to the same states (unit and e2e test).
-The built-in word ids (`w0001` …) stay as they are.
+Stored progress written before this change has bare ids (`w0001`). **No backward compatibility** (owner's
+decision, 2026-11-24, until they say otherwise): the app stores everything under a new prefix `da1:v2:` and
+never reads the old `da1:v1:` keys (they are left alone, not deleted). There is no migration in the app. The
+owner's progress moves over once as a backup: exported with the old version (format 1), converted with
+`node tools/convert_backup.mjs <in.json> <out.json>` (each bare id becomes `<built-in set>:<id>`, looked up in
+the built-in set files of a build; states, tick, days and settings unchanged; an id no built-in set has stops
+it), and imported. The built-in word ids (`w0001` …) stay as they are. A later breaking change needs such a
+one-off converter for the owner's backup, nothing more.
 
 ### 10.3 Where sets live
 
@@ -361,7 +353,12 @@ The built-in word ids (`w0001` …) stay as they are.
   `{ id, file: <the parsed file>, source: { kind: "file", name } | { kind: "url", url }, added, updated }`.
   IndexedDB because a few sets with examples do not fit in `localStorage`. If IndexedDB is not available the
   import says so and the app keeps working with the built-in sets.
-- A set from a link keeps its URL. **Resync** fetches it again (`cache: "no-store"`). A
+- The owner's own set files: the repo directory `sets/` (`sets/*.json`) is copied unchanged to
+  `dist/deutsch-a1/sets/`, so they are served next to the app. They are not built-in sets: not in the index,
+  not precached, not part of the version hash, and the service worker never answers them from its cache. They
+  are added by link like any other set, with a relative address (`sets/kurs-woche-01.json`). The build runs
+  the app's own set check on them (`tools/check_sets.mjs`, also `make check-sets`) and warns about a bad file.
+- A set from a link keeps its URL (a relative address is stored resolved, as an absolute URL). **Resync** fetches it again (`cache: "no-store"`). A
   `https://github.com/<user>/<repo>/blob/<ref>/<path>` link is rewritten to `raw.githubusercontent.com`
   before fetching; other links are used as given (the host must allow cross-origin reads). A set from a
   file is updated by importing a file with the same set id again.
@@ -372,10 +369,10 @@ The built-in word ids (`w0001` …) stay as they are.
 - Adding a set whose id already exists: an added set is updated after a confirmation; a built-in id is
   refused.
 - Deleting an added set removes its file and asks whether to delete its progress too (default: keep).
-- The backup (export) gets `format: 2` and contains the added sets (`sets: [{ id, file, source }]`) next to
-  the progress; import restores them. A format 1 backup is still accepted and migrated like stored data.
-  The strict check stays strict on shape; a progress key only has to look like `<set id>:<word id>`, because
-  the set may not be present.
+- The backup (export) has `format: 2` and contains the added sets (`sets: [{ id, file, source }]`) next to
+  the progress; import restores them (an added set with the same id is replaced, other added sets are kept).
+  Only format 2 is accepted (10.2). The strict check stays strict on shape; a progress key only has to look
+  like `<set id>:<word id>`, because the set may not be present.
 
 ### 10.4 Switching sets and groups on and off
 

@@ -66,6 +66,7 @@ link can be resynced later; progress is kept.
 | `words[].fem`      | no       | Feminine form, for example `"die Lehrerin, -nen"`                                                          |
 | `words[].forms`    | no       | Other forms of the word (`bin`, `bist` …): a typed form of the right word is "right word, wrong form"      |
 | `words[].ex`       | no       | Examples: `["German with the [[word]] marked", "translation"]`; the translation is optional                |
+| `words[].f`        | no       | Frequency from 0 to 1, shown as a bar in the word list                                                     |
 
 The order of `words` is the learning order inside a group.
 
@@ -75,5 +76,17 @@ The order of `words` is the learning order inside a group.
 - Fix a translation or an example: just change it.
 - Remove a word: it disappears from the app; its progress is kept in case it comes back.
 - Do not rename ids. A renamed word is a new word.
+
+## Checking a file
+
+The app checks a file before it loads anything from it and says which word and which field is wrong; a file
+with a problem changes nothing. Limits: 5 MB, 20,000 words. Unknown fields are ignored.
+`node tools/check_sets.mjs <file.json>` runs the same check on the computer.
+
+## Your own sets next to the app
+
+Files in the repository directory `sets/` are copied by `make` to `dist/deutsch-a1/sets/` and served next to
+the app. Add one under Settings → Sets → From a link with the address `sets/<file>.json`; after changing the
+file, run `make` and press "Resync" in the app. `make check-sets` checks them all.
 
 The bundled sets of the app (`dist/deutsch-a1/data/sets/*.json` after `make`) are examples of complete files.

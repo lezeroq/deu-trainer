@@ -3,8 +3,10 @@
 An offline phone app (PWA) for learning the German A1 vocabulary, for Russian speakers. One user, no backend: all
 progress stays on the device.
 
-- 1,971 words in two sets: the 876 core words (on by default) and 1,095 additional words (off by default). Sets are data
-  (`data/sets.json` in the build), so an A2 set later needs no app change.
+- 1,973 words in two built-in sets: the 878 core words (on by default) and 1,095 additional words (off by default). More
+  sets can be added in the app from a file or a link (for example a file on GitHub, or one in `sets/` next to the app),
+  each with groups that can be switched on and off and whose order numbers decide what is learned first. The format is
+  in `docs/SET_FORMAT.md`; DESIGN section 10 has the details.
 - Seven exercise levels: card, choice of two, vowels, letter tiles, letter tiles with extra letters, the word in
   a sentence gap, and recall from the gloss. Then day-based reviews of up to 5 days, a RANDOM mode, statistics
   with a GitHub-style calendar.
@@ -24,7 +26,17 @@ make serve      # http://127.0.0.1:8789/deutsch-a1/   (add ?debug for the test h
 make check      # lint (black, isort, pyright, eslint, prettier) + unit tests
 make e2e        # click through every screen in headless Chrome; screenshots in build/e2e/
 make simulate   # play a virtual learner against the engine and print the queue numbers
+make check-sets # check your own sets in sets/ with the app's set check
 ```
+
+Moving progress from the version before word sets: export it there (Settings → save progress), then
+
+```sh
+make            # the built-in sets of the build decide which set each word belongs to
+node tools/convert_backup.mjs deutsch-a1-2026-11-24.json deutsch-a1-2026-11-24.v2.json
+```
+
+and load the `.v2.json` file in the new version (Settings → load progress).
 
 The build works with whatever content exists: `data/glosses.json`, `data/forms.json`, `data/examples/*.json` and
 `data/translations/*.json` may be missing, partial or half-written; the app then falls back to the raw glosses and
@@ -50,7 +62,20 @@ whenever the young part of the queue runs low. The rules are in `app/js/engine.j
   queue reach 49; 31 keeps it within the 15–40 target.
 - **"Never the word just shown"** also applies when it is the only _eligible_ word: another active word is
   taken early (rule 4) instead of repeating it, unless it is the only active word.
-- **Words** carry `set` instead of `imp`; `sets.json` replaces the Core/Extra switch (owner's clarification).
+- **Word sets (DESIGN 10)**, where the implementation goes beyond or differs from the text:
+  - The set check accepts more than the format's letter so hand-written files load: unknown fields are
+    ignored (the check tool warns), an example may be a plain string, `a` may be a single string, a numeric
+    word id is taken as text, a group title may be `{ ru, en }` like a set title. An optional `words[].f`
+    (frequency 0..1, the bar in the word list) is documented in `docs/SET_FORMAT.md`; the built-in sets carry
+    it.
+  - The built-in sets have one group each, id `main`, titled like the set. The word card shows the group
+    only for sets with more than one group, so a built-in word does not show its set's title twice.
+  - The sets that are off load after the first screen (only the enabled built-in sets load before it); the
+    Sets screen shows "loading…" for them until then.
+  - Importing a backup adds or replaces the added sets it contains and keeps other added sets; deleting an
+    added set also forgets its switches (`settings.sets`, `settings.groupsOff`).
+  - No backward compatibility: the app stores under `da1:v2:` and does not read the `da1:v1:` data of the
+    previous version; format 1 backups are converted once with `tools/convert_backup.mjs` (owner's decision).
 
 The full numbers are in the report of `make simulate`; the exercise count to a first rest (7.8 at 90 %
 accuracy) is set by the seven exercises the design requires, not by a constant.
