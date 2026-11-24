@@ -55,11 +55,11 @@ Two wrong answers at a level move it one level down. "Уже знаю" on any ex
 5-day rest, with an undo in the toast. New words arrive ten at a time, most frequent first,
 whenever the young part of the queue runs low. The rules are in `app/js/engine.js` and DESIGN section 6.
 
-A verb with forms takes steps 0–7 instead: card with the table, choice of the infinitive, vowels, letters, the
-infinitive typed, then the forms that differ from the regular pattern chosen and typed (one sitting over those
-persons each; a regular verb skips them), and then the form typed into an example sentence until it was right
-ten times. A sitting is passed when every person asked is right; three mistakes at one of these steps move the
-word one step back. A review of such a verb is one sentence (DESIGN section 11.2).
+A verb with forms has levels 0–4 for the infinitive (card with the table, choice, vowels, letters, typed), then
+1a and 4a for the forms that differ from the regular pattern (chosen and typed, one sitting over those persons
+each; a regular verb skips them), and level 5: the form typed into an example sentence until it was right ten
+times. A sitting is passed when every person asked is right; three mistakes on one of these levels move the word
+one level back. A review of such a verb is one sentence (DESIGN section 11.2).
 
 ## Deviations from the design
 
@@ -112,8 +112,10 @@ word one step back. A review of such a verb is one sentence (DESIGN section 11.2
     typing and in sentences another form of the verb counts as wrong, with a note.
   - A forms word without any sentence that spells a person's form gets one typed form ("du ___ (sein)") as its
     step-7 exercise.
-  - The badge of a forms word says "step" (0–7); home and statistics show steps 6 and 7 while an enabled word
-    has forms.
+  - Levels (owner's rule): every word shows six levels, 0–5; a verb's forms choice is "1a" and its forms typing
+    "4a", both counted under 4 on the home screen, in the statistics and in the dots. `engine.levelOf(track, s)`
+    turns the internal step into the label and the bucket; counters (right sentences, mistakes, persons passed)
+    are not shown.
   - Tapping words: also the words of phrases are found ("Hause" → "zu Hause"), after the words themselves; a
     marked word always leads to the sentence's own word first; the sheet lists up to six matches. Words in the
     gap sentences of ordinary words (exercise 5) are tappable too, the missing word not.

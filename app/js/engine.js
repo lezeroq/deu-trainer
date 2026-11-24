@@ -70,6 +70,25 @@ export function stepDown(track, s) {
   const steps = (TRACKS[track] || TRACKS.word).steps;
   return steps[Math.max(0, steps.indexOf(s) - 1)];
 }
+// What the learner sees of a step (DESIGN 5, 6.1, 11.2): every word has six levels, 0–5; a step that is an
+// optional extra of a path carries a letter (a verb's forms choice "1a", its forms typing "4a"). `label`: the
+// level shown; `bucket`: the main level (0–5) the word is counted under in lists, the home screen and the
+// statistics, the one it has last passed on its path (a verb at 1a or 4a is in 4). The internal step `s` stays
+// the index on the path. The review stage of a word is "5" (its exercises are named 5 and 5a by the screen).
+const LEVELS = {
+  word: { 0: ["0", 0], 1: ["1", 1], 2: ["2", 2], 3: ["3", 3], 4: ["4", 4], 5: ["5", 5] },
+  forms: { 0: ["0", 0], 1: ["1", 1], 2: ["2", 2], 3: ["3", 3], 4: ["4", 4], 5: ["1a", 4], 6: ["4a", 4], 7: ["5", 5] },
+  formsRegular: { 0: ["0", 0], 1: ["1", 1], 2: ["2", 2], 3: ["3", 3], 4: ["4", 4], 7: ["5", 5] },
+};
+export const LEVEL_BUCKETS = 6;
+export function levelOf(track, s) {
+  const map = LEVELS[track] || LEVELS.word;
+  const steps = (TRACKS[track] || TRACKS.word).steps;
+  const at = steps.includes(s) ? s : Math.max(...steps.filter((x) => x <= Math.max(0, s)), steps[0]);
+  const [label, bucket] = map[Math.min(at, steps.at(-1))] || map[steps.at(-1)];
+  return { label, bucket };
+}
+
 // Right answers at step 7 a forms word still needs: ten until it is learned, one in a review.
 export const formsNeed = (e) => (e.iv >= 1 ? 1 : FORMS_NEED);
 
@@ -475,9 +494,9 @@ export function wordStatus(e) {
   return "learning";
 }
 
-// Queue summary for the home screen. steps: active words by step, 0..7 (steps 6 and 7 only forms words have).
+// Queue summary for the home screen. steps: active words by level, the six buckets 0–5 of levelOf().
 export function queueSummary(st, order, today, track = null) {
-  const steps = Array(FORMS_REVIEW + 1).fill(0);
+  const steps = Array(LEVEL_BUCKETS).fill(0);
   const r = { fresh: 0, steps, due: 0, resting: 0, tomorrow: 0, learned: 0, mastered: 0 };
   const tomorrow = addDays(today, 1);
   for (const id of order) {
@@ -495,7 +514,7 @@ export function queueSummary(st, order, today, track = null) {
       r.due++; // its day has come, it wakes when the queue has room
     } else {
       const last = reviewOf(trackOf({ track }, id));
-      r.steps[Math.min(e.s, last)]++;
+      r.steps[levelOf(trackOf({ track }, id), Math.min(e.s, last)).bucket]++;
       if (e.s >= last && e.iv >= 1) r.due++;
     }
   }

@@ -414,7 +414,7 @@ test("queueSummary counts new, by step, due, resting and mastered words of the e
   st.progress.w0005 = word(5, { iv: 1, due: E.addDays(TODAY, 3) });
   st.progress.w0999 = word(2); // not in the enabled sets
   const q = E.queueSummary(st, order, TODAY);
-  assert.deepEqual(q.steps, [1, 0, 0, 1, 0, 1, 0, 0]);
+  assert.deepEqual(q.steps, [1, 0, 0, 1, 0, 1]);
   assert.deepEqual([q.fresh, q.active, q.due, q.resting, q.tomorrow, q.learned, q.mastered], [3, 3, 1, 2, 1, 3, 1]);
   assert.deepEqual(
     ["w0006", "w0001", "w0003", "w0004"].map((id) => E.wordStatus(st.progress[id])),
@@ -1655,14 +1655,29 @@ test("forms word: RANDOM asks a form in a sentence; a mistake sends it back to s
   assert.deepEqual([st2.progress.r1.s, st2.progress.r1.iv], [7, 5]);
 });
 
-test("tracks: a forms word's steps 6 and 7 in the queue summary; a state read on the other track is fitted", () => {
+test("levels shown: six, 0–5; a verb's forms choice is 1a and its forms typing 4a, both counted under 4", () => {
+  const show = (track) =>
+    E.TRACKS[track].steps.map((s) => {
+      const l = E.levelOf(track, s);
+      return `${l.label}/${l.bucket}`;
+    });
+  assert.deepEqual(show("word"), ["0/0", "1/1", "2/2", "3/3", "4/4", "5/5"]);
+  assert.deepEqual(show("forms"), ["0/0", "1/1", "2/2", "3/3", "4/4", "1a/4", "4a/4", "5/5"]);
+  assert.deepEqual(show("formsRegular"), ["0/0", "1/1", "2/2", "3/3", "4/4", "5/5"]);
+  assert.deepEqual(E.levelOf("formsRegular", 6), { label: "4", bucket: 4 }, "a step the path has not: the one before");
+  assert.deepEqual(E.levelOf("word", 8), { label: "5", bucket: 5 }, "beyond the last step: the last level");
+  for (const track of Object.keys(E.TRACKS))
+    for (const s of E.TRACKS[track].steps) assert.ok(E.levelOf(track, s).bucket < E.LEVEL_BUCKETS, `${track} ${s}`);
+});
+
+test("tracks: forms words in the six level buckets of the queue summary; a state read on the other track is fitted", () => {
   const st = {
     tick: 0,
     last: null,
     progress: { v1: word(6), v2: word(7, { iv: 1 }), w1: word(5), w2: word(8, { p: 7 }) },
   };
   const q = E.queueSummary(st, ["v1", "v2", "w1", "w2"], TODAY, FCTX().track);
-  assert.deepEqual(q.steps, [0, 0, 0, 0, 0, 2, 1, 1], "w2 (step 8 on the word track) counts as its review stage");
+  assert.deepEqual(q.steps, [0, 0, 0, 0, 1, 3], "4a in bucket 4; w2 (step 8 on the word track) in its review stage");
   assert.equal(q.due, 1);
   const x = word(8, { p: 7 });
   E.fit(x, "word");

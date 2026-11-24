@@ -60,6 +60,9 @@ make format     # black, isort, eslint --fix, prettier
   follows exactly the rules of DESIGN 6. A forms word keeps the stored shape: `s` goes up to 7 and `p` counts the
   right answers of step 7. The e2e test reaches every step with `da1.setLevel(id, step, p)` and repeats a
   sitting with `da1.again(id)`.
+- Levels (DESIGN 5): the learner only ever sees levels 0–5 with letters for optional ones (5a, a verb's 1a and
+  4a), counted in six buckets. Show a word's level only through `engine.levelOf(track, s)`; never print the
+  internal step `s` or a counter (right sentences, mistakes) on a learner's screen.
 - Engine, exercises and stats stay pure (no DOM, storage or clock); randomness comes in as `rng`. When you
   change a learning rule, change its unit test, run `make simulate` against the targets of DESIGN 9 and note
   any deviation in the README.

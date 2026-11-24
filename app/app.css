@@ -1697,23 +1697,6 @@ body.focus .toast {
 }
 
 /* ---------- verbs with forms (DESIGN 11) ---------- */
-.lvls.eight,
-.bars.eight {
-  grid-template-columns: repeat(8, minmax(0, 1fr));
-}
-.lvls.eight {
-  gap: 5px;
-}
-.bars.eight {
-  gap: 6px;
-}
-.dots.forms {
-  gap: 2px;
-}
-.dots.forms i {
-  width: 5px;
-  height: 5px;
-}
 
 /* the table of forms: pronoun, form; the ending quiet, what differs from the regular pattern in the accent */
 .fbox {

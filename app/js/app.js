@@ -577,24 +577,26 @@ function wordHead(w, big = true) {
   </div>`;
 }
 
-// One dot per step (6 for a word, 9 for a forms word), filled up to the word's step.
+// The level a learner sees for a word's state (engine.levelOf: 0–5, a verb's extra levels 1a and 4a).
+const levelFor = (e, track = "word") => E.levelOf(track, Math.min(e.s, E.reviewOf(track)));
+
+// Six dots, one per level, filled up to the main level the word is at (a verb at 1a or 4a: four).
 function dotsHTML(e, track = "word") {
-  const last = E.reviewOf(track);
-  const filled = !e ? 0 : e.iv >= 1 ? last + 1 : Math.min(e.s, last);
-  return `<span class="dots${e && e.iv >= 1 ? " done" : ""}${E.isFormsTrack(track) ? " forms" : ""}" aria-hidden="true">${Array.from(
-    { length: last + 1 },
+  const filled = !e ? 0 : e.iv >= 1 ? E.LEVEL_BUCKETS : levelFor(e, track).bucket;
+  return `<span class="dots${e && e.iv >= 1 ? " done" : ""}" aria-hidden="true">${Array.from(
+    { length: E.LEVEL_BUCKETS },
     (_, i) => `<i class="${i < filled ? "on" : ""}"></i>`,
   ).join("")}</span>`;
 }
 
 function statusText(e, track = "word") {
   const td = today();
-  const last = E.reviewOf(track);
   if (!e) return t("status.new");
   if (E.isResting(e, td))
     return `${t(e.iv >= E.MAX_IV ? "status.mastered" : "status.learned")} · ${t("status.resting", { date: fmtDay(e.due, { day: "numeric", month: "long" }) })}`;
-  if (e.iv >= 1 && e.s >= last) return `${t("status.learned")} · ${t("status.learning", { level: String(last) })}`;
-  return t("status.learning", { level: Math.min(e.s, last) });
+  const level = levelFor(e, track).label;
+  if (e.iv >= 1 && e.s >= E.reviewOf(track)) return `${t("status.learned")} · ${t("status.learning", { level })}`;
+  return t("status.learning", { level });
 }
 
 function confirmBox(text, yesAct, yesLabel) {
@@ -606,10 +608,6 @@ const switchRow = (id, label, note, on, disabled = false, attrs = "") =>
 
 /* ---------------- view: home ---------------- */
 
-// The steps the queue summary shows: 0–5, and 6–8 too when an enabled word has forms (DESIGN 11.2).
-const hasFormsWords = () => ORDER.some(isForms);
-const shownSteps = (q) => q.steps.slice(0, hasFormsWords() ? E.FORMS_REVIEW + 1 : E.REVIEW + 1);
-
 function viewHome() {
   const td = today();
   E.wake(S.learn, td, ORDER, trackOf);
@@ -617,9 +615,7 @@ function viewHome() {
   const d = S.days[td] || ST.emptyDay();
   const learnedAll = E.learnedIds(S.learn, ORDER).length;
   const done = q.active === 0 && q.fresh === 0;
-  const levels = shownSteps(q)
-    .map((n, i) => `<li><span class="lvl">${i}</span><b>${n}</b></li>`)
-    .join("");
+  const levels = q.steps.map((n, i) => `<li><span class="lvl">${i}</span><b>${n}</b></li>`).join("");
   const main = done
     ? `<section class="card done-card"><div class="done-mark">${ICONS.check}</div><div><h2>${esc(t("done.title"))}</h2><p class="muted">${esc(t("done.body", { resting: q.resting, tomorrow: q.tomorrow }))}</p><button type="button" class="btn small" data-act="go" data-tab="sets">${esc(t("home.sets"))}</button></div></section>`
     : `<button type="button" class="btn primary big" data-act="start" data-mode="learn"><span>${esc(t("home.learn"))}</span><small>${esc(t("home.learn.sub", { active: q.active, fresh: q.fresh }))}</small></button>`;
@@ -646,7 +642,7 @@ function viewHome() {
       <ul class="qrows">
         <li><span>${esc(t("q.new"))}</span><b>${q.fresh}</b></li>
         <li><span>${esc(t("q.learning"))}</span><b>${q.active}</b></li>
-        <li class="sub"><ul class="lvls${hasFormsWords() ? " eight" : ""}" aria-label="${esc(t("q.levels"))}">${levels}</ul></li>
+        <li class="sub"><ul class="lvls" aria-label="${esc(t("q.levels"))}">${levels}</ul></li>
         <li><span>${esc(t("q.due"))}</span><b>${q.due}</b></li>
         <li><span>${esc(t("q.resting"))}</span><b>${q.resting}</b></li>
         <li><span>${esc(t("q.learned"))}</span><b>${q.learned}</b></li>
@@ -691,7 +687,10 @@ function badge(ex) {
   const random = ui.run.mode === "random";
   const lv = ex.level === "5" && ex.screen === "5a" ? "5a" : ex.level;
   // a forms word counts steps 0–8 (DESIGN 11.2); its exercise is named as for other words
-  const num = ex.forms ? t("level.step", { n: random ? E.FORMS_REVIEW : ex.step }) : t("level.badge", { n: lv });
+  // a forms word: the level of its step (DESIGN 11.2: 0–5, the forms choice 1a, the forms typing 4a)
+  const num = t("level.badge", {
+    n: ex.forms ? E.levelOf(trackOf(ex.id), random ? E.FORMS_REVIEW : ex.step).label : lv,
+  });
   return `<div class="ex-badges">${random ? `<span class="badge lv new">${esc(t("level.random"))} · ${esc(num)}</span>` : `<span class="badge lv">${esc(num)} · ${esc(t("level." + lv))}</span>`}${ex.screen !== "0" && !ui.run.fb ? `<button type="button" class="know-btn" data-act="know-now">${ICONS.check}<span>${esc(t("ex.know"))}</span></button>` : ""}</div>`;
 }
 
@@ -705,7 +704,7 @@ function sitBar(ex) {
       return `<li class="chip${cls}" lang="de">${esc(F.SLOT_LABEL[slot])}</li>`;
     })
     .join("");
-  return `<ol class="sitbar" aria-label="${esc(t("sit.progress", { i: sit.i + 1, n: sit.slots.length }))}">${chips}</ol>`;
+  return `<ol class="sitbar" aria-label="${esc(t("level.fc"))}">${chips}</ol>`;
 }
 
 // "du ___ (sein)": the person, the gap, the infinitive.
@@ -915,8 +914,6 @@ function feedbackHTML() {
   if (fb.wrongForm) notes.push(t("ex.forms.wrongForm"));
   if (fb.res.completed) notes.push(t("fb.completed", { days: tn("days", e.iv) }));
   if (fb.res.entered) notes.push(t(ex.forms ? "fb.formsEntered" : "fb.entered"));
-  if (ex.screen === "fs" && r.mode === "learn" && !fb.res.completed && !fb.res.dropped && e.iv === 0)
-    notes.push(t("fb.formsCount", { n: e.p, need: E.FORMS_NEED }));
   if (fb.res.dropped) notes.push(t("fb.dropped"));
   if (fb.res.relearn) notes.push(t("fb.relearn"));
   return `<div class="sheet ${fb.correct ? "good" : "bad"}" role="dialog" aria-live="polite">
@@ -936,20 +933,16 @@ function sittingFeedbackHTML() {
     fb = r.fb,
     w = ex.word,
     sit = ex.sit;
-  const wrong = sit.results.filter((x) => !x.ok).length;
   const head = fb.correct
     ? `<p class="fb good">${ICONS.check}<b>${esc(t("sit.right"))}</b></p>`
-    : `<p class="fb bad">${ICONS.cross}<b>${esc(fb.res.dropped ? t("fb.wrong") : t("sit.wrong", { n: wrong, total: sit.results.length }))}</b></p>`;
+    : `<p class="fb bad">${ICONS.cross}<b>${esc(fb.res.dropped ? t("fb.wrong") : t("sit.wrong"))}</b></p>`;
   const results = Object.fromEntries(sit.results.map((x) => [x.slot, x]));
   const notes = [];
   if (fb.res.dropped) notes.push(t("fb.dropped"));
   else if (fb.res.passed) {
     notes.push(t("sit.passed"));
     if (fb.res.entered) notes.push(t("fb.formsEntered"));
-  } else {
-    notes.push(t("sit.again"));
-    notes.push(t("sit.mistakes", { n: S.learn.progress[w.id].f }));
-  }
+  } else notes.push(t("sit.again"));
   return `<div class="sheet ${fb.correct ? "good" : "bad"}" role="dialog" aria-live="polite">
     ${head}
     ${wordHead(w, false)}
@@ -1175,7 +1168,7 @@ function viewWordCard(w) {
       ].steps
         .map(
           (s) =>
-            `<button type="button" class="btn small" data-act="debug-level" data-id="${esc(w.id)}" data-s="${s}">${s}</button>`,
+            `<button type="button" class="btn small" data-act="debug-level" data-id="${esc(w.id)}" data-s="${s}">${esc(E.levelOf(trackOf(w.id), s).label)}</button>`,
         )
         .join("")}</div></section>`
     : "";
@@ -1262,7 +1255,7 @@ function viewStats() {
   }
   E.wake(S.learn, td, ORDER, trackOf);
   const q = E.queueSummary(S.learn, ORDER, td, trackOf);
-  const steps = shownSteps(q);
+  const steps = q.steps;
   const maxLv = Math.max(1, ...steps);
   const bars = steps
     .map(
@@ -1308,8 +1301,8 @@ function viewStats() {
       <p class="note" id="cal-sel" aria-live="polite">${esc(sel || t("stats.calendar.hint"))}</p>
     </section>
     <section class="group"><h2>${esc(t("stats.levels"))}</h2>
-      <div class="bars${steps.length > E.REVIEW + 1 ? " eight" : ""}">${bars}</div>
-      <p class="note">${esc(t("stats.levels.note"))}${steps.length > E.REVIEW + 1 ? " " + esc(t("stats.levels.forms")) : ""}</p>
+      <div class="bars">${bars}</div>
+      <p class="note">${esc(t("stats.levels.note"))}</p>
     </section>`;
 }
 
@@ -2030,7 +2023,7 @@ const A = {
   "debug-level": (el) => {
     E.placeAt(S.learn, el.dataset.id, +el.dataset.s);
     save("learn");
-    toast(`${el.dataset.id} → ${el.dataset.s}`);
+    toast(`${el.dataset.id} → ${t("level.badge", { n: E.levelOf(trackOf(el.dataset.id), +el.dataset.s).label })}`);
     render();
   },
   "debug-day": () => debugApi.shiftDays(1),

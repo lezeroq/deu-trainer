@@ -107,6 +107,16 @@ plural exists, and the feminine form when there is one.
 | 5 Gap | An example sentence with the word missing; text input, no tiles; gloss shown as a hint | typed form equals the missing form |
 | 5a Recall | Gloss only; text input | typed word equals answer |
 
+**Levels, the one naming scheme (owner's rule, 2026-11-25).** Every word always has six levels, 0–5; that is
+what the learner sees everywhere ("Уровень N" / "Level N": exercise badge, word page, word list, home,
+statistics). A level that is an optional extra of a path carries a letter: 5a (recall, in the review stage of
+every word), and for verbs with forms 1a (forms choice, a choice like level 1) and 4a (forms typing, typing like
+level 4), section 11.2. Anything that groups or counts words by level has exactly six buckets, 0–5; a lettered
+level counts in the bucket of the main level the word has last passed on its path (a verb at 1a or 4a is in 4, a
+word at 5a in 5). Counters needed to move on (the right sentences out of ten, the mistakes on a level, the
+persons passed) are never shown as numbers. Internally a word has a step `s`, its index on its path (6.1); one
+pure function, `levelOf(track, s)` in `engine.js`, turns it into `{ label, bucket }`, and every screen uses it.
+
 Details:
 
 - Level 1 distractor: another word with the same `pos` and a different gloss, close in rank; prefer one of
@@ -141,7 +151,8 @@ simulation (section 9). Constants live at the top of the file.
 ```jsonc
 // progress[id]
 {
-  "s": 3,        // step: 0..4 = levels 0..4, 5 = review stage (levels 5 and 5a)
+  "s": 3,        // step on the word's path: 0..4 = levels 0..4, 5 = review stage (levels 5 and 5a); shown as a
+                 // level by levelOf() (section 5; a verb with forms has steps 0..7, section 11.2)
   "f": 0,        // wrong answers at the current step since it was entered
   "at": 412,     // exercise counter at which the word may be shown again
   "p": 0,        // review stage only: bit 1 = level 5 passed, bit 2 = level 5a passed
@@ -437,18 +448,21 @@ Only **irregular** forms get exercises of their own (owner's correction, 2026-11
 its form differs from the computed regular pattern of 11.3 (`heißt`, `arbeitet` are regular; `bin`, `fährst`,
 `kann`, `weiß` are not).
 
-| Step | Exercise                                                                                   | Passed when       |
-| ---- | ------------------------------------------------------------------------------------------ | ----------------- |
-| 0    | Card: word, translation, the whole table of forms (11.3), one example                      | "continue"        |
-| 1    | Choice of the infinitive for the Russian word (as exercise 1)                              | right             |
-| 2    | Missing vowels of the infinitive (as exercise 2)                                           | right             |
-| 3    | Build the infinitive from letters (as exercise 3)                                          | right             |
-| 4    | Type the infinitive for the Russian word (as exercise 5a)                                  | right             |
-| 5    | **Forms choice**, irregular slots only: "du ___ (sein)" with the verb's forms as options    | all of them right |
-| 6    | **Forms typing**, irregular slots only: "du ___ (sein)", typed                              | all of them right |
-| 7    | **Form in a sentence**: an example with the form missing, typed (two fields if separable)  | 10 right answers  |
+| Step `s` | Level | Exercise                                                                                   | Passed when       |
+| -------- | ----- | ------------------------------------------------------------------------------------------ | ----------------- |
+| 0        | 0     | Card: word, translation, the whole table of forms (11.3), one example                      | "continue"        |
+| 1        | 1     | Choice of the infinitive for the Russian word (as exercise 1)                              | right             |
+| 2        | 2     | Missing vowels of the infinitive (as exercise 2)                                           | right             |
+| 3        | 3     | Build the infinitive from letters (as exercise 3)                                          | right             |
+| 4        | 4     | Type the infinitive for the Russian word (as exercise 5a)                                  | right             |
+| 5        | 1a    | **Forms choice**, irregular slots only: "du ___ (sein)" with the verb's forms as options    | all of them right |
+| 6        | 4a    | **Forms typing**, irregular slots only: "du ___ (sein)", typed                              | all of them right |
+| 7        | 5     | **Form in a sentence**: an example with the form missing, typed (two fields if separable)  | 10 right answers  |
 
-- A verb with no irregular slot skips steps 5 and 6: after step 4 comes step 7. A regular verb is learned in
+The learner sees the level (section 5): "Уровень 1a · Формы", "Уровень 5 · Форма в предложении"; levels 1a
+and 4a count in bucket 4 wherever words are counted by level. The steps below are the internal ones.
+
+- A verb with no irregular slot skips levels 1a and 4a (steps 5 and 6): after level 4 comes level 5. A regular verb is learned in
   15 right answers, `fahren` (two irregular slots) in 19, `sein` in 25 (5 + 5 + 5 + 10).
 - A forms step (5, 6) is one sitting: the irregular slots one after another in random order, each answered
   once, the right form shown after a mistake; the row of person chips shows only the slots asked. All right:
@@ -471,7 +485,7 @@ its form differs from the computed regular pattern of 11.3 (`heißt`, `arbeitet`
   — see the hint", opens the translation and lets the learner answer once more; the second answer is judged
   normally. A wrong form of the right verb stays a mistake ("right verb, wrong form"). Two gaps are judged as a
   pair. The same holds in reviews and RANDOM.
-- A review of a forms word is one step-7 exercise; RANDOM mode uses step-7 exercises for forms words.
+- A review of a forms word is one level-5 sentence; RANDOM mode uses these sentences for forms words.
 - "Mark as learned" works as for other words.
 - Stored progress keeps its shape (`s` goes up to 7, the right answers of step 7 are counted in `p`).
 - Each question of a sitting counts as an exercise in the statistics.
@@ -537,6 +551,8 @@ missing word itself cannot be tapped, the others can.
 - **11.4:** words of phrases are found after the words themselves ("Hause" → "zu Hause"); a marked word always
   leads to the sentence's own word first; up to six matches in the sheet. Gap sentences of exercise 5 also have
   tappable words (not the gap).
-- **Screens:** the badge of a forms word says "step N"; home and statistics show steps 6 and 7 while an enabled
-  word has forms; a word's dots are 8 for a forms word. Typing screens keep the field near the top and scroll it
-  just above an on-screen keyboard (visual viewport).
+- **Screens:** levels as in section 5 (badge "Уровень 1a · Формы", six dots, six buckets on home and in the
+  statistics). The sheet after a sitting says "not every form right" and marks the missed persons in the table,
+  without counts; after a sentence nothing counts the right answers. The `?debug` level buttons of the word page
+  set internal steps and are labelled with levels. Typing screens keep the field near the top and scroll it just
+  above an on-screen keyboard (visual viewport).
