@@ -286,3 +286,124 @@ The page shows:
   exercise of every level, the done screen, RANDOM, the word list, the statistics page with a fake history,
   in light and dark; screenshots into `build/e2e/`. A `?debug` query adds a way to jump a word to a level and
   to shift the clock so this is testable.
+
+## 10. Word sets, version 2: separate files, groups, import (owner's request, 2026-11-24)
+
+This section replaces "Word sets" in section 1 and section 4.3 where they differ. The owner's use case: a
+teacher gives about 100 new words a week on a topic. The owner adds them (as a new set, or as a new group of
+an existing set), keeps learning the earlier words, or focuses on the new ones only.
+
+### 10.1 A set is one file
+
+A set is one self-contained JSON file. The built-in sets and the sets the owner adds use the same format and
+the same loader. `docs/SET_FORMAT.md` is the reference for people who write such a file; keep it in step.
+
+```json
+{
+  "format": 1,
+  "id": "kurs-b1-herbst",
+  "title": "Kurs: Herbst",
+  "groups": [
+    { "id": "woche-01", "title": "Woche 1: Wohnen", "order": 1 },
+    { "id": "woche-02", "title": "Woche 2: Arbeit", "order": 2 }
+  ],
+  "words": [
+    {
+      "id": "wohnung",
+      "group": "woche-01",
+      "w": "Wohnung",
+      "ru": "квартира",
+      "pos": "noun",
+      "a": ["die"],
+      "pl": "Wohnungen",
+      "forms": ["Wohnung", "Wohnungen"],
+      "ex": [["Die [[Wohnung]] ist groß.", "Квартира большая."], ["Ich suche eine [[Wohnung]]."]]
+    }
+  ]
+}
+```
+
+- `id` of a set: `[a-z0-9][a-z0-9-]{0,39}`, human readable, unique among all sets in the app. `title`: a
+  string, or `{ "ru": …, "en": … }`.
+- `groups`: optional. Without it the set has one group with id `main`, the set's title and order 100.
+  A group has `id` (same pattern), `title` (optional, default the id) and `order` (a number, default 100).
+- A word needs only `w` and `ru`. `id` defaults to `w`; ids are unique inside the set, at most 80 characters,
+  no control characters. `group` defaults to the first group. `pos` defaults to `"other"`; `a`, `pl`, `fem`,
+  `forms` and `ex` are optional. An example is `[german, russian?]`, the German with `[[…]]` marks as before.
+- The position of a word in `words` is its rank inside its group: earlier means learned earlier.
+- The loader rejects a file with a clear message (which word, which field) instead of loading it partly.
+  Limits: 5 MB, 20,000 words. All text from a set is shown as text, never as HTML.
+
+A word without examples gets exercise 5a where 5 would be due (this already happens for words without a
+single-mark sentence).
+
+### 10.2 Identity and progress
+
+The identity of a word in the app is `<set id>:<word id>`, for example `a1-core:w0001`. Progress is stored
+under it, so the same German word in two sets is two cards with separate progress. The identity never
+depends on the group, the title, the position or where the set came from, so moving a word to another group
+or re-importing a set keeps its progress.
+
+Stored progress written before this change has bare ids (`w0001`). On start the store migrates it once:
+each bare id becomes `<set>:<id>` using the built-in sets; `learn.last` likewise; the untouched old value is
+kept under `da1:v1:learn-before-sets` and the stored data gets a `schema: 2` marker. The migration changes
+nothing but the keys. `tools/fixtures/progress-v1.json` must migrate to the same states (unit and e2e test).
+The built-in word ids (`w0001` …) stay as they are.
+
+### 10.3 Where sets live
+
+- Built-in: the build writes `data/sets/<id>.json` in the format above (words in rank order, examples and
+  translations inside) and `data/sets/index.json` (`[{ id, title, file, default, count }]`). `a1-core`
+  (default on) has one group with order 1000, `a1-extra` (default off) one with order 2000, so the owner's own
+  sets with small order numbers come first. The old `words.json`, `examples*.json`, `forms.json` and
+  `sets.json` go away. Built-in sets cannot be deleted, only switched off.
+- Added by the owner: stored in IndexedDB (database `deutsch-a1`, store `sets`, key = set id) as
+  `{ id, file: <the parsed file>, source: { kind: "file", name } | { kind: "url", url }, added, updated }`.
+  IndexedDB because a few sets with examples do not fit in `localStorage`. If IndexedDB is not available the
+  import says so and the app keeps working with the built-in sets.
+- A set from a link keeps its URL. **Resync** fetches it again (`cache: "no-store"`). A
+  `https://github.com/<user>/<repo>/blob/<ref>/<path>` link is rewritten to `raw.githubusercontent.com`
+  before fetching; other links are used as given (the host must allow cross-origin reads). A set from a
+  file is updated by importing a file with the same set id again.
+- Updating a set (resync or re-import), after the new file passed the check: the stored file is replaced.
+  Words with the same id keep their progress. Words that are gone keep their progress entries, which are
+  ignored while no word has that identity. New groups are on (10.4). The app tells what changed: "+100
+  words, 1 new group" / "no changes". A failed fetch or a bad file changes nothing.
+- Adding a set whose id already exists: an added set is updated after a confirmation; a built-in id is
+  refused.
+- Deleting an added set removes its file and asks whether to delete its progress too (default: keep).
+- The backup (export) gets `format: 2` and contains the added sets (`sets: [{ id, file, source }]`) next to
+  the progress; import restores them. A format 1 backup is still accepted and migrated like stored data.
+  The strict check stays strict on shape; a progress key only has to look like `<set id>:<word id>`, because
+  the set may not be present.
+
+### 10.4 Switching sets and groups on and off
+
+`settings.sets` stays `{ <set id>: true | false }` (absent: the set's default; an added set is on).
+New: `settings.groupsOff = { "<set id>:<group id>": true }`. Only "off" is stored, so a group that appears
+later in a set is on without any action. A word is **enabled** when its set and its group are on.
+
+Disabled words behave as disabled sets did: no new words from them, not in the queue, the reviews, RANDOM,
+the lists and the per-set numbers; their progress is kept and returns when they are enabled again.
+
+### 10.5 Learning order
+
+The engine still takes `order`: the enabled words in learning order. The app builds it by sorting the
+enabled words by `(group.order, position of the word in its set's file, position of the set in the list)`.
+So groups with the same order number mix word by word, and a group with a higher number contributes new
+words only after every word of the groups before it has been introduced. With the existing rule of 6.3
+(a new batch only while fewer than `LOW_WATER` young words are active) this gives the owner's behaviour: the
+next group starts when the earlier ones have left the easy levels except for a last few. Words already in
+the queue or resting are never affected by the order; they keep coming back for as long as they are enabled.
+
+### 10.6 Screens
+
+Settings gets a **Sets** screen (one tap from Settings and from Home's "done" card):
+
+- one block per set: title, switch, "42 of 100 learned", source (built-in / file name / link host);
+- under it the groups in order: order number, title, switch, "12 of 50";
+- for added sets: Resync (link sets), Update from file (file sets), Delete;
+- at the bottom: "Add from file", "Add from link" (one URL field), and a link to the format description.
+
+Home and the statistics show per-set progress as before, counting enabled groups only. The word card shows
+set and group.
