@@ -274,18 +274,50 @@ const long = byAnswer("siebenundzwanzigst");
 ex = await exerciseFor(long.id, 2);
 await levelIs("2");
 check(ex.vowels.blanks.length === 4, "4 vowels blanked in an 18-letter word");
+check(!!(await page.$('[data-act="check-vowels"][disabled]')), "Check is off until a blank is filled");
 await shot("level2-vowels");
 await noOverflow("level 2 long word");
-for (const c of ex.vowels.need) await click(`[data-act="vowel"][data-c="${c}"]`);
+const vs = ex.vowels;
+// fill every blank, the first one wrong: nothing is judged while filling
+const wrongFirst = vs.options.find((c) => c !== vs.need[0]);
+await click(`[data-act="vowel"][data-c="${wrongFirst}"]`);
+for (const c of vs.need.slice(1)) await click(`[data-act="vowel"][data-c="${c}"]`);
+check(
+  !(await page.$(".sheet")) && !(await page.$(".boxes .cell.ok, .boxes .cell.bad, .boxes .cell.shown")),
+  "a wrong letter is not judged while filling, and nothing is coloured right or wrong",
+);
+check(
+  (await current()).vowels.filled.every((x) => x != null),
+  "every blank filled, in order",
+);
+await shot("level2-filled");
+// one tap on the wrong blank clears and selects it; the next letter goes there
+await click('[data-act="vblank"][data-b="0"]');
+let cur = await current();
+check(cur.vowels.filled[0] === null && cur.vowels.sel === 0, "tapping a filled blank clears and selects it");
+await click(`[data-act="vowel"][data-c="${vs.need[0]}"]`);
+check((await current()).vowels.filled.join("") === vs.need.join(""), "the right letter replaces it");
+await click('[data-act="check-vowels"]');
 await page.waitForSelector(".sheet.good");
+check((await page.$$(".boxes .cell.ok")).length === 4, "after Check every blank is marked right");
 await shot("level2-right");
 await click("#fb-next");
-// a wrong vowel fails at once and shows the answer
+// keyboard: letter keys fill, Backspace clears the blank before, Enter checks; a blank left empty is wrong
 const name = byAnswer("Name");
 ex = await exerciseFor(name.id, 2);
-const wrongVowel = ex.vowels.options.find((c) => c !== ex.vowels.need[0]);
-await click(`[data-act="vowel"][data-c="${wrongVowel}"]`);
+const nv = ex.vowels;
+await page.keyboard.press(nv.need[0]);
+await page.keyboard.press(nv.options.find((c) => c !== nv.need[1]) || nv.need[1]);
+await page.keyboard.press("Backspace");
+cur = await current();
+check(cur.vowels.filled[1] === null && cur.vowels.filled[0] === nv.need[0], "Backspace clears the blank before");
+await page.keyboard.press("Enter");
 await page.waitForSelector(".sheet.bad");
+check(
+  (await text(".compare .yours")).includes("_") && (await page.$$(".boxes .cell.shown")).length === 1,
+  "Check with a blank left empty: wrong, the empty blank shown as _ and then with its letter",
+);
+check((await page.$$(".boxes .cell.ok")).length === 1, "the right blank is marked right");
 await shot("level2-wrong");
 check(!(await page.$(".sheet .hint-btn")), "no light bulb for a sentence without translation");
 await click("#fb-next");
@@ -1171,6 +1203,14 @@ await click('[data-act="go"][data-tab="learn"]');
 await shot("dark-home");
 ex = await exerciseFor(sehens.id, 4);
 await shot("dark-level4");
+ex = await exerciseFor(long.id, 2);
+await click(`[data-act="vowel"][data-c="${ex.vowels.need[0]}"]`);
+await click(`[data-act="vowel"][data-c="${ex.vowels.options.find((c) => c !== ex.vowels.need[1])}"]`);
+await shot("dark-level2-filling");
+await click('[data-act="check-vowels"]');
+await page.waitForSelector(".sheet.bad");
+await shot("dark-level2-checked");
+await click("#fb-next");
 await exerciseFor(byAnswer("Fahrkartenschalter").id, 0);
 await shot("dark-level0-long");
 await noOverflow("level 0 long word");

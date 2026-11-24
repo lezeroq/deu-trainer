@@ -101,7 +101,7 @@ plural exists, and the feminine form when there is one.
 | --- | --- | --- |
 | 0 Card | German word, gloss, one example with the word in bold. Button "Дальше" | always |
 | 1 Choice | Gloss; two German options, one right, one wrong | right option tapped |
-| 2 Vowels | Gloss; the German word with 2–4 vowels blanked; a row of vowel buttons fills the blanks left to right | all blanks right |
+| 2 Vowels | Gloss; the German word with 2–4 vowels blanked; vowel buttons fill the blanks in any order; "Проверить" | all blanks right |
 | 3 Letters | Gloss; shuffled letter tiles of the word; tap to build it, tap a placed letter to take it back | built word equals answer |
 | 4 Letters+ | As 3, plus 2–4 wrong letters among the tiles | as 3 |
 | 5 Gap | An example sentence with the word missing; text input, no tiles; gloss shown as a hint | typed form equals the missing form |
@@ -123,7 +123,14 @@ Details:
   similar length or first letter. For nouns both options show their article.
 - Level 2: vowels are `a e i o u ä ö ü y`. Blank 2 for words up to 5 letters, 3 for 6–9, 4 for 10+, never
   more than the word has, never fewer than 1. The buttons offered are the blanked vowels plus others up to 6.
-  A wrong tap marks the exercise wrong immediately and shows the answer.
+  Filling (owner's correction, 2026-11-25): a letter button puts its letter into the selected blank (at first
+  the first empty one) and moves the selection to the next empty blank; the buttons stay available (a letter may
+  be needed twice). Tapping a filled blank clears and selects it (one tap to change one's mind); tapping an empty
+  blank selects it. Nothing is judged and nothing is coloured right or wrong while filling. "Проверить" is on as
+  soon as one blank is filled and judges the whole word once (`exercises.judgeBlanks`): right only if every blank
+  holds its letter; a blank left empty is wrong. After it each blank is marked right, wrong or shown, and "Ваш
+  ответ" shows what was entered, an empty blank as "_". "Не знаю" stays. Keyboard: letter keys fill, Backspace
+  clears the blank before the selection, Enter checks.
 - Levels 3–4: spaces and hyphens of phrases are fixed in place, not tiles. The exercise is checked when all
   slots are filled (button "Проверить"); a wrong letter does not fail early. Distractor letters for level 4
   are plausible ones (neighbour vowels, `ä` for `a`, `s/ß`, `d/t`, `b/p`, `ie/ei`) not present in the word.

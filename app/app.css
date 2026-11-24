@@ -1014,6 +1014,11 @@ body.focus .toast {
   border-color: var(--line);
   box-shadow: var(--shadow);
 }
+.cell.blank.filled {
+  border-style: solid;
+  border-color: var(--line);
+  box-shadow: var(--shadow);
+}
 .cell.blank.cur {
   border: 2px solid var(--accent);
   background: var(--accent-soft);

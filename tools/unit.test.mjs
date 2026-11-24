@@ -494,6 +494,23 @@ test("vowel blanking: 2 / 3 / 4 blanks by length, never more than there are vowe
   assert.equal(X.blankVowels("Ärger", rng).options.length, 6);
 });
 
+test("vowels: blanks filled in any order, judged once: right only when every blank holds its letter", () => {
+  const need = ["e", "u", "i"];
+  assert.deepEqual(X.judgeBlanks(["e", "u", "i"], need), { ok: true, marks: [true, true, true] });
+  assert.deepEqual(X.judgeBlanks(["E", "u", "i"], need).ok, true, "any case");
+  assert.deepEqual(X.judgeBlanks(["e", "o", "i"], need), { ok: false, marks: [true, false, true] });
+  assert.deepEqual(X.judgeBlanks(["e", null, "i"], need), { ok: false, marks: [true, null, true] }, "an empty blank");
+  // the next blank to fill: after the one just filled, wrapping round; null when all are filled
+  assert.equal(X.nextEmpty([null, null, null]), 0);
+  assert.equal(X.nextEmpty(["e", null, null], 0), 1);
+  assert.equal(X.nextEmpty(["e", null, "i"], 2), 1, "wraps round to an earlier empty blank");
+  assert.equal(X.nextEmpty(["e", "u", "i"], 1), null);
+  // what was entered, empty blanks as "_"
+  const { chars, blanks } = { chars: [..."Name"], blanks: [1, 3] };
+  assert.equal(X.enteredWord(chars, blanks, ["a", null]), "Nam_");
+  assert.equal(X.enteredWord(chars, blanks, ["o", "e"]), "Nome");
+});
+
 test("letter tiles: phrase spaces and hyphens fixed, tiles are the letters, level 4 adds 2–4 foreign letters", () => {
   const rng = E.seeded(4);
   const t3 = X.buildTiles("Auf Wiederhören", rng);

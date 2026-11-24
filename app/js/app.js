@@ -327,7 +327,8 @@ function buildExercise(id, level) {
       [{ text: X.withArticle(word), ok: true }].concat(d ? [{ text: X.withArticle(d), ok: false }] : []),
     );
   } else if (level === "2") {
-    ex.vowels = { ...X.blankVowels(word.w, Math.random), filled: [] };
+    const bv = X.blankVowels(word.w, Math.random);
+    ex.vowels = { ...bv, filled: bv.blanks.map(() => null), sel: 0 }; // sel: the blank the next letter goes into
   } else if (level === "3" || level === "4") {
     const tl = X.buildTiles(word.w, Math.random, level === "4");
     ex.tiles = { ...tl, used: tl.slots.map(() => null) }; // slot -> tile id
@@ -774,14 +775,21 @@ function viewExercise() {
     }
     case "2": {
       const v = ex.vowels;
+      // nothing is judged before "check": filled blanks look alike; after it right, wrong and shown
+      const marks = fb ? X.judgeBlanks(v.filled, v.need).marks : null;
       const cell = (c, i) => {
         const bi = v.blanks.indexOf(i);
         if (bi < 0) return `<span class="cell">${esc(c)}</span>`;
         const got = v.filled[bi];
         const show = got ?? (fb ? c : "");
-        const cls =
-          got && got !== v.need[bi] ? " bad" : got ? " ok" : fb ? " shown" : bi === v.filled.length ? " cur" : "";
-        return `<span class="cell blank${cls}">${esc(show)}</span>`;
+        const cls = fb
+          ? marks[bi] === true
+            ? " ok"
+            : marks[bi] === false
+              ? " bad"
+              : " shown"
+          : `${got ? " filled" : ""}${bi === v.sel ? " cur" : ""}`;
+        return `<button type="button" class="cell blank${cls}" data-act="vblank" data-b="${bi}"${fb ? " disabled" : ""} aria-pressed="${bi === v.sel}">${esc(show)}</button>`;
       };
       body = `${prompt(ex, t("ex.vowels"))}${charBoxes(v.chars, cell)}<div class="keys vowels">${v.options
         .map(
@@ -789,7 +797,8 @@ function viewExercise() {
             `<button type="button" class="key" data-act="vowel" data-c="${esc(c)}"${fb ? " disabled" : ""} lang="de">${esc(c)}</button>`,
         )
         .join("")}</div>`;
-      bar = dontKnow;
+      const any = v.filled.some((x) => x != null);
+      bar = `${dontKnow}<button type="button" class="btn primary" data-act="check-vowels"${any && !fb ? "" : " disabled"}>${esc(t("check"))}</button>`;
       break;
     }
     case "3":
@@ -1062,6 +1071,40 @@ function otherWordRetry(ex) {
   const hint = key && ruOf(ex.id, ex.sentence.idx);
   if (hint) ui.hints.add(key);
   ex.note = t(hint ? "ex.otherWord" : "ex.otherWordNoHint");
+}
+
+/* ---------------- level 2: filling the vowels ---------------- */
+
+function fillVowel(c) {
+  const v = ui.run?.ex?.vowels;
+  if (!v || ui.run.fb) return;
+  const at = v.sel ?? X.nextEmpty(v.filled);
+  if (at == null) return;
+  v.filled[at] = c;
+  v.sel = X.nextEmpty(v.filled, at);
+  render();
+}
+
+// Backspace: the filled blank before the selection (or the last one) is cleared and selected.
+function clearVowel() {
+  const v = ui.run?.ex?.vowels;
+  if (!v || ui.run.fb) return;
+  const before = v.sel ?? v.filled.length;
+  for (let i = before - 1; i >= 0; i--)
+    if (v.filled[i] != null) {
+      v.filled[i] = null;
+      v.sel = i;
+      return render();
+    }
+}
+
+// "Check": the whole word is judged once; empty blanks are wrong.
+function checkVowels() {
+  const ex = ui.run?.ex,
+    v = ex?.vowels;
+  if (!v || ui.run.fb || !v.filled.some((x) => x != null)) return;
+  const { ok } = X.judgeBlanks(v.filled, v.need);
+  finish(ok, { given: ok ? null : X.enteredWord(v.chars, v.blanks, v.filled) });
 }
 
 /* ---------------- the card of a word tapped in an example (DESIGN 11.4) ---------------- */
@@ -1801,23 +1844,18 @@ const A = {
     const o = ex.options[ex.picked];
     finish(o.ok, { given: o.text });
   },
-  vowel: (el) => {
-    const ex = ui.run.ex,
-      v = ex.vowels;
-    if (ui.run.fb) return;
-    const c = el.dataset.c;
-    v.filled.push(c);
-    if (c !== v.need[v.filled.length - 1]) {
-      const given = v.chars
-        .map((ch, i) => {
-          const bi = v.blanks.indexOf(i);
-          return bi < 0 ? ch : (v.filled[bi] ?? "_");
-        })
-        .join("");
-      finish(false, { given });
-    } else if (v.filled.length === v.need.length) finish(true);
-    else render();
+  // level 2: a letter goes into the selected blank, the selection moves on to the next empty one
+  vowel: (el) => fillVowel(el.dataset.c),
+  // a filled blank is cleared and selected (one tap to change one's mind); an empty one is selected
+  vblank: (el) => {
+    const v = ui.run?.ex?.vowels;
+    if (!v || ui.run.fb) return;
+    const bi = +el.dataset.b;
+    v.filled[bi] = null;
+    v.sel = bi;
+    render();
   },
+  "check-vowels": () => checkVowels(),
   tile: (el) => {
     const tl = ui.run.ex.tiles;
     const slot = tl.used.findIndex((x, i) => x === null && tl.slots[i] === null);
@@ -2118,6 +2156,14 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Enter" && r.ex?.sit?.shown && !r.fb && !e.target.matches("button, input")) {
     e.preventDefault();
     sitNext();
+  } else if (r.ex?.screen === "2" && !r.fb && !e.target.matches("input")) {
+    // level 2: letter keys fill, Backspace clears the blank before, Enter checks
+    const key = e.key.toLowerCase();
+    if (r.ex.vowels.options.includes(key)) fillVowel(key);
+    else if (e.key === "Backspace") clearVowel();
+    else if (e.key === "Enter" && !e.target.matches("button")) checkVowels();
+    else return;
+    e.preventDefault();
   } else if (/^[1-9]$/.test(e.key) && r.ex?.screen === "fc" && !r.fb && !e.target.matches("input")) {
     $(`[data-act="fchoose"][data-i="${+e.key - 1}"]`)?.click();
   } else if (e.key === "Enter" && r.fb && !e.target.matches("button")) {

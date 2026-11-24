@@ -120,6 +120,28 @@ export function blankVowels(text, rng) {
   return { chars, blanks, need, options };
 }
 
+// Filling the blanks (level 2): the learner fills them in any order; nothing is judged until "check".
+// The next blank to fill after `from` (wrapping round), or null when every blank is filled.
+export function nextEmpty(filled, from = -1) {
+  for (let k = 1; k <= filled.length; k++) {
+    const i = (from + k + filled.length) % filled.length;
+    if (filled[i] == null) return i;
+  }
+  return null;
+}
+
+// Judges a filled set of blanks once: right only when every blank holds its letter (an empty one is wrong).
+// filled: the letter in each blank or null; need: the right letters. Returns { ok, marks } with a mark per blank:
+// true (right), false (wrong letter) or null (left empty).
+export function judgeBlanks(filled, need) {
+  const marks = need.map((c, i) => (filled[i] == null ? null : filled[i].toLowerCase() === c.toLowerCase()));
+  return { ok: marks.every((m) => m === true), marks };
+}
+
+// The word as entered: the letters of the blanks in place, an empty blank as "_".
+export const enteredWord = (chars, blanks, filled) =>
+  chars.map((ch, i) => (blanks.includes(i) ? (filled[blanks.indexOf(i)] ?? "_") : ch)).join("");
+
 /* ---------------- levels 3 and 4: letter tiles ---------------- */
 
 // Letters a learner plausibly confuses with each letter.
