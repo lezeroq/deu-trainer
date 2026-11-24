@@ -4,10 +4,12 @@ PYTHON ?= python3
 UV ?= uv
 # 8788 is the live service on this machine; tests and previews use another port
 PORT ?= 8789
+# the build the e2e test runs against: `make e2e-run WEB=<dir>` after `python3 tools/build_app.py <dir>/deutsch-a1`
+WEB ?= dist
 PYFILES := tools/build_app.py tools/test_build_app.py
 
 .DEFAULT_GOAL := app
-.PHONY: app setup lint format test simulate check serve e2e icons clean help
+.PHONY: app setup lint format test simulate check check-sets serve e2e e2e-run icons clean help
 
 help:  ## list the targets
 	@grep -E '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | sed 's/:.*## /\t/' | expand -t 12
@@ -42,13 +44,16 @@ simulate:  ## play a virtual learner against the engine and the real word list (
 
 check: lint test  ## lint and unit-test; run before every commit
 
+check-sets:  ## run the app's own set check on the owner's sets (sets/*.json)
+	node tools/check_sets.mjs $(wildcard sets/*.json)
+
 serve: app  ## serve dist/ at http://127.0.0.1:8789/deutsch-a1/ (PORT=... to change)
 	$(PYTHON) -m http.server --bind 127.0.0.1 --directory dist $(PORT)
 
-e2e: app  ## click through the built app in headless Chrome (set CHROME=/path/to/chrome)
-	@$(PYTHON) -m http.server --bind 127.0.0.1 --directory dist $(PORT) >/dev/null 2>&1 & pid=$$!; \
-	sleep 1; node tools/e2e.mjs http://127.0.0.1:$(PORT)/deutsch-a1/ build/e2e; status=$$?; \
-	kill $$pid; exit $$status
+e2e: app e2e-run  ## build, then click through the app in headless Chrome (set CHROME=/path/to/chrome)
+
+e2e-run:  ## click through the build in $(WEB) without building (it serves it itself at $(PORT) and $(PORT)+1)
+	node tools/e2e.mjs $(WEB) build/e2e $(PORT)
 
 icons:  ## render the PNG icons from app/icons/icon.svg and assets/icon-square.svg
 	node tools/render_icons.mjs

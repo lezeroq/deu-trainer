@@ -1,0 +1,43 @@
+{
+  "format": 1,
+  "id": "kurs-herbst",
+  "title": { "ru": "Курс: осень", "en": "Course: autumn" },
+  "groups": [
+    { "id": "woche-01", "title": "Woche 1: Wohnen", "order": 1 },
+    { "id": "woche-02", "title": "Woche 2: Arbeit", "order": 2 }
+  ],
+  "words": [
+    {
+      "id": "wohnung",
+      "group": "woche-01",
+      "w": "Wohnung",
+      "ru": "квартира",
+      "pos": "noun",
+      "a": ["die"],
+      "pl": "Wohnungen",
+      "forms": ["Wohnung", "Wohnungen"],
+      "ex": [["Die [[Wohnung]] ist groß.", "Квартира большая."], ["Ich suche eine [[Wohnung]]."]]
+    },
+    { "w": "mieten", "ru": "снимать (жильё)", "pos": "verb", "forms": ["miete", "mietest", "mietet", "gemietet"] },
+    {
+      "w": "Vermieter",
+      "ru": "арендодатель",
+      "pos": "noun",
+      "a": ["der"],
+      "pl": "Vermieter",
+      "fem": "die Vermieterin, -nen"
+    },
+    { "w": "Nebenkosten", "ru": "коммунальные расходы", "pos": "noun", "a": ["die"] },
+    {
+      "id": "arbeit",
+      "group": "woche-02",
+      "w": "Arbeit",
+      "ru": "работа",
+      "pos": "noun",
+      "a": ["die"],
+      "ex": [["Die [[Arbeit]] beginnt um acht.", "Работа начинается в восемь."]]
+    },
+    { "group": "woche-02", "w": "Feierabend", "ru": "конец рабочего дня", "pos": "noun", "a": ["der"] },
+    { "group": "woche-02", "w": "kündigen", "ru": "уволиться, расторгнуть договор", "pos": "verb" }
+  ]
+}

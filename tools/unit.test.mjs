@@ -1,15 +1,21 @@
 // Unit tests for the app's pure logic: the learning engine (app/js/engine.js, DESIGN 6.2–6.4) rule by rule,
-// exercise building and answer comparison (exercises.js), statistics (stats.js), the import check (store.js)
-// and the interface strings (i18n.js). Usage: node --test tools/unit.test.mjs   (or `make test`)
+// exercise building and answer comparison (exercises.js), statistics (stats.js), word sets (sets.js), the
+// stored progress and the backup check (store.js) and the interface strings (i18n.js).
+// Usage: node --test tools/unit.test.mjs   (or `make test`; builds the app into a temporary directory once)
 process.env.TZ = "Europe/Berlin"; // the dates below cross the summer and winter time switches
 
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import test from "node:test";
 import * as E from "../app/js/engine.js";
 import * as X from "../app/js/exercises.js";
 import * as ST from "../app/js/stats.js";
+import * as SE from "../app/js/sets.js";
 import { checkBackup, DEFAULT_SETTINGS } from "../app/js/store.js";
+import { loadBuiltinSets } from "./builtin_sets.mjs";
 import { LANGS, STR, setLang, t, tn } from "../app/js/i18n.js";
 
 const TODAY = "2026-03-27";
@@ -665,86 +671,520 @@ test("calendar: 26 week columns, Monday first, today in the last column, no days
   assert.equal(E.daysBetween(allDays[0], allDays.at(-1)), allDays.length - 1, "no day missing");
 });
 
-/* ---------------- import check ---------------- */
+/* ---------------- word sets: the check (DESIGN 10.1, docs/SET_FORMAT.md) ---------------- */
 
-const known = new Set(["w0001", "w0002", "w0003"]);
-const SETS = ["a1-core", "a1-extra"];
-function backup() {
-  return {
-    app: "deutsch-a1",
+// The built-in sets as the build writes them: built once into a temporary directory.
+const WEB = fs.mkdtempSync(path.join(os.tmpdir(), "da1-unit-"));
+execFileSync("python3", [new URL("build_app.py", import.meta.url).pathname, path.join(WEB, "deutsch-a1")], {
+  stdio: "ignore",
+});
+const BUILT = loadBuiltinSets(WEB);
+process.on("exit", () => fs.rmSync(WEB, { recursive: true, force: true }));
+const sample = () => JSON.parse(fs.readFileSync(new URL("fixtures/sample-set.json", import.meta.url)));
+const codes = (res) => res.problems.map((p) => p.code);
+
+test("the smallest set file gets the defaults: one group 'main' with order 100, id = w, pos other", () => {
+  const res = SE.checkSet({
     format: 1,
-    exported: "2026-03-27T08:00:00.000Z",
-    settings: { ...DEFAULT_SETTINGS, lang: "en", sets: { "a1-extra": true } },
-    learn: {
-      tick: 12,
-      last: "w0002",
-      progress: { w0001: word(5, { iv: 1, due: "2026-03-28", n: 9, w: 2 }), w0002: word(2) },
-    },
-    days: { [TODAY]: { ms: 60000, ex: 12, ok: 10, new: 2, learned: 1, reviewed: 0 } },
-  };
-}
-
-test("checkBackup accepts an export", () => {
-  assert.deepEqual(checkBackup(backup(), known, SETS), []);
+    id: "kurs-woche-01",
+    title: "Kurs",
+    words: [{ w: " Wohnung ", ru: "квартира" }],
+  });
+  assert.deepEqual(res.problems, []);
+  assert.deepEqual(res.set.groups, [{ id: "main", title: "Kurs", order: 100 }]);
+  assert.deepEqual(res.set.words[0], {
+    id: "Wohnung",
+    group: "main",
+    w: "Wohnung",
+    ru: "квартира",
+    pos: "other",
+    a: [],
+    pl: null,
+    fem: null,
+    forms: [],
+    ex: [],
+  });
 });
 
-test("checkBackup rejects broken exports", () => {
-  const breakers = {
-    "another app": (b) => (b.app = "other"),
-    "unknown language": (b) => (b.settings.lang = "xx"),
-    "unknown theme": (b) => (b.settings.theme = "blue"),
-    "unknown set": (b) => (b.settings.sets.a2 = true),
-    "set switch as text": (b) => (b.settings.sets["a1-core"] = "on"),
-    "unknown setting": (b) => (b.settings.extra = true),
-    "unknown word": (b) => (b.learn.progress.w9999 = word(1)),
-    "step out of range": (b) => (b.learn.progress.w0001.s = 6),
-    "interval out of range": (b) => (b.learn.progress.w0001.iv = 9),
-    "bad due day": (b) => (b.learn.progress.w0001.due = "tomorrow"),
-    "missing field": (b) => delete b.learn.progress.w0002.clean,
-    "extra field": (b) => (b.learn.progress.w0002.x = 1),
-    "more wrong than answers": (b) => (b.learn.progress.w0001.w = 99),
-    "tick as text": (b) => (b.learn.tick = "12"),
-    "unknown last word": (b) => (b.learn.last = "w9999"),
-    "bad day key": (b) => (b.days.yesterday = b.days[TODAY]),
-    "more correct than exercises": (b) => (b.days[TODAY].ok = 99),
-    "no days": (b) => delete b.days,
-    "unknown key": (b) => (b.extra = 1),
+test("a full set file: groups with order, words default to the first group, examples with and without translation", () => {
+  const res = SE.checkSet(sample());
+  assert.deepEqual(res.problems, []);
+  assert.deepEqual(res.warnings, []);
+  const set = res.set;
+  assert.deepEqual(set.title, { ru: "Курс: осень", en: "Course: autumn" });
+  assert.deepEqual(
+    set.groups.map((g) => [g.id, g.order]),
+    [
+      ["woche-01", 1],
+      ["woche-02", 2],
+    ],
+  );
+  const byId = Object.fromEntries(set.words.map((w) => [w.id, w]));
+  assert.equal(byId.mieten.group, "woche-01", "no group: the first group");
+  assert.equal(byId.Feierabend.group, "woche-02");
+  assert.deepEqual(byId.wohnung.ex, [
+    ["Die [[Wohnung]] ist groß.", "Квартира большая."],
+    ["Ich suche eine [[Wohnung]].", null],
+  ]);
+  assert.deepEqual(byId.wohnung.a, ["die"]);
+  assert.equal(byId.Vermieter.fem, "die Vermieterin, -nen");
+  const text = JSON.stringify(sample());
+  assert.deepEqual(SE.parseSet(text).set, set, "parseSet = JSON.parse + checkSet");
+  assert.deepEqual(SE.parseSet(text).file, sample(), "parseSet returns the file as it is, to be stored");
+});
+
+test("the check rejects a broken file and says which word and which field", () => {
+  const base = () => ({
+    format: 1,
+    id: "kurs",
+    title: "T",
+    words: [
+      { w: "Haus", ru: "дом" },
+      { w: "Baum", ru: "дерево" },
+    ],
+  });
+  const cases = {
+    format: [(f) => (f.format = 2), "format"],
+    "set id with capitals": [(f) => (f.id = "Kurs"), "setId"],
+    "set id of 41 characters": [(f) => (f.id = "a".repeat(41)), "setId"],
+    "no title": [(f) => delete f.title, "title"],
+    "empty title object": [(f) => (f.title = { ru: " " }), "title"],
+    "groups not a list": [(f) => (f.groups = {}), "groups"],
+    "group twice": [(f) => (f.groups = [{ id: "a" }, { id: "a" }]), "groupDup"],
+    "bad group id": [(f) => (f.groups = [{ id: "Woche 1" }]), "groupId"],
+    "group order as text": [(f) => (f.groups = [{ id: "a", order: "1" }]), "groupOrder"],
+    "no words": [(f) => (f.words = []), "words"],
+    "word without ru": [(f) => delete f.words[1].ru, "wordMissing"],
+    "word without w": [(f) => (f.words[1].w = ""), "wordMissing"],
+    "same id twice (default id = w)": [(f) => (f.words[1].w = "Haus"), "wordDup"],
+    "unknown group": [(f) => (f.words[1].group = "x"), "wordGroup"],
+    "article not der/die/das": [(f) => (f.words[1].a = ["dem"]), "wordArticle"],
+    "unbalanced mark": [(f) => (f.words[1].ex = [["Der [[Baum ist alt."]]), "wordExample"],
+    "example of three parts": [(f) => (f.words[1].ex = [["a", "b", "c"]]), "wordExample"],
+    "forms not a list": [(f) => (f.words[1].forms = "Bäume"), "wordField"],
+    "plural not text": [(f) => (f.words[1].pl = 3), "wordField"],
+    "word id of 81 characters": [(f) => (f.words[1].id = "x".repeat(81)), "wordId"],
+    "control character in an id": [(f) => (f.words[1].id = "a\u0007b"), "wordId"],
   };
-  for (const [name, breakIt] of Object.entries(breakers)) {
-    const b = backup();
-    breakIt(b);
-    assert.notDeepEqual(checkBackup(b, known, SETS), [], name);
+  for (const [name, [breakIt, code]] of Object.entries(cases)) {
+    const f = base();
+    breakIt(f);
+    const res = SE.checkSet(f);
+    assert.equal(res.set, null, name);
+    assert.ok(codes(res).includes(code), `${name}: ${JSON.stringify(res.problems)}`);
   }
-  assert.deepEqual(checkBackup(null, known, SETS), ["not a JSON object"]);
+  const f = base();
+  delete f.words[1].ru;
+  assert.deepEqual(SE.checkSet(f).problems, [{ code: "wordMissing", n: 2, word: "Baum", field: "ru" }]);
+  assert.deepEqual(codes(SE.parseSet("{ nope")), ["json"]);
+  assert.deepEqual(codes(SE.parseSet("[1]")), ["notObject"]);
+  const many = base();
+  many.words = Array.from({ length: SE.MAX_WORDS + 1 }, (_, i) => ({ w: "w" + i, ru: "r" }));
+  assert.deepEqual(codes(SE.checkSet(many)), ["tooMany"]);
+  assert.deepEqual(codes(SE.parseSet(" ".repeat(SE.MAX_BYTES) + "{}")), ["tooBig"]);
+  const broken = base();
+  broken.words = Array.from({ length: 30 }, () => ({ w: "x" }));
+  const res = SE.checkSet(broken);
+  assert.equal(res.problems.length, SE.MAX_PROBLEMS + 1);
+  assert.deepEqual(res.problems.at(-1), { code: "more", count: 30 - SE.MAX_PROBLEMS });
 });
 
-// Progress stored by an earlier version (tools/fixtures/progress-v1.json, captured from the running app) must
-// load and import unchanged: same storage keys, same shape.
-test("progress saved by an earlier version loads and imports unchanged", async () => {
-  const fx = JSON.parse(fs.readFileSync(new URL("fixtures/progress-v1.json", import.meta.url)));
-  const wordIds = new Set(JSON.parse(fs.readFileSync(new URL("../data/words.json", import.meta.url))).map((w) => w.id));
-  assert.deepEqual(checkBackup(fx.exported, wordIds, SETS), []);
-  const mem = new Map(Object.entries(fx.localStorage));
+test("unknown fields are warnings, not problems; lenient spellings are accepted", () => {
+  const res = SE.checkSet({
+    format: 1,
+    id: "k",
+    title: "T",
+    extra: 1,
+    words: [{ w: "Haus", ru: "дом", note: "x", id: 7, a: "das", ex: ["Das [[Haus]] ist alt."] }],
+  });
+  assert.deepEqual(res.problems, []);
+  assert.deepEqual(
+    res.warnings.map((w) => w.code),
+    ["unknownField", "unknownWordField"],
+  );
+  assert.deepEqual(
+    [res.set.words[0].id, res.set.words[0].a, res.set.words[0].ex],
+    ["7", ["das"], [["Das [[Haus]] ist alt.", null]]],
+  );
+});
+
+test("every problem code of the check has a text in every language", () => {
+  const all = [
+    "json",
+    "tooBig",
+    "notObject",
+    "format",
+    "setId",
+    "title",
+    "groups",
+    "groupNotObject",
+    "groupId",
+    "groupDup",
+    "groupTitle",
+    "groupOrder",
+    "words",
+    "tooMany",
+    "wordNotObject",
+    "wordMissing",
+    "wordField",
+    "wordId",
+    "wordDup",
+    "wordGroup",
+    "wordArticle",
+    "wordExample",
+    "more",
+  ];
+  const src = fs.readFileSync(new URL("../app/js/sets.js", import.meta.url), "utf8");
+  const used = [...src.matchAll(/code: "(\w+)"/g)].map((m) => m[1]).filter((c) => !c.startsWith("unknown"));
+  assert.deepEqual([...new Set(used)].sort(), [...all].sort(), "the list above is complete");
+  for (const lang of Object.keys(LANGS)) for (const c of all) assert.ok(`setErr.${c}` in STR[lang], `${lang} ${c}`);
+});
+
+/* ---------------- word sets: identity, order, changes, links ---------------- */
+
+test("identity of a word: '<set>:<word>', split at the first colon", () => {
+  assert.equal(SE.uidOf("a1-core", "w0001"), "a1-core:w0001");
+  assert.deepEqual(SE.splitUid("kurs:a:b"), { set: "kurs", word: "a:b" });
+  assert.equal(SE.splitUid("w0001"), null);
+  assert.ok(SE.isUid("a1-core:w0001"));
+  assert.ok(!SE.isUid("w0001") && !SE.isUid("A1:w") && !SE.isUid("kurs:") && !SE.isUid("kurs:" + "x".repeat(81)));
+});
+
+test("learning order: group order first, then position in the file, then the set's place in the list", () => {
+  const mk = (id, groups, words) => SE.checkSet({ format: 1, id, title: id, groups, words }).set;
+  const a = mk(
+    "a",
+    [
+      { id: "g1", order: 10 },
+      { id: "g2", order: 30 },
+    ],
+    [
+      { w: "a1", ru: "x" },
+      { w: "a2", ru: "x", group: "g2" },
+      { w: "a3", ru: "x" },
+    ],
+  );
+  const b = mk(
+    "b",
+    [{ id: "g", order: 10 }],
+    [
+      { w: "b1", ru: "x" },
+      { w: "b2", ru: "x" },
+      { w: "b3", ru: "x" },
+    ],
+  );
+  const c = mk("c", undefined, [{ w: "c1", ru: "x" }]); // default order 100
+  const ids = (rows) => rows.map((r) => r.uid);
+  assert.deepEqual(ids(SE.orderedWords([a, b, c])), ["a:a1", "b:b1", "b:b2", "a:a3", "b:b3", "a:a2", "c:c1"]);
+  assert.deepEqual(
+    ids(SE.orderedWords([b, a, c])),
+    ["b:b1", "a:a1", "b:b2", "b:b3", "a:a3", "a:a2", "c:c1"],
+    "equal order and position: the set earlier in the list first",
+  );
+  const on = (set, group) => !(set === "a" && group === "g1") && set !== "c";
+  assert.deepEqual(ids(SE.orderedWords([a, b, c], on)), ["b:b1", "b:b2", "b:b3", "a:a2"]);
+  const row = SE.orderedWords([a])[0];
+  assert.deepEqual([row.set.id, row.word.id, row.group.id], ["a", "a1", "g1"]);
+});
+
+test("set and group switches: absent means the set's default; only switched-off groups are stored", () => {
+  const settings = { sets: { x: false, y: true }, groupsOff: { "y:g2": true } };
+  assert.equal(SE.setOn(settings, "x", true), false);
+  assert.equal(SE.setOn(settings, "y", false), true);
+  assert.equal(SE.setOn(settings, "z", false), false);
+  assert.equal(SE.setOn(settings, "z"), true, "an added set is on");
+  assert.equal(SE.setOn({}, "z", true), true);
+  assert.equal(SE.groupOn(settings, "y", "g2"), false);
+  assert.equal(SE.groupOn(settings, "y", "g3"), true, "a new group is on");
+  assert.equal(SE.groupOn({}, "y", "g2"), true);
+});
+
+test("what changed between two versions of a set", () => {
+  const v1 = SE.checkSet(sample()).set;
+  assert.equal(SE.diffSets(v1, SE.checkSet(sample()).set).same, true, "no changes");
+  const f = sample();
+  f.groups.push({ id: "woche-03", title: "Woche 3", order: 3 });
+  f.words.push({ group: "woche-03", w: "Urlaub", ru: "отпуск" }, { group: "woche-03", w: "Reise", ru: "поездка" });
+  f.words[1].ru = "арендовать";
+  f.words.splice(3, 1);
+  const d = SE.diffSets(v1, SE.checkSet(f).set);
+  assert.deepEqual([d.added, d.removed, d.changed, d.groupsAdded, d.groupsRemoved, d.same], [2, 1, 1, 1, 0, false]);
+  const g = sample();
+  g.groups[1].order = 0;
+  const d2 = SE.diffSets(v1, SE.checkSet(g).set);
+  assert.deepEqual([d2.same, d2.other, d2.added], [false, true, 0], "a new order number is a change");
+  assert.equal(SE.diffSets(null, v1).added, 7, "a new set: every word is new");
+});
+
+test("set links: GitHub file pages become raw addresses, relative addresses resolve against the page", () => {
+  const page = "http://192.168.1.20:8788/deutsch-a1/?debug#sets";
+  const cases = [
+    [
+      "https://github.com/anna/woerter/blob/main/sets/kurs.json",
+      "https://raw.githubusercontent.com/anna/woerter/main/sets/kurs.json",
+    ],
+    [
+      "github.com/anna/woerter/blob/v2/kurs.json?plain=1#L3",
+      "https://raw.githubusercontent.com/anna/woerter/v2/kurs.json",
+    ],
+    [
+      "https://github.com/anna/woerter/raw/main/kurs.json",
+      "https://raw.githubusercontent.com/anna/woerter/main/kurs.json",
+    ],
+    [
+      "https://raw.githubusercontent.com/anna/woerter/main/kurs.json",
+      "https://raw.githubusercontent.com/anna/woerter/main/kurs.json",
+    ],
+    ["  sets/kurs-woche-01.json ", "http://192.168.1.20:8788/deutsch-a1/sets/kurs-woche-01.json"],
+    ["/deutsch-a1/sets/a.json", "http://192.168.1.20:8788/deutsch-a1/sets/a.json"],
+    ["https://example.org/a.json?v=1#x", "https://example.org/a.json?v=1"],
+  ];
+  for (const [input, want] of cases) assert.equal(SE.resolveSetUrl(input, page), want, input);
+  for (const bad of ["", "   ", "javascript:alert(1)", "ftp://example.org/a.json", "data:application/json,{}"])
+    assert.equal(SE.resolveSetUrl(bad, page), null, bad);
+  assert.equal(
+    SE.linkLabel("https://raw.githubusercontent.com/a/b/main/k.json", "http://x"),
+    "raw.githubusercontent.com",
+  );
+  assert.equal(SE.linkLabel("http://x:1/deutsch-a1/sets/k.json", "http://x:1"), "sets/k.json");
+});
+
+test("titles: a text, or the interface language, else Russian, else English", () => {
+  assert.equal(SE.titleText("Kurs", "en"), "Kurs");
+  assert.equal(SE.titleText({ ru: "Курс", en: "Course" }, "en"), "Course");
+  assert.equal(SE.titleText({ ru: "Курс" }, "en"), "Курс");
+  assert.equal(SE.titleText({ de: "Kurs" }, "en"), "Kurs");
+  assert.equal(SE.titleText(null, "en", "id"), "id");
+});
+
+test("the built-in sets of the build pass the app's check, keep their word ids and come in order", () => {
+  const { index, sets } = BUILT;
+  assert.deepEqual(
+    index.map((e) => [e.id, e.default, e.file]),
+    [
+      ["a1-core", true, "a1-core.json"],
+      ["a1-extra", false, "a1-extra.json"],
+    ],
+  );
+  for (const [i, set] of sets.entries()) {
+    assert.equal(set.words.length, index[i].count);
+    assert.equal(set.groups.length, 1);
+    assert.ok(
+      set.words.every((w) => /^w\d{4}$/.test(w.id)),
+      "built-in word ids stay w0001 …",
+    );
+  }
+  assert.deepEqual(
+    sets.map((s) => s.groups[0].order),
+    [1000, 2000],
+  );
+  const words = JSON.parse(fs.readFileSync(new URL("../data/words.json", import.meta.url)));
+  const core = words.filter((w) => w.important).sort((x, y) => x.rank - y.rank);
+  assert.deepEqual(
+    sets[0].words.map((w) => w.id),
+    core.map((w) => w.id),
+    "core words in rank order, as before",
+  );
+  const order = SE.orderedWords(sets).map((r) => r.uid);
+  assert.equal(order.length, words.length);
+  assert.ok(
+    order.slice(0, core.length).every((id) => id.startsWith("a1-core:")),
+    "core before extra",
+  );
+});
+
+/* ---------------- stored progress and backups ---------------- */
+
+const readFixture = (name) => JSON.parse(fs.readFileSync(new URL(`fixtures/${name}`, import.meta.url)));
+
+// A localStorage stand-in recording the keys written.
+function fakeStorage(entries) {
+  const mem = new Map(Object.entries(entries));
   const writes = [];
   globalThis.localStorage = {
     getItem: (k) => (mem.has(k) ? mem.get(k) : null),
-    setItem: (k, v) => writes.push(k) && mem.set(k, v),
+    setItem: (k, v) => writes.push(k) && mem.set(k, String(v)),
     removeItem: (k) => writes.push(k) && mem.delete(k),
   };
+  return { mem, writes };
+}
+let freshStore = 0;
+const loadStore = () => import(`../app/js/store.js?fresh=${++freshStore}`);
+
+// Progress in the current shape (tools/fixtures/progress-v2.json) loads, saves and imports unchanged.
+test("stored progress loads unchanged, is not rewritten, saves and imports in the same shape", async () => {
+  const fx = readFixture("progress-v2.json");
+  const { mem, writes } = fakeStorage(fx.localStorage);
   try {
-    const store = await import("../app/js/store.js?compat");
+    const store = await loadStore();
     assert.deepEqual(store.S.learn, fx.exported.learn);
     assert.deepEqual(store.S.days, fx.exported.days);
     assert.deepEqual(store.S.settings, fx.exported.settings);
     assert.deepEqual(writes, [], "loading writes nothing");
     store.save("learn", "days", "settings");
     for (const k of ["learn", "days", "settings"])
-      assert.deepEqual(JSON.parse(mem.get("da1:v1:" + k)), fx.exported[k], `${k} is saved back in the same shape`);
-    assert.deepEqual(store.importData(fx.exported, wordIds, SETS), []);
-    assert.deepEqual(store.S.learn, fx.exported.learn);
+      assert.equal(mem.get("da1:v2:" + k), fx.localStorage["da1:v2:" + k], `${k} is saved back byte for byte`);
+    assert.deepEqual(store.checkBackup(fx.exported, BUILT.builtinSets), []);
+    store.resetProgress();
+    store.applyBackup(fx.exported);
+    assert.deepEqual(
+      [store.S.learn, store.S.days, store.S.settings],
+      [fx.exported.learn, fx.exported.days, fx.exported.settings],
+    );
+    const exp = store.exportData(fx.exported.sets, new Date(fx.exported.exported));
+    assert.deepEqual(exp, fx.exported, "exported again: the same backup");
   } finally {
     delete globalThis.localStorage;
   }
+});
+
+test("data of earlier versions (prefix da1:v1:) is neither read nor touched", async () => {
+  const old = { "da1:v1:learn": '{"tick":3,"last":"w0001","progress":{}}', "da1:v1:settings": '{"lang":"en"}' };
+  const { mem, writes } = fakeStorage(old);
+  try {
+    const store = await loadStore();
+    assert.deepEqual(store.S.learn, { tick: 0, last: null, progress: {} });
+    assert.equal(store.S.settings.lang, "ru");
+    store.save("learn", "settings", "days");
+    assert.ok(writes.every((k) => k.startsWith("da1:v2:")));
+    assert.equal(mem.get("da1:v1:learn"), old["da1:v1:learn"]);
+  } finally {
+    delete globalThis.localStorage;
+  }
+});
+
+// The owner's real progress, exported by the version before word sets (format 1), converted once with
+// tools/convert_backup.mjs into tools/fixtures/owner-backup-2026-11-24.v2.json.
+const ownerV1 = () => readFixture("owner-backup-2026-11-24.json");
+const ownerV2 = () => readFixture("owner-backup-2026-11-24.v2.json");
+
+test("tools/convert_backup.mjs: the owner's backup converts to the committed format 2 file", () => {
+  const out = path.join(WEB, "owner-v2.json");
+  const script = new URL("convert_backup.mjs", import.meta.url).pathname;
+  const input = new URL("fixtures/owner-backup-2026-11-24.json", import.meta.url).pathname;
+  execFileSync("node", [script, input, out, "--web", WEB]);
+  assert.deepEqual(JSON.parse(fs.readFileSync(out, "utf8")), ownerV2());
+  const bad = path.join(WEB, "bad-v1.json");
+  const v1 = ownerV1();
+  v1.learn.progress.w9999 = v1.learn.progress.w0002;
+  fs.writeFileSync(bad, JSON.stringify(v1));
+  assert.throws(() => execFileSync("node", [script, bad, path.join(WEB, "x.json"), "--web", WEB], { stdio: "pipe" }));
+  assert.ok(!fs.existsSync(path.join(WEB, "x.json")), "an unknown word id writes nothing");
+});
+
+test("the owner's converted backup imports: 60 words with the same states under <set>:<id>, tick, last, days, settings", async () => {
+  const v1 = ownerV1();
+  const { mem } = fakeStorage({});
+  try {
+    const store = await loadStore();
+    assert.deepEqual(store.checkBackup(ownerV2(), BUILT.builtinSets), []);
+    store.applyBackup(ownerV2());
+    const learn = JSON.parse(mem.get("da1:v2:learn"));
+    assert.equal(Object.keys(learn.progress).length, 60);
+    for (const [id, state] of Object.entries(v1.learn.progress)) {
+      const key = `${BUILT.lookup.get(id)}:${id}`;
+      assert.equal(JSON.stringify(learn.progress[key]), JSON.stringify(state), `${id} → ${key}`);
+    }
+    assert.equal(learn.tick, 335);
+    assert.equal(learn.last, "a1-core:w0798");
+    assert.equal(mem.get("da1:v2:days"), JSON.stringify(v1.days));
+    assert.equal(mem.get("da1:v2:settings"), JSON.stringify(v1.settings));
+    // the engine's next exercise: a word of the enabled sets, with a state
+    const on = (set, group) =>
+      SE.setOn(v1.settings, set, BUILT.index.find((e) => e.id === set).default) && SE.groupOn(v1.settings, set, group);
+    const order = SE.orderedWords(BUILT.sets, on).map((r) => r.uid);
+    assert.equal(order.filter((id) => learn.progress[id]).length, 60, "every stored word is in the learning order");
+    const st = structuredClone(learn);
+    const pick = E.next(st, { order, today: "2026-11-25", rng: E.seeded(5) });
+    assert.ok(!pick.done && order.includes(pick.id) && st.progress[pick.id], `next exercise ${pick.id}`);
+  } finally {
+    delete globalThis.localStorage;
+  }
+});
+
+/* ---------------- backup check ---------------- */
+
+const BUILTIN = ["a1-core", "a1-extra"];
+function backup() {
+  return {
+    app: "deutsch-a1",
+    format: 2,
+    exported: "2026-03-27T08:00:00.000Z",
+    settings: {
+      ...DEFAULT_SETTINGS,
+      lang: "en",
+      sets: { "a1-extra": true, "kurs-herbst": false },
+      groupsOff: { "kurs-herbst:woche-02": true },
+    },
+    learn: {
+      tick: 12,
+      last: "kurs-herbst:wohnung",
+      progress: {
+        "a1-core:w0001": word(5, { iv: 1, due: "2026-03-28", n: 9, w: 2 }),
+        "kurs-herbst:wohnung": word(2),
+        "gone:x": word(1),
+      },
+    },
+    days: { [TODAY]: { ms: 60000, ex: 12, ok: 10, new: 2, learned: 1, reviewed: 0 } },
+    sets: [
+      {
+        id: "kurs-herbst",
+        file: sample(),
+        source: { kind: "url", url: "https://raw.githubusercontent.com/a/b/main/k.json" },
+      },
+    ],
+  };
+}
+
+test("checkBackup accepts a backup, with the progress of sets that are not there", () => {
+  assert.deepEqual(checkBackup(backup(), BUILTIN), []);
+  const fileSource = backup();
+  fileSource.sets[0].source = { kind: "file", name: "kurs.json" };
+  assert.deepEqual(checkBackup(fileSource, BUILTIN), []);
+  const none = backup();
+  none.sets = [];
+  assert.deepEqual(checkBackup(none, BUILTIN), []);
+});
+
+test("checkBackup rejects broken backups", () => {
+  const breakers = {
+    "another app": (b) => (b.app = "other"),
+    "format 1": (b) => (b.format = 1),
+    "unknown language": (b) => (b.settings.lang = "xx"),
+    "unknown theme": (b) => (b.settings.theme = "blue"),
+    "set switch as text": (b) => (b.settings.sets["a1-core"] = "on"),
+    "bad set id in the switches": (b) => (b.settings.sets.A2 = true),
+    "unknown setting": (b) => (b.settings.extra = true),
+    "bad group key": (b) => (b.settings.groupsOff["kurs-herbst"] = true),
+    "group switched off as false": (b) => (b.settings.groupsOff["kurs-herbst:woche-01"] = false),
+    "bare word id": (b) => (b.learn.progress.w0001 = word(1)),
+    "bad set id in a key": (b) => (b.learn.progress["Kurs:x"] = word(1)),
+    "bare last word": (b) => (b.learn.last = "w0001"),
+    "step out of range": (b) => (b.learn.progress["a1-core:w0001"].s = 6),
+    "interval out of range": (b) => (b.learn.progress["a1-core:w0001"].iv = 9),
+    "bad due day": (b) => (b.learn.progress["a1-core:w0001"].due = "tomorrow"),
+    "missing field": (b) => delete b.learn.progress["kurs-herbst:wohnung"].clean,
+    "extra field": (b) => (b.learn.progress["kurs-herbst:wohnung"].x = 1),
+    "more wrong than answers": (b) => (b.learn.progress["a1-core:w0001"].w = 99),
+    "tick as text": (b) => (b.learn.tick = "12"),
+    "bad day key": (b) => (b.days.yesterday = b.days[TODAY]),
+    "more correct than exercises": (b) => (b.days[TODAY].ok = 99),
+    "no days": (b) => delete b.days,
+    "unknown key": (b) => (b.extra = 1),
+    "no sets": (b) => delete b.sets,
+    "a built-in set among the added ones": (b) => (b.sets[0].id = b.sets[0].file.id = "a1-core"),
+    "the same set twice": (b) => b.sets.push(b.sets[0]),
+    "id other than the file's": (b) => (b.sets[0].id = "other"),
+    "a set file that fails the check": (b) => delete b.sets[0].file.words,
+    "bad source": (b) => (b.sets[0].source = { kind: "url", url: "javascript:x" }),
+    "extra field in a set": (b) => (b.sets[0].added = 1),
+  };
+  for (const [name, breakIt] of Object.entries(breakers)) {
+    const b = backup();
+    breakIt(b);
+    assert.notDeepEqual(checkBackup(b, BUILTIN), [], name);
+  }
+  assert.deepEqual(checkBackup(null, BUILTIN), ["not a JSON object"]);
 });
 
 /* ---------------- interface strings ---------------- */

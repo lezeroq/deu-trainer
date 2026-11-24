@@ -1,7 +1,19 @@
 // UI and routing. The learning rules live in engine.js, exercise building in exercises.js, statistics in
 // stats.js, storage in store.js and every interface string in i18n.js.
-import { LANGS, t, tn, setLang, getLang, fmtDay, fmtDuration } from "./i18n.js";
-import { S, save, exportData, importData, resetProgress } from "./store.js";
+import { LANGS, t, tn, setLang, getLang, hasKey, fmtDay, fmtDuration } from "./i18n.js";
+import {
+  S,
+  save,
+  exportData,
+  applyBackup,
+  checkBackup,
+  resetProgress,
+  dbAvailable,
+  loadAddedSets,
+  putAddedSet,
+  deleteAddedSet,
+} from "./store.js";
+import * as SE from "./sets.js";
 import * as E from "./engine.js";
 import * as X from "./exercises.js";
 import * as ST from "./stats.js";
@@ -71,39 +83,71 @@ const today = () => E.dayKey(new Date(now()));
 
 /* ---------------- data ---------------- */
 
-let WORDS = []; // rank order
-let SETS = []; // data/sets.json: [{ id, title: { lang: text }, count, default }] in learning order
-const BY_ID = new Map();
+// Every set in list order: the built-in ones (data/sets/index.json), then the added ones in the order they
+// were added. { id, builtin, default, title, count, file (built-in file name), set (the normalised set, null
+// until loaded), rec (added sets: the IndexedDB record), problems (an added set that no longer passes) }.
+let SETS = [];
+let WORDS = []; // the words of every loaded set in learning order, switches ignored (distractors, synonyms)
+const BY_ID = new Map(); // "<set>:<word>" -> word { id, wid, set, group, w, a, pl, fem, ru, pos, f, forms }
 const IDX = new Map();
-let EXAMPLES = {};
-let EXAMPLES_RU = null; // data/examples-ru.json, loaded in the background: { id: [ru | null, ...] } like EXAMPLES
-let FORMS = {};
-let ORDER = []; // learning order: the enabled sets one after another, by rank inside a set
+let EXAMPLES = {}; // id -> [sentence, ...]
+let EXAMPLES_RU = {}; // id -> [ru | null, ...] aligned with EXAMPLES; words without any translation are absent
+let ORDER = []; // learning order of the enabled words (DESIGN 10.5)
 const SAME_GLOSS = new Map(); // gloss -> words
+let allLoaded = false; // every built-in set loaded (the disabled ones load after the first screen)
 
-const setOn = (set) => S.settings.sets?.[set.id] ?? !!set.default;
-const enabledSets = () => SETS.filter(setOn);
-const setTitle = (set) => (set ? set.title?.[getLang()] || set.title?.ru || set.id : "");
-const setOf = (w) => SETS.find((x) => x.id === w.set);
+const setById = (id) => SETS.find((x) => x.id === id);
+const setOn = (entry) => SE.setOn(S.settings, entry.id, entry.builtin ? !!entry.default : true);
+const groupOn = (setId, groupId) => SE.groupOn(S.settings, setId, groupId);
+const wordOn = (w) => groupOn(w.set, w.group) && setOn(setById(w.set));
+const enabledSets = () => SETS.filter((x) => x.set && setOn(x));
+const titleOf = (v, fallback = "") => SE.titleText(v, getLang(), fallback);
+const setTitle = (entry) => (entry ? titleOf(entry.title, entry.id) : "");
+const groupOf = (w) => setById(w.set)?.set?.groups.find((g) => g.id === w.group);
+const posText = (pos) => (hasKey("pos." + pos) ? t("pos." + pos) : pos);
 
-function computeOrder() {
-  ORDER = enabledSets().flatMap((set) => WORDS.filter((w) => w.set === set.id).map((w) => w.id));
+// Rebuilds the word tables from the loaded sets (after a set was loaded, added, updated or deleted).
+function rebuild() {
+  WORDS = [];
+  BY_ID.clear();
+  IDX.clear();
+  SAME_GLOSS.clear();
+  EXAMPLES = {};
+  EXAMPLES_RU = {};
+  for (const { uid, set, word: x } of SE.orderedWords(SETS.filter((e) => e.set).map((e) => e.set))) {
+    const w = { id: uid, wid: x.id, set: set.id, group: x.group, w: x.w, a: x.a, pl: x.pl, fem: x.fem, ru: x.ru };
+    Object.assign(w, { pos: x.pos, f: x.f ?? null, forms: x.forms });
+    IDX.set(uid, WORDS.length);
+    WORDS.push(w);
+    BY_ID.set(uid, w);
+    if (!SAME_GLOSS.has(w.ru)) SAME_GLOSS.set(w.ru, []);
+    SAME_GLOSS.get(w.ru).push(w);
+    if (x.ex.length) {
+      EXAMPLES[uid] = x.ex.map((e) => e[0]);
+      if (x.ex.some((e) => e[1])) EXAMPLES_RU[uid] = x.ex.map((e) => e[1]);
+    }
+  }
+  computeOrder();
 }
 
-// The first disabled set that still has new words (offered on the done screen), with their number.
+function computeOrder() {
+  ORDER = WORDS.filter(wordOn).map((w) => w.id);
+}
+
+// The first set that is off and still has new words in its enabled groups (offered on the done screen).
 function nextDisabledSet() {
   for (const set of SETS) {
-    if (setOn(set)) continue;
-    const n = WORDS.filter((w) => w.set === set.id && !S.learn.progress[w.id]).length;
+    if (!set.set || setOn(set)) continue;
+    const n = WORDS.filter((w) => w.set === set.id && groupOn(w.set, w.group) && !S.learn.progress[w.id]).length;
     if (n) return { set, n };
   }
   return null;
 }
 
-function setCounts(set) {
+// Words by state: of a set's enabled groups (home, statistics), or of any list of words (the Sets screen).
+function countWords(words) {
   const r = { fresh: 0, learning: 0, learned: 0, mastered: 0, total: 0 };
-  for (const w of WORDS) {
-    if (w.set !== set.id) continue;
+  for (const w of words) {
     r.total++;
     const st = E.wordStatus(S.learn.progress[w.id]);
     if (st === "new") r.fresh++;
@@ -111,6 +155,7 @@ function setCounts(set) {
   }
   return r;
 }
+const setCounts = (set) => countWords(ORDER.map((id) => BY_ID.get(id)).filter((w) => w.set === set.id));
 
 async function loadJSON(path, fallback) {
   try {
@@ -123,13 +168,37 @@ async function loadJSON(path, fallback) {
   }
 }
 
+// Loads a built-in set file through the same check as an added set.
+async function loadBuiltin(entry) {
+  if (entry.set) return;
+  if (!entry.loading)
+    entry.loading = loadJSON("data/sets/" + entry.file).then((obj) => {
+      const res = SE.checkSet(obj);
+      if (!res.set || res.set.id !== entry.id) throw new Error(`built-in set ${entry.id} does not pass the check`);
+      entry.set = res.set;
+      entry.title = res.set.title;
+    });
+  try {
+    await entry.loading;
+  } finally {
+    entry.loading = null;
+  }
+}
+
+async function loadAllBuiltins() {
+  await Promise.all(SETS.filter((e) => e.builtin).map(loadBuiltin));
+  allLoaded = true;
+}
+
+const addedRecords = () => SETS.filter((e) => !e.builtin && e.set).map((e) => e.rec);
+
 const formsOf = (w) => {
-  const list = FORMS[w.id] ? FORMS[w.id].slice() : [];
+  const list = w.forms.slice();
   if (w.pl) list.push(...w.pl.split("/").map((p) => p.replace(/\s*\(.*\)\s*/g, "").trim()));
   return list;
 };
 const synonymsOf = (w) =>
-  (SAME_GLOSS.get(w.ru) || []).filter((o) => o.id !== w.id).map((o) => ({ w: o.w, forms: FORMS[o.id] || [] }));
+  (SAME_GLOSS.get(w.ru) || []).filter((o) => o.id !== w.id).map((o) => ({ w: o.w, forms: o.forms }));
 
 /* ---------------- ui state ---------------- */
 
@@ -143,6 +212,9 @@ const ui = {
   confirm: null,
   calSel: null,
   lastSentence: new Map(), // word id -> index of the gap sentence shown last
+  // Sets screen: msg { ok, text, list } after an add / update; confirm { kind: "replace", ... } | { kind:
+  // "delete", id }; link: the typed address; busy: a fetch or store is running
+  sets: { msg: null, confirm: null, link: "", busy: false },
 };
 let swReg = null;
 
@@ -298,7 +370,7 @@ function sentenceHTML(s, gap = null) {
 }
 
 // The Russian translation of example sentence `idx` of a word, if the translations have loaded and have it.
-const ruOf = (id, idx) => (EXAMPLES_RU && idx >= 0 && EXAMPLES_RU[id] && EXAMPLES_RU[id][idx]) || null;
+const ruOf = (id, idx) => (idx >= 0 && EXAMPLES_RU[id] && EXAMPLES_RU[id][idx]) || null;
 
 // Light-bulb button and the (hidden until tapped) translation of an example sentence; empty without one.
 function hintParts(id, idx) {
@@ -307,8 +379,8 @@ function hintParts(id, idx) {
   const key = `${id}:${idx}`,
     open = ui.hints.has(key);
   return {
-    btn: `<button type="button" class="hint-btn" data-act="hint" data-key="${key}" aria-pressed="${open}" aria-label="${esc(t("hint.label"))}">${ICONS.bulb}</button>`,
-    tr: `<p class="tr" lang="ru" data-tr="${key}"${open ? "" : " hidden"}>${esc(ru)}</p>`,
+    btn: `<button type="button" class="hint-btn" data-act="hint" data-key="${esc(key)}" aria-pressed="${open}" aria-label="${esc(t("hint.label"))}">${ICONS.bulb}</button>`,
+    tr: `<p class="tr" lang="ru" data-tr="${esc(key)}"${open ? "" : " hidden"}>${esc(ru)}</p>`,
   };
 }
 
@@ -362,7 +434,7 @@ function viewHome() {
   const done = q.active === 0 && q.fresh === 0;
   const levels = q.steps.map((n, i) => `<li><span class="lvl">${i === 5 ? "5" : i}</span><b>${n}</b></li>`).join("");
   const main = done
-    ? `<section class="card done-card"><div class="done-mark">${ICONS.check}</div><div><h2>${esc(t("done.title"))}</h2><p class="muted">${esc(t("done.body", { resting: q.resting, tomorrow: q.tomorrow }))}</p></div></section>`
+    ? `<section class="card done-card"><div class="done-mark">${ICONS.check}</div><div><h2>${esc(t("done.title"))}</h2><p class="muted">${esc(t("done.body", { resting: q.resting, tomorrow: q.tomorrow }))}</p><button type="button" class="btn small" data-act="go" data-tab="sets">${esc(t("home.sets"))}</button></div></section>`
     : `<button type="button" class="btn primary big" data-act="start" data-mode="learn"><span>${esc(t("home.learn"))}</span><small>${esc(t("home.learn.sub", { active: q.active, fresh: q.fresh }))}</small></button>`;
   const random =
     learnedAll >= RANDOM_MIN || (done && learnedAll > 0)
@@ -423,6 +495,7 @@ function viewDone() {
     <div class="stack">
       ${learned ? `<p class="note">${esc(t("done.random"))}</p><button type="button" class="btn primary big" data-act="start" data-mode="random">${ICONS.shuffle}<span>${esc(t("home.random"))}</span></button>` : ""}
       ${more ? `<p class="note">${esc(t("done.set", { title: setTitle(more.set), words: tn("words", more.n) }))}</p><button type="button" class="btn" data-act="set-on" data-set="${esc(more.set.id)}">${esc(t("done.set.on", { title: setTitle(more.set) }))}</button>` : ""}
+      <button type="button" class="btn" data-act="open-sets">${esc(t("home.sets"))}</button>
       <button type="button" class="btn" data-act="close-run">${esc(t("done.home"))}</button>
     </div>`;
 }
@@ -554,7 +627,7 @@ function viewExercise() {
       break;
     }
   }
-  return `${runTop()}${badge(ex)}<div class="exercise${fb ? " answered" : ""}" data-level="${ex.level}" data-screen="${ex.screen}" data-id="${ex.id}">${body}</div>
+  return `${runTop()}${badge(ex)}<div class="exercise${fb ? " answered" : ""}" data-level="${ex.level}" data-screen="${ex.screen}" data-id="${esc(ex.id)}">${body}</div>
     ${bar && !fb ? `<div class="actionbar">${bar}</div>` : ""}
     ${fb ? feedbackHTML() : ""}`;
 }
@@ -662,9 +735,9 @@ function renderWordList() {
     ? `<p class="note">${esc(t("words.count", { n: hits.length, total: ORDER.length }))}</p>
       <ul class="wrows">${shown
         .map(
-          (w) => `<li><button type="button" class="wrow" data-act="open-word" data-id="${w.id}">
+          (w) => `<li><button type="button" class="wrow" data-act="open-word" data-id="${esc(w.id)}">
         <span class="wmain"><span class="wde-s" lang="de">${esc(X.withArticle(w))}</span><span class="wru">${esc(w.ru)}</span></span>
-        <span class="wside">${dotsHTML(S.learn.progress[w.id])}<span class="freq" title="${esc(t("card.freq"))}"><i style="width:${Math.round(w.f * 100)}%"></i></span></span>
+        <span class="wside">${dotsHTML(S.learn.progress[w.id])}${freqBar(w)}</span>
       </button></li>`,
         )
         .join("")}</ul>
@@ -672,14 +745,21 @@ function renderWordList() {
     : `<p class="empty">${esc(t("words.empty"))}</p>`;
 }
 
+// Frequency bar of a word (the built-in sets have a frequency; an added set may not).
+const freqBar = (w, wide = false) =>
+  w.f == null
+    ? ""
+    : `<span class="freq${wide ? " wide" : ""}" title="${esc(t("card.freq"))}"><i style="width:${Math.round(w.f * 100)}%"></i></span>`;
+
 function viewWordCard(w) {
   const e = S.learn.progress[w.id];
   const list = EXAMPLES[w.id] || [];
+  const group = groupOf(w);
   const debug = DEBUG
     ? `<section class="group debug"><h2>${esc(t("debug.level"))}</h2><div class="row-btns">${[0, 1, 2, 3, 4, 5]
         .map(
           (s) =>
-            `<button type="button" class="btn small" data-act="debug-level" data-id="${w.id}" data-s="${s}">${s}</button>`,
+            `<button type="button" class="btn small" data-act="debug-level" data-id="${esc(w.id)}" data-s="${s}">${s}</button>`,
         )
         .join("")}</div></section>`
     : "";
@@ -687,14 +767,15 @@ function viewWordCard(w) {
     <section class="card wcard">${wordHead(w)}<p class="gloss">${esc(w.ru)}</p>
       <dl class="facts">
         <dt>${esc(t("card.status"))}</dt><dd>${dotsHTML(e)} ${esc(statusText(e))}</dd>
-        <dt>${esc(t("card.set"))}</dt><dd>${esc(setTitle(setOf(w)))} · ${esc(t("pos." + w.pos))}</dd>
-        <dt>${esc(t("card.freq"))}</dt><dd><span class="freq wide"><i style="width:${Math.round(w.f * 100)}%"></i></span></dd>
+        <dt>${esc(t("card.set"))}</dt><dd>${esc(setTitle(setById(w.set)))} · ${esc(posText(w.pos))}</dd>
+        ${group && setById(w.set).set.groups.length > 1 ? `<dt>${esc(t("card.group"))}</dt><dd>${esc(titleOf(group.title, group.id))} · ${esc(t("sets.order", { n: group.order }))}</dd>` : ""}
+        ${w.f == null ? "" : `<dt>${esc(t("card.freq"))}</dt><dd>${freqBar(w, true)}</dd>`}
       </dl>
     </section>
     <div class="stack">
-      <button type="button" class="btn" data-act="know" data-id="${w.id}">${esc(t("card.know"))}</button>
+      <button type="button" class="btn" data-act="know" data-id="${esc(w.id)}">${esc(t("card.know"))}</button>
       <p class="note">${esc(t("card.know.note"))}</p>
-      ${e ? `<button type="button" class="btn danger-outline" data-act="relearn" data-id="${w.id}">${esc(t("card.reset"))}</button>` : ""}
+      ${e ? `<button type="button" class="btn danger-outline" data-act="relearn" data-id="${esc(w.id)}">${esc(t("card.reset"))}</button>` : ""}
     </div>
     <h2 class="section-h">${esc(t("card.examples"))} <span class="muted">${list.length || ""}</span></h2>
     ${
@@ -836,8 +917,11 @@ function viewSettings() {
     : "";
   return `
     <section class="group"><h2>${esc(t("set.sets"))}</h2>
-      ${SETS.map((set) => switchRow(`set-${set.id}`, setTitle(set), tn("words", WORDS.filter((w) => w.set === set.id).length), setOn(set), false, `data-set="${esc(set.id)}"`)).join("")}
+      <ul class="set-summary">${SETS.filter(setOn)
+        .map((x) => `<li>${esc(setTitle(x))}</li>`)
+        .join("")}</ul>
       <p class="note">${esc(t("set.sets.note"))}</p>
+      <button type="button" class="btn wide" data-act="go" data-tab="sets">${esc(t("sets.open"))}${ICONS.right}</button>
     </section>
     <section class="group"><h2>${esc(t("set.learning"))}</h2>
       ${switchRow("set-articles", t("set.articles"), t("set.articles.note"), s.articles)}
@@ -871,6 +955,90 @@ function viewSettings() {
     </section>`;
 }
 
+/* ---------------- view: word sets (DESIGN 10.6) ---------------- */
+
+function sourceText(entry) {
+  if (entry.builtin) return t("sets.builtin");
+  const src = entry.rec?.source;
+  if (src?.kind === "url") return t("sets.fromLink", { host: SE.linkLabel(src.url, location.origin) });
+  return t("sets.fromFile", { name: src?.name || "?" });
+}
+
+const learnedOf = (c) => t("home.setLearned", { n: c.learned + c.mastered, total: c.total });
+
+function setBlock(entry) {
+  const on = setOn(entry);
+  const conf = ui.sets.confirm;
+  const head = `<label class="switch-row set-head"><span><b>${esc(setTitle(entry))}</b><small>${esc(
+    entry.set
+      ? `${learnedOf(countWords(WORDS.filter((w) => w.set === entry.id)))} · ${sourceText(entry)}`
+      : entry.problems
+        ? sourceText(entry)
+        : `${tn("words", entry.count || 0)} · ${t("sets.waiting")}`,
+  )}</small></span><input type="checkbox" class="switch" data-set="${esc(entry.id)}"${on ? " checked" : ""}${entry.problems ? " disabled" : ""} aria-label="${esc(setTitle(entry))}"></label>`;
+  let groups = "";
+  if (entry.set) {
+    const sorted = entry.set.groups.map((g, i) => [g, i]).sort((a, b) => a[0].order - b[0].order || a[1] - b[1]);
+    groups = `<ul class="grows">${sorted
+      .map(([g]) => {
+        const key = SE.uidOf(entry.id, g.id);
+        const c = countWords(WORDS.filter((w) => w.set === entry.id && w.group === g.id));
+        return `<li><label class="switch-row group-row${on ? "" : " disabled"}"><span class="gord" title="${esc(t("sets.orderLabel"))}">${esc(String(g.order))}</span><span><b>${esc(titleOf(g.title, g.id))}</b><small>${esc(learnedOf(c))}</small></span><input type="checkbox" class="switch" data-group="${esc(key)}"${groupOn(entry.id, g.id) ? " checked" : ""}${on ? "" : " disabled"} aria-label="${esc(titleOf(g.title, g.id))}"></label></li>`;
+      })
+      .join("")}</ul>`;
+  }
+  const problems = entry.problems
+    ? `<div class="set-msg bad"><p>${esc(t("sets.bad"))}</p><ul>${entry.problems.map((p) => `<li>${esc(t("setErr." + p.code, p))}</li>`).join("")}</ul></div>`
+    : "";
+  let actions = "";
+  if (!entry.builtin) {
+    const url = entry.rec?.source?.kind === "url";
+    actions = `<div class="row-btns set-actions">
+      ${url ? `<button type="button" class="btn small" data-act="set-resync" data-set="${esc(entry.id)}"${ui.sets.busy ? " disabled" : ""}>${esc(t("sets.resync"))}</button>` : `<button type="button" class="btn small" data-act="set-update-file" data-set="${esc(entry.id)}"${ui.sets.busy ? " disabled" : ""}>${esc(t("sets.update"))}</button>`}
+      <button type="button" class="btn small danger-outline" data-act="set-ask-delete" data-set="${esc(entry.id)}">${esc(t("sets.delete"))}</button>
+    </div>`;
+    if (conf?.kind === "delete" && conf.id === entry.id)
+      actions += `<div class="confirm" role="alert"><p>${esc(t("sets.confirmDelete", { title: setTitle(entry) }))}</p><div class="stack"><button type="button" class="btn danger-outline" data-act="set-delete" data-keep="1">${esc(t("sets.deleteKeep"))}</button><button type="button" class="btn danger" data-act="set-delete" data-keep="0">${esc(t("sets.deleteAll"))}</button><button type="button" class="btn" data-act="sets-cancel">${esc(t("cancel"))}</button></div></div>`;
+  }
+  return `<section class="card set-block" data-set-block="${esc(entry.id)}">${head}${problems}${groups}${actions}</section>`;
+}
+
+function setsMsgHTML() {
+  const m = ui.sets.msg;
+  if (!m) return "";
+  return `<div class="set-msg ${m.ok ? "good" : "bad"}" role="status"><p>${esc(m.text)}</p>${
+    m.list?.length ? `<ul>${m.list.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""
+  }</div>`;
+}
+
+function viewSets() {
+  const conf = ui.sets.confirm;
+  const replace =
+    conf?.kind === "replace"
+      ? `<div class="confirm" role="alert"><p>${esc(t("sets.confirmReplace", { id: conf.set.id }))}</p><div class="row-btns"><button type="button" class="btn primary" data-act="set-replace">${esc(t("sets.replace"))}</button><button type="button" class="btn" data-act="sets-cancel">${esc(t("cancel"))}</button></div></div>`
+      : "";
+  const db = dbAvailable();
+  return `<div class="subhead"><button type="button" class="back" data-act="go" data-tab="settings">${ICONS.left}<span>${esc(t("back"))}</span></button></div>
+    <div id="sets-msg">${setsMsgHTML()}${replace}</div>
+    <p class="note">${esc(t("sets.note"))}</p>
+    ${SETS.map(setBlock).join("")}
+    <section class="group"><h2>${esc(t("sets.add"))}</h2>
+      ${db ? "" : `<p class="note warn-note">${esc(t("sets.noDb"))}</p>`}
+      <div class="stack">
+        <button type="button" class="btn" data-act="set-add-file"${db && !ui.sets.busy ? "" : " disabled"}>${esc(t("sets.addFile"))}</button>
+        <input type="file" id="set-file" accept="application/json,.json" hidden>
+        <form class="link-form" data-form="set-link" autocomplete="off">
+          <label class="label" for="set-link">${esc(t("sets.addLink"))}</label>
+          <div class="link-row">
+            <input id="set-link" class="search" type="text" inputmode="url" value="${esc(ui.sets.link)}" placeholder="https://github.com/…/kurs.json" aria-label="${esc(t("sets.link"))}" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false"${db ? "" : " disabled"}>
+            <button type="submit" class="btn primary"${db && !ui.sets.busy ? "" : " disabled"}>${esc(t("sets.link.add"))}</button>
+          </div>
+        </form>
+        <a class="btn ghost" href="set-format.txt" target="_blank" rel="noopener">${esc(t("sets.format"))}</a>
+      </div>
+    </section>`;
+}
+
 /* ---------------- shell ---------------- */
 
 function applyTheme() {
@@ -889,24 +1057,27 @@ function tabbarHTML() {
   return ["learn", "words", "stats", "settings"]
     .map(
       (k) =>
-        `<button type="button" data-act="go" data-tab="${k}"${ui.tab === k && !ui.run ? ' aria-current="page"' : ""}>${ICONS[k]}<span>${esc(t("tab." + k))}</span></button>`,
+        `<button type="button" data-act="go" data-tab="${k}"${(ui.tab === k || (k === "settings" && ui.tab === "sets")) && !ui.run ? ' aria-current="page"' : ""}>${ICONS[k]}<span>${esc(t("tab." + k))}</span></button>`,
     )
     .join("");
 }
 
 function render(toTop) {
-  if (!WORDS.length) return;
+  if (!SETS.length) return;
   applyLang();
   applyTheme();
   const focus = !!ui.run;
   document.body.classList.toggle("focus", focus);
-  $("#topbar").innerHTML = focus ? "" : `<h1 class="tb-title">${esc(t("tab." + ui.tab))}</h1>`;
+  $("#topbar").innerHTML = focus
+    ? ""
+    : `<h1 class="tb-title">${esc(t(ui.tab === "sets" ? "sets.title" : "tab." + ui.tab))}</h1>`;
   $("#tabbar").innerHTML = focus ? "" : tabbarHTML();
   let view;
   if (ui.run) view = ui.run.done ? viewDone() : viewExercise();
   else if (ui.tab === "words") view = viewWords();
   else if (ui.tab === "stats") view = viewStats();
   else if (ui.tab === "settings") view = viewSettings();
+  else if (ui.tab === "sets") view = viewSets();
   else view = viewHome();
   $("#view").innerHTML = view;
   if (!ui.run && ui.tab === "words" && !ui.wordId) renderWordList();
@@ -921,8 +1092,10 @@ function render(toTop) {
 
 function route() {
   const tab = location.hash.replace("#", "");
-  ui.tab = ["learn", "words", "stats", "settings"].includes(tab) ? tab : "learn";
+  ui.tab = ["learn", "words", "stats", "settings", "sets"].includes(tab) ? tab : "learn";
   ui.confirm = null;
+  ui.sets.confirm = null;
+  if (ui.tab !== "sets") ui.sets.msg = null;
   ui.run = null;
   render(true);
 }
@@ -955,6 +1128,207 @@ function markWordLearned(id) {
   save("learn", "days");
   ui.undo = { id, day, prev: res.prev, counted: res.counted };
   toast(t("known.toast", { word: X.withArticle(BY_ID.get(id)) }), { label: t("undo"), act: "undo-known" });
+}
+
+/* ---------------- word sets: switching, adding, updating, deleting ---------------- */
+
+const errText = (e) => String(e?.message || e || "?");
+const problemText = (p) => t("setErr." + p.code, p);
+
+function setsMessage(ok, text, list = []) {
+  ui.sets.msg = { ok, text, list };
+  ui.sets.confirm = null;
+}
+
+// Renders the Sets screen if it is open, with the message in view.
+function renderSets() {
+  if (ui.run || ui.tab !== "sets") return;
+  const y = window.scrollY;
+  render();
+  if (ui.sets.msg || ui.sets.confirm) window.scrollTo(0, 0);
+  else window.scrollTo(0, y);
+}
+
+// Switches a set on or off; a built-in set that is not loaded yet is loaded first.
+async function switchSet(id, on) {
+  S.settings.sets = { ...S.settings.sets, [id]: on };
+  save("settings");
+  const entry = setById(id);
+  if (on && entry && !entry.set && entry.builtin) {
+    try {
+      await loadBuiltin(entry);
+      rebuild();
+    } catch {
+      toast(t("error.load"));
+    }
+  }
+  computeOrder();
+}
+
+function switchGroup(key, on) {
+  const off = { ...S.settings.groupsOff };
+  if (on) delete off[key];
+  else off[key] = true;
+  if (Object.keys(off).length) S.settings.groupsOff = off;
+  else delete S.settings.groupsOff;
+  save("settings");
+  computeOrder();
+}
+
+// "+100 words, 1 new group"; null when nothing changed.
+function changesText(d) {
+  if (d.same) return null;
+  const parts = [];
+  if (d.added) parts.push("+" + tn("words", d.added));
+  if (d.removed) parts.push("−" + tn("words", d.removed));
+  if (d.changed) parts.push(tn("changedWords", d.changed));
+  if (d.groupsAdded) parts.push(tn("newGroups", d.groupsAdded));
+  if (d.groupsRemoved) parts.push(tn("goneGroups", d.groupsRemoved));
+  if (!parts.length) parts.push(t("sets.change.other"));
+  return parts.join(", ");
+}
+
+// A set file arrived from a file or a link. `expect`: the id of the set being updated (null: adding).
+// Nothing changes unless the file passes the check and is stored.
+async function receiveSet(text, source, expect = null) {
+  const res = SE.parseSet(text);
+  if (!res.set) return setsMessage(false, t("sets.bad"), res.problems.map(problemText));
+  const id = res.set.id;
+  if (expect && id !== expect) return setsMessage(false, t("sets.otherId", { id, want: expect }));
+  const old = setById(id);
+  if (old?.builtin) return setsMessage(false, t("sets.builtinId", { id }));
+  if (!dbAvailable()) return setsMessage(false, t("sets.noDb"));
+  if (old && !expect) {
+    ui.sets.msg = null;
+    ui.sets.confirm = { kind: "replace", set: res.set, file: res.file, source };
+    return;
+  }
+  await storeSet(res.set, res.file, source);
+}
+
+async function storeSet(set, file, source) {
+  const old = setById(set.id);
+  const now = Date.now();
+  const rec = { id: set.id, file, source, added: old?.rec?.added ?? now, updated: now };
+  try {
+    await putAddedSet(rec);
+  } catch (e) {
+    return setsMessage(false, t("sets.saveFail", { why: errText(e) }));
+  }
+  const diff = SE.diffSets(old?.set ?? null, set);
+  if (old) Object.assign(old, { set, rec, title: set.title, problems: null });
+  else SETS.push({ id: set.id, builtin: false, default: true, title: set.title, set, rec, problems: null });
+  rebuild();
+  const title = titleOf(set.title, set.id);
+  if (!old)
+    setsMessage(
+      true,
+      t("sets.added", { title, words: `${tn("words", set.words.length)}, ${tn("groups", set.groups.length)}` }),
+    );
+  else {
+    const ch = changesText(diff);
+    setsMessage(true, ch ? t("sets.updated", { title, changes: ch }) : t("sets.same", { title }));
+  }
+}
+
+// Adds (expect = null) or resyncs (expect = the set id) a set from a link; never from the browser's or the
+// service worker's cache.
+async function fetchSet(url, expect = null) {
+  ui.sets.busy = true;
+  ui.sets.msg = null;
+  renderSets();
+  try {
+    let res;
+    try {
+      res = await fetch(url, { cache: "no-store" });
+    } catch (e) {
+      return setsMessage(false, t("sets.fetchFail", { url, why: errText(e) }));
+    }
+    if (!res.ok) return setsMessage(false, t("sets.fetchFail", { url, why: `HTTP ${res.status}` }));
+    await receiveSet(await res.text(), { kind: "url", url }, expect);
+  } finally {
+    ui.sets.busy = false;
+    renderSets();
+  }
+}
+
+async function readSetFile(file, expect) {
+  ui.sets.msg = null;
+  try {
+    if (file.size > SE.MAX_BYTES) return setsMessage(false, t("sets.bad"), [problemText({ code: "tooBig", mb: 5 })]);
+    await receiveSet(await file.text(), { kind: "file", name: file.name }, expect);
+  } catch (e) {
+    setsMessage(false, t("sets.bad"), [errText(e)]);
+  } finally {
+    renderSets();
+  }
+}
+
+// Deletes an added set; its progress too unless `keep`.
+async function deleteSet(id, keep) {
+  try {
+    await deleteAddedSet(id);
+  } catch (e) {
+    return setsMessage(false, t("sets.saveFail", { why: errText(e) }));
+  }
+  SETS = SETS.filter((e) => e.id !== id);
+  const sets = { ...S.settings.sets };
+  delete sets[id];
+  S.settings.sets = sets;
+  if (S.settings.groupsOff) {
+    const off = Object.fromEntries(Object.entries(S.settings.groupsOff).filter(([k]) => !k.startsWith(id + ":")));
+    if (Object.keys(off).length) S.settings.groupsOff = off;
+    else delete S.settings.groupsOff;
+  }
+  save("settings");
+  if (!keep) {
+    for (const k of Object.keys(S.learn.progress)) if (k.startsWith(id + ":")) delete S.learn.progress[k];
+    if (S.learn.last?.startsWith(id + ":")) S.learn.last = null;
+    save("learn");
+  }
+  rebuild();
+  setsMessage(true, t("sets.deleted"));
+}
+
+// Backup import (format 2, with the added sets). Nothing changes unless the whole file passes the check.
+async function importBackup(txt) {
+  let obj;
+  try {
+    obj = JSON.parse(txt);
+  } catch (err) {
+    console.warn("import rejected:", String(err));
+    return toast(t("set.import.bad"));
+  }
+  const problems = checkBackup(
+    obj,
+    SETS.filter((e) => e.builtin).map((e) => e.id),
+  );
+  if (problems.length) {
+    console.warn("import rejected:", problems);
+    return toast(t("set.import.bad"));
+  }
+  let note = t("set.import.ok");
+  const sets = obj.sets;
+  if (sets.length && !dbAvailable()) note = t("set.import.noDb");
+  else if (sets.length) {
+    try {
+      for (const r of sets) {
+        const old = setById(r.id);
+        const rec = { ...r, added: old?.rec?.added ?? Date.now(), updated: Date.now() };
+        await putAddedSet(rec);
+        const set = SE.checkSet(r.file).set;
+        if (old) Object.assign(old, { set, rec, title: set.title, problems: null });
+        else SETS.push({ id: r.id, builtin: false, default: true, title: set.title, set, rec, problems: null });
+      }
+    } catch (e) {
+      return toast(t("sets.saveFail", { why: errText(e) }));
+    }
+    note = t("set.import.sets", { n: sets.length });
+  }
+  applyBackup(obj);
+  rebuild();
+  toast(note);
+  render(true);
 }
 
 /* ---------------- actions ---------------- */
@@ -1042,11 +1416,49 @@ const A = {
     else render();
   },
   speak: (el) => speak(el.dataset.text),
-  "set-on": (el) => {
-    S.settings.sets = { ...S.settings.sets, [el.dataset.set]: true };
-    save("settings");
-    computeOrder();
+  "set-on": async (el) => {
+    await switchSet(el.dataset.set, true);
     startRun("learn");
+  },
+  "open-sets": () => {
+    ui.run = null;
+    save("learn", "days");
+    go("sets");
+  },
+  "set-add-file": () => {
+    ui.sets.updateId = null;
+    $("#set-file").click();
+  },
+  "set-update-file": (el) => {
+    ui.sets.updateId = el.dataset.set;
+    $("#set-file").click();
+  },
+  "set-resync": (el) => {
+    const url = setById(el.dataset.set)?.rec?.source?.url;
+    if (url) fetchSet(url, el.dataset.set);
+  },
+  "set-ask-delete": (el) => {
+    const same = ui.sets.confirm?.kind === "delete" && ui.sets.confirm.id === el.dataset.set;
+    ui.sets.confirm = same ? null : { kind: "delete", id: el.dataset.set };
+    ui.sets.msg = null;
+    render();
+  },
+  "set-delete": async (el) => {
+    const c = ui.sets.confirm;
+    if (c?.kind !== "delete") return;
+    await deleteSet(c.id, el.dataset.keep === "1");
+    renderSets();
+  },
+  "set-replace": async () => {
+    const c = ui.sets.confirm;
+    if (c?.kind !== "replace") return;
+    ui.sets.confirm = null;
+    await storeSet(c.set, c.file, c.source);
+    renderSets();
+  },
+  "sets-cancel": () => {
+    ui.sets.confirm = null;
+    render();
   },
 
   "word-filter": (el) => {
@@ -1064,8 +1476,12 @@ const A = {
     if (open) ui.hints.add(key);
     else ui.hints.delete(key);
     // no re-render: the typed answer and the keyboard stay as they are
-    document.querySelectorAll(`[data-key="${key}"]`).forEach((b) => b.setAttribute("aria-pressed", String(open)));
-    document.querySelectorAll(`[data-tr="${key}"]`).forEach((p) => (p.hidden = !open));
+    document.querySelectorAll("[data-key]").forEach((b) => {
+      if (b.dataset.key === key) b.setAttribute("aria-pressed", String(open));
+    });
+    document.querySelectorAll("[data-tr]").forEach((p) => {
+      if (p.dataset.tr === key) p.hidden = !open;
+    });
   },
   "open-word": (el) => {
     ui.hints = new Set();
@@ -1144,7 +1560,7 @@ const A = {
   },
   export: async () => {
     const name = `deutsch-a1-${today()}.json`;
-    const blob = new Blob([JSON.stringify(exportData())], { type: "application/json" });
+    const blob = new Blob([JSON.stringify(exportData(addedRecords()))], { type: "application/json" });
     const file = new File([blob], name, { type: "application/json" });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       try {
@@ -1193,45 +1609,49 @@ document.addEventListener("submit", (e) => {
   if (e.target.dataset.form === "typed") {
     e.preventDefault();
     submitTyped();
+  } else if (e.target.dataset.form === "set-link") {
+    e.preventDefault();
+    const typed = $("#set-link")?.value ?? "";
+    ui.sets.link = typed;
+    const url = SE.resolveSetUrl(typed, document.baseURI);
+    if (!url) {
+      setsMessage(false, t("sets.badLink"));
+      renderSets();
+    } else
+      fetchSet(url).then(() => {
+        if (ui.sets.msg?.ok) ui.sets.link = "";
+        renderSets();
+      });
   }
 });
 
 document.addEventListener("change", (e) => {
   const el = e.target;
   if (el.dataset.set) {
-    S.settings.sets = { ...S.settings.sets, [el.dataset.set]: el.checked };
-    save("settings");
-    computeOrder();
-    render();
+    switchSet(el.dataset.set, el.checked).then(() => renderSets());
+  } else if (el.dataset.group) {
+    switchGroup(el.dataset.group, el.checked);
+    renderSets();
   } else if (el.id === "set-articles") {
     S.settings.articles = el.checked;
     save("settings");
   } else if (el.id === "set-autoplay") {
     S.settings.autoplay = el.checked;
     save("settings");
+  } else if (el.id === "set-file" && el.files[0]) {
+    const file = el.files[0];
+    el.value = "";
+    readSetFile(file, ui.sets.updateId || null);
   } else if (el.id === "import-file" && el.files[0]) {
-    el.files[0].text().then((txt) => {
-      let problems;
-      try {
-        problems = importData(
-          JSON.parse(txt),
-          BY_ID,
-          SETS.map((x) => x.id),
-        );
-      } catch (err) {
-        problems = [String(err)];
-      }
-      if (problems.length) console.warn("import rejected:", problems);
-      else computeOrder();
-      toast(t(problems.length ? "set.import.bad" : "set.import.ok"));
-      el.value = "";
-      if (!problems.length) render(true);
-    });
+    const file = el.files[0];
+    el.value = "";
+    file.text().then(importBackup);
   }
 });
 
 let searchTimer = null;
 document.addEventListener("input", (e) => {
+  if (e.target.id === "set-link") ui.sets.link = e.target.value;
   if (e.target.id !== "word-search") return;
   ui.words.term = e.target.value;
   ui.words.limit = LIST_PAGE;
@@ -1270,7 +1690,11 @@ const debugApi = {
     save("learn");
     if (!ui.run) render();
   },
-  exportData: () => exportData(),
+  exportData: () => exportData(addedRecords()),
+  sets: () => SETS.map((e) => ({ id: e.id, builtin: e.builtin, loaded: !!e.set, on: setOn(e), problems: e.problems })),
+  order: () => ORDER,
+  allLoaded: () => allLoaded,
+  byId: (id) => BY_ID.get(id) ?? null,
   shiftDays(n) {
     shiftDays += n;
     try {
@@ -1280,7 +1704,7 @@ const debugApi = {
     }
     render();
   },
-  // Every word of the enabled courses learned and resting until tomorrow: the next start is "done".
+  // Every enabled word learned and resting until tomorrow: the next start is "done".
   restAll() {
     const tomorrow = E.addDays(today(), 1);
     for (const id of ORDER) S.learn.progress[id] = { ...E.fresh(0), s: E.REVIEW, iv: 1, due: tomorrow, n: 7, t: now() };
@@ -1349,18 +1773,12 @@ function registerSW() {
     .catch(() => {});
 }
 
-/* ---------------- translations of the example sentences ---------------- */
+/* ---------------- translations of the example sentences (debug) ---------------- */
 
-// Large and optional, so loaded after the first screen; hint buttons appear once it is there.
-async function loadTranslations() {
-  const data = await loadJSON("data/examples-ru.json", null);
-  if (data && typeof data === "object") setTranslations(data);
-}
-
+// Replaces the translations of the example sentences (the e2e test uses made-up ones), keeping what was typed.
 function setTranslations(data) {
   EXAMPLES_RU = data;
   if (!((ui.run && ui.run.ex) || (ui.tab === "words" && ui.wordId))) return;
-  // re-render the screen with sentences, keeping what was typed
   const input = $("#answer");
   const value = input ? input.value : null,
     focused = input && document.activeElement === input,
@@ -1380,26 +1798,43 @@ async function boot() {
   applyLang();
   applyTheme();
   $("#view").innerHTML = `<p class="loading">${esc(t("loading"))}</p>`;
+  const failed = () => ($("#view").innerHTML = `<p class="empty">${esc(t("error.load"))}</p>`);
+  let index, added;
   try {
-    [WORDS, SETS, EXAMPLES, FORMS] = await Promise.all([
-      loadJSON("data/words.json"),
-      loadJSON("data/sets.json"),
-      loadJSON("data/examples.json", {}),
-      loadJSON("data/forms.json", {}),
-    ]);
+    [index, added] = await Promise.all([loadJSON("data/sets/index.json"), loadAddedSets()]);
   } catch {
-    $("#view").innerHTML = `<p class="empty">${esc(t("error.load"))}</p>`;
-    return;
+    return failed();
   }
-  WORDS.forEach((w, i) => {
-    BY_ID.set(w.id, w);
-    IDX.set(w.id, i);
-    if (!SAME_GLOSS.has(w.ru)) SAME_GLOSS.set(w.ru, []);
-    SAME_GLOSS.get(w.ru).push(w);
-  });
-  // Drop progress of words that no longer exist (the word list is a contract, but be safe).
-  for (const id of Object.keys(S.learn.progress)) if (!BY_ID.has(id)) delete S.learn.progress[id];
-  computeOrder();
+  SETS = index.map((e) => ({
+    id: e.id,
+    builtin: true,
+    default: !!e.default,
+    title: e.title,
+    count: e.count,
+    file: e.file,
+    set: null,
+  }));
+  for (const rec of added) {
+    if (setById(rec.id)) continue; // a built-in set with the same id wins
+    const res = SE.checkSet(rec.file);
+    const title = res.set?.title ?? rec.file?.title ?? rec.id;
+    SETS.push({
+      id: rec.id,
+      builtin: false,
+      default: true,
+      title,
+      set: res.set,
+      rec,
+      problems: res.set ? null : res.problems,
+    });
+  }
+  // The enabled built-in sets load now, the others after the first screen.
+  try {
+    await Promise.all(SETS.filter((e) => e.builtin && setOn(e)).map(loadBuiltin));
+  } catch {
+    return failed();
+  }
+  rebuild();
   if ("speechSynthesis" in window) {
     findVoice();
     speechSynthesis.addEventListener?.("voiceschanged", () => {
@@ -1411,7 +1846,16 @@ async function boot() {
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   route();
   registerSW();
-  setTimeout(loadTranslations, 200);
+  if (!allLoaded)
+    setTimeout(() => {
+      loadAllBuiltins()
+        .catch(() => {})
+        .finally(() => {
+          allLoaded = true;
+          rebuild();
+          if (!ui.run && ui.tab === "sets") renderSets();
+        });
+    }, 300);
 }
 
 boot();

@@ -1,10 +1,16 @@
-// Everything the app remembers lives in localStorage on this device, under one prefix.
-// Keys: settings, learn ({ tick, last, progress }: the engine state, see engine.js), days (stats.js).
+// Everything the app remembers lives on this device.
+// localStorage, under the prefix "da1:v2:" (data of earlier versions, under "da1:v1:", is left alone and not
+// read; tools/convert_backup.mjs converts a backup of it):
+//   settings   { lang, sets, articles, autoplay, theme, groupsOff? }
+//   learn      { tick, last, progress }: the engine state (engine.js), keyed by "<set id>:<word id>"
+//   days       statistics per day (stats.js)
+// IndexedDB (database "deutsch-a1", store "sets"): the sets the owner added, { id, file, source, added, updated }.
 import { LANGS } from "./i18n.js";
+import { checkSet, ID_RE, isUid } from "./sets.js";
 
-const NS = "da1:v1:";
+const NS = "da1:v2:";
 export const APP_ID = "deutsch-a1";
-export const FORMAT = 1;
+export const FORMAT = 2; // backup format
 
 function read(key, fallback) {
   try {
@@ -19,12 +25,15 @@ function write(key, value) {
   try {
     if (value == null) localStorage.removeItem(NS + key);
     else localStorage.setItem(NS + key, JSON.stringify(value));
+    return true;
   } catch {
-    /* storage full or blocked: the app keeps working for this visit */
+    return false; /* storage full or blocked: the app keeps working for this visit */
   }
 }
 
-// sets: set id -> on/off chosen by the user; a set without an entry uses its "default" from data/sets.json.
+// sets: set id -> on/off chosen by the user; a set without an entry uses its default (built-in sets: "default"
+// of data/sets/index.json; added sets: on). groupsOff (absent until a group is switched off):
+// { "<set id>:<group id>": true }, so a group that appears later in a set is on.
 export const DEFAULT_SETTINGS = { lang: "ru", sets: {}, articles: true, autoplay: false, theme: "system" };
 const emptyLearn = () => ({ tick: 0, last: null, progress: {} });
 
@@ -38,7 +47,10 @@ export function save(...keys) {
   for (const k of keys) write(k, S[k]);
 }
 
-export function exportData(now = new Date()) {
+/* ---------------- export and import ---------------- */
+
+// addedSets: the records of the added sets ({ id, file, source, ... }).
+export function exportData(addedSets = [], now = new Date()) {
   return {
     app: APP_ID,
     format: FORMAT,
@@ -46,18 +58,17 @@ export function exportData(now = new Date()) {
     settings: S.settings,
     learn: S.learn,
     days: S.days,
+    sets: addedSets.map((r) => ({ id: r.id, file: r.file, source: r.source })),
   };
 }
 
-// Replaces everything with an exported file, or changes nothing and returns its problems.
-export function importData(obj, knownIds, knownSets) {
-  const problems = checkBackup(obj, knownIds, knownSets);
-  if (problems.length) return problems;
+// Replaces settings, progress and statistics with a backup that passed checkBackup(). The added sets of a
+// backup are stored by the caller (IndexedDB is async).
+export function applyBackup(obj) {
   S.settings = Object.assign({}, DEFAULT_SETTINGS, obj.settings);
   S.learn = obj.learn;
   S.days = obj.days;
   save("settings", "learn", "days");
-  return [];
 }
 
 export function resetProgress() {
@@ -66,10 +77,10 @@ export function resetProgress() {
   save("learn", "days");
 }
 
-/* ---------------- strict check of an export file ---------------- */
+/* ---------------- strict check of a backup ---------------- */
 
-const TOP_KEYS = ["app", "format", "exported", "settings", "learn", "days"];
-const SETTING_KEYS = Object.keys(DEFAULT_SETTINGS);
+const TOP_KEYS = ["app", "format", "exported", "settings", "learn", "days", "sets"];
+const SETTING_KEYS = [...Object.keys(DEFAULT_SETTINGS), "groupsOff"];
 const WORD_KEYS = ["s", "f", "at", "p", "iv", "due", "clean", "n", "w", "t"];
 const DAY_KEYS = ["ms", "ex", "ok", "new", "learned", "reviewed"];
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -82,7 +93,7 @@ const between = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
 const sameKeys = (obj, keys) => Object.keys(obj).length === keys.length && keys.every((k) => k in obj);
 const unknownKeys = (obj, allowed) => Object.keys(obj).filter((k) => !allowed.includes(k));
 
-function wordOk(e) {
+export function wordOk(e) {
   return (
     isObj(e) &&
     sameKeys(e, WORD_KEYS) &&
@@ -100,16 +111,28 @@ function wordOk(e) {
   );
 }
 
-// knownIds: the word ids of the app (anything with .has); knownSets: the set ids (array).
-// Returns the problems; an empty list means the file is valid.
-export function checkBackup(obj, knownIds, knownSets) {
+function sourceOk(s) {
+  if (!isObj(s)) return false;
+  if (s.kind === "file") return sameKeys(s, ["kind", "name"]) && typeof s.name === "string";
+  if (s.kind === "url") return sameKeys(s, ["kind", "url"]) && typeof s.url === "string" && /^https?:\/\//.test(s.url);
+  return false;
+}
+
+// Checks a backup (format 2). builtinSets: the ids of the built-in sets, which a backup cannot bring. A progress
+// key only has to look like "<set id>:<word id>" and a set switch like a set id, because the set may not be
+// present. Returns the problems; an empty list means the file is valid.
+export function checkBackup(obj, builtinSets) {
   const problems = [];
   const bad = (msg) => problems.push(msg);
   if (!isObj(obj)) return ["not a JSON object"];
   if (obj.app !== APP_ID) bad(`app is not ${APP_ID}`);
-  if (obj.format !== FORMAT) bad(`unknown format ${obj.format}`);
+  if (obj.format !== FORMAT) {
+    bad(`unknown format ${obj.format}`);
+    return problems;
+  }
   if (typeof obj.exported !== "string") bad("exported is not a date string");
   for (const k of unknownKeys(obj, TOP_KEYS)) bad(`unknown key ${k}`);
+  const setKnown = (id) => typeof id === "string" && ID_RE.test(id);
 
   const s = obj.settings;
   if (!isObj(s)) bad("settings is not an object");
@@ -122,8 +145,17 @@ export function checkBackup(obj, knownIds, knownSets) {
       if (!isObj(s.sets)) bad("sets is not an object");
       else
         for (const [id, on] of Object.entries(s.sets)) {
-          if (!knownSets.includes(id)) bad(`unknown set ${id}`);
+          if (!setKnown(id)) bad(`unknown set ${id}`);
           else if (typeof on !== "boolean") bad(`set ${id} is not true/false`);
+        }
+    }
+    if ("groupsOff" in s) {
+      if (!isObj(s.groupsOff)) bad("groupsOff is not an object");
+      else
+        for (const [key, off] of Object.entries(s.groupsOff)) {
+          const [set, group, more] = key.split(":");
+          if (more !== undefined || !setKnown(set) || !ID_RE.test(group ?? "")) bad(`groupsOff: bad group ${key}`);
+          else if (off !== true) bad(`groupsOff ${key} is not true`);
         }
     }
   }
@@ -132,11 +164,11 @@ export function checkBackup(obj, knownIds, knownSets) {
   if (!isObj(L) || !sameKeys(L, ["tick", "last", "progress"])) bad("learn is malformed");
   else {
     if (!isCount(L.tick)) bad("tick is not a count");
-    if (L.last !== null && !knownIds.has(L.last)) bad(`last: unknown word ${L.last}`);
+    if (L.last !== null && !isUid(L.last)) bad(`last: unknown word ${L.last}`);
     if (!isObj(L.progress)) bad("progress is not an object");
     else
       for (const [id, e] of Object.entries(L.progress)) {
-        if (!knownIds.has(id)) bad(`progress: unknown word ${id}`);
+        if (!isUid(id)) bad(`progress: unknown word ${id}`);
         else if (!wordOk(e)) bad(`progress ${id} is malformed`);
       }
   }
@@ -148,5 +180,80 @@ export function checkBackup(obj, knownIds, knownSets) {
       else if (!isObj(d) || !sameKeys(d, DAY_KEYS) || !DAY_KEYS.every((k) => isCount(d[k])) || d.ok > d.ex)
         bad(`day ${day} is malformed`);
     }
+
+  if (!Array.isArray(obj.sets)) bad("sets is not a list");
+  else {
+    const ids = new Set();
+    obj.sets.forEach((r, i) => {
+      if (!isObj(r) || !sameKeys(r, ["id", "file", "source"])) return bad(`sets ${i + 1} is malformed`);
+      if (builtinSets.includes(r.id)) return bad(`sets ${i + 1}: ${r.id} is a built-in set`);
+      if (ids.has(r.id)) return bad(`sets ${i + 1}: ${r.id} twice`);
+      ids.add(r.id);
+      if (!sourceOk(r.source)) bad(`sets ${i + 1}: bad source`);
+      const res = checkSet(r.file);
+      if (!res.set) bad(`sets ${i + 1}: the set file does not pass the check (${res.problems[0].code})`);
+      else if (res.set.id !== r.id) bad(`sets ${i + 1}: id ${r.id} is not the file's id`);
+    });
+  }
   return problems;
 }
+
+/* ---------------- added sets in IndexedDB ---------------- */
+
+const DB_NAME = "deutsch-a1";
+const DB_STORE = "sets";
+let dbPromise = null;
+
+export const dbAvailable = () => {
+  try {
+    return typeof indexedDB !== "undefined" && !!indexedDB;
+  } catch {
+    return false;
+  }
+};
+
+function openDb() {
+  if (!dbPromise)
+    dbPromise = new Promise((resolve, reject) => {
+      if (!dbAvailable()) return reject(new Error("IndexedDB is not available"));
+      let req;
+      try {
+        req = indexedDB.open(DB_NAME, 1);
+      } catch (e) {
+        return reject(e);
+      }
+      req.onupgradeneeded = () => req.result.createObjectStore(DB_STORE, { keyPath: "id" });
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error || new Error("IndexedDB cannot be opened"));
+      req.onblocked = () => reject(new Error("IndexedDB is blocked"));
+    }).catch((e) => {
+      dbPromise = null;
+      throw e;
+    });
+  return dbPromise;
+}
+
+async function tx(mode, fn) {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const t = db.transaction(DB_STORE, mode);
+    const req = fn(t.objectStore(DB_STORE));
+    t.oncomplete = () => resolve(req ? req.result : undefined);
+    t.onerror = () => reject(t.error || new Error("IndexedDB error"));
+    t.onabort = () => reject(t.error || new Error("IndexedDB transaction aborted"));
+  });
+}
+
+// The added sets in the order they were added; [] when IndexedDB is missing or fails.
+export async function loadAddedSets() {
+  if (!dbAvailable()) return [];
+  try {
+    const all = await tx("readonly", (st) => st.getAll());
+    return (all || []).sort((a, b) => (a.added || 0) - (b.added || 0));
+  } catch {
+    return [];
+  }
+}
+
+export const putAddedSet = (rec) => tx("readwrite", (st) => st.put(rec));
+export const deleteAddedSet = (id) => tx("readwrite", (st) => st.delete(id));

@@ -1565,3 +1565,133 @@ body.focus .toast {
     animation: none !important;
   }
 }
+
+/* ---------- word sets (Settings → Sets) ---------- */
+.set-summary {
+  margin: 0;
+  padding: 0 0 0 18px;
+  overflow-wrap: anywhere;
+}
+.group > .btn svg {
+  width: 20px;
+  height: 20px;
+  margin-left: auto;
+}
+.group > .btn {
+  justify-content: flex-start;
+}
+.set-block {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.set-block .switch-row {
+  padding: 4px 0;
+}
+.set-head b {
+  font: 700 18px/1.25 var(--round);
+  overflow-wrap: anywhere;
+}
+.set-head small,
+.group-row small {
+  overflow-wrap: anywhere;
+}
+.grows {
+  list-style: none;
+  margin: 2px 0 0;
+  padding: 0;
+  border-top: 0.5px solid var(--line);
+}
+.grows li + li {
+  border-top: 0.5px solid var(--line);
+}
+.switch-row.group-row {
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 6px 0;
+}
+.group-row span:nth-child(2) {
+  flex: 1 1 auto;
+  overflow-wrap: anywhere;
+}
+.group-row b {
+  font-weight: 600;
+}
+.switch-row .gord {
+  flex: none;
+  min-width: 40px;
+  padding: 3px 6px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font: 700 13px/1.2 var(--round);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.set-actions {
+  margin-top: 8px;
+}
+.set-msg {
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--ok);
+  background: var(--ok-soft);
+  overflow-wrap: anywhere;
+}
+.set-msg.bad {
+  border-color: var(--bad);
+  background: var(--bad-soft);
+}
+.set-msg p {
+  margin: 0;
+  font-weight: 600;
+}
+.set-msg ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  font-size: 14px;
+}
+#sets-msg:empty {
+  display: none;
+}
+#sets-msg {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.link-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.link-form .label {
+  margin: 4px 0 0;
+}
+.link-row {
+  display: flex;
+  gap: 8px;
+}
+.link-row .search {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 16px;
+}
+.link-row .btn {
+  flex: none;
+}
+.btn.ghost {
+  border-color: transparent;
+  background: none;
+  color: var(--accent);
+  text-decoration: none;
+}
+.warn-note {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+.done-card .btn.small {
+  margin-top: 8px;
+}

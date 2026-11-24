@@ -1,13 +1,18 @@
 // Plays a virtual learner over many days against the real engine (app/js/engine.js) and the built word list,
-// and prints the numbers DESIGN section 9 sets targets for. Run `make` first (or `make simulate`).
+// and prints the numbers DESIGN section 9 sets targets for. Needs a build in dist/ (`make simulate` builds it).
 //
 // Usage: node tools/simulate.mjs [--per-day 150] [--acc 0.9 | --acc-levels 1,.97,.95,.9,.9,.85,.8]
 //                                [--days 200] [--seed 1] [--sets a1-core,a1-extra] [--quiet]
+//                                [--web dist]  (the build to read: <web>/deutsch-a1/data/sets/)
 //   --acc         probability of a correct answer on every level except the card (level 0 is always "correct")
 //   --acc-levels  per level 0,1,2,3,4,5,5a
-//   --sets        the enabled sets, in learning order (default: the sets that are on by default)
+//   --sets        the enabled built-in sets (default: the sets that are on by default); their order comes from
+//                 the order numbers of their groups
 import fs from "node:fs";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
 import * as E from "../app/js/engine.js";
+import * as SE from "../app/js/sets.js";
 
 const args = Object.fromEntries(
   process.argv
@@ -26,7 +31,7 @@ if (args.help) {
       .readFileSync(new URL(import.meta.url))
       .toString()
       .split("\n")
-      .slice(0, 9)
+      .slice(0, 11)
       .join("\n"),
   );
   process.exit(0);
@@ -43,12 +48,21 @@ const acc = Object.fromEntries(
 );
 acc["0"] = 1;
 
-const dir = new URL("../dist/deutsch-a1/data/", import.meta.url);
-const words = JSON.parse(fs.readFileSync(new URL("words.json", dir)));
-const sets = JSON.parse(fs.readFileSync(new URL("sets.json", dir)));
-const enabled = args.sets ? String(args.sets).split(",") : sets.filter((s) => s.default).map((s) => s.id);
-const order = enabled.flatMap((sid) => words.filter((w) => w.set === sid).map((w) => w.id));
-const goal = new Set(words.filter((w) => w.set === enabled[0]).map((w) => w.id)); // the first set, e.g. core
+// The built word sets, in the learning order the app builds (DESIGN 10.5) from the enabled sets.
+const dir = args.web
+  ? pathToFileURL(path.resolve(String(args.web), "deutsch-a1/data/sets") + "/")
+  : new URL("../dist/deutsch-a1/data/sets/", import.meta.url);
+const index = JSON.parse(fs.readFileSync(new URL("index.json", dir)));
+const enabled = args.sets ? String(args.sets).split(",") : index.filter((s) => s.default).map((s) => s.id);
+const sets = enabled.map((id) => {
+  const entry = index.find((s) => s.id === id);
+  if (!entry) throw new Error(`no built-in set ${id}`);
+  const res = SE.checkSet(JSON.parse(fs.readFileSync(new URL(entry.file, dir))));
+  if (!res.set) throw new Error(`set ${id} does not pass the check`);
+  return res.set;
+});
+const order = SE.orderedWords(sets).map((r) => r.uid);
+const goal = new Set(order.filter((id) => SE.splitUid(id).set === enabled[0])); // the first set, e.g. core
 
 const rng = E.seeded(SEED);
 const learner = E.seeded(SEED * 7919 + 1);

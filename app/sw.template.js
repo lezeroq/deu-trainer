@@ -29,6 +29,9 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET" || url.origin !== self.location.origin) return;
   const scope = new URL(self.registration.scope).pathname;
   if (!url.pathname.startsWith(scope)) return;
+  // The owner's own set files (sets/*.json next to the app) and requests that ask for a fresh copy (resync of a
+  // set) always go to the network: they are not part of the app and must never come from this cache.
+  if (url.pathname.startsWith(scope + "sets/") || req.cache === "no-store") return;
 
   // The app shell answers every navigation inside the scope, so it opens offline.
   if (req.mode === "navigate") {

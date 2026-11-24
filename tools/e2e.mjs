@@ -1,21 +1,98 @@
 // End-to-end test: drives the built app in headless Chrome at phone size (390×844), light and dark.
-// Usage: node tools/e2e.mjs [base-url] [screenshot-dir]   (or `make e2e`, which builds and serves dist/ first)
+// Usage: node tools/e2e.mjs [web-dir] [screenshot-dir] [port]
+//   (or `make e2e`, which builds dist/ first; `make e2e-run WEB=<dir>` tests another build)
+// It serves <web-dir> itself at http://127.0.0.1:<port>/ (default dist, 8789), with a word set file at
+// deutsch-a1/sets/e2e-kurs.json whose content the test changes, and a second, cross-origin server at <port>+1.
 // Set CHROME to the browser binary if it is not /usr/bin/google-chrome.
 //
 // The app is opened with ?debug, which exposes window.da1 (jump a word to a level, shift the clock, fake
 // history, read the current exercise) so that every level can be reached and answered on purpose.
 import puppeteer from "puppeteer-core";
 import fs from "node:fs";
+import http from "node:http";
+import path from "node:path";
+import { orderedWords } from "../app/js/sets.js";
+import { loadBuiltinSets } from "./builtin_sets.mjs";
 
-const BASE = process.argv[2] || "http://127.0.0.1:8789/deutsch-a1/";
+const WEB = path.resolve(process.argv[2] || "dist");
 const OUT = process.argv[3] || "build/e2e";
+const PORT = +(process.argv[4] || 8789);
 const CHROME = process.env.CHROME || "/usr/bin/google-chrome";
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
 
-const words = await (await fetch(new URL("data/words.json", BASE))).json();
-const sets = await (await fetch(new URL("data/sets.json", BASE))).json();
-const examples = await (await fetch(new URL("data/examples.json", BASE))).json();
+/* ---------------- the test servers ---------------- */
+
+// A set file served by the test, same origin (relative link) and cross-origin; `served.v` picks its version.
+const served = { v: 1, hits: 0 };
+function servedSet(v) {
+  const words = [
+    {
+      id: "haus",
+      w: "Haus",
+      ru: "дом",
+      pos: "noun",
+      a: ["das"],
+      pl: "Häuser",
+      ex: [["Das [[Haus]] ist alt.", "Дом старый."]],
+    },
+    { id: "garten", w: "Garten", ru: "сад", pos: "noun", a: ["der"] },
+  ];
+  const groups = [{ id: "woche-01", title: "Woche 1", order: 5 }];
+  if (v >= 2) {
+    groups.push({ id: "woche-02", title: "Woche 2", order: 6 });
+    words.push({ group: "woche-02", w: "Küche", ru: "кухня", pos: "noun", a: ["die"] });
+    words.push({ group: "woche-02", w: "kochen", ru: "готовить", pos: "verb" });
+  }
+  return JSON.stringify({ format: 1, id: "e2e-kurs", title: "E2E: Kurs", groups, words });
+}
+const TYPES = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".json": "application/json",
+  ".webmanifest": "application/manifest+json",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".txt": "text/plain; charset=utf-8",
+};
+function serveStatic(req, res) {
+  const url = new URL(req.url, "http://x");
+  if (url.pathname === "/deutsch-a1/sets/e2e-kurs.json") {
+    served.hits++;
+    res.writeHead(200, { "content-type": "application/json", "cache-control": "max-age=3600" });
+    return res.end(servedSet(served.v));
+  }
+  if (url.pathname === "/") {
+    res.writeHead(200, { "content-type": "text/html" });
+    return res.end("<!doctype html><title>e2e</title>");
+  }
+  let file = path.join(WEB, decodeURIComponent(url.pathname));
+  if (!file.startsWith(WEB)) return res.writeHead(403).end();
+  if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, "index.html");
+  if (!fs.existsSync(file)) return res.writeHead(404).end("not found");
+  res.writeHead(200, { "content-type": TYPES[path.extname(file)] || "application/octet-stream" });
+  fs.createReadStream(file).pipe(res);
+}
+const server = http.createServer(serveStatic).listen(PORT, "127.0.0.1");
+const crossServer = http
+  .createServer((req, res) => {
+    if (req.url.startsWith("/kurs-x.json")) {
+      res.writeHead(200, { "content-type": "application/json", "access-control-allow-origin": "*" });
+      return res.end(servedSet(1).replaceAll("e2e-kurs", "e2e-cross").replace("E2E: Kurs", "E2E: cross-origin"));
+    }
+    res.writeHead(404).end();
+  })
+  .listen(PORT + 1, "127.0.0.1");
+const BASE = `http://127.0.0.1:${PORT}/deutsch-a1/`;
+const CROSS = `http://127.0.0.1:${PORT + 1}/kurs-x.json`;
+
+/* ---------------- the built-in words, as the app orders them ---------------- */
+
+const BUILT = loadBuiltinSets(WEB);
+const words = orderedWords(BUILT.sets).map(({ uid, set, word }) => ({ ...word, id: uid, wid: word.id, set: set.id }));
+const examples = Object.fromEntries(words.filter((w) => w.ex.length).map((w) => [w.id, w.ex.map((e) => e[0])]));
+const sets = BUILT.index;
 const byAnswer = (w) => words.find((x) => x.w === w);
 const defaultSet = sets.find((s) => s.default);
 const firstWords = words.filter((w) => w.set === defaultSet.id);
@@ -25,10 +102,15 @@ const page = await browser.newPage();
 await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
 const problems = [];
 page.on("console", (m) => {
-  if (m.type() === "error") problems.push("console: " + m.text());
+  // a failed response is reported (or allowed) by the "response" handler below
+  if (m.type() === "error" && !m.text().startsWith("Failed to load resource")) problems.push("console: " + m.text());
 });
 page.on("pageerror", (e) => problems.push("pageerror: " + e.message));
 page.on("requestfailed", (r) => problems.push("requestfailed: " + r.url()));
+// the test asks for one missing set file on purpose; any other failed response is a problem
+page.on("response", (r) => {
+  if (r.status() >= 400 && !r.url().endsWith("/sets/missing.json")) problems.push(`HTTP ${r.status()}: ${r.url()}`);
+});
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let n = 0;
@@ -97,13 +179,21 @@ check((await text(".tabbar")).includes("Учить"), "Russian interface by defa
 
 /* ---------------- translations of example sentences ---------------- */
 
-// The real file loads in the background. The test then adds made-up translations for a few words, so the
-// hint steps do not depend on how much the content agents have translated; "Name" gets none at all.
-const realRu = await (await fetch(new URL("data/examples-ru.json", BASE))).json();
-await page.waitForFunction(() => window.da1.translations() !== null, { timeout: 10000 });
+// The translations come inside the set files; the sets that are off load after the first screen. The test then
+// adds made-up translations for a few words, so the hint steps do not depend on how much the content agents
+// have translated; "Name" gets none at all.
+await page.waitForFunction(() => window.da1.allLoaded(), { timeout: 10000 });
+const realRu = Object.fromEntries(
+  words.filter((w) => w.ex.some((e) => e[1])).map((w) => [w.id, w.ex.map((e) => e[1])]),
+);
 check(
   JSON.stringify(await page.evaluate(() => window.da1.translations())) === JSON.stringify(realRu),
-  `translations load in the background (${Object.values(realRu).flat().filter(Boolean).length} sentences)`,
+  `translations come with the sets (${Object.values(realRu).flat().filter(Boolean).length} sentences)`,
+);
+check(
+  JSON.stringify(await page.evaluate(() => window.da1.sets().map((x) => [x.id, x.loaded, x.on]))) ===
+    JSON.stringify(sets.map((x) => [x.id, true, x.default])),
+  "every built-in set loaded, the default ones on",
 );
 const fakeRu = (id, skip = []) => (examples[id] || []).map((s, i) => (skip.includes(i) ? null : `RU ${id} ${i}`));
 const hintWords = {
@@ -401,11 +491,187 @@ await shot("stats-day");
 await (await page.$(".bars")).evaluate((e) => e.scrollIntoView({ block: "center" }));
 await shot("stats-levels");
 
+/* ---------------- word sets (DESIGN 10) ---------------- */
+
+const order = () => page.evaluate(() => window.da1.order().slice());
+const setsMsg = () => page.$eval("#sets-msg", (el) => el.textContent.trim());
+const waitMsg = async (part) => {
+  await page.waitForFunction(
+    (p) => document.querySelector("#sets-msg")?.textContent.includes(p),
+    { timeout: 8000 },
+    part,
+  );
+  return setsMsg();
+};
+const upload = async (file) => {
+  await page.evaluate(() => (document.querySelector("#sets-msg").innerHTML = ""));
+  await (await page.$("#set-file")).uploadFile(file);
+};
+await click('[data-act="go"][data-tab="settings"]');
+await shot("settings");
+await click('[data-act="go"][data-tab="sets"]');
+await page.waitForSelector('[data-set-block="a1-core"]');
+check((await text(".tb-title")) === "Наборы слов", "Settings opens the Sets screen");
+check(
+  await page.$eval(
+    '[data-set="a1-core"]',
+    (el) => el.checked && !document.querySelector('[data-set="a1-extra"]').checked,
+  ),
+  "built-in sets: core on, extra off",
+);
+check((await text('[data-set-block="a1-core"] .set-head small')).includes("встроенный"), "built-in source shown");
+await shot("sets");
+await noOverflow("sets screen");
+
+// add from a file: a set with two groups, order 1 and 2, before the built-in sets (1000, 2000)
+const coreBefore = (await order()).filter((id) => id.startsWith("a1-core:")).length;
+await upload("tools/fixtures/sample-set.json");
+check((await waitMsg("добавлен")).includes("7 слов, 2 группы"), "a set from a file is added: 7 words, 2 groups");
+await page.waitForSelector('[data-set-block="kurs-herbst"]');
+let ord = await order();
+check(ord[0] === "kurs-herbst:wohnung", "its first group comes first in the learning order");
+check(
+  ord.indexOf("kurs-herbst:arbeit") > ord.indexOf("kurs-herbst:Nebenkosten") &&
+    ord.indexOf("kurs-herbst:arbeit") < ord.indexOf(ord.find((id) => id.startsWith("a1-core:"))),
+  "group 2 after group 1, both before the core words",
+);
+check((await text('[data-set-block="kurs-herbst"]')).includes("Woche 2: Arbeit"), "its groups are listed");
+await shot("sets-added", true);
+await noOverflow("sets screen with an added set");
+
+// a group switched off leaves the order; its progress is kept
+await page.evaluate(() => window.da1.setLevel("kurs-herbst:arbeit", 2));
+const arbeit = await progressOf("kurs-herbst:arbeit");
+await click('[data-group="kurs-herbst:woche-02"]');
+ord = await order();
+check(
+  !ord.includes("kurs-herbst:arbeit") && ord.includes("kurs-herbst:wohnung"),
+  "a group switched off leaves the order",
+);
+check(
+  await page.evaluate(() => window.da1.state.settings.groupsOff?.["kurs-herbst:woche-02"] === true),
+  "settings.groupsOff stores it",
+);
+check(JSON.stringify(await progressOf("kurs-herbst:arbeit")) === JSON.stringify(arbeit), "its progress is kept");
+check((await order()).filter((id) => id.startsWith("a1-core:")).length === coreBefore, "core words unaffected");
+
+// the word card shows set and group
+await click('[data-act="go"][data-tab="words"]');
+await page.$eval("#word-search", (el) => {
+  el.value = "wohnung";
+  el.dispatchEvent(new Event("input", { bubbles: true }));
+});
+await sleep(400);
+await click('[data-act="open-word"][data-id="kurs-herbst:wohnung"]');
+await page.waitForSelector(".wcard .facts");
+const facts = await text(".wcard .facts");
+check(facts.includes("Курс: осень") && facts.includes("Woche 1: Wohnen"), "the word card shows set and group");
+await shot("word-card-added-set");
+await click('[data-act="close-word"]');
+await page.$eval("#word-search", (el) => {
+  el.value = "";
+  el.dispatchEvent(new Event("input", { bubbles: true }));
+});
+await click('[data-act="go"][data-tab="settings"]');
+await click('[data-act="go"][data-tab="sets"]');
+
+// add from a link: a relative address on the same server
+await page.type("#set-link", "sets/e2e-kurs.json");
+await click('.link-form [type="submit"]');
+check((await waitMsg("добавлен")).includes("2 слова"), "a set from a relative link is added");
+check((await text('[data-set-block="e2e-kurs"] .set-head small')).includes("sets/e2e-kurs.json"), "the link is shown");
+check(
+  (await page.evaluate(() => window.da1.state.settings.sets["e2e-kurs"])) === undefined,
+  "a new set is on without a stored switch",
+);
+const hitsAfterAdd = served.hits;
+// progress of a word of it, then the file gains a group, then resync
+await page.evaluate(() => window.da1.setLevel("e2e-kurs:haus", 3));
+const haus = await progressOf("e2e-kurs:haus");
+served.v = 2;
+await click('[data-act="set-resync"][data-set="e2e-kurs"]');
+const resynced = await waitMsg("обновлён");
+check(resynced.includes("+2 слова") && resynced.includes("1 новая группа"), `resync tells what changed: ${resynced}`);
+check(served.hits === hitsAfterAdd + 1, "resync fetched the file from the server, not from a cache");
+check(
+  JSON.stringify(await progressOf("e2e-kurs:haus")) === JSON.stringify(haus),
+  "progress of an existing word survives",
+);
+ord = await order();
+check(ord.includes("e2e-kurs:Küche") && ord.includes("e2e-kurs:kochen"), "the new group is on");
+await shot("sets-resynced", true);
+await click('[data-act="set-resync"][data-set="e2e-kurs"]');
+check((await waitMsg("без изменений")).length > 0, "a second resync: no changes");
+
+// a cross-origin link (like raw.githubusercontent.com)
+await page.$eval("#set-link", (el) => (el.value = ""));
+await page.type("#set-link", CROSS);
+await click('.link-form [type="submit"]');
+await waitMsg("добавлен");
+check(!!(await page.$('[data-set-block="e2e-cross"]')), "a set from a cross-origin link is added");
+
+// broken files change nothing
+const setsBefore = JSON.stringify(await page.evaluate(() => window.da1.sets()));
+const bad = `${OUT}/bad-set.json`;
+fs.writeFileSync(
+  bad,
+  JSON.stringify({ format: 1, id: "kaputt", title: "K", words: [{ w: "a", ru: "b" }, { w: "c" }] }),
+);
+await upload(bad);
+check((await waitMsg("не загружен")).includes("Слово 2 (c): нет поля «ru»"), "a bad file says which word and field");
+await shot("sets-bad-file");
+fs.writeFileSync(bad, JSON.stringify({ format: 1, id: "a1-core", title: "K", words: [{ w: "a", ru: "b" }] }));
+await upload(bad);
+check((await waitMsg("встроенный")).length > 0, "a built-in id is refused");
+fs.writeFileSync(bad, "{ not json");
+await upload(bad);
+check((await waitMsg("JSON")).length > 0, "not JSON is refused");
+await page.$eval("#set-link", (el) => (el.value = ""));
+await page.type("#set-link", `http://127.0.0.1:${PORT}/deutsch-a1/sets/missing.json`);
+await click('.link-form [type="submit"]');
+check((await waitMsg("Не удалось загрузить")).includes("404"), "a failed fetch is reported");
+check(JSON.stringify(await page.evaluate(() => window.da1.sets())) === setsBefore, "nothing changed");
+fs.rmSync(bad);
+
+// the same id again: replace after a confirmation
+await upload("tools/fixtures/sample-set.json");
+await page.waitForSelector('[data-act="set-replace"]');
+await shot("sets-confirm-replace");
+await click('[data-act="set-replace"]');
+check((await waitMsg("без изменений")).length > 0, "re-importing the same file: no changes");
+check(
+  await page.evaluate(() => window.da1.state.settings.groupsOff?.["kurs-herbst:woche-02"] === true),
+  "the group stays off after an update",
+);
+
+// delete a set, keeping its progress
+await page.evaluate(() => window.da1.setLevel("e2e-cross:haus", 1));
+await click('[data-act="set-ask-delete"][data-set="e2e-cross"]');
+await shot("sets-confirm-delete");
+await click('[data-act="set-delete"][data-keep="1"]');
+await waitMsg("удалён");
+check(!(await page.$('[data-set-block="e2e-cross"]')), "a deleted set is gone");
+check(!!(await progressOf("e2e-cross:haus")), "its progress is kept when asked to");
+check(!(await order()).some((id) => id.startsWith("e2e-cross:")), "its words left the order");
+
+// switching the extra set on adds its words
+await click('[data-set="a1-extra"]');
+await sleep(200);
+ord = await order();
+check(
+  sets.filter((x) => !x.default).every((x) => ord.filter((id) => id.startsWith(x.id + ":")).length === x.count),
+  "switching a built-in set on adds its words",
+);
+await shot("sets-extra-on", true);
+
 /* ---------------- settings: export, reset, import ---------------- */
 
 await click('[data-act="go"][data-tab="settings"]');
-await shot("settings");
 const exported = await page.evaluate(() => window.da1.exportData());
+check(
+  exported.format === 2 && exported.sets.map((x) => x.id).join() === "kurs-herbst,e2e-kurs",
+  "the backup is format 2 with the added sets",
+);
 const file = `${OUT}/export.json`;
 fs.writeFileSync(file, JSON.stringify(exported));
 await click('[data-act="ask-reset"]');
@@ -414,9 +680,14 @@ check(
   await page.evaluate(() => Object.keys(window.da1.state.learn.progress).length === 0),
   "reset empties the progress",
 );
+await click('[data-act="go"][data-tab="sets"]');
+await click('[data-act="set-ask-delete"][data-set="kurs-herbst"]');
+await click('[data-act="set-delete"][data-keep="0"]');
+await waitMsg("удалён");
+await click('[data-act="go"][data-tab="settings"]');
 const input = await page.$("#import-file");
 await input.uploadFile(file);
-await sleep(500);
+await sleep(700);
 check(
   await page.evaluate(
     (k) => Object.keys(window.da1.state.learn.progress).length === k,
@@ -424,28 +695,16 @@ check(
   ),
   "import restores the progress",
 );
+check(
+  await page.evaluate(() => window.da1.sets().some((x) => x.id === "kurs-herbst" && x.loaded)),
+  "import restores a deleted added set",
+);
 fs.writeFileSync(file, JSON.stringify({ ...exported, app: "other" }));
 await (await page.$("#import-file")).uploadFile(file);
 await sleep(400);
 check((await text("#toast")).includes("не подходит"), "a foreign file is rejected");
 fs.rmSync(file);
 
-// every set has a switch; turning one on adds its words
-const extraSet = sets.find((s) => !s.default);
-if (extraSet) {
-  await click(`#set-${extraSet.id}`);
-  await click('[data-act="go"][data-tab="words"]');
-  await page.$eval("#word-search", (el) => {
-    el.value = "";
-    el.dispatchEvent(new Event("input", { bubbles: true }));
-  });
-  await sleep(300);
-  check(
-    (await text("#word-list .note")).includes(String(defaultSet.count + extraSet.count)),
-    `turning on “${extraSet.id}” adds its words`,
-  );
-  await click('[data-act="go"][data-tab="settings"]');
-}
 await click('[data-act="set-lang"][data-v="en"]');
 await shot("settings-en", true);
 check((await text(".tabbar")).includes("Learn"), "English interface");
@@ -472,6 +731,10 @@ await click('[data-act="go"][data-tab="stats"]');
 await shot("dark-stats");
 await click('[data-act="go"][data-tab="words"]');
 await shot("dark-words");
+await click('[data-act="go"][data-tab="settings"]');
+await click('[data-act="go"][data-tab="sets"]');
+await page.waitForSelector('[data-set-block="kurs-herbst"]');
+await shot("dark-sets", true);
 // "system" follows the phone
 await click('[data-act="go"][data-tab="settings"]');
 await click('[data-act="set-theme"][data-v="system"]');
@@ -491,6 +754,10 @@ const before = await page.evaluate(() => window.da1.state.learn.tick);
 await page.reload({ waitUntil: "networkidle0" });
 await page.waitForSelector(".kpis");
 check((await page.evaluate(() => window.da1.state.learn.tick)) === before, "progress survives a reload");
+check(
+  await page.evaluate(() => window.da1.sets().some((x) => x.id === "e2e-kurs" && x.loaded)),
+  "added sets survive a reload",
+);
 check(await page.evaluate(async () => !!(await navigator.serviceWorker.ready).active), "service worker active");
 await sleep(1000);
 await page.setOfflineMode(true);
@@ -500,38 +767,92 @@ await click('[data-act="start"][data-mode="learn"]');
 check(!!(await current()), "the app starts and teaches offline");
 await page.setOfflineMode(false);
 
-/* ---------------- progress stored by an earlier version ---------------- */
+/* ---------------- stored progress, and the owner's converted backup ---------------- */
 
-// A fresh profile holding exactly what an earlier version wrote must load it unchanged.
-const fixture = JSON.parse(fs.readFileSync(new URL("fixtures/progress-v1.json", import.meta.url)));
-const old = await (await browser.createBrowserContext()).newPage();
-await old.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
-old.on("pageerror", (e) => problems.push("pageerror (old progress): " + e.message));
-// write the storage from a page of the same origin outside the app, so no app code runs in between
-await old.goto(new URL("/", BASE).href);
-await old.evaluate((raw) => {
-  localStorage.clear();
-  for (const [k, v] of Object.entries(raw)) localStorage.setItem(k, v);
-}, fixture.localStorage);
-await old.goto(BASE + "?debug", { waitUntil: "networkidle0" });
-await old.waitForSelector(".kpis");
-const loaded = await old.evaluate(() => JSON.parse(JSON.stringify(window.da1.state)));
-check(
-  JSON.stringify(loaded.learn) === JSON.stringify(fixture.exported.learn) &&
-    JSON.stringify(loaded.days) === JSON.stringify(fixture.exported.days) &&
-    JSON.stringify(loaded.settings) === JSON.stringify(fixture.exported.settings),
-  `progress stored by version ${fixture.version} loads unchanged`,
-);
-const stored = await old.evaluate(() => ({ ...localStorage }));
-check(
-  Object.entries(fixture.localStorage).every(
-    ([k, v]) => JSON.stringify(JSON.parse(stored[k])) === JSON.stringify(JSON.parse(v)),
-  ),
-  "opening the app does not rewrite it",
-);
-await old.screenshot({ path: `${OUT}/${String(++n).padStart(2, "0")}-old-progress.png` });
+// A fresh browser profile; `storage` (raw localStorage entries) is written from a page of the same origin
+// outside the app, so no app code runs in between.
+async function freshProfile(name, storage = {}) {
+  const p = await (await browser.createBrowserContext()).newPage();
+  await p.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
+  p.on("pageerror", (e) => problems.push(`pageerror (${name}): ${e.message}`));
+  await p.goto(new URL("/", BASE).href);
+  await p.evaluate((raw) => {
+    localStorage.clear();
+    for (const [k, v] of Object.entries(raw)) localStorage.setItem(k, v);
+  }, storage);
+  await p.goto(BASE + "?debug", { waitUntil: "networkidle0" });
+  await p.waitForSelector(".kpis");
+  return p;
+}
+// The engine's next exercise is a word the app knows, of the enabled sets.
+async function nextIsSensible(p, what) {
+  await p.$eval('[data-act="start"][data-mode="learn"]', (el) => el.click());
+  await sleep(150);
+  const r = await p.evaluate(() => {
+    const ex = window.da1.current();
+    return ex && { id: ex.id, known: !!window.da1.byId(ex.id), enabled: window.da1.order().includes(ex.id) };
+  });
+  check(!!r && r.known && r.enabled, `${what}: the next exercise is a known, enabled word (${r?.id})`);
+  await p.$eval('[data-act="close-run"]', (el) => el.click());
+}
+const storageOf = (p) => p.evaluate(() => ({ ...localStorage }));
+
+// Progress in the current shape (with a word of a set that is not there, and a group switched off) loads as
+// it is and opening the app does not rewrite it.
+{
+  const fixture = JSON.parse(fs.readFileSync(new URL("fixtures/progress-v2.json", import.meta.url)));
+  const p = await freshProfile("stored progress", fixture.localStorage);
+  const stored = await storageOf(p);
+  check(
+    Object.entries(fixture.localStorage).every(([k, v]) => stored[k] === v),
+    "stored progress: opening the app does not rewrite it",
+  );
+  // learn is compared as stored: the home screen wakes due words in memory (DESIGN 6.2)
+  const state = await p.evaluate(() => JSON.parse(JSON.stringify(window.da1.state)));
+  check(
+    JSON.stringify(state.days) === JSON.stringify(fixture.exported.days) &&
+      JSON.stringify(state.settings) === JSON.stringify(fixture.exported.settings),
+    "stored progress: days and settings load unchanged",
+  );
+  await nextIsSensible(p, "stored progress");
+  await p.close();
+}
+
+// The owner's real progress: their format 1 export, converted once by tools/convert_backup.mjs, imported
+// through Settings in a fresh profile.
+{
+  const v1 = JSON.parse(fs.readFileSync(new URL("fixtures/owner-backup-2026-11-24.json", import.meta.url)));
+  const p = await freshProfile("owner backup import");
+  await p.$eval('[data-act="go"][data-tab="settings"]', (el) => el.click());
+  await p.waitForSelector("#import-file");
+  await (await p.$("#import-file")).uploadFile("tools/fixtures/owner-backup-2026-11-24.v2.json");
+  await sleep(800);
+  check((await p.$eval("#toast", (el) => el.textContent)).includes("загружен"), "owner backup import: accepted");
+  const learn = JSON.parse((await storageOf(p))["da1:v2:learn"]);
+  const state = await p.evaluate(() => JSON.parse(JSON.stringify(window.da1.state)));
+  check(Object.keys(learn.progress).length === 60, "owner backup import: 60 words");
+  check(
+    Object.entries(v1.learn.progress).every(
+      ([id, e]) => JSON.stringify(learn.progress[`${BUILT.lookup.get(id)}:${id}`]) === JSON.stringify(e),
+    ),
+    "owner backup import: every word under <set>:<id> with the same state",
+  );
+  check(learn.tick === 335 && learn.last === "a1-core:w0798", "owner backup import: tick 335, last mapped");
+  check(
+    JSON.stringify(state.days) === JSON.stringify(v1.days) &&
+      JSON.stringify(state.settings) === JSON.stringify(v1.settings),
+    "owner backup import: days and settings identical",
+  );
+  await p.$eval('[data-act="go"][data-tab="learn"]', (el) => el.click());
+  await p.waitForSelector(".kpis");
+  await p.screenshot({ path: `${OUT}/${String(++n).padStart(2, "0")}-owner-progress.png` });
+  await nextIsSensible(p, "owner backup import");
+  await p.close();
+}
 
 await browser.close();
+server.close();
+crossServer.close();
 const real = problems.filter((p) => !(p.startsWith("requestfailed") && p.includes("offline")));
 console.log(real.length ? "\nPROBLEMS:\n" + real.join("\n") : "\nno problems");
 console.log(`${n} screenshots in ${OUT}`);

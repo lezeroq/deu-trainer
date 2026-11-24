@@ -2,14 +2,14 @@
 
 Usage: python3 tools/build_app.py [out-dir]   (default dist/deutsch-a1/, which may be served live)
 
-Copies app/ (except the service worker template), then writes
-  data/words.json      the word list in rank order, compact: { id, w, a, pl, fem, ru, pos, set, f, d }
-  data/sets.json       the word sets in learning order: [{ id, title, count, default }]
-  data/examples.json   { id: [sentence, ...] }: the content sentences, else the source list's own examples
-  data/examples-ru.json { id: [ru | null, ...] }: Russian translations aligned with examples.json (words
-                       without any translation are left out)
-  data/forms.json      { id: [form, ...] }: inflected forms for the "right word, wrong form" check
-  js/version.js, sw.js version hash over all files, service worker precaching all of them
+Copies app/ (except the service worker template) and docs/SET_FORMAT.md (as set-format.txt), then writes
+  data/sets/<id>.json   every built-in word set in the set file format (docs/SET_FORMAT.md, DESIGN 10.1):
+                        words in rank order with gloss, forms, examples and their translations inside
+  data/sets/index.json  [{ id, title, file, default, count }] in list order
+  js/version.js, sw.js  version hash over all files, service worker precaching all of them
+and copies the owner's own sets, sets/*.json, unchanged to <out>/sets/ (not precached, not in the version).
+Every set file written or copied is run through the app's own check (tools/check_sets.mjs, needs node); a
+file that fails it is reported with a warning.
 
 The content files (data/glosses.json, data/forms.json, data/adjectives.json, data/examples/*.json,
 data/translations/*.json) may be
@@ -21,6 +21,7 @@ import hashlib
 import json
 import re
 import shutil
+import subprocess
 import sys
 from collections.abc import Callable
 from pathlib import Path
@@ -30,21 +31,25 @@ ROOT = Path(__file__).resolve().parent.parent
 APP = ROOT / "app"
 DATA = ROOT / "data"
 DIST = ROOT / "dist" / "deutsch-a1"  # served at /deutsch-a1/ (main() takes another one from the command line)
+OWN_SETS = ROOT / "sets"  # the owner's own set files, served next to the app at sets/
 SW_TEMPLATE = "sw.template.js"
 
-# Word sets in learning order. A word belongs to the first set whose rule matches it.
+# The built-in word sets. A word belongs to the first set whose rule matches it. `order` is the order number of
+# the set's single group (DESIGN 10.5): the owner's own sets with smaller numbers come first.
 # A later set (A2, ...) is one more entry here plus its words; the app needs no change.
 SETS: list[dict[str, Any]] = [
     {
         "id": "a1-core",
         "title": {"ru": "A1: основные слова", "en": "A1: core words"},
         "default": True,
+        "order": 1000,
         "rule": lambda w: bool(w.get("important")),
     },
     {
         "id": "a1-extra",
         "title": {"ru": "A1: дополнительные слова", "en": "A1: additional words"},
         "default": False,
+        "order": 2000,
         "rule": lambda w: not w.get("important"),
     },
 ]
@@ -176,84 +181,157 @@ def set_of(w: dict[str, Any]) -> str:
     raise SystemExit(f"word {w['id']} belongs to no set")
 
 
-def build_data() -> None:
-    words = sorted(load_json(DATA / "words.json"), key=lambda w: w["rank"])
-    ids = {w["id"] for w in words}
-    glosses = load_optional(DATA / "glosses.json", dict, "glosses")
-    forms = load_optional(DATA / "forms.json", dict, "forms")
-    adjectives = set(load_optional(DATA / "adjectives.json", list, "adjectives"))
-    content = load_examples(ids)
-    translations = load_translations(ids)
-
-    out_words = []
+def word_forms(words: list[dict[str, Any]], forms: dict[str, Any], adjectives: set[str]) -> dict[str, list[str]]:
+    """{ id: [form, ...] }: the content forms, plus the adjective endings of adjectives."""
+    out: dict[str, list[str]] = {}
     for w in words:
-        gloss = glosses.get(w["id"])
-        out_words.append(
-            {
-                "id": w["id"],
-                "w": w["answer"],
-                "a": w["articles"],
-                "pl": w["plural"],
-                "fem": w["feminine"],
-                "ru": gloss if isinstance(gloss, str) and gloss.strip() else w["ru"],
-                "pos": w["pos"],
-                "set": set_of(w),
-                "f": w["freq"],
-                "d": w["difficulty"],
-            }
-        )
-
-    examples, examples_ru = ship_examples(words, content, translations)
-    source_only = [wid for wid in examples if wid not in content]
-    from_source = len(source_only)
-    unmarked = sum(1 for wid in source_only for s in examples[wid] if not MARK_RE.search(s))
-
-    out_forms: dict[str, list[str]] = {}
-    for wid in sorted(ids):
+        wid = w["id"]
         base = forms.get(wid)
-        lst = [f for f in base if isinstance(f, str)] if isinstance(base, list) else []
+        lst = [f for f in base if isinstance(f, str) and f.strip()] if isinstance(base, list) else []
         if wid in adjectives:
-            stems = lst or [next(w["answer"] for w in words if w["id"] == wid)]
+            stems = lst or [w["answer"]]
             lst = lst + [s + e for s in stems[:1] for e in ADJ_ENDINGS]
         if lst:
-            out_forms[wid] = list(dict.fromkeys(lst))
+            out[wid] = list(dict.fromkeys(lst))
+    return out
 
-    sets = [
-        {
-            "id": s["id"],
-            "title": s["title"],
-            "count": sum(1 for w in out_words if w["set"] == s["id"]),
-            "default": s["default"],
-        }
-        for s in SETS
-    ]
-    write_json(DIST / "data" / "words.json", out_words)
-    write_json(DIST / "data" / "sets.json", sets)
-    write_json(DIST / "data" / "examples.json", examples)
-    write_json(DIST / "data" / "examples-ru.json", examples_ru)
-    write_json(DIST / "data" / "forms.json", out_forms)
+
+def set_word(
+    w: dict[str, Any],
+    gloss: Any,
+    forms: list[str] | None,
+    examples: list[str] | None,
+    examples_ru: list[str | None] | None,
+) -> dict[str, Any]:
+    """A word of the set file format (docs/SET_FORMAT.md); empty optional fields are left out."""
+    out: dict[str, Any] = {
+        "id": w["id"],
+        "w": w["answer"],
+        "ru": gloss.strip() if isinstance(gloss, str) and gloss.strip() else w["ru"],
+        "pos": w["pos"],
+    }
+    if w["articles"]:
+        out["a"] = w["articles"]
+    if w["plural"]:
+        out["pl"] = w["plural"]
+    if w["feminine"]:
+        out["fem"] = w["feminine"]
+    if forms:
+        out["forms"] = forms
+    if examples:
+        ru = examples_ru or []
+        out["ex"] = [[s, ru[i]] if i < len(ru) and ru[i] else [s] for i, s in enumerate(examples)]
+    out["f"] = round(w["freq"], 3)
+    return out
+
+
+def build_sets(words: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The built-in sets in the set file format, words in rank order. Returns them in the order of SETS."""
+    ids = {w["id"] for w in words}
+    glosses = load_optional(DATA / "glosses.json", dict, "glosses")
+    forms = word_forms(
+        words,
+        load_optional(DATA / "forms.json", dict, "forms"),
+        set(load_optional(DATA / "adjectives.json", list, "adjectives")),
+    )
+    content = load_examples(ids)
+    translations = load_translations(ids)
+    examples, examples_ru = ship_examples(words, content, translations)
+
+    source_only = [wid for wid in examples if wid not in content]
+    unmarked = sum(1 for wid in source_only for s in examples[wid] if not MARK_RE.search(s))
     n_gloss = sum(1 for w in words if isinstance(glosses.get(w["id"]), str))
-    per_set = ", ".join(f"{s['id']} {s['count']}" for s in sets)
-    print(f"words: {len(out_words)} ({per_set}), {n_gloss} clean glosses")
+    print(f"words: {len(words)}, {n_gloss} clean glosses, {len(forms)} with forms")
     print(
-        f"examples: {len(content)} words with content sentences, {from_source} with source-list examples only "
+        f"examples: {len(content)} words with content sentences, {len(source_only)} with source-list examples only "
         f"({unmarked} of those sentences unmarked), {len(words) - len(examples)} without any"
     )
-    print(f"forms: {len(out_forms)} words")
     n_sent = sum(len(v) for v in examples.values())
     n_ru = sum(1 for v in examples_ru.values() for r in v if r)
     print(f"translations: {n_ru} of {n_sent} shipped sentences, {len(examples_ru)} words")
+
+    out = []
+    for s in SETS:
+        members = [w for w in words if set_of(w) == s["id"]]
+        out.append(
+            {
+                "format": 1,
+                "id": s["id"],
+                "title": s["title"],
+                "groups": [{"id": "main", "title": s["title"], "order": s["order"]}],
+                "words": [
+                    set_word(
+                        w, glosses.get(w["id"]), forms.get(w["id"]), examples.get(w["id"]), examples_ru.get(w["id"])
+                    )
+                    for w in members
+                ],
+            }
+        )
+    return out
+
+
+def build_data() -> list[Path]:
+    """Writes data/sets/<id>.json and data/sets/index.json; returns the set files."""
+    words = sorted(load_json(DATA / "words.json"), key=lambda w: w["rank"])
+    sets = build_sets(words)
+    index = []
+    files = []
+    for s, spec in zip(sets, SETS):
+        path = DIST / "data" / "sets" / f"{s['id']}.json"
+        write_json(path, s)
+        files.append(path)
+        index.append(
+            {
+                "id": s["id"],
+                "title": s["title"],
+                "file": path.name,
+                "default": spec["default"],
+                "count": len(s["words"]),
+            }
+        )
+        print(f"set {s['id']}: {len(s['words'])} words, {path.stat().st_size // 1024} KB")
+    write_json(DIST / "data" / "sets" / "index.json", index)
+    return files
+
+
+def check_sets(files: list[Path], what: str) -> None:
+    """Runs the app's own set check (tools/check_sets.mjs) on set files; a bad file is a warning, not an error."""
+    if not files:
+        return
+    node = shutil.which("node")
+    if not node:
+        print(f"WARN {what}: node not found, set files not checked")
+        return
+    res = subprocess.run(
+        [node, str(ROOT / "tools" / "check_sets.mjs"), *map(str, files)], capture_output=True, text=True, check=False
+    )
+    for line in (res.stdout + res.stderr).splitlines():
+        print(line if res.returncode == 0 else f"WARN {what}: {line}")
+
+
+def copy_own_sets() -> list[Path]:
+    """sets/*.json (the owner's own sets) copied unchanged to <dist>/sets/: not precached, not in the version."""
+    src = sorted(OWN_SETS.glob("*.json"))
+    if not src:
+        return []
+    (DIST / "sets").mkdir(parents=True, exist_ok=True)
+    for p in src:
+        shutil.copyfile(p, DIST / "sets" / p.name)
+    print(f"own sets: {len(src)} copied to {(DIST / 'sets').as_posix()}")
+    return src
 
 
 def copy_app() -> None:
     if DIST.exists():
         shutil.rmtree(DIST)
     shutil.copytree(APP, DIST, ignore=shutil.ignore_patterns(SW_TEMPLATE, ".*"))
+    # the set format description, linked from the Sets screen (plain text, so a phone shows it)
+    shutil.copyfile(ROOT / "docs" / "SET_FORMAT.md", DIST / "set-format.txt")
 
 
 def app_files() -> list[str]:
     files = [p.relative_to(DIST).as_posix() for p in DIST.rglob("*") if p.is_file()]
-    return sorted(f for f in files if f not in ("sw.js", "js/version.js"))
+    return sorted(f for f in files if f not in ("sw.js", "js/version.js") and not f.startswith("sets/"))
 
 
 def build_sw() -> None:
@@ -276,8 +354,10 @@ def main() -> None:
     if len(sys.argv) > 1:
         DIST = Path(sys.argv[1]).resolve()
     copy_app()
-    build_data()
+    built = build_data()
     build_sw()
+    check_sets(built, "built-in set")
+    check_sets(copy_own_sets(), "own set (sets/)")
     print(f"built {DIST}")
 
 
