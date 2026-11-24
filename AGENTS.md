@@ -71,7 +71,7 @@ make format     # black, isort, eslint --fix, prettier
   such as "Sehenswürdigkeit", "Auf Wiederhören", "siebenundzwanzigst".
 - Python: black and isort (line length 120), pyright, standard library only. JS/CSS/HTML/JSON/Markdown:
   Prettier (width 120), ESLint recommended rules.
-- `dist/` is served live by a systemd user service at port 8788, so `make` (and `make e2e`, which builds)
+- `dist/` is served live by a systemd user service at port 8788 (`tools/serve.py`, which sends `Cache-Control: no-cache`), so `make` (and `make e2e`, which builds)
   deploys. To try a build without deploying it, use `python3 tools/build_app.py <out-dir>/deutsch-a1` and
   serve `<out-dir>` on another port (`make e2e-run WEB=<out-dir>` tests it). Tests and `make serve` use port
   8789 (e2e also 8790).
