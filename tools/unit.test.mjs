@@ -1532,6 +1532,15 @@ test("irregular slots: the persons whose form differs from the regular pattern",
   assert.deepEqual(F.irregularSlots({ w: "Haus", ru: "дом" }), [], "no conj, no forms");
 });
 
+test("regular verbs: no irregular person, so no table of forms (DESIGN 11.3)", () => {
+  const ws = formsSet().words;
+  assert.deepEqual(
+    ws.filter((w) => F.isRegularVerb(w)).map((w) => w.id),
+    ["arbeiten", "aufstehen"],
+  );
+  assert.equal(F.isRegularVerb({ w: "Haus", ru: "дом" }), false, "a word without forms is no regular verb");
+});
+
 test("forms word: the exercise of each step; steps 0–4 go up on a right answer and down after 2 wrong", () => {
   const exs = [0, 1, 2, 3, 4, 5, 6, 7].map((s) => E.exerciseFor(word(s), E.seeded(1), "forms"));
   assert.deepEqual(exs, ["0", "1", "2", "3", "5a", "fc", "ft", "fs"]);

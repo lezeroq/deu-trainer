@@ -502,8 +502,13 @@ without `-en`/`-n` (and without the separable prefix, which is the last word of 
 `e, st, t, en, t`, with the usual `-e-` after `t`/`d` stems (`arbeitet`) and `-t` instead of `-st` after
 `s`/`ß`/`z`/`x` (`heißt`); these two count as regular. The highlighted part is what remains between the
 common beginning and common end of the regular and the real form (`f[ä]hrst`, `n[imm]st`, `[weiß]`, a
-missing ending in `ich kann_`). A verb with no difference has no note (owner's correction, 2026-11-25): its
-table simply shows the greyed endings.
+missing ending in `ich kann_`).
+
+A verb with no difference (no irregular slot: kommen, wohnen, arbeiten, heißen, aufstehen) shows no table at all
+(owner's correction, 2026-11-25): no heading, no rows. Instead its headline has a quiet marker in parentheses
+after the infinitive, "kommen (прав.)" / "kommen (reg.)": muted colour, normal weight, half the headline size,
+on the same line (it wraps with the word). It is not spoken and is no part of any answer or tiles. This applies
+on the card, the word page and the word sheet; verbs with an irregular slot keep the full table.
 
 Owner's correction (2026-11-25): there is no legend under the table (no texts that explain the interface). A
 verb in which every slot is irregular (`sein`) has no rule to compare with: its forms are shown plain, without
@@ -567,6 +572,8 @@ missing word itself cannot be tapped, the others can.
 - **11.4:** words of phrases are found after the words themselves ("Hause" → "zu Hause"); a marked word always
   leads to the sentence's own word first; up to six matches in the sheet. Gap sentences of exercise 5 also have
   tappable words (not the gap).
+- **Regular verbs** (`forms.isRegularVerb`): the marker of 11.3 instead of the table; their path (levels 0–4,
+  then 5) is unchanged.
 - **Screens:** levels as in section 5 (badge "Уровень 1a · Формы", six dots, six buckets on home and in the
   statistics). The sheet after a sitting says "not every form right" and marks the missed persons in the table,
   without counts; after a sentence nothing counts the right answers. The `?debug` level buttons of the word page

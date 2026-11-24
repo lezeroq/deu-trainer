@@ -176,6 +176,10 @@ export function formsTable(word) {
   return { rows, regular: rows.every((r) => !r.irregular), plain: rows.every((r) => r.irregular) };
 }
 
+// A verb with forms none of which differs from the regular pattern (kommen, arbeiten, aufstehen): it shows no
+// table of forms, only a quiet "regular" marker after the infinitive (DESIGN 11.3).
+export const isRegularVerb = (word) => isFormsWord(word) && irregularSlots(word).length === 0;
+
 // The irregular slots of a verb: those whose form differs from the regular pattern (DESIGN 11.2: only they get
 // the forms choice and the forms typing). [] for a regular verb.
 export const irregularSlots = (word) =>

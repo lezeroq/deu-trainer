@@ -732,8 +732,13 @@ check((await page.$$(".wcard .fe")).length >= 5, "the endings are set apart");
 await shot("forms-card-stem-change");
 ex = await exerciseFor(V("arbeiten"), 0);
 check(
-  !(await page.$(".wcard .ftable mark.fi")) && !(await page.$(".wcard .fnote, .wcard .fbox > p + p")),
-  "arbeiten: regular, only the endings greyed and no note",
+  !(await page.$(".wcard .ftable, .wcard .forms-h")) && (await text(".wcard .wde .wreg")) === "(прав.)",
+  "arbeiten: a regular verb has no table, only “(прав.)” after the infinitive",
+);
+check(
+  (await page.$$eval(".wcard [data-act='speak']", (b) => b.map((x) => x.dataset.text).join())) === "arbeiten" ||
+    !(await page.$(".wcard [data-act='speak']")),
+  "the marker is not spoken",
 );
 await shot("forms-card-regular");
 await click('[data-act="card-next"]');
@@ -812,8 +817,22 @@ ex = await exerciseFor(V("aufstehen"), 0);
 await click('.wcard .tw[data-m="1"]');
 await page.waitForSelector(".sheet.peek");
 check((await text(".sheet.peek .peek-word")).includes("aufstehen"), "a marked word opens the sentence's own word");
-check(!!(await page.$(".sheet.peek .ftable")), "with its table of forms");
+check(
+  !(await page.$(".sheet.peek .peek-word:first-of-type .ftable")) &&
+    (await text(".sheet.peek .peek-word .wreg")) === "(прав.)",
+  "a regular verb in the word sheet: the marker, no table",
+);
 await shot("peek-own-word");
+await click('.peek-top [data-act="peek-close"]');
+// the headline with the marker wraps with the word at 390 px
+check(
+  (await text(".wcard .wde")) === "aufstehen (прав.)" && !(await page.$(".wcard .ftable")),
+  "aufstehen: the marker on the card",
+);
+await noOverflow("a regular separable verb with its marker");
+await shot("forms-card-aufstehen");
+await click('.wcard .tw[data-m="1"]');
+await page.waitForSelector(".sheet.peek");
 await click('.peek-top [data-act="peek-close"]');
 check(!(await page.$(".sheet.peek")) && (await current()).id === V("aufstehen"), "closing returns to the exercise");
 const cardWords = await page.$$eval(".wcard .tw", (els) => els.map((e) => e.textContent));
@@ -1080,6 +1099,17 @@ check(
 await shot("forms-word-page-koennen");
 await click('[data-act="close-word"]');
 await page.$eval("#word-search", (el) => {
+  el.value = "aufstehen";
+  el.dispatchEvent(new Event("input", { bubbles: true }));
+});
+await sleep(400);
+await click(`[data-act="open-word"][data-id="${V("aufstehen")}"]`);
+await page.waitForSelector(".wcard .wreg");
+check(!(await page.$(".wcard .ftable")), "word page of a regular verb: the marker, no table");
+await noOverflow("word page of a regular verb");
+await shot("forms-word-page-aufstehen");
+await click('[data-act="close-word"]');
+await page.$eval("#word-search", (el) => {
   el.value = "";
   el.dispatchEvent(new Event("input", { bubbles: true }));
 });
@@ -1150,6 +1180,12 @@ await exerciseFor("verben-test:fahren", 0);
 await shot("dark-forms-card");
 await exerciseFor("verben-test:können", 0);
 await shot("dark-forms-card-koennen");
+await exerciseFor("verben-test:aufstehen", 0);
+await shot("dark-forms-card-aufstehen");
+await click('.wcard .tw[data-m="1"]');
+await page.waitForSelector(".sheet.peek");
+await shot("dark-peek-aufstehen");
+await click('.peek-top [data-act="peek-close"]');
 await click(".wcard .tw");
 await page.waitForSelector(".sheet.peek");
 await shot("dark-peek");

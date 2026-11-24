@@ -525,6 +525,10 @@ const partsHTML = (parts, plain = false) =>
         )
         .join("");
 
+const isRegularVerb = (w) => F.isFormsWord(w) && !w.irr.length;
+// The table of forms on the card, the word page and the word sheet: verbs with an irregular form only.
+const tableOf = (w) => (F.isFormsWord(w) && !isRegularVerb(w) ? formsTableHTML(w) : "");
+
 // The forms of a verb by person, endings quiet, what is irregular in the accent colour. `results`: the answers
 // of a sitting by slot ({ ok, given }), shown in a third column.
 function formsTableHTML(w, results = null) {
@@ -567,10 +571,13 @@ function sentenceBlock(id, idx, html, cls) {
   return `<div class="sent"><div class="sent-row"><p class="${cls}" lang="de">${html}</p>${h.btn}</div>${h.tr}</div>`;
 }
 
-function wordHead(w, big = true) {
+// The headline of a word. `reg`: a regular verb gets the quiet marker "(прав.)" after its infinitive instead of
+// a table of forms (card, word page, word sheet); it is no part of what is spoken or typed.
+function wordHead(w, big = true, reg = false) {
   const pl = X.pluralText(w);
+  const mark = reg && isRegularVerb(w) ? ` <span class="wreg">${esc(t("forms.reg"))}</span>` : "";
   return `<div class="whead${big ? " big" : ""}">
-    <div class="wline"><span class="wde${lenClass(X.withArticle(w))}" lang="de">${esc(X.withArticle(w))}</span>${speakBtn(X.withArticle(w))}</div>
+    <div class="wline"><span class="wde${lenClass(X.withArticle(w))}" lang="de">${esc(X.withArticle(w))}${mark}</span>${speakBtn(X.withArticle(w))}</div>
     ${pl ? `<p class="wpl" lang="de">${esc(t("plural"))} ${esc(pl)}</p>` : ""}
     ${w.fem ? `<p class="wpl" lang="de">${esc(w.fem)}</p>` : ""}
   </div>`;
@@ -750,7 +757,7 @@ function viewExercise() {
     case "0": {
       const s = X.cardSentence(EXAMPLES[w.id]);
       const si = s ? EXAMPLES[w.id].indexOf(s) : -1;
-      body = `<section class="card wcard">${wordHead(w)}<p class="gloss">${esc(w.ru)}</p>${ex.forms ? formsTableHTML(w) : ""}${s ? sentenceBlock(w.id, si, sentenceHTML(s, w.id), "example") : ""}</section>`;
+      body = `<section class="card wcard">${wordHead(w, true, true)}<p class="gloss">${esc(w.ru)}</p>${tableOf(w)}${s ? sentenceBlock(w.id, si, sentenceHTML(s, w.id), "example") : ""}</section>`;
       bar = `<button type="button" class="btn" data-act="know-now">${esc(t("ex.know"))}</button><button type="button" class="btn primary" data-act="card-next">${esc(t("next"))}</button>`;
       break;
     }
@@ -1068,9 +1075,9 @@ function peekWordHTML(w) {
   if (group && set.set.groups.length > 1) where.push(titleOf(group.title, group.id));
   const off = !ENABLED.has(w.id);
   return `<section class="peek-word" data-peek="${esc(w.id)}">
-    ${wordHead(w, false)}
+    ${wordHead(w, false, true)}
     <p class="gloss small">${esc(w.ru)}</p>
-    ${F.isFormsWord(w) ? formsTableHTML(w) : ""}
+    ${tableOf(w)}
     <p class="note">${esc(where.join(" · "))}${off ? ` · ${esc(t("peek.off"))}` : ""}</p>
   </section>`;
 }
@@ -1172,8 +1179,8 @@ function viewWordCard(w) {
         .join("")}</div></section>`
     : "";
   return `<div class="subhead"><button type="button" class="back" data-act="close-word">${ICONS.left}<span>${esc(t("back"))}</span></button></div>
-    <section class="card wcard">${wordHead(w)}<p class="gloss">${esc(w.ru)}</p>
-      ${F.isFormsWord(w) ? formsTableHTML(w) : ""}
+    <section class="card wcard">${wordHead(w, true, true)}<p class="gloss">${esc(w.ru)}</p>
+      ${tableOf(w)}
       <dl class="facts">
         <dt>${esc(t("card.status"))}</dt><dd>${dotsHTML(e, trackOf(w.id))} ${esc(statusText(e, trackOf(w.id)))}</dd>
         <dt>${esc(t("card.set"))}</dt><dd>${esc(setTitle(setById(w.set)))} · ${esc(posText(w.pos))}</dd>
