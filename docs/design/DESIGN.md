@@ -485,8 +485,13 @@ and 4a count in bucket 4 wherever words are counted by level. The steps below ar
   right answers is kept). After the 10th right answer the word is **learned** and rests as other words do
   (next day, then 2, 3 … 5 days).
 - Step 7 does not name the verb: the learner works out from the German sentence which verb is missing and its
-  form, as in exercise 5; the light bulb shows the sentence's Russian translation, nothing else. After the
-  answer (right or wrong) the feedback shows the verb and its gloss.
+  form, as in exercise 5. The light bulb has two stages (owner's correction, 2026-11-26): the first tap shows the
+  sentence's Russian translation, the second adds the verb's infinitive (the bare German word, no label, set
+  apart from the translation), which stays with the translation; then the bulb is used up (dimmed, no third
+  state). A sentence without a translation: the first tap shows the infinitive. Hints are free (no mistake, no
+  change of the judging) and start closed with every sentence; the retry after "another word" starts again with
+  the translation open (it is what the note points to) and the infinitive closed. After the answer (right or
+  wrong) the feedback shows the verb and its gloss.
 - A gap can fit several verbs ("Ich ___ in Berlin."). If what was typed is no form of this verb but a form of
   another word of the loaded sets, that is no mistake the first time: the app says "another word is meant here
   — see the hint", opens the translation and lets the learner answer once more; the second answer is judged

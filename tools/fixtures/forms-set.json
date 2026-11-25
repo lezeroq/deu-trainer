@@ -159,7 +159,7 @@
         "wir": "fahren zurück",
         "ihr": "fahrt zurück"
       },
-      "ex": [["Wann [[fährst]] du [[zurück]]?", "Когда ты едешь обратно?"]]
+      "ex": [["Wann [[fährst]] du [[zurück]]?", "Когда ты едешь обратно?"], ["Er [[fährt]] morgen [[zurück]]."]]
     }
   ]
 }

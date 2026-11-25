@@ -1188,6 +1188,20 @@ body.focus .toast {
 .hint-btn[aria-pressed="true"] svg {
   fill: color-mix(in srgb, var(--gold) 35%, transparent);
 }
+.hint-btn.used {
+  opacity: 0.45;
+  cursor: default;
+}
+.hint-btn.used svg {
+  fill: color-mix(in srgb, var(--gold) 35%, transparent);
+}
+/* the second stage of a verb sentence's bulb: the infinitive, German, set apart from the translation */
+.hint-inf {
+  margin: 4px 0 0;
+  font: 700 19px/1.3 var(--round);
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
 .examples .hint-btn {
   margin: -12px -10px -12px 0;
 }

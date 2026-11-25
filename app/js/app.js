@@ -574,6 +574,42 @@ function sentenceBlock(id, idx, html, cls) {
   return `<div class="sent"><div class="sent-row"><p class="${cls}" lang="de">${html}</p>${h.btn}</div>${h.tr}</div>`;
 }
 
+// The sentence of a verb's level 5 with its two-stage light bulb (DESIGN 11.2): the first tap shows the
+// translation, the second adds the infinitive; then the bulb is used up. Without a translation the first tap
+// shows the infinitive. ex.hintStage: how many stages are open.
+function formsHintStages(ex) {
+  return ruOf(ex.id, ex.sentence.idx) ? 2 : 1;
+}
+function formsHintBlock(ex, html) {
+  const ru = ruOf(ex.id, ex.sentence.idx);
+  const stages = formsHintStages(ex);
+  const st = Math.min(ex.hintStage || 0, stages);
+  const used = st >= stages;
+  const label = used ? "hint.used" : ru && st === 0 ? "hint.label" : "hint.verb";
+  return `<div class="sent"><div class="sent-row"><p class="sentence fsent" lang="de">${html}</p><button type="button" class="hint-btn${used ? " used" : ""}" data-act="hint-forms" aria-pressed="${st > 0}" aria-label="${esc(t(label))}"${used ? " disabled" : ""}>${ICONS.bulb}</button></div>${
+    ru ? `<p class="tr" lang="ru" data-hint="tr"${st >= 1 ? "" : " hidden"}>${esc(ru)}</p>` : ""
+  }<p class="hint-inf" lang="de" data-hint="inf"${used ? "" : " hidden"}>${esc(ex.word.w)}</p></div>`;
+}
+
+// The next stage of the bulb, without a re-render (what was typed and the keyboard stay).
+function openFormsHint() {
+  const ex = ui.run?.ex;
+  if (!ex || ex.screen !== "fs" || !ex.sentence) return;
+  const stages = formsHintStages(ex);
+  ex.hintStage = Math.min(stages, (ex.hintStage || 0) + 1);
+  const box = $("#view .fsent")?.closest(".sent");
+  if (!box) return;
+  const used = ex.hintStage >= stages;
+  const tr = box.querySelector('[data-hint="tr"]');
+  if (tr) tr.hidden = false;
+  box.querySelector('[data-hint="inf"]').hidden = !used;
+  const btn = box.querySelector('[data-act="hint-forms"]');
+  btn.setAttribute("aria-pressed", "true");
+  btn.setAttribute("aria-label", t(used ? "hint.used" : "hint.verb"));
+  btn.classList.toggle("used", used);
+  btn.disabled = used;
+}
+
 // The headline of a word. `reg`: a regular verb gets the quiet marker "(прав.)" after its infinitive instead of
 // a table of forms (card, word page, word sheet); it is no part of what is spoken or typed.
 function wordHead(w, big = true, reg = false) {
@@ -887,13 +923,11 @@ function viewExercise() {
       const field = (i, last) =>
         `<input class="gap-in${ex.sentence ? "" : " answer"}" ${ex.sentence ? "" : 'id="answer" '}data-i="${i}" type="text" lang="de" value="${esc(fb ? (ex.typedGaps?.[i] ?? "") : "")}" aria-label="${esc(two ? t("ex.forms.gapInput", { n: i + 1 }) : t("ex.forms.input"))}" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="${last ? "done" : "next"}"${fb ? " disabled" : ""}>`;
       const sentence = ex.sentence
-        ? sentenceBlock(
-            w.id,
-            ex.sentence.idx,
+        ? formsHintBlock(
+            ex,
             sentenceHTML(EXAMPLES[w.id][ex.sentence.idx], w.id, (mark, i) =>
               fb ? `<span class="gap">${esc(mark)}</span>` : field(i, i === ex.targets.length - 1),
             ),
-            "sentence fsent",
           )
         : `${slotPrompt(ex)}${field(0, true)}`;
       body = `<p class="ex-title">${esc(t(two ? "ex.forms.gap2" : "ex.forms.gap"))}</p>
@@ -1073,6 +1107,8 @@ function otherWordRetry(ex) {
   const key = ex.sentence ? `${ex.id}:${ex.sentence.idx}` : null;
   const hint = key && ruOf(ex.id, ex.sentence.idx);
   if (hint) ui.hints.add(key);
+  // a verb's sentence: the bulb starts again, with the translation the note points to open
+  if (ex.screen === "fs") ex.hintStage = hint ? 1 : 0;
   ex.note = t(hint ? "ex.otherWord" : "ex.otherWordNoHint");
 }
 
@@ -1948,6 +1984,7 @@ const A = {
     ui.words.limit += LIST_PAGE;
     renderWordList();
   },
+  "hint-forms": () => openFormsHint(),
   hint: (el) => {
     const key = el.dataset.key;
     const open = !ui.hints.has(key);

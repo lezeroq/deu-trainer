@@ -1128,6 +1128,57 @@ await noOverflow("feedback with a long separable table");
 await shot("forms-gap-wrong-short-screen");
 await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
 await click("#fb-next");
+
+// level 5 of a verb: the bulb in two stages (the translation, then the infinitive as well), then used up;
+// hints are free and start closed with every sentence. zurückfahren has a sentence with and one without a
+// translation, asked in turn.
+const hintState = () =>
+  page.evaluate(() => {
+    const box = document.querySelector("#view .fsent").closest(".sent");
+    const tr = box.querySelector('[data-hint="tr"]');
+    const inf = box.querySelector('[data-hint="inf"]');
+    const btn = box.querySelector('[data-act="hint-forms"]');
+    return { tr: tr ? !tr.hidden : null, inf: !inf.hidden, infText: inf.textContent, used: btn.disabled };
+  });
+const hintCases = new Set();
+for (let round = 0; round < 2; round++) {
+  ex = round === 0 ? await exerciseFor(V("zurückfahren"), 7) : await again(V("zurückfahren"));
+  let hs = await hintState();
+  check(hs.tr !== true && !hs.inf && !hs.used, `sentence ${round + 1}: the hints start closed`);
+  const before = JSON.stringify(await progressOf(V("zurückfahren")));
+  await page.type(".gap-in[data-i='0']", ex.targets[0]);
+  await click('[data-act="hint-forms"]');
+  hs = await hintState();
+  if (hs.tr !== null) {
+    hintCases.add("translated");
+    check(hs.tr && !hs.inf && !hs.used, "first tap: the translation only");
+    await shot("forms-hint-1");
+    await click('[data-act="hint-forms"]');
+    hs = await hintState();
+    check(
+      hs.tr && hs.inf && hs.used && hs.infText === "zurückfahren",
+      "second tap: the infinitive as well, the bulb used up",
+    );
+    await shot("forms-hint-2");
+  } else {
+    hintCases.add("untranslated");
+    check(hs.inf && hs.used && hs.infText === "zurückfahren", "no translation: the first tap shows the infinitive");
+    await shot("forms-hint-untranslated");
+  }
+  check(
+    JSON.stringify(await progressOf(V("zurückfahren"))) === before && !(await page.$(".sheet")),
+    "the hints are free: nothing counted",
+  );
+  check(
+    (await page.$eval(".gap-in[data-i='0']", (el) => el.value)) === ex.targets[0],
+    "what was typed stays while the hints open",
+  );
+  await page.type(".gap-in[data-i='1']", ex.targets[1]);
+  await page.keyboard.press("Enter");
+  await page.waitForSelector(".sheet.good");
+  await click("#fb-next");
+}
+check(hintCases.size === 2, "both a translated and an untranslated sentence were asked");
 ex = await again(V("sein"));
 check(ex.sentence.idx !== asked, "after a mistake another sentence");
 await click('[data-act="close-run"]');
@@ -1285,6 +1336,19 @@ await click('[data-act="dont-know"]');
 await page.waitForSelector(".sheet.bad .ftable tr.need");
 await shot("dark-forms-gap-wrong");
 await click("#fb-next");
+for (let round = 0; round < 2; round++) {
+  ex = round === 0 ? await exerciseFor("verben-test:zurückfahren", 7) : await again(V("zurückfahren"));
+  if (await page.$('.fsent ~ [data-hint="tr"], .sent [data-hint="tr"]')) break;
+  await page.type(".gap-in[data-i='0']", ex.targets[0]);
+  await page.type(".gap-in[data-i='1']", ex.targets[1]);
+  await page.keyboard.press("Enter");
+  await page.waitForSelector(".sheet.good");
+  await click("#fb-next");
+}
+await click('[data-act="hint-forms"]');
+await shot("dark-forms-hint-1");
+await click('[data-act="hint-forms"]');
+await shot("dark-forms-hint-2");
 await click('[data-act="close-run"]');
 await exerciseFor(tag.id, 5, 1);
 await page.type("#answer", "Nacht");
