@@ -581,6 +581,11 @@ missing word itself cannot be tapped, the others can.
   tappable words (not the gap).
 - **Regular verbs** (`forms.isRegularVerb`): the marker of 11.3 instead of the table; their path (levels 0–4,
   then 5) is unchanged.
+- **A wrong sentence** (level 5 of a forms word, also in reviews and RANDOM; "Не знаю" too): the feedback sheet
+  shows the verb's whole table of forms under the infinitive and gloss, for every forms word (the one place a
+  regular verb's table appears), the same component as elsewhere; the row of the slot the sentence needed has a
+  thin accent bar at its left and the accent colour, no label. A right sentence: no table. A sheet taller than
+  the screen scrolls inside; "Дальше" stays sticky at its bottom.
 - **Screens:** levels as in section 5 (badge "Уровень 1a · Формы", six dots, six buckets on home and in the
   statistics). The sheet after a sitting says "not every form right" and marks the missed persons in the table,
   without counts; after a sentence nothing counts the right answers. The `?debug` level buttons of the word page

@@ -531,8 +531,9 @@ const isRegularVerb = (w) => F.isFormsWord(w) && !w.irr.length;
 const tableOf = (w) => (F.isFormsWord(w) && !isRegularVerb(w) ? formsTableHTML(w) : "");
 
 // The forms of a verb by person, endings quiet, what is irregular in the accent colour. `results`: the answers
-// of a sitting by slot ({ ok, given }), shown in a third column.
-function formsTableHTML(w, results = null) {
+// of a sitting by slot ({ ok, given }), shown in a third column. `need`: the slot a sentence asked for, its row
+// marked quietly in the accent colour.
+function formsTableHTML(w, results = null, need = null) {
   const tb = F.formsTable(w);
   const rows = tb.rows
     .map((r) => {
@@ -544,7 +545,8 @@ function formsTableHTML(w, results = null) {
           : res.ok
             ? `<td class="fres ok">${ICONS.check}</td>`
             : `<td class="fres bad">${res.given ? `<s lang="de">${esc(res.given)}</s>` : ICONS.cross}</td>`;
-      return `<tr${res && !res.ok ? ' class="missed"' : ""}><th scope="row" lang="de">${esc(r.label)}</th><td class="ff" lang="de" aria-label="${esc(r.form)}">${partsHTML(r.parts, tb.plain)}</td>${mark}</tr>`;
+      const cls = res && !res.ok ? "missed" : r.slot === need ? "need" : "";
+      return `<tr${cls ? ` class="${cls}"` : ""}><th scope="row" lang="de">${esc(r.label)}</th><td class="ff" lang="de" aria-label="${esc(r.form)}">${partsHTML(r.parts, tb.plain)}</td>${mark}</tr>`;
     })
     .join("");
   return `<div class="fbox"><p class="forms-h">${esc(t("forms.title"))}</p><table class="ftable"><tbody>${rows}</tbody></table></div>`;
@@ -935,6 +937,7 @@ function feedbackHTML() {
     ${head}${compare}
     ${wordHead(w, false)}
     <p class="gloss small">${esc(w.ru)}</p>
+    ${ex.screen === "fs" && !fb.correct ? formsTableHTML(w, null, ex.slot) : ""}
     ${sentence ? sentenceBlock(w.id, sentIdx, sentenceHTML(sentence, w.id), "example") : ""}
     ${notes.map((n) => `<p class="fb-note">${esc(n)}</p>`).join("")}
     <button type="button" class="btn primary wide" id="fb-next" data-act="next">${esc(t("next"))}</button>

@@ -1063,7 +1063,10 @@ for (let i = 0; i < 5; i++) {
   await page.type(".gap-in", ex.targets[0]);
   await page.keyboard.press("Enter");
   await page.waitForSelector(".sheet.good");
-  if (i === 0) await shot("forms-gap1-right");
+  if (i === 0) {
+    check(!(await page.$(".sheet .ftable")), "a right sentence: no table of forms on the sheet");
+    await shot("forms-gap1-right");
+  }
   ex = await again(V("sein"));
 }
 check(
@@ -1082,6 +1085,48 @@ check((await text(".sheet")).includes("форма того же глагола")
 pr = await progressOf(V("sein"));
 check(pr.p === 5 && pr.f === 1 && pr.s === 7, "a wrong answer does not take away right ones");
 check(!/\d+ из 10/.test(await text(".sheet")), "the count of right sentences is hidden");
+// a wrong sentence: the whole table of forms on the sheet, the row of the person asked marked
+const neededRow = () =>
+  page.evaluate(() => {
+    const rows = [...document.querySelectorAll(".sheet .ftable tr")];
+    const need = rows.filter((r) => r.classList.contains("need"));
+    return { rows: rows.length, need: need.map((r) => r.querySelector("th").textContent) };
+  });
+let nr = await neededRow();
+check(
+  nr.rows === 5 &&
+    nr.need.length === 1 &&
+    nr.need[0] === { ich: "ich", du: "du", er: "er/sie/es", wir: "wir / sie / Sie", ihr: "ihr" }[ex.slot],
+  `a wrong sentence of sein: the table, the row of “${ex.slot}” marked (${JSON.stringify(nr)})`,
+);
+await shot("forms-gap-wrong-sein");
+await click("#fb-next");
+// a regular verb too (its only table): "Не знаю"
+ex = await exerciseFor(V("arbeiten"), 7);
+await click('[data-act="dont-know"]');
+await page.waitForSelector(".sheet.bad");
+nr = await neededRow();
+check(
+  nr.rows === 5 && nr.need.length === 1 && !(await page.$(".sheet .wreg")),
+  `a wrong sentence of a regular verb: its table of five forms, one row marked (${JSON.stringify(nr)})`,
+);
+await shot("forms-gap-wrong-regular");
+await click("#fb-next");
+// a long separable form on a short screen: the sheet scrolls inside, "next" stays reachable
+ex = await exerciseFor(V("zurückfahren"), 7);
+await page.setViewport({ width: 390, height: 600, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+await click('[data-act="dont-know"]');
+await page.waitForSelector(".sheet.bad .ftable");
+const sheetFit = await page.evaluate(() => {
+  const sh = document.querySelector(".sheet.bad");
+  const b = document.querySelector("#fb-next").getBoundingClientRect();
+  return { scrolls: sh.scrollHeight > sh.clientHeight, next: b.bottom <= innerHeight && b.top >= 0 };
+});
+check(sheetFit.next, `short screen: “next” stays reachable (${JSON.stringify(sheetFit)})`);
+check((await text(".sheet .ftable")).includes("zurück"), "the separable forms in the table");
+await noOverflow("feedback with a long separable table");
+await shot("forms-gap-wrong-short-screen");
+await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
 await click("#fb-next");
 ex = await again(V("sein"));
 check(ex.sentence.idx !== asked, "after a mistake another sentence");
@@ -1236,6 +1281,10 @@ await shot("dark-forms-choice-wrong");
 ex = await exerciseFor("verben-test:aufstehen", 7);
 await page.type(".gap-in[data-i='0']", ex.targets[0]);
 await shot("dark-forms-gap2");
+await click('[data-act="dont-know"]');
+await page.waitForSelector(".sheet.bad .ftable tr.need");
+await shot("dark-forms-gap-wrong");
+await click("#fb-next");
 await click('[data-act="close-run"]');
 await exerciseFor(tag.id, 5, 1);
 await page.type("#answer", "Nacht");

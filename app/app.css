@@ -1222,6 +1222,13 @@ body.focus .toast {
   border-top: 4px solid var(--ok);
   animation: up 0.18s ease-out;
 }
+/* a tall sheet scrolls inside; "next" stays at its bottom */
+.sheet > #fb-next {
+  position: sticky;
+  bottom: 0;
+  flex: none;
+  box-shadow: 0 0 0 6px var(--surface);
+}
 .sheet.bad {
   border-top-color: var(--bad);
 }
@@ -1811,6 +1818,15 @@ mark.fi {
 }
 .fres.bad {
   color: var(--bad);
+}
+/* the row a sentence asked for (feedback of a wrong sentence): a thin accent bar and the accent colour */
+.ftable tr.need th {
+  padding-left: 8px;
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.ftable tr.need th,
+.ftable tr.need .ff {
+  color: var(--accent);
 }
 .ftable tr.missed th,
 .ftable tr.missed .ff {
