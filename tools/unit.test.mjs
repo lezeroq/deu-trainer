@@ -1549,6 +1549,93 @@ test("irregular slots: the persons whose form differs from the regular pattern",
   assert.deepEqual(F.irregularSlots({ w: "Haus", ru: "дом" }), [], "no conj, no forms");
 });
 
+// A verb for the vowel-change tests: infinitive and the five forms ich, du, er, wir, ihr.
+const verb = (w, ...f) => ({ w, conj: conjOf(...f) });
+const vc = (w, ...f) => {
+  const v = F.vowelChange(verb(w, ...f));
+  return v && `${v.pattern}${v.deviates ? " +" : ""} ${v.drill.join("+")}`;
+};
+
+test("vowel-change verbs: e → i, e → ie, a → ä, au → äu in du and er, the rest regular", () => {
+  assert.equal(vc("sprechen", "spreche", "sprichst", "spricht", "sprechen", "sprecht"), "e → i du");
+  assert.equal(vc("geben", "gebe", "gibst", "gibt", "geben", "gebt"), "e → i du");
+  assert.equal(vc("lesen", "lese", "liest", "liest", "lesen", "lest"), "e → ie du", "s-stem: du liest");
+  assert.equal(vc("essen", "esse", "isst", "isst", "essen", "esst"), "e → i du", "the stem begins with the vowel");
+  assert.equal(vc("vergessen", "vergesse", "vergisst", "vergisst", "vergessen", "vergesst"), "e → i du");
+  assert.equal(vc("empfehlen", "empfehle", "empfiehlst", "empfiehlt", "empfehlen", "empfehlt"), "e → ie du");
+  assert.equal(vc("fahren", "fahre", "fährst", "fährt", "fahren", "fahrt"), "a → ä du");
+  assert.equal(vc("gefallen", "gefalle", "gefällst", "gefällt", "gefallen", "gefallt"), "a → ä du");
+  assert.equal(vc("laufen", "laufe", "läufst", "läuft", "laufen", "lauft"), "au → äu du");
+  // separable: the base verb's stem changes
+  assert.equal(vc("fernsehen", "sehe fern", "siehst fern", "sieht fern", "sehen fern", "seht fern"), "e → ie du");
+  assert.equal(vc("abfahren", "fahre ab", "fährst ab", "fährt ab", "fahren ab", "fahrt ab"), "a → ä du");
+  // the rule plus one more difference: nimmst (consonant), lädt (no -e-); er drilled only when it does not
+  // follow from du by the regular endings
+  assert.equal(vc("nehmen", "nehme", "nimmst", "nimmt", "nehmen", "nehmt"), "e → i + du");
+  assert.equal(vc("einladen", "lade ein", "lädst ein", "lädt ein", "laden ein", "ladet ein"), "a → ä + du+er");
+  assert.deepEqual(F.vowelChange(verb("nehmen", "nehme", "nimmst", "nimmt", "nehmen", "nehmt")).rows, ["du", "er"]);
+  assert.deepEqual(F.vowelChange(verb("fahren", "fahre", "fährst", "fährt", "fahren", "fahrt")).rows, []);
+  // not a vowel change
+  const no = {
+    sein: ["bin", "bist", "ist", "sind", "seid"],
+    haben: ["habe", "hast", "hat", "haben", "habt"],
+    werden: ["werde", "wirst", "wird", "werden", "werdet"],
+    können: ["kann", "kannst", "kann", "können", "könnt"],
+    wollen: ["will", "willst", "will", "wollen", "wollt"],
+    mögen: ["mag", "magst", "mag", "mögen", "mögt"],
+    möchten: ["möchte", "möchtest", "möchte", "möchten", "möchtet"],
+    wissen: ["weiß", "weißt", "weiß", "wissen", "wisst"],
+    kommen: ["komme", "kommst", "kommt", "kommen", "kommt"],
+    arbeiten: ["arbeite", "arbeitest", "arbeitet", "arbeiten", "arbeitet"],
+    lesen: ["lese", "lest", "lest", "lesen", "lest"],
+  };
+  for (const [w, f] of Object.entries(no)) assert.equal(vc(w, ...f), null, w);
+  assert.equal(F.vowelChange({ w: "Haus", ru: "дом" }), null);
+});
+
+test("persons drilled on levels 1a and 4a: du for a vowel change, du and er when er does not follow", () => {
+  const ws = Object.fromEntries(formsSet().words.map((w) => [w.id, w]));
+  assert.deepEqual(F.drillSlots(ws.fahren), ["du"]);
+  assert.deepEqual(F.drillSlots(ws.zurückfahren), ["du"]);
+  assert.deepEqual(F.drillSlots(ws.sein), ["ich", "du", "er", "wir", "ihr"], "no rule: every irregular person");
+  assert.deepEqual(F.drillSlots(ws.haben), ["du", "er"]);
+  assert.deepEqual(F.drillSlots(ws.arbeiten), [], "a regular verb skips the sittings");
+  assert.deepEqual(F.drillSlots(verb("einladen", "lade ein", "lädst ein", "lädt ein", "laden ein", "ladet ein")), [
+    "du",
+    "er",
+  ]);
+});
+
+test("the owner's verbs (sets/artsiom-a1-lessons.json): which change their stem vowel", (t) => {
+  const file = new URL("../sets/artsiom-a1-lessons.json", import.meta.url);
+  if (!fs.existsSync(file)) return t.skip("the set file is not there");
+  const set = SE.checkSet(JSON.parse(fs.readFileSync(file, "utf8"))).set;
+  const kinds = {};
+  for (const w of set.words) {
+    const v = F.vowelChange(w);
+    const k = v ? v.pattern : F.isRegularVerb(w) ? "regular" : "other";
+    (kinds[k] ||= []).push(w.w);
+  }
+  for (const k of Object.keys(kinds)) kinds[k].sort();
+  assert.deepEqual(kinds["e → i"], ["essen", "geben", "helfen", "mitnehmen", "nehmen", "sprechen", "vergessen"]);
+  assert.deepEqual(kinds["e → ie"], ["empfehlen", "fernsehen", "lesen", "sehen"]);
+  assert.deepEqual(kinds["a → ä"], [
+    "abfahren",
+    "anfangen",
+    "einladen",
+    "einschlafen",
+    "fahren",
+    "gefallen",
+    "schlafen",
+    "tragen",
+    "waschen",
+    "zurückfahren",
+  ]);
+  assert.deepEqual(kinds["au → äu"], ["laufen"]);
+  assert.deepEqual(kinds.other, ["haben", "können", "möchten", "mögen", "sein", "werden", "wissen", "wollen"]);
+  assert.equal(kinds.regular.length, 23);
+});
+
 test("regular verbs: no irregular person, so no table of forms (DESIGN 11.3)", () => {
   const ws = formsSet().words;
   assert.deepEqual(
@@ -1601,10 +1688,10 @@ test("a verb without irregular forms: from step 4 straight to the sentences, and
   assert.deepEqual([x.s, x.f], [4, 0]);
 });
 
-test("right answers until a verb is learned: regular 15, fahren 19 (two irregular persons), sein 25", () => {
+test("right answers until a verb is learned: regular 15, fahren 17 (a → ä: du only), sein 25", () => {
   const ws = Object.fromEntries(formsSet().words.map((w) => [w.id, w]));
   const rightsToLearn = (w) => {
-    const irr = F.irregularSlots(w);
+    const irr = F.drillSlots(w);
     const track = () => (irr.length ? "forms" : "formsRegular");
     const ctx = FCTX({ track });
     const st = { tick: 0, last: null, progress: { x: E.fresh(0) } };
@@ -1625,7 +1712,7 @@ test("right answers until a verb is learned: regular 15, fahren 19 (two irregula
   };
   assert.deepEqual(
     ["arbeiten", "aufstehen", "fahren", "sein"].map((id) => rightsToLearn(ws[id])),
-    [15, 15, 19, 25],
+    [15, 15, 17, 25],
   );
 });
 

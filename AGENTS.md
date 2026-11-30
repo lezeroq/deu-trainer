@@ -67,7 +67,8 @@ make format     # black, isort, eslint --fix, prettier
 - Everything shown from a set file is escaped text (`esc()` in `app.js`).
 - Verbs with forms (DESIGN 11): `conj` alone makes a word a forms word (never `pos`, a set id or a group). The
   engine is told the path of each word through `track(id)` in its context: "forms" (a verb with irregular
-  persons, `forms.irregularSlots`), "formsRegular" (none: steps 0–4 and 7) or "word"; a word without `conj`
+  persons to drill, `forms.drillSlots`: a vowel-change verb (`forms.vowelChange`) only du, or du and er),
+  "formsRegular" (none: steps 0–4 and 7) or "word"; a word without `conj`
   follows exactly the rules of DESIGN 6. A forms word keeps the stored shape: `s` goes up to 7 and `p` counts the
   right answers of step 7. The e2e test reaches every step with `da1.setLevel(id, step, p)` and repeats a
   sitting with `da1.again(id)`.

@@ -728,7 +728,7 @@ const keyboardCheck = async (what, top) => {
   await sleep(150);
 };
 await upload("tools/fixtures/forms-set.json");
-check((await waitMsg("добавлен")).includes("8 слов"), "a set of verbs with forms is added");
+check((await waitMsg("добавлен")).includes("12 слов"), "a set of verbs with forms is added");
 await click('[data-act="go"][data-tab="learn"]');
 check(
   (await page.$$eval(".lvls .lvl", (els) => els.map((e) => e.textContent))).join() === "0,1,2,3,4,5",
@@ -754,14 +754,30 @@ check(
 check(!(await page.$(".wcard .fnote")), "no note under the table");
 await shot("forms-card-irregular");
 await noOverflow("card with the table of forms");
-ex = await exerciseFor(V("fahren"), 0);
+// a stem-vowel change is a rule: a tag after the infinitive instead of the table; a verb that also deviates
+// (nimmst) shows its du and er rows under the tag
+const vowelCard = async (id, tag, rows, name) => {
+  await exerciseFor(V(id), 0);
+  const r = await page.evaluate(() => ({
+    tag: document.querySelector(".wcard .wde .wreg")?.textContent ?? null,
+    rows: [...document.querySelectorAll(".wcard .ftable tr th")].map((th) => th.textContent),
+  }));
+  check(
+    r.tag === tag && JSON.stringify(r.rows) === JSON.stringify(rows),
+    `${id}: “${tag}”, rows ${rows.join(",") || "none"}`,
+  );
+  await noOverflow(`${id} card`);
+  if (name) await shot(name);
+};
+await vowelCard("sprechen", "(e → i)", [], "forms-card-sprechen");
+await vowelCard("lesen", "(e → ie)", [], "forms-card-lesen");
+await vowelCard("fahren", "(a → ä)", [], "forms-card-stem-change");
+await vowelCard("nehmen", "(e → i)", ["du", "er/sie/es"], "forms-card-nehmen");
 check(
-  (await page.$$eval(".wcard .ftable mark.fi", (m) => m.map((x) => x.textContent))).join() === "ä,ä" &&
-    !(await page.$(".wcard .fnote")),
-  "fahren: f[ä]hrst, f[ä]hrt highlighted, no legend",
+  (await page.$$eval(".wcard .ftable mark.fi", (m) => m.map((x) => x.textContent))).join() === "im,im",
+  "nehmen: what differs highlighted in its two rows",
 );
-check((await page.$$(".wcard .fe")).length >= 5, "the endings are set apart");
-await shot("forms-card-stem-change");
+await vowelCard("einladen", "(a → ä)", ["du", "er/sie/es"]);
 ex = await exerciseFor(V("arbeiten"), 0);
 check(
   !(await page.$(".wcard .ftable, .wcard .forms-h")) && (await text(".wcard .wde .wreg")) === "(прав.)",
@@ -931,8 +947,21 @@ check((await dayEx()) === exBefore + 5, "each question counts as an exercise");
 await shot("forms-choice-done");
 await click("#fb-next");
 
-// fahren: only du and er are irregular; a mistake shows the right form, the sitting is repeated later
+// a vowel-change verb: one form, du, on levels 1a and 4a; er too when it does not follow from du (lädt)
 ex = await exerciseFor(V("fahren"), 5);
+check(
+  ex.sit.slots.join() === "du" && (await page.$$(".sitbar .chip")).length === 1,
+  "fahren (a → ä): level 1a asks du only",
+);
+await shot("forms-choice-du-only");
+ex = await exerciseFor(V("fahren"), 6);
+check(ex.sit.slots.join() === "du", "… and level 4a too");
+ex = await exerciseFor(V("einladen"), 5);
+check([...ex.sit.slots].sort().join() === "du,er", "einladen: du and er (lädt does not follow from lädst)");
+ex = await exerciseFor(V("nehmen"), 5);
+check(ex.sit.slots.join() === "du", "nehmen: du only (nimmt follows from nimmst)");
+// haben: only du and er are irregular; a mistake shows the right form, the sitting is repeated later
+ex = await exerciseFor(V("haben"), 5);
 check(
   [...ex.sit.slots].sort().join() === "du,er" && (await page.$$(".sitbar .chip")).length === 2,
   "only the irregular persons are asked, and only they have a chip",
@@ -951,20 +980,20 @@ await click(`[data-act="fchoose"][data-i="${ex.options.findIndex((o) => o.ok)}"]
 await page.waitForSelector(".sheet.bad");
 check((await text(".sheet .fb")).includes("Не все формы верно"), "one mistake: the sitting is not passed");
 check(!/\d+ из \d+/.test(await text(".sheet")), "no counters on the sheet");
-pr = await progressOf(V("fahren"));
+pr = await progressOf(V("haben"));
 check(pr.s === 5 && pr.f === 1, "still step 5, one mistake counted");
 check((await page.$$(".sheet .ftable tr.missed")).length === 1, "the table marks the missed person");
 check((await page.$$(".sheet .ftable tr")).length === 5, "… in the whole table of forms");
 await shot("forms-choice-again");
 await click("#fb-next");
 // the next sitting: two more mistakes make three, the word goes one step back at once
-ex = await again(V("fahren"));
+ex = await again(V("haben"));
 await click(`[data-act="fchoose"][data-i="${ex.options.findIndex((o) => !o.ok)}"]`);
 await click('[data-act="sit-next"]');
 ex = await current();
 await click(`[data-act="fchoose"][data-i="${ex.options.findIndex((o) => !o.ok)}"]`);
 await page.waitForSelector(".sheet.bad");
-pr = await progressOf(V("fahren"));
+pr = await progressOf(V("haben"));
 check(pr.s === 4 && pr.f === 0, "the third mistake at step 5: back to step 4");
 check((await text(".sheet")).includes("уровень ниже"), "… and the sheet says so");
 await click("#fb-next");
@@ -1314,6 +1343,12 @@ await exerciseFor("verben-test:sein", 0);
 await shot("dark-forms-card-sein");
 await exerciseFor("verben-test:fahren", 0);
 await shot("dark-forms-card");
+await exerciseFor("verben-test:sprechen", 0);
+await shot("dark-forms-card-sprechen");
+await exerciseFor("verben-test:lesen", 0);
+await shot("dark-forms-card-lesen");
+await exerciseFor("verben-test:nehmen", 0);
+await shot("dark-forms-card-nehmen");
 await exerciseFor("verben-test:können", 0);
 await shot("dark-forms-card-koennen");
 await exerciseFor("verben-test:aufstehen", 0);

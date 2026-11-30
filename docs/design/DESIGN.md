@@ -470,8 +470,13 @@ The learner sees the level (section 5): "Уровень 1a · Формы", "Ур
 and 4a count in bucket 4 wherever words are counted by level. The steps below are the internal ones.
 
 - A verb with no irregular slot skips levels 1a and 4a (steps 5 and 6): after level 4 comes level 5. A regular verb is learned in
-  15 right answers, `fahren` (two irregular slots) in 19, `sein` in 25 (5 + 5 + 5 + 10).
-- A forms step (5, 6) is one sitting: the irregular slots one after another in random order, each answered
+  15 right answers, `fahren` (a vowel change, du only) in 17, `einladen` (du and er) in 19, `sein` in 25
+  (5 + 5 + 5 + 10).
+- The slots asked on levels 1a and 4a (`forms.drillSlots`): for a **vowel-change verb** (11.3) only `du`, and
+  `er` too when it does not follow from the du form by the regular endings (einladen: lädt from lädst does not;
+  nehmen: nimmt from nimmst does); for any other verb every irregular slot (owner's design, 2026-11-30). A word
+  in the middle of 1a or 4a simply continues under this rule.
+- A forms step (5, 6) is one sitting: the slots asked one after another in random order, each answered
   once, the right form shown after a mistake; the row of person chips shows only the slots asked. All right:
   the step is passed. Otherwise the word comes back (after the "wrong" gap) and the whole sitting is repeated.
   Mistakes add up over the sittings of the step; at **3** the word goes back one step (the counter starts
@@ -521,6 +526,18 @@ A verb with no difference (no irregular slot: kommen, wohnen, arbeiten, heißen,
 after the infinitive, "kommen (прав.)" / "kommen (reg.)": muted colour, normal weight, half the headline size,
 on the same line (it wraps with the word). It is not spoken and is no part of any answer or tiles. This applies
 on the card, the word page and the word sheet; verbs with an irregular slot keep the full table.
+
+**Vowel-change verbs** (owner's design, 2026-11-30). The stem-vowel change e → i, e → ie, a → ä, au → äu is a
+rule, not two irregular forms. A vowel-change verb changes the last vowel (or "au") of its base verb's stem in
+`du` and `er` only (vergessen → vergisst, empfehlen → empfiehlst, separable: fährst ab); `ich`, `wir`, `ihr`
+are regular and the endings are the regular ones (du liest: -t after s; the "-e-" after t/d). It is derived from
+`conj` alone (`forms.vowelChange`), nothing is stored or keyed on words. Instead of the table it gets a tag in
+the place and style of "(прав.)": "(e → i)", "(e → ie)", "(a → ä)", "(au → äu)", the same in every language,
+on the card, the word page and the word sheet. A verb that follows the vowel rule with one more difference in a
+form (nimmst, nimmt: a consonant too; lädst, lädt: no "-e-") shows the tag and only its du and er rows, with the
+usual highlight. A form further off than one letter from the rule (werden: wird for wird-e-t) makes it no
+vowel-change verb; so are sein, haben, werden, the modal verbs and wissen. The feedback after a wrong sentence
+still shows the full table.
 
 Owner's correction (2026-11-25): there is no legend under the table (no texts that explain the interface). A
 verb in which every slot is irregular (`sein`) has no rule to compare with: its forms are shown plain, without
@@ -584,6 +601,10 @@ missing word itself cannot be tapped, the others can.
 - **11.4:** words of phrases are found after the words themselves ("Hause" → "zu Hause"); a marked word always
   leads to the sentence's own word first; up to six matches in the sheet. Gap sentences of exercise 5 also have
   tappable words (not the gap).
+- **Vowel-change verbs:** "one more difference" is measured as at most one letter added, dropped or changed in
+  du and er against the rule applied to the changed stem (Levenshtein distance); `halten` (hält for hält-e-t) is
+  therefore not a vowel-change verb but an ordinary irregular one. The du/er forms must begin with the stem up to
+  the changed vowel (n-i-mmst, l-ä-dst).
 - **Regular verbs** (`forms.isRegularVerb`): the marker of 11.3 instead of the table; their path (levels 0–4,
   then 5) is unchanged.
 - **A wrong sentence** (level 5 of a forms word, also in reviews and RANDOM; "Не знаю" too): the feedback sheet

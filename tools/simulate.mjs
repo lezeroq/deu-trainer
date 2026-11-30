@@ -76,8 +76,12 @@ const rows = SE.orderedWords(sets);
 const order = rows.map((r) => r.uid);
 const goal = new Set(order.filter((id) => SE.splitUid(id).set === enabled[0])); // the first set, e.g. core
 // The path of each word (DESIGN 11.2): a word with conj is "forms" when it has irregular persons (asked in the
-// sittings), else "formsRegular"; slotsOf: the number of irregular persons.
-const slotsOf = new Map(rows.map((r) => [r.uid, F.irregularSlots(r.word).length]));
+// sittings), else "formsRegular"; slotsOf: the number of persons asked in the sittings (forms.drillSlots: a
+// vowel-change verb only du, or du and er). kindOf: regular / vowel change / other, for the report.
+const slotsOf = new Map(rows.map((r) => [r.uid, F.drillSlots(r.word).length]));
+const kindOf = new Map(
+  rows.map((r) => [r.uid, F.isRegularVerb(r.word) ? "regular" : F.vowelChange(r.word) ? "vowel change" : "other"]),
+);
 const hasForms = new Set(rows.filter((r) => F.isFormsWord(r.word)).map((r) => r.uid));
 const track = (id) => (!hasForms.has(id) ? "word" : slotsOf.get(id) ? "forms" : "formsRegular");
 const formsWords = order.filter((id) => hasForms.has(id));
@@ -229,11 +233,12 @@ if (formsWords.length) {
   console.log(
     `exercises per forms word to its first rest: mean ${f1(avg(all))}, median ${pct(all, 0.5)}, p90 ${pct(all, 0.9)}, ${all.length} of ${formsWords.length} words  (sittings count each question)`,
   );
-  for (const k of [...new Set(formsWords.map((id) => slotsOf.get(id)))].sort((a, b) => a - b)) {
-    const ns = formsToFirstRest.filter((x) => slotsOf.get(x.id) === k).map((x) => x.n);
-    console.log(
-      `  ${k} irregular person${k === 1 ? "" : "s"}: ${formsWords.filter((id) => slotsOf.get(id) === k).length} words, median ${pct(ns, 0.5)}, p90 ${pct(ns, 0.9)} exercises`,
-    );
+  for (const k of ["regular", "vowel change", "other"]) {
+    const ns = formsToFirstRest.filter((x) => kindOf.get(x.id) === k).map((x) => x.n);
+    if (ns.length)
+      console.log(
+        `  ${k}: ${formsWords.filter((id) => kindOf.get(id) === k).length} words, median ${pct(ns, 0.5)}, p90 ${pct(ns, 0.9)} exercises`,
+      );
   }
 }
 console.log(

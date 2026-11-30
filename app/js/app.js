@@ -131,7 +131,8 @@ function rebuild() {
   for (const { uid, set, word: x } of SE.orderedWords(SETS.filter((e) => e.set).map((e) => e.set))) {
     const w = { id: uid, wid: x.id, set: set.id, group: x.group, w: x.w, a: x.a, pl: x.pl, fem: x.fem, ru: x.ru };
     Object.assign(w, { pos: x.pos, f: x.f ?? null, forms: x.forms, conj: x.conj ?? null });
-    w.irr = F.irregularSlots(w); // the persons asked in the sittings
+    w.vc = F.vowelChange(w); // a stem-vowel change of du and er as a rule (e → i …), or null
+    w.irr = F.drillSlots(w); // the persons asked in the sittings (levels 1a, 4a)
     IDX.set(uid, WORDS.length);
     WORDS.push(w);
     BY_ID.set(uid, w);
@@ -528,14 +529,20 @@ const partsHTML = (parts, plain = false) =>
 
 const isRegularVerb = (w) => F.isFormsWord(w) && !w.irr.length;
 // The table of forms on the card, the word page and the word sheet: verbs with an irregular form only.
-const tableOf = (w) => (F.isFormsWord(w) && !isRegularVerb(w) ? formsTableHTML(w) : "");
+// A vowel-change verb shows its tag instead; one that also deviates (nimmst, lädt) its du and er rows.
+const tableOf = (w) => {
+  if (!F.isFormsWord(w) || isRegularVerb(w)) return "";
+  if (w.vc) return w.vc.rows.length ? formsTableHTML(w, null, null, w.vc.rows) : "";
+  return formsTableHTML(w);
+};
 
 // The forms of a verb by person, endings quiet, what is irregular in the accent colour. `results`: the answers
 // of a sitting by slot ({ ok, given }), shown in a third column. `need`: the slot a sentence asked for, its row
 // marked quietly in the accent colour.
-function formsTableHTML(w, results = null, need = null) {
+function formsTableHTML(w, results = null, need = null, only = null) {
   const tb = F.formsTable(w);
   const rows = tb.rows
+    .filter((r) => !only || only.includes(r.slot))
     .map((r) => {
       const res = results?.[r.slot];
       const mark = !results
@@ -614,7 +621,8 @@ function openFormsHint() {
 // a table of forms (card, word page, word sheet); it is no part of what is spoken or typed.
 function wordHead(w, big = true, reg = false) {
   const pl = X.pluralText(w);
-  const mark = reg && isRegularVerb(w) ? ` <span class="wreg">${esc(t("forms.reg"))}</span>` : "";
+  const tag = !reg ? "" : isRegularVerb(w) ? t("forms.reg") : w.vc ? t("forms.vowel", { pattern: w.vc.pattern }) : "";
+  const mark = tag ? ` <span class="wreg">${esc(tag)}</span>` : "";
   return `<div class="whead${big ? " big" : ""}">
     <div class="wline"><span class="wde${lenClass(X.withArticle(w))}" lang="de">${esc(X.withArticle(w))}${mark}</span>${speakBtn(X.withArticle(w))}</div>
     ${pl ? `<p class="wpl" lang="de">${esc(t("plural"))} ${esc(pl)}</p>` : ""}

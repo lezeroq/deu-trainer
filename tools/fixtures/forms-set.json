@@ -160,6 +160,74 @@
         "ihr": "fahrt zurück"
       },
       "ex": [["Wann [[fährst]] du [[zurück]]?", "Когда ты едешь обратно?"], ["Er [[fährt]] morgen [[zurück]]."]]
+    },
+    {
+      "id": "sprechen",
+      "w": "sprechen",
+      "ru": "говорить",
+      "pos": "verb",
+      "conj": {
+        "ich": "spreche",
+        "du": "sprichst",
+        "er": "spricht",
+        "wir": "sprechen",
+        "ihr": "sprecht"
+      },
+      "ex": [
+        ["[[Sprichst]] du Deutsch?", "Ты говоришь по-немецки?"],
+        ["Er [[spricht]] langsam.", "Он говорит медленно."]
+      ]
+    },
+    {
+      "id": "lesen",
+      "w": "lesen",
+      "ru": "читать",
+      "pos": "verb",
+      "conj": {
+        "ich": "lese",
+        "du": "liest",
+        "er": "liest",
+        "wir": "lesen",
+        "ihr": "lest"
+      },
+      "ex": [
+        ["Was [[liest]] du?", "Что ты читаешь?"],
+        ["Sie [[liest]] ein Buch.", "Она читает книгу."]
+      ]
+    },
+    {
+      "id": "nehmen",
+      "w": "nehmen",
+      "ru": "брать",
+      "pos": "verb",
+      "conj": {
+        "ich": "nehme",
+        "du": "nimmst",
+        "er": "nimmt",
+        "wir": "nehmen",
+        "ihr": "nehmt"
+      },
+      "ex": [
+        ["[[Nimmst]] du den Bus?", "Ты поедешь на автобусе?"],
+        ["Er [[nimmt]] einen Kaffee.", "Он берёт кофе."]
+      ]
+    },
+    {
+      "id": "einladen",
+      "w": "einladen",
+      "ru": "приглашать",
+      "pos": "verb",
+      "conj": {
+        "ich": "lade ein",
+        "du": "lädst ein",
+        "er": "lädt ein",
+        "wir": "laden ein",
+        "ihr": "ladet ein"
+      },
+      "ex": [
+        ["Ich [[lade]] dich [[ein]].", "Я тебя приглашаю."],
+        ["Sie [[lädt]] uns [[ein]].", "Она нас приглашает."]
+      ]
     }
   ]
 }

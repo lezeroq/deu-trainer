@@ -119,12 +119,16 @@ one level back. A review of such a verb is one sentence (DESIGN section 11.2).
   - Tapping words: also the words of phrases are found ("Hause" → "zu Hause"), after the words themselves; a
     marked word always leads to the sentence's own word first; the sheet lists up to six matches. Words in the
     gap sentences of ordinary words (exercise 5) are tappable too, the missing word not.
+  - Vowel-change verbs (e → i, e → ie, a → ä, au → äu; DESIGN 11.3) are told apart from `conj` alone: the stem
+    vowel of du and er changes by the rule, the rest is regular, and a form may differ from the rule by one more
+    letter at most (nimmst, lädt). They show a tag instead of the table and drill only du (and er when it does not
+    follow from du) on levels 1a and 4a.
   - Simulation with the 53 verbs of `sets/artsiom-a1-lessons.json` learned before the core words
-    (`--set-file sets/artsiom-a1-lessons.json` for `tools/simulate.mjs`, 90 % right, seeds 1–5): a regular verb
-    needs 16 exercises to its first rest (p90 17–19), a verb with two irregular persons 21–22 (p90 24–26), `sein`
-    26–56 (38 in the middle); all 53 verbs are learned once after 10–11 days; new words pause for up to 340–390
-    exercises (1–2 days without a new word at the start). The targets of DESIGN 9 still hold: ordinary words 7.8
-    exercises, no repeats within 5, queue 10–40.
+    (`--set-file sets/artsiom-a1-lessons.json` for `tools/simulate.mjs`, 90 % right, seeds 1–5), exercises to the
+    first rest: regular verbs (23) median 16–17 (p90 17–20); vowel-change verbs (22) median 18–19 (p90 20–22;
+    before the vowel rule 21–23, p90 24–26); the other 8 (sein, haben, werden, modals, wissen) median 22–27 (p90
+    34–56). All 53 verbs are learned once after 9–11 days; new words pause for up to 350–400 exercises. The
+    targets of DESIGN 9 still hold: ordinary words 7.8 exercises, no repeats within 5, queue 10–40.
 
 The full numbers are in the report of `make simulate`; the exercise count to a first rest (7.8 at 90 %
 accuracy) is set by the seven exercises the design requires, not by a constant.

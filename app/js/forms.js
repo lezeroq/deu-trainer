@@ -189,6 +189,83 @@ export const irregularSlots = (word) =>
         .map((r) => r.slot)
     : [];
 
+/* ---------------- verbs that change their stem vowel (DESIGN 11.3) ---------------- */
+
+// The stem-vowel change of du and er as a rule: e → i, e → ie, a → ä, au → äu, in the last vowel (or "au") of
+// the base verb's stem; ich, wir, ihr regular, the endings regular (-t after s/ß/z/x, the "-e-" after t/d).
+const VOWEL_RULES = [
+  ["au", "äu"],
+  ["a", "ä"],
+  ["e", "ie"],
+  ["e", "i"],
+];
+const LAST_VOWEL = /(au|äu|ei|ai|eu|ie|[aeiouäöüy])(?=[^aeiouäöüy]*$)/;
+
+// Letters to add, drop or change to turn one text into another (Levenshtein distance).
+function distance(a, b) {
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= b.length; j++)
+      row[j] = Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = row;
+  }
+  return prev[b.length];
+}
+
+const coreOf = (form, prefix) => (prefix && form.endsWith(" " + prefix) ? form.slice(0, -prefix.length - 1) : form);
+const duEnding = (stem) => (needsE(stem) ? "est" : /[sßzx]$/.test(stem) ? "t" : "st");
+const erEnding = (stem) => (needsE(stem) ? "et" : "t");
+
+// A verb whose du and er change the stem vowel by one of the four rules, ich, wir and ihr regular. Returns
+// null, or { pattern: "e → i", from, to, deviates, drill, rows }:
+//   deviates  a form differs from the rule applied to the changed stem by one letter more (n-imm-st for
+//             n-ihm-st, läd-t for läd-et); a bigger difference (wird for wird-et) is no vowel change
+//   drill     the persons asked on levels 1a and 4a: du, and er only when it does not follow from the du form
+//             by the regular endings (lädt from lädst)
+//   rows      the persons the table shows: du and er for a deviating verb, none otherwise (a tag instead)
+export function vowelChange(word) {
+  if (!isFormsWord(word)) return null;
+  const conj = word.conj;
+  if (!conj.du || !conj.er) return null;
+  const table = formsTable(word);
+  const irregular = new Set(table.rows.filter((r) => r.irregular).map((r) => r.slot));
+  if (!irregular.has("du") || !irregular.has("er")) return null;
+  if (["ich", "wir", "ihr"].some((s) => irregular.has(s))) return null;
+  const reg = regularForms(word.w, conj);
+  const m = reg.stem.match(LAST_VOWEL);
+  if (!m) return null;
+  const du = coreOf(conj.du, reg.prefix);
+  const er = coreOf(conj.er, reg.prefix);
+  for (const [from, to] of VOWEL_RULES) {
+    if (m[1] !== from) continue;
+    const before = reg.stem.slice(0, m.index);
+    const changed = before + to + reg.stem.slice(m.index + from.length);
+    if (!du.startsWith(before + to) || !er.startsWith(before + to)) continue;
+    const want = { du: changed + duEnding(changed), er: changed + erEnding(changed) };
+    const off = { du: distance(du, want.du), er: distance(er, want.er) };
+    if (off.du > 1 || off.er > 1) continue;
+    // er as the regular endings make it from the du form
+    const ending = [duEnding(changed), "st", "t"].find((e) => du.endsWith(e) && du.length > e.length) ?? "";
+    const duStem = du.slice(0, du.length - ending.length);
+    const erFromDu = duStem + erEnding(duStem);
+    const deviates = off.du + off.er > 0;
+    return {
+      pattern: `${from} → ${to}`,
+      from,
+      to,
+      deviates,
+      drill: erFromDu === er ? ["du"] : ["du", "er"],
+      rows: deviates ? ["du", "er"] : [],
+    };
+  }
+  return null;
+}
+
+// The persons asked on levels 1a and 4a (DESIGN 11.2): the drill of a vowel-change verb, else every irregular
+// person. [] for a regular verb (it skips those levels).
+export const drillSlots = (word) => vowelChange(word)?.drill ?? irregularSlots(word);
+
 /* ---------------- the forms choice ---------------- */
 
 function shuffle(arr, rng) {
