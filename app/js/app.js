@@ -1628,10 +1628,10 @@ function hideToast() {
 // "I know this" (exercise screens and the word card): learned at once, with an undo in the toast.
 function markWordLearned(id) {
   const day = today();
-  const res = E.markLearned(S.learn, id, day, trackOf(id));
+  const res = E.markLearned(S.learn, id, day, trackOf(id), engineCtx());
   if (res.counted) ST.countMarked(S.days, day, 1);
   save("learn", "days");
-  ui.undo = { id, day, prev: res.prev, counted: res.counted };
+  ui.undo = { id, day, prev: res.prev, counted: res.counted, added: res.added };
   toast(t("known.toast", { word: X.withArticle(BY_ID.get(id)) }), { label: t("undo"), act: "undo-known" });
 }
 
@@ -2032,7 +2032,8 @@ const A = {
   "undo-known": () => {
     const u = ui.undo;
     if (!u) return;
-    E.undoWord(S.learn, u.id, u.prev);
+    // the word that took its place goes again, unless it is the exercise on the screen
+    E.undoWord(S.learn, u.id, u.prev, u.added, ui.run?.ex?.id === u.added);
     if (u.counted) ST.countMarked(S.days, u.day, -1);
     save("learn", "days");
     ui.undo = null;

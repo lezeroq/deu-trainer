@@ -237,9 +237,28 @@ const progressOf = (id) => page.evaluate((i) => window.da1.state.learn.progress[
 const known = ex.id;
 const dayBefore = { learned: await learnedToday(), ex: await page.evaluate((d) => window.da1.state.days[d].ex, day) };
 const entryBefore = await progressOf(known);
+// young words of the queue (introduced, levels 0–2, never learned)
+const youngCount = () =>
+  page.evaluate(
+    () =>
+      window.da1.order().filter((id) => {
+        const e = window.da1.state.learn.progress[id];
+        return e && e.due === null && e.s <= 2 && e.iv === 0;
+      }).length,
+  );
+const youngBefore = await youngCount();
+const keysBefore = await page.evaluate(() => Object.keys(window.da1.state.learn.progress));
 await shot("level0-know");
 await click('[data-act="know-now"]');
 const after = await progressOf(known);
+const replacement = (await page.evaluate(() => Object.keys(window.da1.state.learn.progress))).filter(
+  (id) => !keysBefore.includes(id),
+);
+check(
+  replacement.length === 1 && (await youngCount()) === youngBefore,
+  `a young word marked as known: the next new word takes its place (${replacement})`,
+);
+check((await current()).id === replacement[0] && (await current()).level === "0", "… and its card comes next");
 check(after.iv === 5 && after.s === 5 && after.due > day, "I know this: learned with a 5-day rest");
 check((await learnedToday()) === dayBefore.learned + 1, "counted as a learned word of the day");
 check((await page.evaluate((d) => window.da1.state.days[d].ex, day)) === dayBefore.ex, "not counted as an exercise");
@@ -252,6 +271,43 @@ check(
   "undo restores the word's previous state",
 );
 check((await learnedToday()) === dayBefore.learned, "undo restores the day's counter");
+check(!!(await progressOf(replacement[0])), "the word that took its place stays: it is on the screen");
+// on the word page: a young word marked as known is replaced; undo takes the replacement back out
+{
+  const youngId = firstWords[3].id;
+  await click('[data-act="close-run"]');
+  await click('[data-act="go"][data-tab="words"]');
+  await page.waitForSelector("#word-search");
+  const keys = await page.evaluate(() => Object.keys(window.da1.state.learn.progress));
+  await page.$eval(
+    "#word-search",
+    (el, w) => {
+      el.value = w;
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+    },
+    firstWords[3].w,
+  );
+  await sleep(400);
+  await click(`[data-act="open-word"][data-id="${youngId}"]`);
+  await page.waitForSelector('.wcard ~ .stack [data-act="know"]');
+  await click('[data-act="know"]');
+  const added = (await page.evaluate(() => Object.keys(window.da1.state.learn.progress))).filter(
+    (id) => !keys.includes(id),
+  );
+  check(added.length === 1, `word page: a young word marked as known is replaced (${added})`);
+  await page.waitForSelector('#toast.show [data-act="undo-known"]');
+  await click('#toast [data-act="undo-known"]');
+  check(
+    !(await progressOf(added[0])) && (await progressOf(youngId)).s === 0,
+    "undo: the word back at its level, the replacement out of the queue again",
+  );
+  await click('[data-act="close-word"]');
+  await page.$eval("#word-search", (el) => {
+    el.value = "";
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await click('[data-act="go"][data-tab="learn"]');
+}
 
 /* ---------------- level 1: choice ---------------- */
 
@@ -1146,6 +1202,8 @@ ex = await exerciseFor(V("zurückfahren"), 7);
 await page.setViewport({ width: 390, height: 600, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
 await click('[data-act="dont-know"]');
 await page.waitForSelector(".sheet.bad .ftable");
+// the sheet slides in (0.18 s): measure where it comes to rest, not in the middle of the slide
+await page.evaluate(() => Promise.all(document.getAnimations().map((an) => an.finished)));
 const sheetFit = await page.evaluate(() => {
   const sh = document.querySelector(".sheet.bad");
   const b = document.querySelector("#fb-next").getBoundingClientRect();

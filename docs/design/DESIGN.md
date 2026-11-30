@@ -192,6 +192,12 @@ The global exercise counter `tick` grows by one with every answered exercise and
   stage with the longest interval: `s = 5`, `p = 0`, `f = 0`, `clean = true`, `iv = 5`, `due = today + 5 days`.
   It counts as a learned word of the day (only if it was not learned already), not as an exercise or a correct
   answer.
+  A young word of the queue (introduced, steps 0–2, never learned) marked so gives its place to the next new
+  word in learning order at once (owner's request, 2026-11-30): it comes in at step 0, due now, when new words
+  are left and the queue has room by the rule of 6.3 (`MAX_ACTIVE` with the sentence-stage allowance). A word at
+  step 3 or higher, a learned or resting word, or one never introduced (marked from the word list) is not
+  replaced. Undo puts the word back as it was and takes the replacement out again, unless it has been answered
+  or is the exercise on the screen. The replacement counts as a new word of the day when it is first answered.
 
 ### 6.3 Choosing the next exercise
 

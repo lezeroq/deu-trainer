@@ -480,21 +480,36 @@ export function randomAnswer(st, id, correct, { rng, now = 0, track = null }) {
 
 // "I know this" (exercise screens and the word card): the word is learned at once, without an answer, as if
 // it had completed the review stage with the longest interval. No exercise is counted (tick, n, w unchanged).
-// Returns { prev, counted }: the previous entry (null if the word was new) for undoWord(), and whether it
-// counts as a newly learned word in the statistics (not if it was already learned).
-export function markLearned(st, id, today, track = "word") {
+// A young word of the queue (introduced, steps 0–2, never learned) marked as known gives its place to the next
+// new word in learning order at once, at step 0 and due now, when new words are left and the queue has room by
+// the rule of next() (DESIGN 6.2). `ctx` ({ order, track }) is needed for that; without it no word replaces.
+// Returns { prev, counted, added }: the previous entry (null if the word was new) for undoWord(), whether it
+// counts as a newly learned word in the statistics (not if it was already learned), and the id of the word
+// introduced in its place (or null).
+export function markLearned(st, id, today, track = "word", ctx = null) {
   const old = st.progress[id];
   const prev = old ? { ...old } : null;
   const e = old || fresh(st.tick);
   Object.assign(e, { s: reviewOf(track), p: 0, f: 0, clean: true, iv: MAX_IV, due: addDays(today, MAX_IV) });
   st.progress[id] = e;
-  return { prev, counted: !isLearned(prev) };
+  let added = null;
+  const young = !!prev && isActive(prev) && prev.s <= 2 && prev.iv === 0;
+  if (young && ctx?.order) {
+    const [next] = newIds(st, ctx.order, 1);
+    if (next !== undefined && queueIds(st, ctx.order, ctx.track ?? null).length < MAX_ACTIVE) {
+      st.progress[next] = fresh(st.tick);
+      added = next;
+    }
+  }
+  return { prev, counted: !isLearned(prev), added };
 }
 
-// Puts a word back as it was before markLearned() (undo).
-export function undoWord(st, id, prev) {
+// Puts a word back as it was before markLearned() (undo). `added`: the word introduced in its place; it goes
+// again unless it was answered or `keep` (it is on the screen).
+export function undoWord(st, id, prev, added = null, keep = false) {
   if (prev) st.progress[id] = { ...prev };
   else delete st.progress[id];
+  if (added && !keep && st.progress[added]?.n === 0) delete st.progress[added];
 }
 
 // "Learn again": the word becomes new.

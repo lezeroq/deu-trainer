@@ -367,7 +367,7 @@ test("'I know this' learns a new word at once: review stage done with the longes
   const e = st.progress.a;
   assert.deepEqual([e.s, e.p, e.f, e.clean, e.iv, e.due], [5, 0, 0, true, E.MAX_IV, E.addDays(TODAY, 5)]);
   assert.deepEqual([e.n, e.w, st.tick, st.last], [0, 0, 77, "b"], "no exercise is counted");
-  assert.deepEqual(res, { prev: null, counted: true });
+  assert.deepEqual(res, { prev: null, counted: true, added: null });
   assert.equal(E.wordStatus(e), "mastered");
   assert.ok(E.isResting(e, E.addDays(TODAY, 4)) && !E.isResting(e, E.addDays(TODAY, 5)), "back in 5 days");
   assert.equal(E.next(st, ctx(["a", "b"])).id, "b", "it left the queue");
@@ -396,6 +396,57 @@ test("undo of 'I know this' restores the previous state exactly, or makes the wo
   const st2 = { tick: 10, last: null, progress: {} };
   E.undoWord(st2, "n", E.markLearned(st2, "n", TODAY).prev);
   assert.deepEqual(st2.progress, {});
+});
+
+test("'I know this' on a young word: the next new word takes its place at once, due now", () => {
+  const order = ids(15);
+  const ctx = { order };
+  const young = (n) => Object.fromEntries(order.slice(0, n).map((id, i) => [id, word(i % 3, { at: 20 + i })]));
+  // a young word of the queue: the next new word (w0011) comes in at step 0, due now
+  let st = { tick: 30, last: null, progress: young(10) };
+  let r = E.markLearned(st, "w0002", TODAY, "word", ctx);
+  assert.equal(r.added, "w0011");
+  assert.deepEqual([st.progress.w0011.s, st.progress.w0011.at, st.progress.w0011.n], [0, 30, 0]);
+  assert.equal(
+    order.filter((id) => E.isActive(st.progress[id]) && st.progress[id].s <= 2).length,
+    10,
+    "as many young words as before",
+  );
+  // not for a word at step 3 or higher, a learned or resting word, or one never introduced
+  st = { tick: 30, last: null, progress: { ...young(10), w0003: word(3) } };
+  assert.equal(E.markLearned(st, "w0003", TODAY, "word", ctx).added, null, "step 3");
+  st = { tick: 30, last: null, progress: { ...young(10), w0003: word(1, { iv: 2 }) } };
+  assert.equal(E.markLearned(st, "w0003", TODAY, "word", ctx).added, null, "learned once");
+  st = { tick: 30, last: null, progress: { ...young(10), w0003: word(5, { iv: 2, due: "2099-01-01" }) } };
+  assert.equal(E.markLearned(st, "w0003", TODAY, "word", ctx).added, null, "resting");
+  st = { tick: 30, last: null, progress: young(10) };
+  assert.equal(E.markLearned(st, "w0014", TODAY, "word", ctx).added, null, "never introduced");
+  // not without room, not without new words, not without the order
+  const full = ids(E.MAX_ACTIVE + 2);
+  st = {
+    tick: 30,
+    last: null,
+    progress: Object.fromEntries(full.slice(0, E.MAX_ACTIVE + 1).map((id) => [id, word(1)])),
+  };
+  assert.equal(E.markLearned(st, full[0], TODAY, "word", { order: full }).added, null, "no room");
+  st = { tick: 30, last: null, progress: young(15) };
+  assert.equal(E.markLearned(st, "w0001", TODAY, "word", ctx).added, null, "no new words left");
+  st = { tick: 30, last: null, progress: young(10) };
+  assert.equal(E.markLearned(st, "w0001", TODAY).added, null, "no context: as before");
+  // undo: the word as it was, the replacement gone again; it stays once answered or while on the screen
+  st = { tick: 30, last: null, progress: young(10) };
+  const before = structuredClone(st.progress);
+  r = E.markLearned(st, "w0002", TODAY, "word", ctx);
+  E.undoWord(st, "w0002", r.prev, r.added);
+  assert.deepEqual(st.progress, before, "undo restores exactly");
+  r = E.markLearned(st, "w0002", TODAY, "word", ctx);
+  E.answer(st, r.added, "0", true, { today: TODAY, rng: E.seeded(1) });
+  E.undoWord(st, "w0002", r.prev, r.added);
+  assert.ok(st.progress.w0011 && st.progress.w0011.n === 1, "an answered replacement stays");
+  st = { tick: 30, last: null, progress: young(10) };
+  r = E.markLearned(st, "w0002", TODAY, "word", ctx);
+  E.undoWord(st, "w0002", r.prev, r.added, true);
+  assert.ok(st.progress.w0011, "kept while it is on the screen");
 });
 
 test("'learn again' makes the word new", () => {
