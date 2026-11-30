@@ -97,6 +97,8 @@ const lastShown = new Map();
 const introducedAt = new Map(); // id -> exercise index of its first exercise
 const exercisesOf = new Map(); // id -> exercises until its first rest
 const toFirstRest = []; // exercises a word needed to reach its first rest
+const lastSentence = new Map(); // forms word -> exercise index of its last sentence (level 5) while learned
+const sentenceGaps = []; // exercises between two sentences of one verb
 const formsToFirstRest = []; // ... a forms word (DESIGN 11.2)
 let repeats = 0,
   repeatsSmallQueue = 0,
@@ -132,6 +134,7 @@ function sitting(id, ex, day, left) {
 
 for (let d = 0; d < DAYS; d++) {
   let done = 0,
+    sentences = 0,
     reviews = 0,
     fresh = 0,
     learnedToday = 0;
@@ -166,6 +169,14 @@ for (let d = 0; d < DAYS; d++) {
     }
     if (exercisesOf.has(id)) exercisesOf.set(id, exercisesOf.get(id) + 1);
     if (["5", "5a", "fs"].includes(ex)) reviews++;
+    if (ex === "fs") {
+      sentences++;
+      // distance between two sentences of one verb while it is learned (not in a review)
+      if (st.progress[id].iv === 0) {
+        if (lastSentence.has(id)) sentenceGaps.push(exIdx - lastSentence.get(id));
+        lastSentence.set(id, exIdx);
+      }
+    }
     if (dueOf.has(id)) {
       lateness.push(E.daysBetween(dueOf.get(id), day));
       dueOf.delete(id);
@@ -176,6 +187,7 @@ for (let d = 0; d < DAYS; d++) {
       res = r.res;
       done += r.done - 1;
       exIdx += r.done - 1;
+      if (newLeft && !isNew) longestNoNew = Math.max(longestNoNew, (runNoNew += r.done - 1));
       if (exercisesOf.has(id)) exercisesOf.set(id, exercisesOf.get(id) + r.done - 1);
     } else res = E.answer(st, id, ex, learner() < acc[ex], ctxOf(day));
     if (res.completed) {
@@ -194,6 +206,7 @@ for (let d = 0; d < DAYS; d++) {
   daily.push({
     day: d + 1,
     done,
+    sentences,
     fresh,
     reviews,
     learnedToday,
@@ -222,7 +235,7 @@ console.log(
   `sets: ${enabled.join(" + ")} (${order.length} words, ${formsWords.length} with forms), goal = ${enabled[0]} (${goal.size} words)`,
 );
 console.log(
-  `engine: LOW_WATER ${E.LOW_WATER}, MAX_ACTIVE ${E.MAX_ACTIVE}, BATCH ${E.BATCH}, GAP_OK ${E.GAP_OK.join("..")}, GAP_BAD ${E.GAP_BAD.join("..")}`,
+  `engine: LOW_WATER ${E.LOW_WATER}, MAX_ACTIVE ${E.MAX_ACTIVE}, SENTENCE_ROOM ${E.SENTENCE_ROOM}, BATCH ${E.BATCH}, GAP_OK ${E.GAP_OK.join("..")}, GAP_BAD ${E.GAP_BAD.join("..")}`,
 );
 console.log("");
 console.log(
@@ -253,6 +266,17 @@ console.log(
   `active queue while new words are left: min ${Math.min(...activeSizes)}, p10 ${pct(activeSizes, 0.1)}, median ${pct(activeSizes, 0.5)}, p90 ${pct(activeSizes, 0.9)}, max ${Math.max(...activeSizes)}  (target 15–40)`,
 );
 console.log(`days until every ${enabled[0]} word is learned once: ${goalDay ?? `not within ${DAYS} days`}`);
+if (formsWords.length) {
+  console.log(
+    `sentences of a verb being learned: median ${pct(sentenceGaps, 0.5)}, p90 ${pct(sentenceGaps, 0.9)} exercises apart`,
+  );
+  console.log(
+    `days 1–10, new words / share of level-5 sentences / active queue: ${daily
+      .slice(0, 10)
+      .map((r) => `${r.fresh}/${Math.round((100 * r.sentences) / Math.max(1, r.done))}%/${r.active}`)
+      .join("  ")}`,
+  );
+}
 console.log(
   `reviews shown after their day: mean ${f1(avg(lateness))} days late, median ${pct(lateness, 0.5)}, p90 ${pct(lateness, 0.9)}, on time ${f1((100 * lateness.filter((x) => x <= 0).length) / Math.max(1, lateness.length))} %`,
 );

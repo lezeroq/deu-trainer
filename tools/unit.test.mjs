@@ -1866,6 +1866,47 @@ test("verbs in progress from the path before (steps 0–8) move once to the same
   assert.equal(E.migrateFormsStep(word(3), "word"), false, "words without forms are left alone");
 });
 
+test("verbs in their sentence stage take no place in the queue limit; new words keep coming (DESIGN 6.3)", () => {
+  const order = [...Array.from({ length: E.MAX_ACTIVE }, (_, i) => `v${i}`), ...ids(10)];
+  const ctx = { order, ...FCTX() };
+  const state = (s, extra = {}) => ({
+    tick: 100,
+    last: null,
+    progress: Object.fromEntries(order.slice(0, E.MAX_ACTIVE).map((id, i) => [id, word(s, { at: 200 + i, ...extra })])),
+  });
+  // MAX_ACTIVE verbs at their sentences, none young: a new batch comes
+  let st = state(7);
+  let pick = E.next(st, ctx);
+  assert.equal(pick.introduced.length, E.BATCH, "sentence-stage verbs leave room");
+  // the same verbs a step earlier (forms typing) fill the queue: nothing new
+  st = state(6);
+  pick = E.next(st, ctx);
+  assert.equal(pick.introduced.length, 0, "verbs at other steps count");
+  // learned verbs in a review count as other reviews do
+  st = state(7, { iv: 2 });
+  assert.equal(E.next(st, ctx).introduced.length, 0, "reviews count");
+  // beyond SENTENCE_ROOM sentence-stage verbs count again
+  const many = Array.from({ length: E.SENTENCE_ROOM + E.MAX_ACTIVE }, (_, i) => `v${i}`);
+  const st2 = {
+    tick: 100,
+    last: null,
+    progress: Object.fromEntries(many.map((id, i) => [id, word(7, { at: 200 + i })])),
+  };
+  assert.equal(E.next(st2, { order: [...many, ...ids(10)], ...FCTX() }).introduced.length, 0, "the cap");
+});
+
+test("after a sentence of a verb comes another kind of exercise when one is due", () => {
+  const st = {
+    tick: 50,
+    last: "v1",
+    progress: { v1: word(7, { at: 60 }), v2: word(7, { at: 10 }), w0001: word(3, { at: 20 }) },
+  };
+  const ctx = { order: ["v1", "v2", "w0001"], ...FCTX() };
+  assert.equal(E.next(st, ctx).id, "w0001", "the earlier sentence of v2 waits for its turn");
+  st.last = "w0001";
+  assert.equal(E.next(st, ctx).id, "v2", "after another exercise the sentence comes");
+});
+
 test("words without forms behave exactly as before when a track is given", () => {
   const run = (withTrack) => {
     const st = E.newState();

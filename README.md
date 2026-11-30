@@ -69,6 +69,14 @@ one level back. A review of such a verb is one sentence (DESIGN section 11.2).
   whole daily budget, the queue grew to 180 words and no new word arrived for 80+ days. Now due words wake,
   earliest day first, only while fewer than `REVIEW_ROOM` review-stage words are in the queue (and the queue is
   below `MAX_ACTIVE`). Reviews then come late when there are too many of them instead of blocking new words.
+- **Verbs in their sentence stage do not fill the queue (`SENTENCE_ROOM = 35`).** A forms word at level 5 that is
+  not learned yet takes no place in `MAX_ACTIVE` / `REVIEW_ROOM` (up to 35 such words), and after one of its
+  sentences comes another kind of exercise when one is due, or new cards when there is room. With the 53 verbs of
+  `sets/artsiom-a1-lessons.json` first (150 a day, 90 %, seeds 1–5): days without a new card 1–2 → 0–1, the
+  longest run without a new card 383–436 → 176–197 exercises, the largest share of sentences on a day 75–89 % →
+  53–55 %, the queue max 40 → 75 (median 31), a verb's sentences 38 → about 78 exercises apart, all 53 verbs
+  learned once after 9–11 → 11–12 days. Runs of about 60 exercises would need smaller batches for all words (the
+  built-in words alone have runs of 121), which this change leaves alone.
 - **`MAX_ACTIVE` 40 → 31.** A batch of 10 is introduced while the queue is below `MAX_ACTIVE`, so 40 let the
   queue reach 49; 31 keeps it within the 15–40 target.
 - **"Never the word just shown"** also applies when it is the only _eligible_ word: another active word is

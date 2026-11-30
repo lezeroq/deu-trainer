@@ -207,6 +207,13 @@ The global exercise counter `tick` grows by one with every answered exercise and
    short; waiting would stall the session).
 5. If there are no active words: the session is **done for today** (6.4).
 
+**Verbs in their sentence stage** (owner's request, 2026-11-30; section 11.2). A forms word at level 5 that is
+not learned yet (its ten sentences) takes no place in `MAX_ACTIVE` or `REVIEW_ROOM`, up to `SENTENCE_ROOM = 35`
+such words (those beyond count again, so the queue stays below `MAX_ACTIVE + SENTENCE_ROOM`). And after one of
+its sentences comes another kind of exercise when one is due, else a new batch when there is room (rule 2): the
+sentences are spread between new cards and the low levels instead of filling whole days. Learned verbs in a
+review count as any review. Without forms words nothing of this applies.
+
 This gives the intended start: ten new cards, ten more new cards, then the first ten come back one level up
 mixed with the rest, and a new ten joins whenever the young part of the queue runs low. The numbers
 (`8..14`, `LOW_WATER`, `MAX_ACTIVE`) are tuned with `tools/simulate.mjs`; targets in section 9.
@@ -607,6 +614,11 @@ missing word itself cannot be tapped, the others can.
   the changed vowel (n-i-mmst, l-ä-dst).
 - **Regular verbs** (`forms.isRegularVerb`): the marker of 11.3 instead of the table; their path (levels 0–4,
   then 5) is unchanged.
+- **Queue (6.3):** with the 53 verbs of the owner's set first (150 a day, 90 % right, seeds 1–5) new cards
+  come on every day but at most one, sentences are at most about half of a day's exercises, the queue reaches
+  75 at most, a verb's sentences come about 80 exercises apart and the 53 verbs are learned once after 11–12
+  days (9–11 before). The longest run without a new card is about 180–200 exercises (390–440 before); about 60
+  would need smaller batches for every word (the built-in words alone have 121 with batches of 10).
 - **A wrong sentence** (level 5 of a forms word, also in reviews and RANDOM; "Не знаю" too): the feedback sheet
   shows the verb's whole table of forms under the infinitive and gloss, for every forms word (the one place a
   regular verb's table appears), the same component as elsewhere; the row of the slot the sentence needed has a

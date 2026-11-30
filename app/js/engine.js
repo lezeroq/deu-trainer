@@ -15,6 +15,9 @@ export const LOW_WATER = 5; // introduce new words when fewer young words (steps
 export const MAX_ACTIVE = 31; // never introduce new words while this many words are active
 export const REVIEW_ROOM = 15; // due words wake only while fewer review-stage words than this are active
 export const BATCH = 10; // new words introduced at once
+// Forms words in their sentence stage (step 7, not learned yet) take no place in MAX_ACTIVE and REVIEW_ROOM, so
+// new words keep coming while their ten sentences are spread out; at most this many of them, though.
+export const SENTENCE_ROOM = 35;
 export const GAP_OK = [8, 14]; // exercises until a word comes back after a correct answer
 export const GAP_BAD = [20, 30]; // ... after a wrong answer
 export const DROP_AFTER = 2; // wrong answers at one step that move a word one level down
@@ -176,7 +179,7 @@ export const isLearned = (e) => !!e && e.iv >= 1;
 export function wake(st, today, order = Object.keys(st.progress), track = null) {
   const pos = posOf(order);
   const last = (id) => reviewOf(trackOf({ track }, id));
-  const active = order.filter((id) => isActive(st.progress[id]));
+  const active = queueIds(st, order, track);
   const reviewing = active.filter((id) => st.progress[id].s >= last(id)).length;
   const room = Math.min(REVIEW_ROOM - reviewing, MAX_ACTIVE - active.length);
   if (room <= 0) return 0;
@@ -196,6 +199,19 @@ export function wake(st, today, order = Object.keys(st.progress), track = null) 
 // Active words of the enabled sets: they have an entry and are in the queue.
 function activeIds(st, order) {
   return order.filter((id) => isActive(st.progress[id]));
+}
+
+// A forms word in its sentence stage, not learned yet (DESIGN 6.3, 11.2): it comes back between other words for
+// its ten sentences without holding a place in the queue limits.
+export const inSentenceStage = (e, track) => isFormsTrack(track) && e.s >= reviewOf(track) && e.iv === 0;
+
+// The active words that count against MAX_ACTIVE and REVIEW_ROOM: all of them but up to SENTENCE_ROOM
+// sentence-stage words (those beyond it count again, so the whole queue stays within MAX_ACTIVE + SENTENCE_ROOM).
+function queueIds(st, order, track) {
+  const active = activeIds(st, order);
+  const free = active.filter((id) => inSentenceStage(st.progress[id], trackOf({ track }, id)));
+  const set = new Set(free.slice(0, SENTENCE_ROOM));
+  return active.filter((id) => !set.has(id));
 }
 
 function newIds(st, order, n) {
@@ -266,7 +282,8 @@ export function next(st, { order, today, rng, track = null }) {
 
   // 1. Keep the young part of the queue filled.
   const young = active.filter((id) => st.progress[id].s <= 2).length;
-  if (young < LOW_WATER && active.length < MAX_ACTIVE && hasNew()) {
+  const room = () => queueIds(st, order, track).length < MAX_ACTIVE;
+  if (young < LOW_WATER && room() && hasNew()) {
     introduced.push(...introduce(st, order));
     active = activeIds(st, order);
   }
@@ -277,12 +294,23 @@ export function next(st, { order, today, rng, track = null }) {
     return { id, ex: exerciseFor(fit(st.progress[id], tr), rng, tr), introduced };
   };
 
-  // 2. The earliest eligible word, never the one just shown.
+  // 2. The earliest eligible word, never the one just shown. Sentence-stage words take turns with the rest: after
+  // one of them comes another kind of exercise when one is due (or new words, when there is room).
   const eligible = others.filter((id) => st.progress[id].at <= st.tick);
+  const sentence = (id) => !!st.progress[id] && inSentenceStage(st.progress[id], trackOf({ track }, id));
+  if (st.last && sentence(st.last) && eligible.some(sentence)) {
+    const rest = eligible.filter((id) => !sentence(id));
+    if (rest.length) return pick(earliest(rest, st, pos));
+    if (room() && hasNew()) {
+      const ids = introduce(st, order);
+      introduced.push(...ids);
+      return pick(earliest(ids, st, pos));
+    }
+  }
   if (eligible.length) return pick(earliest(eligible, st, pos));
 
   // 3. Nothing is due yet: bring in new words if there is room.
-  if (active.length < MAX_ACTIVE && hasNew()) {
+  if (room() && hasNew()) {
     const ids = introduce(st, order);
     introduced.push(...ids);
     return pick(earliest(ids, st, pos));
