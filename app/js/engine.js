@@ -503,13 +503,14 @@ export function resetWord(st, id) {
   if (st.last === id) st.last = null;
 }
 
-// Debug: put a word at a step (0..5, a forms word 0..7) and make it the next exercise.
+// Debug: put a word at a step (0..5, a forms word 0..7) and make it the next exercise. The word shown last is
+// forgotten, so neither "never the word just shown" nor the turn-taking after a sentence (6.3) holds it back.
 export function placeAt(st, id, s) {
   const e = st.progress[id] || fresh(st.tick);
   const lowest = Math.min(0, ...Object.values(st.progress).map((x) => x.at));
   Object.assign(e, { s, f: 0, p: 0, due: null, clean: true, at: lowest - 1 });
   st.progress[id] = e;
-  if (st.last === id) st.last = null;
+  st.last = null;
 }
 
 /* ---------------- summaries ---------------- */

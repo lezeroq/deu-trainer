@@ -1895,6 +1895,16 @@ test("verbs in their sentence stage take no place in the queue limit; new words 
   assert.equal(E.next(st2, { order: [...many, ...ids(10)], ...FCTX() }).introduced.length, 0, "the cap");
 });
 
+test("debug placeAt: the word placed comes next, also right after a sentence of another verb", () => {
+  const st = {
+    tick: 50,
+    last: "v1",
+    progress: { v1: word(7, { at: 60 }), v2: word(3, { at: 70 }), w0001: word(3, { at: 20 }) },
+  };
+  E.placeAt(st, "v2", 7);
+  assert.equal(E.next(st, { order: ["v1", "v2", "w0001"], ...FCTX() }).id, "v2");
+});
+
 test("after a sentence of a verb comes another kind of exercise when one is due", () => {
   const st = {
     tick: 50,

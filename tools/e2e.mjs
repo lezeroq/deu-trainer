@@ -1040,7 +1040,7 @@ await click("#fb-next");
 
 // step 7: the form in a sentence, two gaps for a separable verb; ten right answers make it learned
 ex = await exerciseFor(V("aufstehen"), 7, 9);
-check(ex.level === "fs" && ex.targets.length === 2, `step 7: two gaps (${ex.targets.join(" … ")})`);
+check(ex?.level === "fs" && ex.targets?.length === 2, `step 7: two gaps (${ex?.targets?.join(" … ") ?? ex?.level})`);
 check((await page.$$(".exercise .gap-in")).length === 2, "two fields in the sentence");
 check(
   !(await page.$(".exercise .fsent b")) && (await page.$$(".exercise .fsent .tw")).length > 0,

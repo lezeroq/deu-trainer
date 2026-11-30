@@ -2244,11 +2244,12 @@ const debugApi = {
     save("learn");
     if (!ui.run) render();
   },
-  // The word comes next, its state otherwise as it is (mistakes, right answers): a sitting or step 8 again.
+  // The word comes next, its state otherwise as it is (mistakes, right answers): a sitting or level 5 again. The
+  // word shown last is forgotten, so the turn-taking after a sentence (DESIGN 6.3) does not hold it back.
   again(id) {
     const e = S.learn.progress[id];
     e.at = Math.min(0, ...Object.values(S.learn.progress).map((x) => x.at)) - 1;
-    if (S.learn.last === id) S.learn.last = null;
+    S.learn.last = null;
     save("learn");
     if (!ui.run) render();
   },
