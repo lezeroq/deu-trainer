@@ -1,0 +1,25 @@
+// The Cloudflare Worker that serves the app: static files only, no script. This file is a template:
+// tools/deploy/deploy.sh fills in the ${...} values from the environment and writes build/deploy/wrangler.jsonc,
+// which is what wrangler reads (`make deploy`). Running wrangler on this file directly fails on purpose.
+{
+  "$schema": "./tools/deploy/node_modules/wrangler/config-schema.json",
+  "name": "deu-trainer",
+  "compatibility_date": "2026-12-01",
+  "account_id": "${CLOUDFLARE_ACCOUNT_ID}",
+  // The path is the app's own (the manifest's scope); the host and zone belong to whoever deploys it.
+  // `deu-trainer*` matches /deu-trainer, /deu-trainer/ and everything below (and /deu-trainerX, which 404s).
+  // zone_id instead of zone_name: wrangler then needs no Zone Read permission to look the zone up.
+  "routes": [{ "pattern": "${DEPLOY_HOST}/deu-trainer*", "zone_id": "${CLOUDFLARE_ZONE_ID}" }],
+  "workers_dev": false,
+  "preview_urls": false,
+  "send_metrics": false,
+  "assets": {
+    // Relative to the rendered copy in build/deploy/. The files are nested as site/deu-trainer/..., so a
+    // request path is the file path (the same layout `make serve` serves from dist/).
+    "directory": "./site",
+    // /deu-trainer → 307 to /deu-trainer/, which serves deu-trainer/index.html.
+    "html_handling": "auto-trailing-slash",
+    // A missing file is a plain 404; the app has no 404 page and no deep links to fall back for.
+    "not_found_handling": "none",
+  },
+}

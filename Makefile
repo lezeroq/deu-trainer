@@ -66,3 +66,32 @@ icons:  ## render the PNG icons from app/icons/icon.svg and assets/icon-square.s
 
 clean:  ## remove dist/ and build/
 	rm -rf dist build
+
+# ---- deploy: Cloudflare Workers static assets (wrangler.jsonc, tools/deploy/, .github/workflows/) -----------
+# `make deploy` builds the app into build/deploy/site/$(DEPLOY_PATH)/ and uploads it with the pinned wrangler of
+# tools/deploy/. Settings and token come from the environment or from $(DEPLOY_ENV_FILE); tools/deploy/deploy.sh
+# lists them. CI runs the same two halves in two jobs: deploy-build without secrets, deploy-upload with them.
+DEPLOY_PATH := deu-trainer
+DEPLOY_SITE := build/deploy/site
+DEPLOY_ENV_FILE ?= $(HOME)/.config/artsiomkaval-deploy/$(DEPLOY_PATH).env
+DEPLOY_SH = DEPLOY_PATH=$(DEPLOY_PATH) DEPLOY_ENV_FILE=$(DEPLOY_ENV_FILE) tools/deploy/deploy.sh
+.PHONY: deploy deploy-build deploy-upload deploy-dry-run deploy-tools
+
+deploy: deploy-build deploy-tools  ## build and upload to Cloudflare (needs the settings and the token)
+	$(DEPLOY_SH)
+
+deploy-build:  ## build what deploy uploads into build/deploy/site/
+	rm -rf $(DEPLOY_SITE)
+	$(PYTHON) tools/build_app.py $(DEPLOY_SITE)/$(DEPLOY_PATH)
+
+deploy-upload: deploy-tools  ## upload build/deploy/site/ as it is (CI's deploy job)
+	$(DEPLOY_SH)
+
+deploy-dry-run: deploy-build deploy-tools  ## build and run wrangler deploy --dry-run (no token or settings)
+	$(DEPLOY_SH) --dry-run
+
+deploy-tools: tools/deploy/node_modules/.package-lock.json  ## install the pinned wrangler (no install scripts)
+
+tools/deploy/node_modules/.package-lock.json: tools/deploy/package-lock.json
+	npm ci --prefix tools/deploy --ignore-scripts --no-audit --no-fund
+# ---- end deploy ---------------------------------------------------------------------------------------------

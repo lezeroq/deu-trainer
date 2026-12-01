@@ -8,3 +8,5 @@ __pycache__/
 build/
 # the built app
 dist/
+# deploy: wrangler's local state (the upload is built in build/deploy/; tools/deploy/node_modules/ is covered above)
+.wrangler/

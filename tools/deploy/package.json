@@ -1,0 +1,8 @@
+{
+  "name": "deploy-tools",
+  "private": true,
+  "description": "The pinned Wrangler that `make deploy` runs, and nothing else",
+  "devDependencies": {
+    "wrangler": "4.165.0"
+  }
+}
