@@ -2083,7 +2083,7 @@ const A = {
     render();
   },
   export: async () => {
-    const name = `deutsch-a1-${today()}.json`;
+    const name = `deu-trainer-${today()}.json`;
     const blob = new Blob([JSON.stringify(exportData(addedRecords()))], { type: "application/json" });
     const file = new File([blob], name, { type: "application/json" });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {

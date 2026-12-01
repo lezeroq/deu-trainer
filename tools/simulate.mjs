@@ -3,7 +3,7 @@
 //
 // Usage: node tools/simulate.mjs [--per-day 150] [--acc 0.9 | --acc-levels 1,.97,.95,.9,.9,.85,.8]
 //                                [--days 200] [--seed 1] [--sets a1-core,a1-extra] [--quiet]
-//                                [--web dist]  (the build to read: <web>/deutsch-a1/data/sets/)
+//                                [--web dist]  (the build to read: <web>/deu-trainer/data/sets/)
 //                                [--set-file sets/kurs.json]  (an added set, enabled, before the built-in ones)
 //   --acc         probability of a correct answer on every level except the card (level 0 is always "correct")
 //   --acc-levels  per level 0,1,2,3,4,5,5a; the forms exercises of verbs (DESIGN 11) use --acc-forms
@@ -55,8 +55,8 @@ for (const [i, l] of ["fc", "ft", "fs"].entries())
 
 // The built word sets, in the learning order the app builds (DESIGN 10.5) from the enabled sets.
 const dir = args.web
-  ? pathToFileURL(path.resolve(String(args.web), "deutsch-a1/data/sets") + "/")
-  : new URL("../dist/deutsch-a1/data/sets/", import.meta.url);
+  ? pathToFileURL(path.resolve(String(args.web), "deu-trainer/data/sets") + "/")
+  : new URL("../dist/deu-trainer/data/sets/", import.meta.url);
 const index = JSON.parse(fs.readFileSync(new URL("index.json", dir)));
 const enabled = args.sets ? String(args.sets).split(",") : index.filter((s) => s.default).map((s) => s.id);
 const sets = enabled.map((id) => {

@@ -744,7 +744,7 @@ test("calendar: 26 week columns, Monday first, today in the last column, no days
 
 // The built-in sets as the build writes them: built once into a temporary directory.
 const WEB = fs.mkdtempSync(path.join(os.tmpdir(), "da1-unit-"));
-execFileSync("python3", [new URL("build_app.py", import.meta.url).pathname, path.join(WEB, "deutsch-a1")], {
+execFileSync("python3", [new URL("build_app.py", import.meta.url).pathname, path.join(WEB, "deu-trainer")], {
   stdio: "ignore",
 });
 const BUILT = loadBuiltinSets(WEB);
@@ -988,7 +988,7 @@ test("what changed between two versions of a set", () => {
 });
 
 test("set links: GitHub file pages become raw addresses, relative addresses resolve against the page", () => {
-  const page = "http://192.168.1.20:8788/deutsch-a1/?debug#sets";
+  const page = "http://192.168.1.20:8788/deu-trainer/?debug#sets";
   const cases = [
     [
       "https://github.com/anna/woerter/blob/main/sets/kurs.json",
@@ -1006,8 +1006,8 @@ test("set links: GitHub file pages become raw addresses, relative addresses reso
       "https://raw.githubusercontent.com/anna/woerter/main/kurs.json",
       "https://raw.githubusercontent.com/anna/woerter/main/kurs.json",
     ],
-    ["  sets/kurs-woche-01.json ", "http://192.168.1.20:8788/deutsch-a1/sets/kurs-woche-01.json"],
-    ["/deutsch-a1/sets/a.json", "http://192.168.1.20:8788/deutsch-a1/sets/a.json"],
+    ["  sets/kurs-woche-01.json ", "http://192.168.1.20:8788/deu-trainer/sets/kurs-woche-01.json"],
+    ["/deu-trainer/sets/a.json", "http://192.168.1.20:8788/deu-trainer/sets/a.json"],
     ["https://example.org/a.json?v=1#x", "https://example.org/a.json?v=1"],
   ];
   for (const [input, want] of cases) assert.equal(SE.resolveSetUrl(input, page), want, input);
@@ -1017,7 +1017,7 @@ test("set links: GitHub file pages become raw addresses, relative addresses reso
     SE.linkLabel("https://raw.githubusercontent.com/a/b/main/k.json", "http://x"),
     "raw.githubusercontent.com",
   );
-  assert.equal(SE.linkLabel("http://x:1/deutsch-a1/sets/k.json", "http://x:1"), "sets/k.json");
+  assert.equal(SE.linkLabel("http://x:1/deu-trainer/sets/k.json", "http://x:1"), "sets/k.json");
 });
 
 test("titles: a text, or the interface language, else Russian, else English", () => {
@@ -1050,11 +1050,11 @@ test("the built-in sets of the build pass the app's check, keep their word ids a
     [1000, 2000],
   );
   const words = JSON.parse(fs.readFileSync(new URL("../data/words.json", import.meta.url)));
-  const core = words.filter((w) => w.important).sort((x, y) => x.rank - y.rank);
+  const core = words.filter((w) => w.set === "a1-core").sort((x, y) => x.rank - y.rank);
   assert.deepEqual(
     sets[0].words.map((w) => w.id),
     core.map((w) => w.id),
-    "core words in rank order, as before",
+    "the words of the first set in rank order",
   );
   const order = SE.orderedWords(sets).map((r) => r.uid);
   assert.equal(order.length, words.length);
@@ -1124,50 +1124,61 @@ test("data of earlier versions (prefix da1:v1:) is neither read nor touched", as
   }
 });
 
-// The owner's real progress, exported by the version before word sets (format 1), converted once with
-// tools/convert_backup.mjs into tools/fixtures/owner-backup-2026-11-24.v2.json.
-const ownerV1 = () => readFixture("owner-backup-2026-11-24.json");
-const ownerV2 = () => readFixture("owner-backup-2026-11-24.v2.json");
+// A learner's backup (tools/fixtures/backup-v2.json, synthetic: 60 words of the built-in sets, verbs on their
+// forms path among them) imports with every state unchanged, also when it was made under another app name.
+const learnerBackup = () => readFixture("backup-v2.json");
 
-test("tools/convert_backup.mjs: the owner's backup converts to the committed format 2 file", () => {
-  const out = path.join(WEB, "owner-v2.json");
-  const script = new URL("convert_backup.mjs", import.meta.url).pathname;
-  const input = new URL("fixtures/owner-backup-2026-11-24.json", import.meta.url).pathname;
-  execFileSync("node", [script, input, out, "--web", WEB]);
-  assert.deepEqual(JSON.parse(fs.readFileSync(out, "utf8")), ownerV2());
-  const bad = path.join(WEB, "bad-v1.json");
-  const v1 = ownerV1();
-  v1.learn.progress.w9999 = v1.learn.progress.w0002;
-  fs.writeFileSync(bad, JSON.stringify(v1));
-  assert.throws(() => execFileSync("node", [script, bad, path.join(WEB, "x.json"), "--web", WEB], { stdio: "pipe" }));
-  assert.ok(!fs.existsSync(path.join(WEB, "x.json")), "an unknown word id writes nothing");
-});
-
-test("the owner's converted backup imports: 60 words with the same states under <set>:<id>, tick, last, days, settings", async () => {
-  const v1 = ownerV1();
+test("a learner's backup imports: 60 words with the same states under <set>:<id>, tick, last, days, settings", async () => {
+  const fx = learnerBackup();
   const { mem } = fakeStorage({});
   try {
     const store = await loadStore();
-    assert.deepEqual(store.checkBackup(ownerV2(), BUILT.builtinSets), []);
-    store.applyBackup(ownerV2());
+    assert.deepEqual(store.checkBackup(fx, BUILT.builtinSets), []);
+    store.applyBackup(fx);
     const learn = JSON.parse(mem.get("da1:v2:learn"));
     assert.equal(Object.keys(learn.progress).length, 60);
-    for (const [id, state] of Object.entries(v1.learn.progress)) {
-      const key = `${BUILT.lookup.get(id)}:${id}`;
-      assert.equal(JSON.stringify(learn.progress[key]), JSON.stringify(state), `${id} → ${key}`);
-    }
-    assert.equal(learn.tick, 335);
-    assert.equal(learn.last, "a1-core:w0798");
-    assert.equal(mem.get("da1:v2:days"), JSON.stringify(v1.days));
-    assert.equal(mem.get("da1:v2:settings"), JSON.stringify(v1.settings));
+    for (const [key, state] of Object.entries(fx.learn.progress))
+      assert.equal(JSON.stringify(learn.progress[key]), JSON.stringify(state), key);
+    assert.equal(learn.tick, fx.learn.tick);
+    assert.equal(learn.last, fx.learn.last);
+    assert.equal(mem.get("da1:v2:days"), JSON.stringify(fx.days));
+    assert.equal(mem.get("da1:v2:settings"), JSON.stringify(fx.settings));
     // the engine's next exercise: a word of the enabled sets, with a state
     const on = (set, group) =>
-      SE.setOn(v1.settings, set, BUILT.index.find((e) => e.id === set).default) && SE.groupOn(v1.settings, set, group);
+      SE.setOn(fx.settings, set, BUILT.index.find((e) => e.id === set).default) && SE.groupOn(fx.settings, set, group);
     const order = SE.orderedWords(BUILT.sets, on).map((r) => r.uid);
-    assert.equal(order.filter((id) => learn.progress[id]).length, 60, "every stored word is in the learning order");
+    const enabled = Object.keys(learn.progress).filter((id) => order.includes(id));
+    assert.equal(enabled.length, 60, "every stored word is in the learning order");
+    // progress on the second built-in set (a1-extra, "A1+") survives: same keys, same states
+    const plus = Object.keys(fx.learn.progress).filter((k) => k.startsWith("a1-extra:"));
+    assert.equal(plus.length, 12);
+    for (const k of plus) {
+      assert.equal(JSON.stringify(learn.progress[k]), JSON.stringify(fx.learn.progress[k]), k);
+      const [set, wid] = k.split(":");
+      assert.ok(
+        BUILT.sets.find((x) => x.id === set).words.some((w) => w.id === wid),
+        `${k} is a word of the built set`,
+      );
+    }
     const st = structuredClone(learn);
     const pick = E.next(st, { order, today: "2026-11-25", rng: E.seeded(5) });
     assert.ok(!pick.done && order.includes(pick.id) && st.progress[pick.id], `next exercise ${pick.id}`);
+  } finally {
+    delete globalThis.localStorage;
+  }
+});
+
+test("a backup made under the app's earlier name imports; one without an app name does not", async () => {
+  const { mem } = fakeStorage({});
+  try {
+    const store = await loadStore();
+    const older = { ...learnerBackup(), app: "an-earlier-name" };
+    assert.deepEqual(store.checkBackup(older, BUILT.builtinSets), []);
+    store.applyBackup(older);
+    assert.equal(Object.keys(JSON.parse(mem.get("da1:v2:learn")).progress).length, 60);
+    for (const app of [undefined, 7, "", "Not An Id"])
+      assert.ok(store.checkBackup({ ...learnerBackup(), app }, BUILT.builtinSets).length > 0, `app ${app}`);
+    assert.equal(store.exportData([], new Date(0)).app, store.APP_ID, "an export carries the current name");
   } finally {
     delete globalThis.localStorage;
   }
@@ -1178,7 +1189,7 @@ test("the owner's converted backup imports: 60 words with the same states under 
 const BUILTIN = ["a1-core", "a1-extra"];
 function backup() {
   return {
-    app: "deutsch-a1",
+    app: "deu-trainer",
     format: 2,
     exported: "2026-03-27T08:00:00.000Z",
     settings: {
@@ -1223,7 +1234,8 @@ test("checkBackup accepts a backup, with the progress of sets that are not there
 
 test("checkBackup rejects broken backups", () => {
   const breakers = {
-    "another app": (b) => (b.app = "other"),
+    "no app name": (b) => delete b.app,
+    "an app name that is no name": (b) => (b.app = "Other App"),
     "format 1": (b) => (b.format = 1),
     "unknown language": (b) => (b.settings.lang = "xx"),
     "unknown theme": (b) => (b.settings.theme = "blue"),

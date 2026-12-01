@@ -11,63 +11,41 @@ from pathlib import Path
 from typing import Any
 
 import build_app
-from build_app import mark_source_sentence, set_word, ship_examples, word_forms
+from build_app import set_of, set_word, ship_examples, word_forms
 
 
-def word(wid: str, answer: str, src: list[str]) -> dict[str, Any]:
-    return {"id": wid, "answer": answer, "source_examples": src}
+def word(wid: str, answer: str) -> dict[str, Any]:
+    return {"id": wid, "answer": answer}
 
 
 class ShipExamples(unittest.TestCase):
     def test_translations_align_with_content_sentences(self) -> None:
-        words = [word("w1", "Tag", ["Guten Tag!"])]
+        words = [word("w1", "Tag")]
         content = {"w1": ["Der [[Tag]] ist lang.", "Ein [[Tag]] hat 24 Stunden.", "Mein [[Tag]] war gut."]}
         tr = {"w1": {"Mein [[Tag]] war gut.": "Мой день был хорошим.", "Der [[Tag]] ist lang.": "День длинный."}}
         examples, ru = ship_examples(words, content, tr)
         self.assertEqual(examples["w1"], content["w1"])
         self.assertEqual(ru["w1"], ["День длинный.", None, "Мой день был хорошим."])
 
-    def test_source_list_sentences_are_keyed_by_the_raw_sentence(self) -> None:
-        words = [word("w2", "Bahnhof", ["Wir holen dich vom Bahnhof ab.", "Ohne Treffer."])]
-        tr = {"w2": {"Wir holen dich vom Bahnhof ab.": "Мы встретим тебя на вокзале."}}
-        examples, ru = ship_examples(words, {}, tr)
-        self.assertEqual(examples["w2"], ["Wir holen dich vom [[Bahnhof]] ab.", "Ohne Treffer."])
-        self.assertEqual(ru["w2"], ["Мы встретим тебя на вокзале.", None])
-
     def test_changed_sentences_and_words_without_translations(self) -> None:
-        words = [word("w1", "Tag", []), word("w2", "Nacht", []), word("w3", "Woche", [])]
-        content = {"w1": ["Der [[Tag]] ist kurz."], "w2": ["Die [[Nacht]] ist kalt."]}
+        words = [word("w1", "Tag"), word("w2", "Nacht"), word("w3", "Woche")]
+        content = {"w1": ["Der [[Tag]] ist kurz."], "w2": ["Die [[Nacht]] ist kalt."], "w3": []}
         tr = {"w1": {"Der [[Tag]] ist lang.": "День длинный."}, "w9": {"x": "y"}}
         examples, ru = ship_examples(words, content, tr)
         self.assertEqual(set(examples), {"w1", "w2"}, "a word without any sentence ships none")
         self.assertEqual(ru, {}, "no translation matches: nothing shipped")
-
-    def test_content_replaces_source_list_sentences_and_their_translations(self) -> None:
-        words = [word("w1", "Tag", ["Guten Tag!"])]
-        tr = {"w1": {"Guten Tag!": "Добрый день!"}}
-        examples, ru = ship_examples(words, {"w1": ["Ein [[Tag]]."]}, tr)
-        self.assertEqual(examples["w1"], ["Ein [[Tag]]."])
-        self.assertNotIn("w1", ru)
-
-    def test_mark_source_sentence(self) -> None:
-        self.assertEqual(mark_source_sentence("Er wohnt in Berlin.", "wohnen"), "Er [[wohnt]] in Berlin.")
-        self.assertEqual(
-            mark_source_sentence("Herzlich willkommen hier.", "Herzlich willkommen"), "[[Herzlich willkommen]] hier."
-        )
-        self.assertEqual(mark_source_sentence("Nichts passt.", "Tag"), "Nichts passt.")
 
 
 def full_word(**extra: Any) -> dict[str, Any]:
     w = {
         "id": "w0007",
         "answer": "Tag",
+        "set": "a1-core",
         "articles": ["der"],
         "plural": "Tage",
         "feminine": None,
-        "ru": "день (сырое)",
         "pos": "noun",
         "freq": 0.75912,
-        "source_examples": [],
     }
     w.update(extra)
     return w
@@ -91,16 +69,30 @@ class SetWords(unittest.TestCase):
             },
         )
 
-    def test_empty_fields_are_left_out_and_the_raw_gloss_is_the_fallback(self) -> None:
+    def test_empty_fields_are_left_out_and_the_word_is_the_fallback_gloss(self) -> None:
         w = full_word(articles=[], plural=None, pos="verb", answer="gehen")
         out = set_word(w, "  ", None, None, None)
-        self.assertEqual(out, {"id": "w0007", "w": "gehen", "ru": "день (сырое)", "pos": "verb", "f": 0.759})
+        self.assertEqual(out, {"id": "w0007", "w": "gehen", "ru": "gehen", "pos": "verb", "f": 0.759})
+
+    def test_a_verb_carries_its_present_tense(self) -> None:
+        w = full_word(articles=[], plural=None, pos="verb", answer="aufstehen")
+        conj = {"ich": "stehe auf", "du": "stehst auf"}
+        out = set_word(w, "вставать", None, ["Ich [[stehe]] früh [[auf]]."], None, conj)
+        self.assertEqual(out["conj"], conj)
+        self.assertEqual(out["ex"], [["Ich [[stehe]] früh [[auf]]."]])
 
     def test_adjectives_get_their_endings(self) -> None:
         words = [full_word(id="w1", answer="klein"), full_word(id="w2", answer="Haus")]
         forms = word_forms(words, {"w2": ["Haus", "Häuser", 3]}, {"w1"})
         self.assertEqual(forms["w1"], ["kleine", "kleiner", "kleines", "kleinen", "kleinem"])
         self.assertEqual(forms["w2"], ["Haus", "Häuser"])
+
+    def test_the_set_of_a_word_is_its_set_field(self) -> None:
+        self.assertEqual(set_of(full_word(set="a1-extra")), "a1-extra")
+        with self.assertRaises(SystemExit):
+            set_of(full_word(set="a2"))
+        with self.assertRaises(SystemExit):
+            set_of(full_word(set=None))
 
 
 class OwnSets(unittest.TestCase):

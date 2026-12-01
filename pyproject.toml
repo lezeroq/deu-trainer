@@ -1,7 +1,7 @@
 [project]
-name = "deutsch-a1"
+name = "deu-trainer"
 version = "0.1.0"
-description = "Build tools for the Deutsch A1 vocabulary app"
+description = "Build tools for deu-trainer, an offline German A1 vocabulary app"
 requires-python = ">=3.11"
 dependencies = []  # the tools only use the standard library
 
@@ -21,7 +21,13 @@ line_length = 120
 src_paths = ["tools"]
 
 [tool.pyright]
-include = ["tools/build_app.py", "tools/test_build_app.py", "tools/build_lessons.py", "tools/validate_lessons.py"]
+include = [
+  "tools/build_app.py",
+  "tools/test_build_app.py",
+  "tools/build_lessons.py",
+  "tools/validate_lessons.py",
+  "tools/validate_words.py",
+]
 extraPaths = ["tools"]
 pythonVersion = "3.11"
 typeCheckingMode = "standard"

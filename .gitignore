@@ -2,7 +2,7 @@ node_modules/
 .venv/
 __pycache__/
 *.pyc
-# PDF files
+# PDF files (printouts made with tools/verbs_pdf.mjs)
 *.pdf
 # screenshots and intermediate files
 build/

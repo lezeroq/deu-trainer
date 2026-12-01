@@ -1,61 +1,60 @@
-"""Build the app into dist/deutsch-a1/.
+"""Build the app into dist/deu-trainer/.
 
-Usage: python3 tools/build_app.py [out-dir]   (default dist/deutsch-a1/, which may be served live)
+Usage: python3 tools/build_app.py [out-dir]   (default dist/deu-trainer/)
 
 Copies app/ (except the service worker template) and docs/SET_FORMAT.md (as set-format.txt), then writes
   data/sets/<id>.json   every built-in word set in the set file format (docs/SET_FORMAT.md, DESIGN 10.1):
-                        words in rank order with gloss, forms, examples and their translations inside
+                        words in rank order with gloss, forms, present tense of verbs, examples and their
+                        translations inside
   data/sets/index.json  [{ id, title, file, default, count }] in list order
   js/version.js, sw.js  version hash over all files, service worker precaching all of them
 and copies the owner's own sets, sets/*.json, unchanged to <out>/sets/ (not precached, not in the version).
 Every set file written or copied is run through the app's own check (tools/check_sets.mjs, needs node); a
 file that fails it is reported with a warning.
 
-The content files (data/glosses.json, data/forms.json, data/adjectives.json, data/examples/*.json,
-data/translations/*.json) may be
-missing, partial or even half-written while the content is being produced: whatever cannot be read is
-skipped with a warning, and the app falls back to the raw source-list data.
+data/words.json is the word list (read-only source data; `set` says which built-in set a word belongs to).
+The content files (data/glosses.json, data/forms.json, data/adjectives.json, data/conj.json,
+data/examples/*.json, data/translations/*.json) may be missing, partial or even half-written while content
+is being produced: whatever cannot be read is skipped with a warning, and the word ships without it (a word
+without a gloss shows its German word instead).
 """
 
 import hashlib
 import json
-import re
 import shutil
 import subprocess
 import sys
-from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 APP = ROOT / "app"
 DATA = ROOT / "data"
-DIST = ROOT / "dist" / "deutsch-a1"  # served at /deutsch-a1/ (main() takes another one from the command line)
+DIST = ROOT / "dist" / "deu-trainer"  # served at /deu-trainer/ (main() takes another one from the command line)
 OWN_SETS = ROOT / "sets"  # the owner's own set files, served next to the app at sets/
 SW_TEMPLATE = "sw.template.js"
 
-# The built-in word sets. A word belongs to the first set whose rule matches it. `order` is the order number of
-# the set's single group (DESIGN 10.5): the owner's own sets with smaller numbers come first.
-# A later set (A2, ...) is one more entry here plus its words; the app needs no change.
+# The built-in word sets. A word belongs to the set named by its `set` field in data/words.json. `order` is the
+# order number of the set's single group (DESIGN 10.5): the owner's own sets with smaller numbers come first.
+# A later set (A2, ...) is one more entry here plus its words; the app needs no change. Set ids never change:
+# progress is stored under <set id>:<word id>.
 SETS: list[dict[str, Any]] = [
     {
         "id": "a1-core",
-        "title": {"ru": "A1: основные слова", "en": "A1: core words"},
+        "title": {"ru": "A1", "en": "A1"},
         "default": True,
         "order": 1000,
-        "rule": lambda w: bool(w.get("important")),
     },
     {
         "id": "a1-extra",
-        "title": {"ru": "A1: дополнительные слова", "en": "A1: additional words"},
+        "title": {"ru": "A1+", "en": "A1+"},
         "default": False,
         "order": 2000,
-        "rule": lambda w: not w.get("important"),
     },
 ]
 ADJ_ENDINGS = ["e", "er", "es", "en", "em"]
-WORD_RE = re.compile(r"[^\W\d_]+(?:-[^\W\d_]+)*")
-MARK_RE = re.compile(r"\[\[(.+?)\]\]")
+SLOTS = ("ich", "du", "er", "wir", "ihr")
+CARD_ONLY = "shown on the card only, never asked"  # the text of check_sets.mjs's warning
 
 
 def load_json(path: Path) -> Any:
@@ -72,7 +71,7 @@ def write_json(path: Path, obj: Any) -> None:
 def load_optional(path: Path, kind: type, what: str) -> Any:
     """A content file, or an empty one if it is missing or cannot be read (yet)."""
     if not path.exists():
-        print(f"{what}: {path.relative_to(ROOT)} missing, using the raw source-list data")
+        print(f"{what}: {path.relative_to(ROOT)} missing, skipped")
         return kind()
     try:
         obj = load_json(path)
@@ -83,31 +82,6 @@ def load_optional(path: Path, kind: type, what: str) -> Any:
         print(f"WARN {path.relative_to(ROOT)} is not a {kind.__name__}, skipped")
         return kind()
     return obj
-
-
-def mark_source_sentence(sentence: str, answer: str) -> str:
-    """Marks the answer in a source-list example: the phrase itself, or the word that equals the answer or
-    shares a case-insensitive prefix of at least 4 letters with it (the longest such prefix wins).
-    Returns the sentence unchanged when nothing matches."""
-    low, ans = sentence.lower(), answer.lower()
-    if " " in answer:
-        i = low.find(ans)
-        return sentence if i < 0 else f"{sentence[:i]}[[{sentence[i:i + len(answer)]}]]{sentence[i + len(answer):]}"
-    best: tuple[int, re.Match[str]] | None = None
-    for m in WORD_RE.finditer(sentence):
-        tok = m.group().lower()
-        if tok == ans:
-            best = (10_000, m)
-            break
-        n = 0
-        while n < min(len(tok), len(ans)) and tok[n] == ans[n]:
-            n += 1
-        if n >= 4 and (best is None or n > best[0]):
-            best = (n, m)
-    if best is None:
-        return sentence
-    m = best[1]
-    return f"{sentence[:m.start()]}[[{m.group()}]]{sentence[m.end():]}"
 
 
 def sentence_ok(s: Any) -> bool:
@@ -135,7 +109,7 @@ def load_examples(ids: set[str]) -> dict[str, list[str]]:
 
 
 def load_translations(ids: set[str]) -> dict[str, dict[str, str]]:
-    """data/translations/*.json merged: { id: { sentence as in the examples (or raw source-list sentence): ru } }."""
+    """data/translations/*.json merged: { id: { sentence as in the examples: ru } }."""
     out: dict[str, dict[str, str]] = {}
     for path in sorted((DATA / "translations").glob("*.json")):
         for wid, pairs in load_optional(path, dict, "translations").items():
@@ -151,34 +125,49 @@ def ship_examples(
 ) -> tuple[dict[str, list[str]], dict[str, list[str | None]]]:
     """The sentences shipped per word and their translations, index by index.
 
-    A word gets the content sentences, else its source-list examples with the word marked. A translation is looked
-    up by the sentence as the content has it (with [[ ]] marks), and for a source-list example by the raw source-list
-    sentence; a sentence without one gets null. Words without any translation are left out of the second map.
+    A word gets its content sentences (none if it has none). A translation is looked up by the sentence as the
+    content has it (with [[ ]] marks); a sentence without one gets null. Words without any translation are left
+    out of the second map.
     """
     examples: dict[str, list[str]] = {}
     examples_ru: dict[str, list[str | None]] = {}
     for w in words:
         wid = w["id"]
-        if wid in content:
-            pairs = [(s, s) for s in content[wid]]
-        elif w["source_examples"]:
-            pairs = [(mark_source_sentence(s, w["answer"]), s) for s in w["source_examples"]]
-        else:
+        if not content.get(wid):
             continue
-        examples[wid] = [shipped for shipped, _ in pairs]
+        examples[wid] = list(content[wid])
         tr = translations.get(wid, {})
-        ru = [tr.get(source) for _, source in pairs]
+        ru = [tr.get(s) for s in content[wid]]
         if any(ru):
             examples_ru[wid] = ru
     return examples, examples_ru
 
 
 def set_of(w: dict[str, Any]) -> str:
-    for s in SETS:
-        rule: Callable[[dict[str, Any]], bool] = s["rule"]
-        if rule(w):
-            return s["id"]
-    raise SystemExit(f"word {w['id']} belongs to no set")
+    sid = w.get("set")
+    if any(s["id"] == sid for s in SETS):
+        return str(sid)
+    raise SystemExit(f"word {w['id']} belongs to no built-in set (set: {sid!r})")
+
+
+def load_conj(ids: set[str]) -> dict[str, dict[str, str]]:
+    """data/conj.json: { id: { ich, du, er, wir, ihr } } (at least two slots, each a non-empty text)."""
+    out: dict[str, dict[str, str]] = {}
+    bad = 0
+    for wid, c in load_optional(DATA / "conj.json", dict, "conj").items():
+        ok = (
+            wid in ids
+            and isinstance(c, dict)
+            and len(c) >= 2
+            and all(k in SLOTS and isinstance(v, str) and v.strip() for k, v in c.items())
+        )
+        if ok:
+            out[wid] = {k: c[k].strip() for k in SLOTS if k in c}
+        else:
+            bad += 1
+    if bad:
+        print(f"WARN conj: {bad} entries skipped (unknown id or malformed)")
+    return out
 
 
 def word_forms(words: list[dict[str, Any]], forms: dict[str, Any], adjectives: set[str]) -> dict[str, list[str]]:
@@ -202,22 +191,26 @@ def set_word(
     forms: list[str] | None,
     examples: list[str] | None,
     examples_ru: list[str | None] | None,
+    conj: dict[str, str] | None = None,
 ) -> dict[str, Any]:
-    """A word of the set file format (docs/SET_FORMAT.md); empty optional fields are left out."""
+    """A word of the set file format (docs/SET_FORMAT.md); empty optional fields are left out. A word without
+    a gloss shows its German word."""
     out: dict[str, Any] = {
         "id": w["id"],
         "w": w["answer"],
-        "ru": gloss.strip() if isinstance(gloss, str) and gloss.strip() else w["ru"],
+        "ru": gloss.strip() if isinstance(gloss, str) and gloss.strip() else w["answer"],
         "pos": w["pos"],
     }
-    if w["articles"]:
+    if w.get("articles"):
         out["a"] = w["articles"]
-    if w["plural"]:
+    if w.get("plural"):
         out["pl"] = w["plural"]
-    if w["feminine"]:
+    if w.get("feminine"):
         out["fem"] = w["feminine"]
     if forms:
         out["forms"] = forms
+    if conj:
+        out["conj"] = conj
     if examples:
         ru = examples_ru or []
         out["ex"] = [[s, ru[i]] if i < len(ru) and ru[i] else [s] for i, s in enumerate(examples)]
@@ -234,18 +227,16 @@ def build_sets(words: list[dict[str, Any]]) -> list[dict[str, Any]]:
         load_optional(DATA / "forms.json", dict, "forms"),
         set(load_optional(DATA / "adjectives.json", list, "adjectives")),
     )
+    conj = load_conj(ids)
     content = load_examples(ids)
     translations = load_translations(ids)
     examples, examples_ru = ship_examples(words, content, translations)
 
-    source_only = [wid for wid in examples if wid not in content]
-    unmarked = sum(1 for wid in source_only for s in examples[wid] if not MARK_RE.search(s))
-    n_gloss = sum(1 for w in words if isinstance(glosses.get(w["id"]), str))
-    print(f"words: {len(words)}, {n_gloss} clean glosses, {len(forms)} with forms")
-    print(
-        f"examples: {len(content)} words with content sentences, {len(source_only)} with source-list examples only "
-        f"({unmarked} of those sentences unmarked), {len(words) - len(examples)} without any"
-    )
+    n_gloss = sum(1 for w in words if isinstance(glosses.get(w["id"]), str) and glosses[w["id"]].strip())
+    if n_gloss < len(words):
+        print(f"WARN glosses: {len(words) - n_gloss} words without a gloss show their German word")
+    print(f"words: {len(words)}, {n_gloss} glosses, {len(forms)} with forms, {len(conj)} verbs with conj")
+    print(f"examples: {len(examples)} words with sentences, {len(words) - len(examples)} without any")
     n_sent = sum(len(v) for v in examples.values())
     n_ru = sum(1 for v in examples_ru.values() for r in v if r)
     print(f"translations: {n_ru} of {n_sent} shipped sentences, {len(examples_ru)} words")
@@ -261,7 +252,12 @@ def build_sets(words: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 "groups": [{"id": "main", "title": s["title"], "order": s["order"]}],
                 "words": [
                     set_word(
-                        w, glosses.get(w["id"]), forms.get(w["id"]), examples.get(w["id"]), examples_ru.get(w["id"])
+                        w,
+                        glosses.get(w["id"]),
+                        forms.get(w["id"]),
+                        examples.get(w["id"]),
+                        examples_ru.get(w["id"]),
+                        conj.get(w["id"]),
                     )
                     for w in members
                 ],
@@ -305,8 +301,16 @@ def check_sets(files: list[Path], what: str) -> None:
     res = subprocess.run(
         [node, str(ROOT / "tools" / "check_sets.mjs"), *map(str, files)], capture_output=True, text=True, check=False
     )
+    # examples of a verb that are shown on the card only (an infinitive after a modal verb, a participle) are
+    # expected in the built-in sets: counted, not listed
+    card_only = 0
     for line in (res.stdout + res.stderr).splitlines():
+        if CARD_ONLY in line:
+            card_only += 1
+            continue
         print(line if res.returncode == 0 else f"WARN {what}: {line}")
+    if card_only:
+        print(f"{what}: {card_only} verbs have examples that are shown on the card only")
 
 
 def copy_own_sets() -> list[Path]:

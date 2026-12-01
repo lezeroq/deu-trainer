@@ -3,7 +3,7 @@
   python3 tools/translate_sheet.py show <file> [first] [count]   print sentences of words first..first+count-1
   python3 tools/translate_sheet.py merge                          build data/translations/<file>.json, report gaps
 
-<file> is an example file number ("007") or "source" (source-list sentences of words without generated examples).
+<file> is an example file number ("007").
 Translators write lines "<key><TAB><Russian>" into data/translations/work/<file>-<anything>.txt, where <key>
 is the "w0007:3" printed by show. merge matches them to the current sentences by key.
 """
@@ -18,9 +18,6 @@ TR = ROOT / "data/translations"
 
 def sources() -> dict[str, dict[str, list[str]]]:
     out = {p.stem: json.loads(p.read_text()) for p in sorted((ROOT / "data/examples").glob("*.json"))}
-    have = {wid for d in out.values() for wid in d}
-    words = json.loads((ROOT / "data/words.json").read_text())
-    out["source"] = {w["id"]: w["source_examples"] for w in words if w["id"] not in have and w["source_examples"]}
     return out
 
 
@@ -31,7 +28,7 @@ def show(name: str, first: int, count: int) -> None:
     ids = list(data)
     print(f"# {name}: words {first}..{min(len(ids), first + count) - 1} of {len(ids)}")
     for wid in ids[first : first + count]:
-        print(f"## {wid} {words[wid]['answer']} = {gloss.get(wid, words[wid]['ru'])}")
+        print(f"## {wid} {words[wid]['answer']} = {gloss.get(wid, '?')}")
         for i, s in enumerate(data[wid]):
             print(f"{wid}:{i}\t{s}")
 

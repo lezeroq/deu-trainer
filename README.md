@@ -1,22 +1,42 @@
-# Deutsch A1 Wörter
+# deu-trainer
 
-An offline phone app (PWA) for learning the German A1 vocabulary, for Russian speakers. One user, no backend: all
-progress stays on the device.
+An offline phone app (PWA) for learning German A1 vocabulary, for Russian speakers. No backend and no account:
+all progress stays on the device. Served at `https://artsiomkaval.com/deu-trainer/`.
 
-- 1,973 words in two built-in sets: the 878 core words (on by default) and 1,095 additional words (off by default). More
-  sets can be added in the app from a file or a link (for example a file on GitHub, or one in `sets/` next to the app),
-  each with groups that can be switched on and off and whose order numbers decide what is learned first. The format is
-  in `docs/SET_FORMAT.md`; DESIGN section 10 has the details.
+- 1,973 words in two built-in sets: **A1**, 938 words (on by default), and **A1+**, 1,035 more words (off by
+  default).
+  More sets can be added in the app from a file or a link (for example a file on GitHub, or one in `sets/` next
+  to the app), each with groups that can be switched on and off and whose order numbers decide what is learned
+  first. The format is in `docs/SET_FORMAT.md`; DESIGN section 10 has the details.
+- Every word has a Russian translation and example sentences with Russian translations; nouns come with article,
+  plural and feminine form.
 - Seven exercise levels: card, choice of two, vowels, letter tiles, letter tiles with extra letters, the word in
   a sentence gap, and recall from the gloss. Then day-based reviews of up to 5 days, a RANDOM mode, statistics
   with a GitHub-style calendar.
-- Verbs with forms: a word with its present tense in the set file (`conj`) shows a table of its forms (endings
-  set apart, irregular spellings highlighted) and gets exercises on its irregular forms, ending with the form
-  typed into example sentences ten times (DESIGN section 11).
+- Verbs with forms: every built-in verb (and any word with its present tense in the set file, `conj`) shows a
+  table of its forms (endings set apart, irregular spellings highlighted) and gets exercises on its irregular
+  forms, ending with the form typed into example sentences ten times (DESIGN section 11).
 - Every word of an example sentence can be tapped: a sheet shows that word's card and closes back to where you
   were.
-- A light-bulb hint shows the Russian translation of an example sentence, where one exists.
+- A light-bulb hint shows the Russian translation of an example sentence.
 - Russian (default) and English interface, light and dark theme, German speech when the browser has a voice.
+
+## Data
+
+- `data/words.json` is the word list, maintained by hand: ids (`w0001` …, never renumbered: progress is stored
+  under them), the word as typed, part of speech, the built-in set it belongs to (`set`), article, plural,
+  feminine form, frequency and learning rank. `tools/validate_words.py` checks it.
+- Translations (`data/glosses.json`), forms (`data/forms.json`, written by `tools/content_forms.py`), the
+  present tense of the verbs (`data/conj.json`), example sentences (`data/examples/`) and their translations
+  (`data/translations/`) were written for this app. Every sentence uses only words of the list (any of their
+  forms), a few names and numbers; `tools/validate_examples.py` enforces it.
+- Frequencies: `zipf` is the Zipf frequency of the word in general German from
+  [wordfreq](https://github.com/rspeer/wordfreq) (best of its forms), `freq` = zipf / 7.5, `difficulty` a
+  spelling heuristic (length, umlauts, several words, noun plural), `rank` the learning order by `freq -
+0.2 * difficulty`. The numbers were computed once; the tools that computed them are not part of this
+  repository. wordfreq's data is licensed under CC BY-SA 4.0 (wordfreq by Robyn Speer and contributors,
+  https://github.com/rspeer/wordfreq); the frequency numbers in `data/words.json` and the frequency bars of the
+  app are derived from it.
 
 ## Build and run
 
@@ -25,27 +45,17 @@ linting and the end-to-end test.
 
 ```sh
 make setup      # once: npm ci + uv sync (linters, formatters, e2e driver)
-make            # build dist/deutsch-a1/ from app/ and data/
-make serve      # http://127.0.0.1:8789/deutsch-a1/   (add ?debug for the test helpers)
-                # (port 8788 is the live service that serves dist/ on the owner's machine)
-make check      # lint (black, isort, pyright, eslint, prettier) + unit tests
+make            # build dist/deu-trainer/ from app/ and data/
+make serve      # http://127.0.0.1:8789/deu-trainer/   (add ?debug for the test helpers)
+make check      # lint (black, isort, pyright, eslint, prettier), unit tests, data validators, public-text check
 make e2e        # click through every screen in headless Chrome; screenshots in build/e2e/
 make simulate   # play a virtual learner against the engine and print the queue numbers
 make check-sets # check your own sets in sets/ with the app's set check
 ```
 
-Moving progress from the version before word sets: export it there (Settings → save progress), then
-
-```sh
-make            # the built-in sets of the build decide which set each word belongs to
-node tools/convert_backup.mjs deutsch-a1-2026-11-24.json deutsch-a1-2026-11-24.v2.json
-```
-
-and load the `.v2.json` file in the new version (Settings → load progress).
-
-The build works with whatever content exists: `data/glosses.json`, `data/forms.json`, `data/examples/*.json` and
-`data/translations/*.json` may be missing, partial or half-written; the app then falls back to the raw glosses and
-example sentences of the word list, and shows no translation hints.
+The build works with whatever content exists: `data/glosses.json`, `data/forms.json`, `data/conj.json`,
+`data/examples/*.json` and `data/translations/*.json` may be missing, partial or half-written; a word then ships
+without what is missing (a word without a gloss shows its German word).
 
 ## How learning works
 
@@ -131,7 +141,7 @@ one level back. A review of such a verb is one sentence (DESIGN section 11.2).
     vowel of du and er changes by the rule, the rest is regular, and a form may differ from the rule by one more
     letter at most (nimmst, lädt). They show a tag instead of the table and drill only du (and er when it does not
     follow from du) on levels 1a and 4a.
-  - Simulation with the 53 verbs of `sets/artsiom-a1-lessons.json` learned before the core words
+  - Simulation with the 53 verbs of `sets/artsiom-a1-lessons.json` learned before the words of A1
     (`--set-file sets/artsiom-a1-lessons.json` for `tools/simulate.mjs`, 90 % right, seeds 1–5), exercises to the
     first rest: regular verbs (23) median 16–17 (p90 17–20); vowel-change verbs (22) median 18–19 (p90 20–22;
     before the vowel rule 21–23, p90 24–26); the other 8 (sein, haben, werden, modals, wissen) median 22–27 (p90

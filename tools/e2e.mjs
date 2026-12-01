@@ -2,7 +2,7 @@
 // Usage: node tools/e2e.mjs [web-dir] [screenshot-dir] [port]
 //   (or `make e2e`, which builds dist/ first; `make e2e-run WEB=<dir>` tests another build)
 // It serves <web-dir> itself at http://127.0.0.1:<port>/ (default dist, 8789), with a word set file at
-// deutsch-a1/sets/e2e-kurs.json whose content the test changes, and a second, cross-origin server at <port>+1.
+// deu-trainer/sets/e2e-kurs.json whose content the test changes, and a second, cross-origin server at <port>+1.
 // Set CHROME to the browser binary if it is not /usr/bin/google-chrome.
 //
 // The app is opened with ?debug, which exposes window.da1 (jump a word to a level, shift the clock, fake
@@ -58,7 +58,7 @@ const TYPES = {
 };
 function serveStatic(req, res) {
   const url = new URL(req.url, "http://x");
-  if (url.pathname === "/deutsch-a1/sets/e2e-kurs.json") {
+  if (url.pathname === "/deu-trainer/sets/e2e-kurs.json") {
     served.hits++;
     res.writeHead(200, { "content-type": "application/json", "cache-control": "max-age=3600" });
     return res.end(servedSet(served.v));
@@ -84,7 +84,7 @@ const crossServer = http
     res.writeHead(404).end();
   })
   .listen(PORT + 1, "127.0.0.1");
-const BASE = `http://127.0.0.1:${PORT}/deutsch-a1/`;
+const BASE = `http://127.0.0.1:${PORT}/deu-trainer/`;
 const CROSS = `http://127.0.0.1:${PORT + 1}/kurs-x.json`;
 
 /* ---------------- the built-in words, as the app orders them ---------------- */
@@ -715,7 +715,7 @@ fs.writeFileSync(bad, "{ not json");
 await upload(bad);
 check((await waitMsg("JSON")).length > 0, "not JSON is refused");
 await page.$eval("#set-link", (el) => (el.value = ""));
-await page.type("#set-link", `http://127.0.0.1:${PORT}/deutsch-a1/sets/missing.json`);
+await page.type("#set-link", `http://127.0.0.1:${PORT}/deu-trainer/sets/missing.json`);
 await click('.link-form [type="submit"]');
 check((await waitMsg("Не удалось загрузить")).includes("404"), "a failed fetch is reported");
 check(JSON.stringify(await page.evaluate(() => window.da1.sets())) === setsBefore, "nothing changed");
@@ -1539,7 +1539,7 @@ await click('[data-act="start"][data-mode="learn"]');
 check(!!(await current()), "the app starts and teaches offline");
 await page.setOfflineMode(false);
 
-/* ---------------- stored progress, and the owner's converted backup ---------------- */
+/* ---------------- stored progress, and an imported backup ---------------- */
 
 // A fresh browser profile; `storage` (raw localStorage entries) is written from a page of the same origin
 // outside the app, so no app code runs in between.
@@ -1590,35 +1590,33 @@ const storageOf = (p) => p.evaluate(() => ({ ...localStorage }));
   await p.close();
 }
 
-// The owner's real progress: their format 1 export, converted once by tools/convert_backup.mjs, imported
-// through Settings in a fresh profile.
+// A learner's backup (tools/fixtures/backup-v2.json, synthetic: 60 words, verbs on their forms path among them),
+// imported through Settings in a fresh profile.
 {
-  const v1 = JSON.parse(fs.readFileSync(new URL("fixtures/owner-backup-2026-11-24.json", import.meta.url)));
-  const p = await freshProfile("owner backup import");
+  const fx = JSON.parse(fs.readFileSync(new URL("fixtures/backup-v2.json", import.meta.url)));
+  const p = await freshProfile("backup import");
   await p.$eval('[data-act="go"][data-tab="settings"]', (el) => el.click());
   await p.waitForSelector("#import-file");
-  await (await p.$("#import-file")).uploadFile("tools/fixtures/owner-backup-2026-11-24.v2.json");
+  await (await p.$("#import-file")).uploadFile("tools/fixtures/backup-v2.json");
   await sleep(800);
-  check((await p.$eval("#toast", (el) => el.textContent)).includes("загружен"), "owner backup import: accepted");
+  check((await p.$eval("#toast", (el) => el.textContent)).includes("загружен"), "backup import: accepted");
   const learn = JSON.parse((await storageOf(p))["da1:v2:learn"]);
   const state = await p.evaluate(() => JSON.parse(JSON.stringify(window.da1.state)));
-  check(Object.keys(learn.progress).length === 60, "owner backup import: 60 words");
+  check(Object.keys(learn.progress).length === 60, "backup import: 60 words");
   check(
-    Object.entries(v1.learn.progress).every(
-      ([id, e]) => JSON.stringify(learn.progress[`${BUILT.lookup.get(id)}:${id}`]) === JSON.stringify(e),
-    ),
-    "owner backup import: every word under <set>:<id> with the same state",
+    Object.entries(fx.learn.progress).every(([key, e]) => JSON.stringify(learn.progress[key]) === JSON.stringify(e)),
+    "backup import: every word with the same state",
   );
-  check(learn.tick === 335 && learn.last === "a1-core:w0798", "owner backup import: tick 335, last mapped");
+  check(learn.tick === fx.learn.tick && learn.last === fx.learn.last, "backup import: tick and last");
   check(
-    JSON.stringify(state.days) === JSON.stringify(v1.days) &&
-      JSON.stringify(state.settings) === JSON.stringify(v1.settings),
-    "owner backup import: days and settings identical",
+    JSON.stringify(state.days) === JSON.stringify(fx.days) &&
+      JSON.stringify(state.settings) === JSON.stringify(fx.settings),
+    "backup import: days and settings identical",
   );
   await p.$eval('[data-act="go"][data-tab="learn"]', (el) => el.click());
   await p.waitForSelector(".kpis");
-  await p.screenshot({ path: `${OUT}/${String(++n).padStart(2, "0")}-owner-progress.png` });
-  await nextIsSensible(p, "owner backup import");
+  await p.screenshot({ path: `${OUT}/${String(++n).padStart(2, "0")}-imported-progress.png` });
+  await nextIsSensible(p, "backup import");
   await p.close();
 }
 

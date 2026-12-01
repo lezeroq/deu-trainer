@@ -1,7 +1,15 @@
+"""Writes data/forms.json (every form of every word an A1 sentence may contain) and data/adjectives.json (the ids
+of words that take adjective endings) from data/words.json and data/conj.json.
+
+Usage: python3 tools/content_forms.py   (the validators and the build read the two files)
+"""
 import json,re,sys
-import os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from content_conj import conj
-ws=json.load(open('data/words.json'))
+DATA = Path(__file__).resolve().parent.parent / 'data'
+ws=json.load(open(DATA / 'words.json'))
+CONJ=json.load(open(DATA / 'conj.json'))
 N_DECL=set('Herr Student Tourist Journalist Architekt Patient Kollege Kunde Praktikant Polizist Mensch Nachbar Fotograf Arbeitskollege Ticketautomat Geldautomat'.split())
 def vowel_groups(s): return len(re.findall(r'[aeiouäöüy]+',s.lower()))
 def noun_forms(x):
@@ -36,7 +44,6 @@ def noun_forms(x):
     if fem:
         m=re.match(r'die (\w+)',fem)
         w=m.group(1)
-        if w=='Stundentin': w='Studentin'
         f.append(w)
         if w.endswith('in'): f.append(w+'nen')
         elif w.endswith('frau'): f.append(w+'en')
@@ -53,7 +60,7 @@ SPV={ # phrase id -> (verb, extras)
 'w1064':('spielen','Gitarre'),'w1165':('sein','los'),'w1204':('sein','da'),'w1366':('sein','her'),'w1496':('tun','weh'),'w1516':('sein','aus'),
 'w1520':('sagen','Bescheid'),'w1524':('fahren','Fahrrad'),'w1525':('fahren','Snowboard'),'w1578':('spielen','Fußball'),'w1703':('haben','Recht'),'w1898':('fahren','Schlitten')}
 D={
- 'w0002':'ich mich mir','w0010':'du dich dir','w0124':'er ihn ihm','w0125':'sie','w0105':'es','w0236':'wir uns','w0279':'ihr euch','w0077':'Sie','w1475':'ihnen Ihnen',
+ 'w0002':'ich mich mir','w0010':'du dich dir','w0124':'er ihn ihm sich','w0125':'sie sich','w0105':'es sich','w0236':'wir uns','w0279':'ihr euch','w0077':'Sie sich','w1475':'ihnen Ihnen',
  'w0009':'mein meine meinen meinem meiner meines','w0030':'dein deine deinen deinem deiner deines','w0619':'sein seine seinen seinem seiner seines',
  'w0461':'unser unsere unseren unserem unserer unseres','w0776':'euer eure euren eurem eurer eures','w0798':'ihr ihre ihren ihrem ihrer ihres','w0085':'Ihr Ihre Ihren Ihrem Ihrer Ihres',
  'w0309':'kein keine keinen keinem keiner keines','w0191':'der','w1973':'die','w1974':'das','w0365':'den dem des','w0155':'ein eine','w0367':'einen einem einer eines eins',
@@ -68,7 +75,7 @@ D={
  'w0169':'kurz kürzer','w0463':'lang länger','w0396':'warm wärmer','w0395':'kalt kälter','w0832':'dunkel dunkle dunklen dunkler dunkles dunklem','w0876':'teuer teure teuren teurer teures teurem',
  'w0615':'viel vieles','w0586':'mehr','w0153':'wenig weniger','w0018':'Deutsch deutsch','w0051':'Japanisch japanisch','w0547':'nachher','w0201':None,
  'w0017':None,'w1147':'man','w0334':'Ex','w0992':'mal','w0451':'mal','w1021':'folgend','w1141':None,
- 'w0012':'wer','w1367':'wem','w1369':'wen','w0170':'was','w0021':'wie','w0022':'woher','w0025':'wo','w0247':'wann','w0499':'warum','w1781':'wohin','w0497':'wie lange','w0570':'wie viel','w0438':'wie spät',
+ 'w0695':'vom bis','w0012':'wer','w1367':'wem','w1369':'wen','w0170':'was','w0021':'wie','w0022':'woher','w0025':'wo','w0247':'wann','w0499':'warum','w1781':'wohin','w0497':'wie lange','w0570':'wie viel','w0438':'wie spät',
 }
 A=set('''0007 0147 0148 0159 0161 0169 0202 0203 0204 0205 0206 0207 0208 0211 0216 0220 0246 0286 0302 0313 0325 0348 0356 0362 0363 0395 0396 0433 0463 0467 0482 0508 0581 0584 0593 0607 0624 0643 0648 0662 0664 0669 0731 0741 0749 0750 0784 0811 0820 0822 0824 0827 0830 0832 0847 0848 0854 0855 0859 0860 0864 0867 0868 0875 0876 0877 0878 0890 0894 0898 0901 0909 0930 0935 0942 0987 0990 0996 1001 1005 1021 1066 1068 1070 1071 1072 1129 1146 1148 1149 1182 1183 1184 1209 1211 1256 1264 1294 1304 1315 1357 1389 1391 1410 1412 1415 1417 1453 1478 1500 1504 1506 1570 1572 1601 1632 1645 1717 1718 1719 1739 1742 1743 1750 1774 1807 1848 1876 1880 1883 1887 1894 1911 1917 1918 1925 1930 1931 1953 0984 0604 0263 0307 0089 0088 0128 0712 1312 1313 0419 0153 0875 0348 1360'''.split())
 A.discard('1360')
@@ -89,10 +96,10 @@ for x in ws:
         if i=='w1327': f.append('aufgehängt')
         if i=='w1867': f.append('gehängt')
     else: f=[a]
-    if pos=='verb' and i not in SPV and False: pass
+    if i in CONJ: f+= [t for form in CONJ[i].values() for t in form.split()]
     seen=[]; [seen.append(t) for t in f if t not in seen]
     out[i]=seen
     if i[1:] in A: adj.append(i)
-json.dump(out,open('data/forms.json','w'),ensure_ascii=False,indent=0)
-json.dump(sorted(adj),open('data/adjectives.json','w'))
+json.dump(out,open(DATA / 'forms.json','w'),ensure_ascii=False,indent=0)
+json.dump(sorted(adj),open(DATA / 'adjectives.json','w'))
 print(len(out),len(adj))

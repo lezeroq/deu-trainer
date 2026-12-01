@@ -1,0 +1,1808 @@
+{
+ "w0003": {
+  "ich": "bin",
+  "du": "bist",
+  "er": "ist",
+  "wir": "sind",
+  "ihr": "seid"
+ },
+ "w0004": {
+  "ich": "heiße",
+  "du": "heißt",
+  "er": "heißt",
+  "wir": "heißen",
+  "ihr": "heißt"
+ },
+ "w0023": {
+  "ich": "komme",
+  "du": "kommst",
+  "er": "kommt",
+  "wir": "kommen",
+  "ihr": "kommt"
+ },
+ "w0026": {
+  "ich": "wohne",
+  "du": "wohnst",
+  "er": "wohnt",
+  "wir": "wohnen",
+  "ihr": "wohnt"
+ },
+ "w0029": {
+  "ich": "spreche",
+  "du": "sprichst",
+  "er": "spricht",
+  "wir": "sprechen",
+  "ihr": "sprecht"
+ },
+ "w0061": {
+  "ich": "lerne",
+  "du": "lernst",
+  "er": "lernt",
+  "wir": "lernen",
+  "ihr": "lernt"
+ },
+ "w0071": {
+  "ich": "buchstabiere",
+  "du": "buchstabierst",
+  "er": "buchstabiert",
+  "wir": "buchstabieren",
+  "ihr": "buchstabiert"
+ },
+ "w0080": {
+  "ich": "kontrolliere",
+  "du": "kontrollierst",
+  "er": "kontrolliert",
+  "wir": "kontrollieren",
+  "ihr": "kontrolliert"
+ },
+ "w0086": {
+  "er": "lautet",
+  "wir": "lauten"
+ },
+ "w0106": {
+  "ich": "gehe",
+  "du": "gehst",
+  "er": "geht",
+  "wir": "gehen",
+  "ihr": "geht"
+ },
+ "w0117": {
+  "ich": "habe",
+  "du": "hast",
+  "er": "hat",
+  "wir": "haben",
+  "ihr": "habt"
+ },
+ "w0127": {
+  "ich": "studiere",
+  "du": "studierst",
+  "er": "studiert",
+  "wir": "studieren",
+  "ihr": "studiert"
+ },
+ "w0151": {
+  "ich": "lebe",
+  "du": "lebst",
+  "er": "lebt",
+  "wir": "leben",
+  "ihr": "lebt"
+ },
+ "w0154": {
+  "ich": "mache",
+  "du": "machst",
+  "er": "macht",
+  "wir": "machen",
+  "ihr": "macht"
+ },
+ "w0157": {
+  "ich": "arbeite",
+  "du": "arbeitest",
+  "er": "arbeitet",
+  "wir": "arbeiten",
+  "ihr": "arbeitet"
+ },
+ "w0160": {
+  "ich": "wohne zusammen",
+  "du": "wohnst zusammen",
+  "er": "wohnt zusammen",
+  "wir": "wohnen zusammen",
+  "ihr": "wohnt zusammen"
+ },
+ "w0167": {
+  "ich": "stelle vor",
+  "du": "stellst vor",
+  "er": "stellt vor",
+  "wir": "stellen vor",
+  "ihr": "stellt vor"
+ },
+ "w0195": {
+  "er": "kostet",
+  "wir": "kosten"
+ },
+ "w0212": {
+  "ich": "kann",
+  "du": "kannst",
+  "er": "kann",
+  "wir": "können",
+  "ihr": "könnt"
+ },
+ "w0217": {
+  "ich": "entschuldige",
+  "du": "entschuldigst",
+  "er": "entschuldigt",
+  "wir": "entschuldigen",
+  "ihr": "entschuldigt"
+ },
+ "w0218": {
+  "ich": "verstehe",
+  "du": "verstehst",
+  "er": "versteht",
+  "wir": "verstehen",
+  "ihr": "versteht"
+ },
+ "w0221": {
+  "ich": "wiederhole",
+  "du": "wiederholst",
+  "er": "wiederholt",
+  "wir": "wiederholen",
+  "ihr": "wiederholt"
+ },
+ "w0239": {
+  "ich": "spiele",
+  "du": "spielst",
+  "er": "spielt",
+  "wir": "spielen",
+  "ihr": "spielt"
+ },
+ "w0240": {
+  "ich": "schwimme",
+  "du": "schwimmst",
+  "er": "schwimmt",
+  "wir": "schwimmen",
+  "ihr": "schwimmt"
+ },
+ "w0241": {
+  "ich": "jogge",
+  "du": "joggst",
+  "er": "joggt",
+  "wir": "joggen",
+  "ihr": "joggt"
+ },
+ "w0243": {
+  "ich": "wandere",
+  "du": "wanderst",
+  "er": "wandert",
+  "wir": "wandern",
+  "ihr": "wandert"
+ },
+ "w0253": {
+  "ich": "fahre",
+  "du": "fährst",
+  "er": "fährt",
+  "wir": "fahren",
+  "ihr": "fahrt"
+ },
+ "w0262": {
+  "ich": "schreibe",
+  "du": "schreibst",
+  "er": "schreibt",
+  "wir": "schreiben",
+  "ihr": "schreibt"
+ },
+ "w0267": {
+  "ich": "koche",
+  "du": "kochst",
+  "er": "kocht",
+  "wir": "kochen",
+  "ihr": "kocht"
+ },
+ "w0268": {
+  "ich": "fotografiere",
+  "du": "fotografierst",
+  "er": "fotografiert",
+  "wir": "fotografieren",
+  "ihr": "fotografiert"
+ },
+ "w0270": {
+  "ich": "höre",
+  "du": "hörst",
+  "er": "hört",
+  "wir": "hören",
+  "ihr": "hört"
+ },
+ "w0271": {
+  "ich": "lese",
+  "du": "liest",
+  "er": "liest",
+  "wir": "lesen",
+  "ihr": "lest"
+ },
+ "w0274": {
+  "ich": "esse",
+  "du": "isst",
+  "er": "isst",
+  "wir": "essen",
+  "ihr": "esst"
+ },
+ "w0282": {
+  "ich": "beginne",
+  "du": "beginnst",
+  "er": "beginnt",
+  "wir": "beginnen",
+  "ihr": "beginnt"
+ },
+ "w0284": {
+  "ich": "bleibe",
+  "du": "bleibst",
+  "er": "bleibt",
+  "wir": "bleiben",
+  "ihr": "bleibt"
+ },
+ "w0299": {
+  "ich": "feiere",
+  "du": "feierst",
+  "er": "feiert",
+  "wir": "feiern",
+  "ihr": "feiert"
+ },
+ "w0314": {
+  "ich": "weiß",
+  "du": "weißt",
+  "er": "weiß",
+  "wir": "wissen",
+  "ihr": "wisst"
+ },
+ "w0315": {
+  "ich": "brauche",
+  "du": "brauchst",
+  "er": "braucht",
+  "wir": "brauchen",
+  "ihr": "braucht"
+ },
+ "w0322": {
+  "ich": "sehe aus",
+  "du": "siehst aus",
+  "er": "sieht aus",
+  "wir": "sehen aus",
+  "ihr": "seht aus"
+ },
+ "w0323": {
+  "er": "stimmt",
+  "wir": "stimmen"
+ },
+ "w0324": {
+  "ich": "suche",
+  "du": "suchst",
+  "er": "sucht",
+  "wir": "suchen",
+  "ihr": "sucht"
+ },
+ "w0338": {
+  "ich": "glaube",
+  "du": "glaubst",
+  "er": "glaubt",
+  "wir": "glauben",
+  "ihr": "glaubt"
+ },
+ "w0343": {
+  "ich": "schlafe",
+  "du": "schläfst",
+  "er": "schläft",
+  "wir": "schlafen",
+  "ihr": "schlaft"
+ },
+ "w0350": {
+  "ich": "muss",
+  "du": "musst",
+  "er": "muss",
+  "wir": "müssen",
+  "ihr": "müsst"
+ },
+ "w0353": {
+  "ich": "trinke",
+  "du": "trinkst",
+  "er": "trinkt",
+  "wir": "trinken",
+  "ihr": "trinkt"
+ },
+ "w0358": {
+  "ich": "möchte",
+  "du": "möchtest",
+  "er": "möchte",
+  "wir": "möchten",
+  "ihr": "möchtet"
+ },
+ "w0370": {
+  "ich": "nehme",
+  "du": "nimmst",
+  "er": "nimmt",
+  "wir": "nehmen",
+  "ihr": "nehmt"
+ },
+ "w0374": {
+  "er": "schmeckt",
+  "wir": "schmecken"
+ },
+ "w0378": {
+  "ich": "zahle",
+  "du": "zahlst",
+  "er": "zahlt",
+  "wir": "zahlen",
+  "ihr": "zahlt"
+ },
+ "w0379": {
+  "ich": "bringe",
+  "du": "bringst",
+  "er": "bringt",
+  "wir": "bringen",
+  "ihr": "bringt"
+ },
+ "w0381": {
+  "ich": "finde",
+  "du": "findest",
+  "er": "findet",
+  "wir": "finden",
+  "ihr": "findet"
+ },
+ "w0384": {
+  "ich": "bestelle",
+  "du": "bestellst",
+  "er": "bestellt",
+  "wir": "bestellen",
+  "ihr": "bestellt"
+ },
+ "w0385": {
+  "ich": "wünsche",
+  "du": "wünschst",
+  "er": "wünscht",
+  "wir": "wünschen",
+  "ihr": "wünscht"
+ },
+ "w0386": {
+  "ich": "bezahle",
+  "du": "bezahlst",
+  "er": "bezahlt",
+  "wir": "bezahlen",
+  "ihr": "bezahlt"
+ },
+ "w0399": {
+  "ich": "frühstücke",
+  "du": "frühstückst",
+  "er": "frühstückt",
+  "wir": "frühstücken",
+  "ihr": "frühstückt"
+ },
+ "w0414": {
+  "ich": "bekomme",
+  "du": "bekommst",
+  "er": "bekommt",
+  "wir": "bekommen",
+  "ihr": "bekommt"
+ },
+ "w0426": {
+  "ich": "präsentiere",
+  "du": "präsentierst",
+  "er": "präsentiert",
+  "wir": "präsentieren",
+  "ihr": "präsentiert"
+ },
+ "w0448": {
+  "ich": "klettere",
+  "du": "kletterst",
+  "er": "klettert",
+  "wir": "klettern",
+  "ihr": "klettert"
+ },
+ "w0456": {
+  "ich": "frage",
+  "du": "fragst",
+  "er": "fragt",
+  "wir": "fragen",
+  "ihr": "fragt"
+ },
+ "w0468": {
+  "ich": "schließe",
+  "du": "schließt",
+  "er": "schließt",
+  "wir": "schließen",
+  "ihr": "schließt"
+ },
+ "w0481": {
+  "ich": "liege",
+  "du": "liegst",
+  "er": "liegt",
+  "wir": "liegen",
+  "ihr": "liegt"
+ },
+ "w0485": {
+  "ich": "gebe",
+  "du": "gibst",
+  "er": "gibt",
+  "wir": "geben",
+  "ihr": "gebt"
+ },
+ "w0496": {
+  "ich": "sehe",
+  "du": "siehst",
+  "er": "sieht",
+  "wir": "sehen",
+  "ihr": "seht"
+ },
+ "w0498": {
+  "er": "dauert",
+  "wir": "dauern"
+ },
+ "w0502": {
+  "er": "endet",
+  "wir": "enden"
+ },
+ "w0503": {
+  "ich": "öffne",
+  "du": "öffnest",
+  "er": "öffnet",
+  "wir": "öffnen",
+  "ihr": "öffnet"
+ },
+ "w0509": {
+  "ich": "gehe hin",
+  "du": "gehst hin",
+  "er": "geht hin",
+  "wir": "gehen hin",
+  "ihr": "geht hin"
+ },
+ "w0520": {
+  "ich": "kaufe",
+  "du": "kaufst",
+  "er": "kauft",
+  "wir": "kaufen",
+  "ihr": "kauft"
+ },
+ "w0524": {
+  "ich": "mag",
+  "du": "magst",
+  "er": "mag",
+  "wir": "mögen",
+  "ihr": "mögt"
+ },
+ "w0548": {
+  "ich": "kaufe ein",
+  "du": "kaufst ein",
+  "er": "kauft ein",
+  "wir": "kaufen ein",
+  "ihr": "kauft ein"
+ },
+ "w0573": {
+  "ich": "schneide",
+  "du": "schneidest",
+  "er": "schneidet",
+  "wir": "schneiden",
+  "ihr": "schneidet"
+ },
+ "w0582": {
+  "ich": "setze",
+  "du": "setzt",
+  "er": "setzt",
+  "wir": "setzen",
+  "ihr": "setzt"
+ },
+ "w0583": {
+  "ich": "hole",
+  "du": "holst",
+  "er": "holt",
+  "wir": "holen",
+  "ihr": "holt"
+ },
+ "w0588": {
+  "ich": "wasche",
+  "du": "wäschst",
+  "er": "wäscht",
+  "wir": "waschen",
+  "ihr": "wascht"
+ },
+ "w0597": {
+  "ich": "stehe auf",
+  "du": "stehst auf",
+  "er": "steht auf",
+  "wir": "stehen auf",
+  "ihr": "steht auf"
+ },
+ "w0608": {
+  "ich": "will",
+  "du": "willst",
+  "er": "will",
+  "wir": "wollen",
+  "ihr": "wollt"
+ },
+ "w0609": {
+  "ich": "sehe fern",
+  "du": "siehst fern",
+  "er": "sieht fern",
+  "wir": "sehen fern",
+  "ihr": "seht fern"
+ },
+ "w0618": {
+  "ich": "liebe",
+  "du": "liebst",
+  "er": "liebt",
+  "wir": "lieben",
+  "ihr": "liebt"
+ },
+ "w0627": {
+  "ich": "nehme mit",
+  "du": "nimmst mit",
+  "er": "nimmt mit",
+  "wir": "nehmen mit",
+  "ihr": "nehmt mit"
+ },
+ "w0630": {
+  "ich": "übe",
+  "du": "übst",
+  "er": "übt",
+  "wir": "üben",
+  "ihr": "übt"
+ },
+ "w0640": {
+  "ich": "surfe",
+  "du": "surfst",
+  "er": "surft",
+  "wir": "surfen",
+  "ihr": "surft"
+ },
+ "w0646": {
+  "ich": "baue",
+  "du": "baust",
+  "er": "baut",
+  "wir": "bauen",
+  "ihr": "baut"
+ },
+ "w0649": {
+  "ich": "besuche",
+  "du": "besuchst",
+  "er": "besucht",
+  "wir": "besuchen",
+  "ihr": "besucht"
+ },
+ "w0652": {
+  "ich": "unterrichte",
+  "du": "unterrichtest",
+  "er": "unterrichtet",
+  "wir": "unterrichten",
+  "ihr": "unterrichtet"
+ },
+ "w0660": {
+  "ich": "helfe",
+  "du": "hilfst",
+  "er": "hilft",
+  "wir": "helfen",
+  "ihr": "helft"
+ },
+ "w0668": {
+  "ich": "organisiere",
+  "du": "organisierst",
+  "er": "organisiert",
+  "wir": "organisieren",
+  "ihr": "organisiert"
+ },
+ "w0672": {
+  "ich": "reise",
+  "du": "reist",
+  "er": "reist",
+  "wir": "reisen",
+  "ihr": "reist"
+ },
+ "w0674": {
+  "ich": "treffe",
+  "du": "triffst",
+  "er": "trifft",
+  "wir": "treffen",
+  "ihr": "trefft"
+ },
+ "w0679": {
+  "ich": "tue",
+  "du": "tust",
+  "er": "tut",
+  "wir": "tun",
+  "ihr": "tut"
+ },
+ "w0680": {
+  "ich": "klingle",
+  "du": "klingelst",
+  "er": "klingelt",
+  "wir": "klingeln",
+  "ihr": "klingelt"
+ },
+ "w0683": {
+  "ich": "bespreche",
+  "du": "besprichst",
+  "er": "bespricht",
+  "wir": "besprechen",
+  "ihr": "besprecht"
+ },
+ "w0687": {
+  "ich": "warte",
+  "du": "wartest",
+  "er": "wartet",
+  "wir": "warten",
+  "ihr": "wartet"
+ },
+ "w0688": {
+  "ich": "schaue",
+  "du": "schaust",
+  "er": "schaut",
+  "wir": "schauen",
+  "ihr": "schaut"
+ },
+ "w0690": {
+  "ich": "gehe mit",
+  "du": "gehst mit",
+  "er": "geht mit",
+  "wir": "gehen mit",
+  "ihr": "geht mit"
+ },
+ "w0692": {
+  "ich": "plane",
+  "du": "planst",
+  "er": "plant",
+  "wir": "planen",
+  "ihr": "plant"
+ },
+ "w0694": {
+  "ich": "denke",
+  "du": "denkst",
+  "er": "denkt",
+  "wir": "denken",
+  "ihr": "denkt"
+ },
+ "w0710": {
+  "ich": "komme mit",
+  "du": "kommst mit",
+  "er": "kommt mit",
+  "wir": "kommen mit",
+  "ihr": "kommt mit"
+ },
+ "w0714": {
+  "er": "passt",
+  "wir": "passen"
+ },
+ "w0740": {
+  "ich": "kenne",
+  "du": "kennst",
+  "er": "kennt",
+  "wir": "kennen",
+  "ihr": "kennt"
+ },
+ "w0752": {
+  "ich": "lade ein",
+  "du": "lädst ein",
+  "er": "lädt ein",
+  "wir": "laden ein",
+  "ihr": "ladet ein"
+ },
+ "w0756": {
+  "ich": "schreibe auf",
+  "du": "schreibst auf",
+  "er": "schreibt auf",
+  "wir": "schreiben auf",
+  "ihr": "schreibt auf"
+ },
+ "w0757": {
+  "ich": "fange an",
+  "du": "fängst an",
+  "er": "fängt an",
+  "wir": "fangen an",
+  "ihr": "fangt an"
+ },
+ "w0759": {
+  "ich": "räume auf",
+  "du": "räumst auf",
+  "er": "räumt auf",
+  "wir": "räumen auf",
+  "ihr": "räumt auf"
+ },
+ "w0761": {
+  "ich": "rufe an",
+  "du": "rufst an",
+  "er": "ruft an",
+  "wir": "rufen an",
+  "ihr": "ruft an"
+ },
+ "w0762": {
+  "ich": "bringe mit",
+  "du": "bringst mit",
+  "er": "bringt mit",
+  "wir": "bringen mit",
+  "ihr": "bringt mit"
+ },
+ "w0764": {
+  "ich": "meine",
+  "du": "meinst",
+  "er": "meint",
+  "wir": "meinen",
+  "ihr": "meint"
+ },
+ "w0767": {
+  "ich": "backe",
+  "du": "backst",
+  "er": "backt",
+  "wir": "backen",
+  "ihr": "backt"
+ },
+ "w0769": {
+  "ich": "freue",
+  "du": "freust",
+  "er": "freut",
+  "wir": "freuen",
+  "ihr": "freut"
+ },
+ "w0772": {
+  "ich": "hole ab",
+  "du": "holst ab",
+  "er": "holt ab",
+  "wir": "holen ab",
+  "ihr": "holt ab"
+ },
+ "w0774": {
+  "ich": "komme zurück",
+  "du": "kommst zurück",
+  "er": "kommt zurück",
+  "wir": "kommen zurück",
+  "ihr": "kommt zurück"
+ },
+ "w0775": {
+  "ich": "lerne kennen",
+  "du": "lernst kennen",
+  "er": "lernt kennen",
+  "wir": "lernen kennen",
+  "ihr": "lernt kennen"
+ },
+ "w0777": {
+  "ich": "komme an",
+  "du": "kommst an",
+  "er": "kommt an",
+  "wir": "kommen an",
+  "ihr": "kommt an"
+ },
+ "w0786": {
+  "er": "klingt",
+  "wir": "klingen"
+ },
+ "w0787": {
+  "ich": "muss los",
+  "du": "musst los",
+  "er": "muss los",
+  "wir": "müssen los",
+  "ihr": "müsst los"
+ },
+ "w0791": {
+  "ich": "feiere weiter",
+  "du": "feierst weiter",
+  "er": "feiert weiter",
+  "wir": "feiern weiter",
+  "ihr": "feiert weiter"
+ },
+ "w0792": {
+  "ich": "reserviere",
+  "du": "reservierst",
+  "er": "reserviert",
+  "wir": "reservieren",
+  "ihr": "reserviert"
+ },
+ "w0794": {
+  "ich": "nehme an",
+  "du": "nimmst an",
+  "er": "nimmt an",
+  "wir": "nehmen an",
+  "ihr": "nehmt an"
+ },
+ "w0795": {
+  "ich": "sage ab",
+  "du": "sagst ab",
+  "er": "sagt ab",
+  "wir": "sagen ab",
+  "ihr": "sagt ab"
+ },
+ "w0818": {
+  "ich": "komme rein",
+  "du": "kommst rein",
+  "er": "kommt rein",
+  "wir": "kommen rein",
+  "ihr": "kommt rein"
+ },
+ "w0826": {
+  "ich": "gefalle",
+  "du": "gefällst",
+  "er": "gefällt",
+  "wir": "gefallen",
+  "ihr": "gefallt"
+ },
+ "w0831": {
+  "ich": "zeige",
+  "du": "zeigst",
+  "er": "zeigt",
+  "wir": "zeigen",
+  "ihr": "zeigt"
+ },
+ "w0846": {
+  "ich": "benutze",
+  "du": "benutzt",
+  "er": "benutzt",
+  "wir": "benutzen",
+  "ihr": "benutzt"
+ },
+ "w0849": {
+  "ich": "sage",
+  "du": "sagst",
+  "er": "sagt",
+  "wir": "sagen",
+  "ihr": "sagt"
+ },
+ "w0851": {
+  "er": "funktioniert",
+  "wir": "funktionieren"
+ },
+ "w0856": {
+  "ich": "komme vorbei",
+  "du": "kommst vorbei",
+  "er": "kommt vorbei",
+  "wir": "kommen vorbei",
+  "ihr": "kommt vorbei"
+ },
+ "w0861": {
+  "ich": "sehe an",
+  "du": "siehst an",
+  "er": "sieht an",
+  "wir": "sehen an",
+  "ihr": "seht an"
+ },
+ "w0903": {
+  "ich": "erzähle",
+  "du": "erzählst",
+  "er": "erzählt",
+  "wir": "erzählen",
+  "ihr": "erzählt"
+ },
+ "w0911": {
+  "ich": "antworte",
+  "du": "antwortest",
+  "er": "antwortet",
+  "wir": "antworten",
+  "ihr": "antwortet"
+ },
+ "w0932": {
+  "ich": "fahre los",
+  "du": "fährst los",
+  "er": "fährt los",
+  "wir": "fahren los",
+  "ihr": "fahrt los"
+ },
+ "w0936": {
+  "ich": "grille",
+  "du": "grillst",
+  "er": "grillt",
+  "wir": "grillen",
+  "ihr": "grillt"
+ },
+ "w0940": {
+  "ich": "rieche",
+  "du": "riechst",
+  "er": "riecht",
+  "wir": "riechen",
+  "ihr": "riecht"
+ },
+ "w0946": {
+  "ich": "soll",
+  "du": "sollst",
+  "er": "soll",
+  "wir": "sollen",
+  "ihr": "sollt"
+ },
+ "w0948": {
+  "ich": "muss mit",
+  "du": "musst mit",
+  "er": "muss mit",
+  "wir": "müssen mit",
+  "ihr": "müsst mit"
+ },
+ "w0953": {
+  "ich": "grüße",
+  "du": "grüßt",
+  "er": "grüßt",
+  "wir": "grüßen",
+  "ihr": "grüßt"
+ },
+ "w0954": {
+  "ich": "hoffe",
+  "du": "hoffst",
+  "er": "hofft",
+  "wir": "hoffen",
+  "ihr": "hofft"
+ },
+ "w0955": {
+  "ich": "sende",
+  "du": "sendest",
+  "er": "sendet",
+  "wir": "senden",
+  "ihr": "sendet"
+ },
+ "w0971": {
+  "ich": "melde",
+  "du": "meldest",
+  "er": "meldet",
+  "wir": "melden",
+  "ihr": "meldet"
+ },
+ "w0975": {
+  "ich": "nutze",
+  "du": "nutzt",
+  "er": "nutzt",
+  "wir": "nutzen",
+  "ihr": "nutzt"
+ },
+ "w0980": {
+  "ich": "chatte",
+  "du": "chattest",
+  "er": "chattet",
+  "wir": "chatten",
+  "ihr": "chattet"
+ },
+ "w0981": {
+  "ich": "telefoniere",
+  "du": "telefonierst",
+  "er": "telefoniert",
+  "wir": "telefonieren",
+  "ihr": "telefoniert"
+ },
+ "w0999": {
+  "ich": "registriere",
+  "du": "registrierst",
+  "er": "registriert",
+  "wir": "registrieren",
+  "ihr": "registriert"
+ },
+ "w1020": {
+  "ich": "verschicke",
+  "du": "verschickst",
+  "er": "verschickt",
+  "wir": "verschicken",
+  "ihr": "verschickt"
+ },
+ "w1025": {
+  "ich": "schaffe",
+  "du": "schaffst",
+  "er": "schafft",
+  "wir": "schaffen",
+  "ihr": "schafft"
+ },
+ "w1027": {
+  "ich": "biete an",
+  "du": "bietest an",
+  "er": "bietet an",
+  "wir": "bieten an",
+  "ihr": "bietet an"
+ },
+ "w1028": {
+  "ich": "lehne ab",
+  "du": "lehnst ab",
+  "er": "lehnt ab",
+  "wir": "lehnen ab",
+  "ihr": "lehnt ab"
+ },
+ "w1029": {
+  "ich": "trage",
+  "du": "trägst",
+  "er": "trägt",
+  "wir": "tragen",
+  "ihr": "tragt"
+ },
+ "w1043": {
+  "ich": "heirate",
+  "du": "heiratest",
+  "er": "heiratet",
+  "wir": "heiraten",
+  "ihr": "heiratet"
+ },
+ "w1045": {
+  "er": "findet statt",
+  "wir": "finden statt"
+ },
+ "w1048": {
+  "ich": "vergesse",
+  "du": "vergisst",
+  "er": "vergisst",
+  "wir": "vergessen",
+  "ihr": "vergesst"
+ },
+ "w1065": {
+  "ich": "komme wieder",
+  "du": "kommst wieder",
+  "er": "kommt wieder",
+  "wir": "kommen wieder",
+  "ihr": "kommt wieder"
+ },
+ "w1067": {
+  "ich": "empfehle",
+  "du": "empfiehlst",
+  "er": "empfiehlt",
+  "wir": "empfehlen",
+  "ihr": "empfehlt"
+ },
+ "w1081": {
+  "ich": "spreche aus",
+  "du": "sprichst aus",
+  "er": "spricht aus",
+  "wir": "sprechen aus",
+  "ihr": "sprecht aus"
+ },
+ "w1086": {
+  "ich": "bitte",
+  "du": "bittest",
+  "er": "bittet",
+  "wir": "bitten",
+  "ihr": "bittet"
+ },
+ "w1087": {
+  "ich": "reagiere",
+  "du": "reagierst",
+  "er": "reagiert",
+  "wir": "reagieren",
+  "ihr": "reagiert"
+ },
+ "w1089": {
+  "ich": "darf",
+  "du": "darfst",
+  "er": "darf",
+  "wir": "dürfen",
+  "ihr": "dürft"
+ },
+ "w1093": {
+  "ich": "schenke",
+  "du": "schenkst",
+  "er": "schenkt",
+  "wir": "schenken",
+  "ihr": "schenkt"
+ },
+ "w1095": {
+  "ich": "danke",
+  "du": "dankst",
+  "er": "dankt",
+  "wir": "danken",
+  "ihr": "dankt"
+ },
+ "w1122": {
+  "ich": "schicke",
+  "du": "schickst",
+  "er": "schickt",
+  "wir": "schicken",
+  "ihr": "schickt"
+ },
+ "w1140": {
+  "ich": "stehe",
+  "du": "stehst",
+  "er": "steht",
+  "wir": "stehen",
+  "ihr": "steht"
+ },
+ "w1151": {
+  "ich": "drucke",
+  "du": "druckst",
+  "er": "druckt",
+  "wir": "drucken",
+  "ihr": "druckt"
+ },
+ "w1153": {
+  "ich": "scanne",
+  "du": "scannst",
+  "er": "scannt",
+  "wir": "scannen",
+  "ihr": "scannt"
+ },
+ "w1155": {
+  "ich": "kopiere",
+  "du": "kopierst",
+  "er": "kopiert",
+  "wir": "kopieren",
+  "ihr": "kopiert"
+ },
+ "w1158": {
+  "ich": "downloade",
+  "du": "downloadest",
+  "er": "downloadet",
+  "wir": "downloaden",
+  "ihr": "downloadet"
+ },
+ "w1159": {
+  "ich": "lade herunter",
+  "du": "lädst herunter",
+  "er": "lädt herunter",
+  "wir": "laden herunter",
+  "ihr": "ladet herunter"
+ },
+ "w1161": {
+  "ich": "drücke",
+  "du": "drückst",
+  "er": "drückt",
+  "wir": "drücken",
+  "ihr": "drückt"
+ },
+ "w1162": {
+  "ich": "klicke",
+  "du": "klickst",
+  "er": "klickt",
+  "wir": "klicken",
+  "ihr": "klickt"
+ },
+ "w1164": {
+  "ich": "erkläre",
+  "du": "erklärst",
+  "er": "erklärt",
+  "wir": "erklären",
+  "ihr": "erklärt"
+ },
+ "w1166": {
+  "ich": "wähle",
+  "du": "wählst",
+  "er": "wählt",
+  "wir": "wählen",
+  "ihr": "wählt"
+ },
+ "w1170": {
+  "ich": "gebe ein",
+  "du": "gibst ein",
+  "er": "gibt ein",
+  "wir": "geben ein",
+  "ihr": "gebt ein"
+ },
+ "w1172": {
+  "ich": "erstelle",
+  "du": "erstellst",
+  "er": "erstellt",
+  "wir": "erstellen",
+  "ihr": "erstellt"
+ },
+ "w1174": {
+  "ich": "markiere",
+  "du": "markierst",
+  "er": "markiert",
+  "wir": "markieren",
+  "ihr": "markiert"
+ },
+ "w1175": {
+  "ich": "lade hoch",
+  "du": "lädst hoch",
+  "er": "lädt hoch",
+  "wir": "laden hoch",
+  "ihr": "ladet hoch"
+ },
+ "w1176": {
+  "ich": "wähle aus",
+  "du": "wählst aus",
+  "er": "wählt aus",
+  "wir": "wählen aus",
+  "ihr": "wählt aus"
+ },
+ "w1177": {
+  "ich": "füge hinzu",
+  "du": "fügst hinzu",
+  "er": "fügt hinzu",
+  "wir": "fügen hinzu",
+  "ihr": "fügt hinzu"
+ },
+ "w1185": {
+  "ich": "habe dabei",
+  "du": "hast dabei",
+  "er": "hat dabei",
+  "wir": "haben dabei",
+  "ihr": "habt dabei"
+ },
+ "w1196": {
+  "ich": "begrüße",
+  "du": "begrüßt",
+  "er": "begrüßt",
+  "wir": "begrüßen",
+  "ihr": "begrüßt"
+ },
+ "w1200": {
+  "ich": "informiere",
+  "du": "informierst",
+  "er": "informiert",
+  "wir": "informieren",
+  "ihr": "informiert"
+ },
+ "w1201": {
+  "ich": "leite",
+  "du": "leitest",
+  "er": "leitet",
+  "wir": "leiten",
+  "ihr": "leitet"
+ },
+ "w1223": {
+  "ich": "starte",
+  "du": "startest",
+  "er": "startet",
+  "wir": "starten",
+  "ihr": "startet"
+ },
+ "w1224": {
+  "ich": "drucke aus",
+  "du": "druckst aus",
+  "er": "druckt aus",
+  "wir": "drucken aus",
+  "ihr": "druckt aus"
+ },
+ "w1226": {
+  "er": "bedeutet",
+  "wir": "bedeuten"
+ },
+ "w1235": {
+  "ich": "rede",
+  "du": "redest",
+  "er": "redet",
+  "wir": "reden",
+  "ihr": "redet"
+ },
+ "w1251": {
+  "ich": "bereite vor",
+  "du": "bereitest vor",
+  "er": "bereitet vor",
+  "wir": "bereiten vor",
+  "ihr": "bereitet vor"
+ },
+ "w1252": {
+  "ich": "putze",
+  "du": "putzt",
+  "er": "putzt",
+  "wir": "putzen",
+  "ihr": "putzt"
+ },
+ "w1254": {
+  "ich": "rauche",
+  "du": "rauchst",
+  "er": "raucht",
+  "wir": "rauchen",
+  "ihr": "raucht"
+ },
+ "w1259": {
+  "ich": "spüle",
+  "du": "spülst",
+  "er": "spült",
+  "wir": "spülen",
+  "ihr": "spült"
+ },
+ "w1266": {
+  "ich": "mache fertig",
+  "du": "machst fertig",
+  "er": "macht fertig",
+  "wir": "machen fertig",
+  "ihr": "macht fertig"
+ },
+ "w1269": {
+  "ich": "stecke",
+  "du": "steckst",
+  "er": "steckt",
+  "wir": "stecken",
+  "ihr": "steckt"
+ },
+ "w1271": {
+  "ich": "beantworte",
+  "du": "beantwortest",
+  "er": "beantwortet",
+  "wir": "beantworten",
+  "ihr": "beantwortet"
+ },
+ "w1301": {
+  "ich": "laufe",
+  "du": "läufst",
+  "er": "läuft",
+  "wir": "laufen",
+  "ihr": "lauft"
+ },
+ "w1320": {
+  "ich": "räume ein",
+  "du": "räumst ein",
+  "er": "räumt ein",
+  "wir": "räumen ein",
+  "ihr": "räumt ein"
+ },
+ "w1321": {
+  "ich": "schalte ein",
+  "du": "schaltest ein",
+  "er": "schaltet ein",
+  "wir": "schalten ein",
+  "ihr": "schaltet ein"
+ },
+ "w1323": {
+  "ich": "bringe raus",
+  "du": "bringst raus",
+  "er": "bringt raus",
+  "wir": "bringen raus",
+  "ihr": "bringt raus"
+ },
+ "w1324": {
+  "ich": "bügle",
+  "du": "bügelst",
+  "er": "bügelt",
+  "wir": "bügeln",
+  "ihr": "bügelt"
+ },
+ "w1325": {
+  "ich": "staubsauge",
+  "du": "staubsaugst",
+  "er": "staubsaugt",
+  "wir": "staubsaugen",
+  "ihr": "staubsaugt"
+ },
+ "w1327": {
+  "ich": "hänge auf",
+  "du": "hängst auf",
+  "er": "hängt auf",
+  "wir": "hängen auf",
+  "ihr": "hängt auf"
+ },
+ "w1328": {
+  "ich": "decke",
+  "du": "deckst",
+  "er": "deckt",
+  "wir": "decken",
+  "ihr": "deckt"
+ },
+ "w1333": {
+  "ich": "wische",
+  "du": "wischst",
+  "er": "wischt",
+  "wir": "wischen",
+  "ihr": "wischt"
+ },
+ "w1338": {
+  "ich": "räume aus",
+  "du": "räumst aus",
+  "er": "räumt aus",
+  "wir": "räumen aus",
+  "ihr": "räumt aus"
+ },
+ "w1342": {
+  "ich": "verspreche",
+  "du": "versprichst",
+  "er": "verspricht",
+  "wir": "versprechen",
+  "ihr": "versprecht"
+ },
+ "w1362": {
+  "ich": "störe",
+  "du": "störst",
+  "er": "stört",
+  "wir": "stören",
+  "ihr": "stört"
+ },
+ "w1368": {
+  "ich": "sitze",
+  "du": "sitzt",
+  "er": "sitzt",
+  "wir": "sitzen",
+  "ihr": "sitzt"
+ },
+ "w1375": {
+  "ich": "lache",
+  "du": "lachst",
+  "er": "lacht",
+  "wir": "lachen",
+  "ihr": "lacht"
+ },
+ "w1392": {
+  "ich": "verdiene",
+  "du": "verdienst",
+  "er": "verdient",
+  "wir": "verdienen",
+  "ihr": "verdient"
+ },
+ "w1393": {
+  "ich": "rufe zurück",
+  "du": "rufst zurück",
+  "er": "ruft zurück",
+  "wir": "rufen zurück",
+  "ihr": "ruft zurück"
+ },
+ "w1395": {
+  "ich": "trainiere",
+  "du": "trainierst",
+  "er": "trainiert",
+  "wir": "trainieren",
+  "ihr": "trainiert"
+ },
+ "w1399": {
+  "ich": "beachte",
+  "du": "beachtest",
+  "er": "beachtet",
+  "wir": "beachten",
+  "ihr": "beachtet"
+ },
+ "w1402": {
+  "ich": "nehme teil",
+  "du": "nimmst teil",
+  "er": "nimmt teil",
+  "wir": "nehmen teil",
+  "ihr": "nehmt teil"
+ },
+ "w1414": {
+  "ich": "interviewe",
+  "du": "interviewst",
+  "er": "interviewt",
+  "wir": "interviewen",
+  "ihr": "interviewt"
+ },
+ "w1418": {
+  "ich": "will hin",
+  "du": "willst hin",
+  "er": "will hin",
+  "wir": "wollen hin",
+  "ihr": "wollt hin"
+ },
+ "w1420": {
+  "ich": "frage nach",
+  "du": "fragst nach",
+  "er": "fragt nach",
+  "wir": "fragen nach",
+  "ihr": "fragt nach"
+ },
+ "w1435": {
+  "ich": "eröffne",
+  "du": "eröffnest",
+  "er": "eröffnet",
+  "wir": "eröffnen",
+  "ihr": "eröffnet"
+ },
+ "w1445": {
+  "ich": "buche",
+  "du": "buchst",
+  "er": "bucht",
+  "wir": "buchen",
+  "ihr": "bucht"
+ },
+ "w1451": {
+  "ich": "ergänze",
+  "du": "ergänzt",
+  "er": "ergänzt",
+  "wir": "ergänzen",
+  "ihr": "ergänzt"
+ },
+ "w1467": {
+  "ich": "erwarte",
+  "du": "erwartest",
+  "er": "erwartet",
+  "wir": "erwarten",
+  "ihr": "erwartet"
+ },
+ "w1476": {
+  "ich": "stürze",
+  "du": "stürzt",
+  "er": "stürzt",
+  "wir": "stürzen",
+  "ihr": "stürzt"
+ },
+ "w1493": {
+  "er": "passiert",
+  "wir": "passieren"
+ },
+ "w1497": {
+  "ich": "bewege",
+  "du": "bewegst",
+  "er": "bewegt",
+  "wir": "bewegen",
+  "ihr": "bewegt"
+ },
+ "w1501": {
+  "ich": "fehle",
+  "du": "fehlst",
+  "er": "fehlt",
+  "wir": "fehlen",
+  "ihr": "fehlt"
+ },
+ "w1507": {
+  "ich": "repariere",
+  "du": "reparierst",
+  "er": "repariert",
+  "wir": "reparieren",
+  "ihr": "repariert"
+ },
+ "w1510": {
+  "ich": "notiere",
+  "du": "notierst",
+  "er": "notiert",
+  "wir": "notieren",
+  "ihr": "notiert"
+ },
+ "w1511": {
+  "ich": "gratuliere",
+  "du": "gratulierst",
+  "er": "gratuliert",
+  "wir": "gratulieren",
+  "ihr": "gratuliert"
+ },
+ "w1518": {
+  "ich": "fahre weiter",
+  "du": "fährst weiter",
+  "er": "fährt weiter",
+  "wir": "fahren weiter",
+  "ihr": "fahrt weiter"
+ },
+ "w1523": {
+  "ich": "gewinne",
+  "du": "gewinnst",
+  "er": "gewinnt",
+  "wir": "gewinnen",
+  "ihr": "gewinnt"
+ },
+ "w1526": {
+  "ich": "passe auf",
+  "du": "passt auf",
+  "er": "passt auf",
+  "wir": "passen auf",
+  "ihr": "passt auf"
+ },
+ "w1537": {
+  "ich": "ziehe an",
+  "du": "ziehst an",
+  "er": "zieht an",
+  "wir": "ziehen an",
+  "ihr": "zieht an"
+ },
+ "w1550": {
+  "ich": "atme",
+  "du": "atmest",
+  "er": "atmet",
+  "wir": "atmen",
+  "ihr": "atmet"
+ },
+ "w1552": {
+  "ich": "verschreibe",
+  "du": "verschreibst",
+  "er": "verschreibt",
+  "wir": "verschreiben",
+  "ihr": "verschreibt"
+ },
+ "w1566": {
+  "ich": "schaue an",
+  "du": "schaust an",
+  "er": "schaut an",
+  "wir": "schauen an",
+  "ihr": "schaut an"
+ },
+ "w1567": {
+  "ich": "ruhe aus",
+  "du": "ruhst aus",
+  "er": "ruht aus",
+  "wir": "ruhen aus",
+  "ihr": "ruht aus"
+ },
+ "w1575": {
+  "er": "klappt",
+  "wir": "klappen"
+ },
+ "w1588": {
+  "ich": "nehme ab",
+  "du": "nimmst ab",
+  "er": "nimmt ab",
+  "wir": "nehmen ab",
+  "ihr": "nehmt ab"
+ },
+ "w1589": {
+  "ich": "interessiere",
+  "du": "interessierst",
+  "er": "interessiert",
+  "wir": "interessieren",
+  "ihr": "interessiert"
+ },
+ "w1612": {
+  "ich": "melde an",
+  "du": "meldest an",
+  "er": "meldet an",
+  "wir": "melden an",
+  "ihr": "meldet an"
+ },
+ "w1630": {
+  "ich": "achte",
+  "du": "achtest",
+  "er": "achtet",
+  "wir": "achten",
+  "ihr": "achtet"
+ },
+ "w1637": {
+  "ich": "halte",
+  "du": "hältst",
+  "er": "hält",
+  "wir": "halten",
+  "ihr": "haltet"
+ },
+ "w1638": {
+  "ich": "beuge",
+  "du": "beugst",
+  "er": "beugt",
+  "wir": "beugen",
+  "ihr": "beugt"
+ },
+ "w1639": {
+  "ich": "hebe",
+  "du": "hebst",
+  "er": "hebt",
+  "wir": "heben",
+  "ihr": "hebt"
+ },
+ "w1640": {
+  "ich": "drücke zusammen",
+  "du": "drückst zusammen",
+  "er": "drückt zusammen",
+  "wir": "drücken zusammen",
+  "ihr": "drückt zusammen"
+ },
+ "w1664": {
+  "ich": "entspanne",
+  "du": "entspannst",
+  "er": "entspannt",
+  "wir": "entspannen",
+  "ihr": "entspannt"
+ },
+ "w1665": {
+  "ich": "verliere",
+  "du": "verlierst",
+  "er": "verliert",
+  "wir": "verlieren",
+  "ihr": "verliert"
+ },
+ "w1666": {
+  "ich": "shoppe",
+  "du": "shoppst",
+  "er": "shoppt",
+  "wir": "shoppen",
+  "ihr": "shoppt"
+ },
+ "w1693": {
+  "ich": "ziehe um",
+  "du": "ziehst um",
+  "er": "zieht um",
+  "wir": "ziehen um",
+  "ihr": "zieht um"
+ },
+ "w1721": {
+  "ich": "probiere an",
+  "du": "probierst an",
+  "er": "probiert an",
+  "wir": "probieren an",
+  "ihr": "probiert an"
+ },
+ "w1725": {
+  "ich": "probiere",
+  "du": "probierst",
+  "er": "probiert",
+  "wir": "probieren",
+  "ihr": "probiert"
+ },
+ "w1731": {
+  "ich": "poste",
+  "du": "postest",
+  "er": "postet",
+  "wir": "posten",
+  "ihr": "postet"
+ },
+ "w1733": {
+  "ich": "schreibe dazu",
+  "du": "schreibst dazu",
+  "er": "schreibt dazu",
+  "wir": "schreiben dazu",
+  "ihr": "schreibt dazu"
+ },
+ "w1795": {
+  "ich": "fahre ab",
+  "du": "fährst ab",
+  "er": "fährt ab",
+  "wir": "fahren ab",
+  "ihr": "fahrt ab"
+ },
+ "w1796": {
+  "ich": "steige ein",
+  "du": "steigst ein",
+  "er": "steigt ein",
+  "wir": "steigen ein",
+  "ihr": "steigt ein"
+ },
+ "w1797": {
+  "ich": "steige um",
+  "du": "steigst um",
+  "er": "steigt um",
+  "wir": "steigen um",
+  "ihr": "steigt um"
+ },
+ "w1798": {
+  "ich": "steige aus",
+  "du": "steigst aus",
+  "er": "steigt aus",
+  "wir": "steigen aus",
+  "ihr": "steigt aus"
+ },
+ "w1799": {
+  "ich": "fliege",
+  "du": "fliegst",
+  "er": "fliegt",
+  "wir": "fliegen",
+  "ihr": "fliegt"
+ },
+ "w1813": {
+  "ich": "kann weg",
+  "du": "kannst weg",
+  "er": "kann weg",
+  "wir": "können weg",
+  "ihr": "könnt weg"
+ },
+ "w1831": {
+  "ich": "bade",
+  "du": "badest",
+  "er": "badet",
+  "wir": "baden",
+  "ihr": "badet"
+ },
+ "w1867": {
+  "ich": "hänge",
+  "du": "hängst",
+  "er": "hängt",
+  "wir": "hängen",
+  "ihr": "hängt"
+ },
+ "w1868": {
+  "ich": "lege",
+  "du": "legst",
+  "er": "legt",
+  "wir": "legen",
+  "ihr": "legt"
+ },
+ "w1872": {
+  "ich": "dusche",
+  "du": "duschst",
+  "er": "duscht",
+  "wir": "duschen",
+  "ihr": "duscht"
+ },
+ "w1873": {
+  "ich": "gehe los",
+  "du": "gehst los",
+  "er": "geht los",
+  "wir": "gehen los",
+  "ihr": "geht los"
+ },
+ "w1885": {
+  "er": "scheint",
+  "wir": "scheinen"
+ },
+ "w1891": {
+  "ich": "breche",
+  "du": "brichst",
+  "er": "bricht",
+  "wir": "brechen",
+  "ihr": "brecht"
+ },
+ "w1906": {
+  "ich": "übersetze",
+  "du": "übersetzt",
+  "er": "übersetzt",
+  "wir": "übersetzen",
+  "ihr": "übersetzt"
+ },
+ "w1921": {
+  "ich": "miete",
+  "du": "mietest",
+  "er": "mietet",
+  "wir": "mieten",
+  "ihr": "mietet"
+ },
+ "w1952": {
+  "ich": "parke",
+  "du": "parkst",
+  "er": "parkt",
+  "wir": "parken",
+  "ihr": "parkt"
+ },
+ "w1964": {
+  "ich": "vermisse",
+  "du": "vermisst",
+  "er": "vermisst",
+  "wir": "vermissen",
+  "ihr": "vermisst"
+ }
+}

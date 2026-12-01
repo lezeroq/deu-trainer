@@ -5,7 +5,8 @@ Usage: python3 tools/validate_examples.py [files...]
 Without arguments every file in data/examples/ is checked. Exit code 1 if any problem.
 
 Inputs: data/words.json, data/forms.json, data/adjectives.json (ids of words that take
-adjective endings -e -er -es -en -em; the validator derives those forms itself).
+adjective endings -e -er -es -en -em; the validator derives those forms itself), data/conj.json
+(present tense of the verbs) and data/translations/*.json.
 
 Checks per sentence (see docs/design/CONTENT.md):
  1. every token is a form of some list word, an adjective form, a whitelisted name/place,
@@ -13,7 +14,10 @@ Checks per sentence (see docs/design/CONTENT.md):
  2. at least one [[mark]]; every mark is a form of this word; no form of the word unmarked;
  3. 2-10 tokens, ends with . ? !, starts with a capital letter or digit;
  4. no duplicate sentence for the word, and no sentence text shared with another word;
- 5. per word at least 5 sentences with exactly one mark.
+ 5. per word at least 5 sentences with exactly one mark; for a verb with conj instead at least 6
+    sentences per slot whose marks spell that slot's present form (DESIGN 11; a form two slots share
+    counts for the slot its subject names);
+ 6. every sentence has a Russian translation in data/translations/ (Cyrillic, no marks).
 """
 import json
 import re
@@ -22,6 +26,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / 'data'
+
+SLOTS = ('ich', 'du', 'er', 'wir', 'ihr')
+MIN_SLOT = 6
+CYRILLIC = re.compile('[А-Яа-яЁё]')
+# subject pronouns next to the verb, for the slot of a form that two slots share
+PRONOUN_SLOTS = {'ich': ('ich',), 'du': ('du',), 'er': ('er',), 'es': ('er',), 'man': ('er',),
+                 'sie': ('er', 'wir'), 'wir': ('wir',), 'ihr': ('ihr',)}
 
 # Fixed whitelist. Keep it small: it must not become a back door for vocabulary.
 NAMES = set('''Anna Ben Nora Karin Thomas Sabine Maria Anja Julia Markus Stefan Lisa Tim Lena Max Peter Paul
@@ -73,7 +84,7 @@ class Vocab:
                     s.add(f[0].lower() + f[1:])
             self.forms[wid] = s
             for f in s:
-                for t in f.split():
+                for t in f.split() + TOKEN_RE.findall(f):
                     self.allowed.add(t)
         self.allowed_lower = {t for t in self.allowed}
         self.allowed_lower |= {t.lower() for t in self.allowed if t[0].isupper() and False}
@@ -141,6 +152,43 @@ def split_marks(sentence):
     return plain, marks, stream, ptoks
 
 
+def slots_of(conj, marks):
+    """The slots whose present form the marks spell (joined by a space)."""
+    if not marks:
+        return []
+    joined = ' '.join(t.strip() for t, _ in marks)
+    cands = {joined, joined[:1].lower() + joined[1:]}
+    return [s for s in SLOTS if conj.get(s) in cands]
+
+
+def guess_slot(slots, sentence):
+    """The slot the subject next to the verb points to (for a form that several slots share)."""
+    if len(slots) == 1:
+        return slots[0]
+    toks = []
+    first = None
+    for kind, text, _ in scan(sentence):
+        for t in tokens_of(text):
+            if kind == 'm' and first is None:
+                first = len(toks)
+            toks.append(t.lower())
+    if first is not None:
+        for i in (first - 1, first + 1):
+            if 0 <= i < len(toks):
+                for slot in PRONOUN_SLOTS.get(toks[i], ()):
+                    if slot in slots:
+                        return slot
+    return 'er' if 'er' in slots else slots[0]
+
+
+def load_translations():
+    out = {}
+    for p in sorted((DATA / 'translations').glob('*.json')):
+        for wid, pairs in json.load(open(p)).items():
+            out.setdefault(wid, {}).update(pairs)
+    return out
+
+
 def load_examples(paths):
     data = {}
     for p in paths:
@@ -194,6 +242,8 @@ def main(argv):
             for s in sents:
                 plain = MARK_RE.sub(lambda m: m.group(1), s)
                 index.setdefault(plain, set()).add(wid)
+    conj = json.load(open(DATA / 'conj.json'))
+    translations = load_translations()
     problems = []
     nsent = 0
     for p in targets:
@@ -207,6 +257,8 @@ def main(argv):
             formset = vocab.forms[wid]
             seen = set()
             single = 0
+            c = conj.get(wid)
+            per_slot = {k: 0 for k in SLOTS if c and k in c}
             for s in sents:
                 nsent += 1
                 if isinstance(s, str):
@@ -248,7 +300,18 @@ def main(argv):
                     problems.append(f'{ctx}: unmarked form of the word: {hits}')
                 if len(marks) == 1:
                     single += 1
-            if single < 5:
+                if c:
+                    sl = slots_of(c, marks)
+                    if sl:
+                        per_slot[guess_slot(sl, s)] += 1
+                ru = translations.get(wid, {}).get(s)
+                if not isinstance(ru, str) or not CYRILLIC.search(ru) or '[[' in ru:
+                    problems.append(f'{ctx}: no Russian translation in data/translations/')
+            if c:
+                few = [f'{k} {v}' for k, v in per_slot.items() if v < MIN_SLOT]
+                if few:
+                    problems.append(f'{where} ({lemma}): fewer than {MIN_SLOT} sentences for slot ' + ', '.join(few))
+            elif single < 5 and ' ... ' not in lemma:  # a split phrase (vom ... bis) always has two marks
                 problems.append(f'{where} ({lemma}): only {single} sentences with exactly one mark (need 5)')
     for pr in problems:
         print(pr)

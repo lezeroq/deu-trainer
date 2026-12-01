@@ -161,7 +161,7 @@ export const STR = {
     "reset.toast": "Прогресс сброшен",
     "about.title": "О приложении",
     "about.source":
-      "Слова — немецкая лексика уровня A1 (около 2000 слов); основные слова — отдельный набор.",
+      "Около 2000 немецких слов уровня A1 с переводами на русский и примерами, написанными для этого приложения. Частотность слов — по данным wordfreq (CC BY-SA 4.0).",
     "about.privacy": "Без рекламы, аналитики и cookies. Приложение работает офлайн, данные не покидают устройство.",
     "about.version": "Версия {v}",
     "update.text": "Есть новая версия",
@@ -439,7 +439,7 @@ export const STR = {
     "reset.toast": "Progress reset",
     "about.title": "About",
     "about.source":
-      "The words are German vocabulary of level A1 (about 2,000 words); the core words form a set of their own.",
+      "About 2,000 German words of level A1 with Russian translations and example sentences written for this app. Word frequencies from wordfreq (CC BY-SA 4.0).",
     "about.privacy": "No ads, analytics or cookies. The app works offline and no data leaves the device.",
     "about.version": "Version {v}",
     "update.text": "A new version is available",

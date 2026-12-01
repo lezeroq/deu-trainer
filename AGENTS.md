@@ -1,11 +1,11 @@
-# Deutsch A1 Wörter: notes for agents
+# deu-trainer: notes for agents
 
-An offline phone app (PWA) for learning the German A1 vocabulary, for Russian speakers. `docs/design/DESIGN.md` is the
-specification; read it before changing behaviour. Sister project: `~/workspace/lebenindeutschland` (same stack, build
-and conventions).
+An offline phone app (PWA) for learning German A1 vocabulary, for Russian speakers. `docs/design/DESIGN.md` is the specification; read it before changing
+behaviour. Sister project: `~/workspace/lebenindeutschland` (same stack, build and conventions).
 
-The app is plain HTML, CSS and ES modules: no framework, no bundler, no runtime dependencies, no external requests.
-`make` writes `dist/deutsch-a1/`, served at `/deutsch-a1/` (the manifest and service worker scope assume that path).
+The app is plain HTML, CSS and ES modules: no framework, no bundler, no runtime dependencies, no external
+requests. `make` writes `dist/deu-trainer/`, served at `/deu-trainer/` (the manifest and service worker scope
+assume that path); the public copy is `https://artsiomkaval.com/deu-trainer/`.
 
 ## Who does what (owner's rule)
 
@@ -20,38 +20,40 @@ The lead reviews every result before it goes live and sends it back to the same 
 
 ## Layout
 
-| Path                                                                           | What it is                                                                                                          |
-| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| `app/js/engine.js`                                                             | Learning rules (DESIGN 6, 11.2): word state, the two paths (`TRACKS`), sittings, next exercise, RANDOM. Pure        |
-| `app/js/exercises.js`                                                          | Building exercises (choice, vowels, tiles, gap) and judging typed answers. Pure                                     |
-| `app/js/forms.js`                                                              | Verbs with forms (DESIGN 11): table of forms and the regular pattern, step-8 sentences, tapped-word lookup. Pure    |
-| `app/js/stats.js`                                                              | Per-day statistics, streaks, calendar grid. Pure                                                                    |
-| `app/js/sets.js`                                                               | Word sets (DESIGN 10): set file check, learning order, what changed, links. Pure                                    |
-| `app/js/store.js`                                                              | `localStorage` under `da1:v2:`, added sets in IndexedDB, export, import with a strict check                         |
-| `app/js/i18n.js`                                                               | Every interface string, Russian and English                                                                         |
-| `app/js/app.js`                                                                | UI, routing, Sets screen, time tracking, speech, service worker, `?debug` helpers                                   |
-| `app/sw.template.js`                                                           | Service worker; `tools/build_app.py` fills in the version and the precache list                                     |
-| `tools/build_app.py`                                                           | `data/` → `dist/deutsch-a1/` (`data/sets/<id>.json`, `data/sets/index.json`), `sets/` copied, version hash, `sw.js` |
-| `tools/check_sets.mjs`                                                         | The app's set check on files (`make check-sets`; `build_app.py` runs it)                                            |
-| `tools/convert_backup.mjs`                                                     | One-off: a format 1 backup (bare word ids) → format 2                                                               |
-| `tools/unit.test.mjs`                                                          | Unit tests of the pure modules, store and backups (`make test`)                                                     |
-| `tools/simulate.mjs`                                                           | Virtual learner against the engine and the built sets (`make simulate`)                                             |
-| `tools/e2e.mjs`                                                                | Headless Chrome run through every screen, light and dark, with its own test server (`make e2e`)                     |
-| `tools/render_icons.mjs`                                                       | PNG icons from `app/icons/icon.svg` and `assets/icon-square.svg` (`make icons`)                                     |
-| `tools/fixtures/`                                                              | Stored progress, the owner's backup (format 1 and converted), a sample set, a set of verbs with forms               |
-| `sets/`                                                                        | The owner's own set files (`docs/SET_FORMAT.md`), served at `/deutsch-a1/sets/`                                     |
-| `data/words.json`                                                              | The word list. **Contract, read-only**                                                                              |
-| `data/glosses.json`, `data/forms.json`, `data/examples/`, `data/translations/` | Content; written by the content agent (`docs/design/CONTENT.md`)                                                    |
+| Path                                                    | What it is                                                                                                           |
+| ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `app/js/engine.js`                                      | Learning rules (DESIGN 6, 11.2): word state, the two paths (`TRACKS`), sittings, next exercise, RANDOM. Pure         |
+| `app/js/exercises.js`                                   | Building exercises (choice, vowels, tiles, gap) and judging typed answers. Pure                                      |
+| `app/js/forms.js`                                       | Verbs with forms (DESIGN 11): table of forms and the regular pattern, step-8 sentences, tapped-word lookup. Pure     |
+| `app/js/stats.js`                                       | Per-day statistics, streaks, calendar grid. Pure                                                                     |
+| `app/js/sets.js`                                        | Word sets (DESIGN 10): set file check, learning order, what changed, links. Pure                                     |
+| `app/js/store.js`                                       | `localStorage` under `da1:v2:`, added sets in IndexedDB, export, import with a strict check                          |
+| `app/js/i18n.js`                                        | Every interface string, Russian and English                                                                          |
+| `app/js/app.js`                                         | UI, routing, Sets screen, time tracking, speech, service worker, `?debug` helpers                                    |
+| `app/sw.template.js`                                    | Service worker; `tools/build_app.py` fills in the version and the precache list                                      |
+| `tools/build_app.py`                                    | `data/` → `dist/deu-trainer/` (`data/sets/<id>.json`, `data/sets/index.json`), `sets/` copied, version hash, `sw.js` |
+| `tools/check_sets.mjs`                                  | The app's set check on files (`make check-sets`; `build_app.py` runs it)                                             |
+| `tools/unit.test.mjs`                                   | Unit tests of the pure modules, store and backups (`make test`)                                                      |
+| `tools/simulate.mjs`                                    | Virtual learner against the engine and the built sets (`make simulate`)                                              |
+| `tools/e2e.mjs`                                         | Headless Chrome run through every screen, light and dark, with its own test server (`make e2e`)                      |
+| `tools/render_icons.mjs`                                | PNG icons from `app/icons/icon.svg` and `assets/icon-square.svg` (`make icons`)                                      |
+| `tools/fixtures/`                                       | Stored progress, a synthetic learner backup (format 2), a sample set, a set of verbs with forms                      |
+| `sets/`                                                 | The owner's own set files (`docs/SET_FORMAT.md`), served at `/deu-trainer/sets/`                                     |
+| `data/words.json`                                       | The word list: hand-maintained source data (ids, word, pos, `set`, article, plural, frequency, rank)                 |
+| `data/glosses.json`, `data/conj.json`                   | Russian gloss of every word; present tense of the built-in verbs                                                     |
+| `data/forms.json`, `data/adjectives.json`               | Forms of every word; written by `tools/content_forms.py` from `words.json` and `conj.json`                           |
+| `data/examples/`, `data/translations/`                  | Example sentences and their Russian translations (`docs/design/CONTENT.md`)                                          |
+| `tools/validate_words.py`, `tools/validate_examples.py` | The gates for the word list and the content (`make validate`, part of `make check`)                                  |
 
 ## Commands
 
 ```sh
 make setup      # once: npm ci + uv sync
-make            # build dist/deutsch-a1/
-make serve      # http://127.0.0.1:8789/deutsch-a1/  (?debug: jump words to levels, shift the clock)
-make check      # lint + unit tests; run before every commit
+make            # build dist/deu-trainer/
+make serve      # http://127.0.0.1:8789/deu-trainer/  (?debug: jump words to levels, shift the clock)
+make check      # lint, unit tests, data validators, public-text check; run before every commit
 make e2e        # screenshots in build/e2e/ (CHROME=/path/to/chrome if not /usr/bin/google-chrome)
-make e2e-run WEB=<dir>   # the same against a build in <dir>/deutsch-a1, without building (no deploy)
+make e2e-run WEB=<dir>   # the same against a build in <dir>/deu-trainer, without building (no deploy)
 make check-sets # the app's set check on sets/*.json
 make simulate   # ARGS="--per-day 150 --acc 0.9 --days 200"
 make format     # black, isort, eslint --fix, prettier
@@ -89,9 +91,13 @@ make format     # black, isort, eslint --fix, prettier
 - Python: black and isort (line length 120), pyright, standard library only. JS/CSS/HTML/JSON/Markdown:
   Prettier (width 120), ESLint recommended rules.
 - `dist/` is served live by a systemd user service at port 8788 (`tools/serve.py`, which sends `Cache-Control: no-cache`), so `make` (and `make e2e`, which builds)
-  deploys. To try a build without deploying it, use `python3 tools/build_app.py <out-dir>/deutsch-a1` and
+  deploys. To try a build without deploying it, use `python3 tools/build_app.py <out-dir>/deu-trainer` and
   serve `<out-dir>` on another port (`make e2e-run WEB=<out-dir>` tests it). Tests and `make serve` use port
   8789 (e2e also 8790).
 - No backward compatibility is promised yet; a breaking change needs a one-off converter for the owner's
   backup (like `tools/convert_backup.mjs`).
+- `data/words.json` is source data, edited by hand; `tools/validate_words.py` must pass. Ids are never
+  renumbered or reused. A word's `set` decides its built-in set; moving a word to another set changes its
+  progress key (`<set id>:<word id>`), so a change of the split needs a converter for existing backups. After a
+  change of a noun's plural or a verb's `conj`, run `python3 tools/content_forms.py`.
 - Never commit `build/` or `dist/`.

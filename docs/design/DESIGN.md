@@ -1,13 +1,14 @@
-# Deutsch A1 Wörter: design
+# deu-trainer: design
 
-An offline phone app (PWA) for learning the German A1 vocabulary (Russian speakers). One user, no backend, progress on
-the device. Sister project of `~/workspace/lebenindeutschland`: same stack, same build and repo conventions (read its
-`AGENTS.md`).
+An offline phone app (PWA) for learning German A1 vocabulary (Russian speakers). One user, no backend, progress on the device. Sister project of
+`~/workspace/lebenindeutschland`: same stack, same build and repo conventions (read its `AGENTS.md`).
 
 ## 1. Decisions the owner made
 
-- Two courses. **Core** = the 876 core words, on by default. **Extra** = the other 1,095 words, off by default, a switch
-  in Settings.
+- Two built-in sets (owner's decision, 2026-12-02): **A1** (id `a1-core`, 938 words: the earlier core list plus
+  the 60 other words of rank 300 or better), on by default, and **A1+** (id `a1-extra`, the other 1,035
+  words), off by default, a switch in Settings. Which word is in which set is the `set` field of
+  `data/words.json`, frozen data; the ids stay because progress is stored under them.
 - Every word has a frequency number; words are learned most-common first.
 - Every word has a few tens of example sentences that use only words from the list.
 - Seven exercise types ("levels") of rising difficulty, a learning queue with spaced returns, day-based review
@@ -25,7 +26,7 @@ short: the goal is the Core words, everything else is an optional set; the app k
 | Topic | Decision |
 | --- | --- |
 | Interface language | Russian (default) and English, in `app/js/i18n.js` |
-| Served at | `/deutsch-a1/`, built into `dist/deutsch-a1/` |
+| Served at | `/deu-trainer/`, built into `dist/deu-trainer/` |
 | "Dropped back to -1 level" | One level down from the current one, not below level 0 |
 | Day boundary | Local midnight |
 | What is typed | The word without article (`answer` in the data), compared case-insensitively; `ae/oe/ue/ss` accepted for `ä/ö/ü/ß`; typographic variants of spaces, apostrophes and hyphens ignored |
@@ -39,58 +40,56 @@ short: the goal is the Core words, everything else is an optional set; the app k
 
 | Path | What | Owner |
 | --- | --- | --- |
-| `data/words.json` | Word list: ids, frequency, difficulty, rank. **Contract, read-only for agents** | lead |
-| `data/glosses.json`, `data/forms.json`, `data/examples/*.json` | Cleaned Russian glosses, inflected forms, example sentences | content agent |
+| `data/words.json` | Word list: ids, word, set, article, plural, frequency, difficulty, rank. Hand-maintained source data, checked by `tools/validate_words.py` | lead |
+| `data/glosses.json`, `data/conj.json`, `data/forms.json`, `data/examples/*.json`, `data/translations/*.json` | Russian glosses, present tense of verbs, inflected forms, example sentences and their translations | content agent |
 | `tools/validate_examples.py`, `tools/content_*.py` | Content checks and helpers | content agent |
 | `app/` | App source (HTML, CSS, ES modules, icons, service worker template) | app agent |
 | `tools/build_app.py`, `tools/unit.test.mjs`, `tools/simulate.mjs`, `tools/e2e.mjs`, `Makefile` | Build and tests | app agent |
-| `dist/deutsch-a1/` | Built app, ignored by git | build |
+| `dist/deu-trainer/` | Built app, ignored by git | build |
 
 ## 4. Data
 
-### 4.1 `data/words.json` (exists)
+### 4.1 `data/words.json`
 
-Array of 1,971 objects:
+Array of 1,973 objects, maintained by hand (`tools/validate_words.py` checks it):
 
 ```jsonc
 {
-  "id": "w0007",            // stable, never renumber
-  "lemma": "Tag",           // dictionary form
+  "id": "w0007",            // stable, never renumber or reuse
   "answer": "Tag",          // what the user types; no article, no "?", "!", "(…)", no leading/trailing "-"
   "pos": "noun",            // noun | verb | adj / adv / pronoun / prep / other | phrase / expression | determiner | proper noun / language / sport | prefix | suffix | interjection
-  "important": true,        // Core course
-  "articles": ["der"],      // nouns only, sometimes two, sometimes empty
-  "plural": "Tage",         // null if none; "A/B" if two
+  "set": "a1-core",         // the built-in set (tools/build_app.py SETS): a1-core or a1-extra
+  "articles": ["der"],      // nouns: one, sometimes two
+  "plural": "Tage",         // null if not used in the plural; "A/B" if two
   "feminine": null,         // e.g. "die Lehrerin, -nen" on "Lehrer"
-  "ru": "день",             // raw gloss; glosses.json overrides it
-  "forms": ["der Tag, -e"], "source_examples": ["…"],
-  "zipf": 5.69, "freq": 0.759,   // general German frequency (wordfreq); freq = zipf / 7.5
+  "zipf": 5.69, "freq": 0.759,   // general German frequency (wordfreq, CC BY-SA 4.0); freq = zipf / 7.5
   "difficulty": 0.136,           // 0..1 spelling/recall difficulty heuristic
   "rank": 131                    // learning order over all words: freq - 0.2*difficulty, 1 = first
 }
 ```
 
 Notes: two different words can share an `answer` (`sein` verb / `sein` possessive, `mal`); they are told
-apart by their gloss. Phrases have spaces in `answer` (`Guten Tag`, `Rad fahren`).
+apart by their gloss. Phrases have spaces in `answer` (`Guten Tag`, `Rad fahren`). The split into the two sets
+can be changed by changing `set`; a word that moves to another set gets a new progress key (10.2).
 
 ### 4.2 Content files (content agent writes them; see `CONTENT.md`)
 
-- `data/glosses.json`: `{ "w0007": "день" }`: one short, clean Russian gloss per word.
+- `data/glosses.json`: `{ "w0007": "день" }`: one short Russian gloss per word.
+- `data/conj.json`: `{ "w0597": { "ich": "stehe auf", … } }`: the present tense of the built-in verbs
+  (section 11); the build puts it into the set files as `conj`.
 - `data/forms.json`: `{ "w0012": ["sein","bin","bist","ist","sind","seid","war", …] }`.
 - `data/examples/<nnn>.json`: `{ "w0007": ["Der [[Tag]] ist schön.", …] }`. The word's form in the sentence is
   wrapped in `[[ ]]`. A separable verb split in two has two marks: `Ich [[kaufe]] heute [[ein]].`
-- `data/translations/*.json`: `{ "w0007": { "Der [[Tag]] ist schön.": "День прекрасен." } }`: Russian translations of
-  the example sentences, keyed by the sentence exactly as in `data/examples/` (with marks), or for a source-list
-  fallback sentence by the raw `source_examples` text. A sentence whose text changed has none.
+- `data/translations/*.json`: `{ "w0007": { "Der [[Tag]] ist schön.": "День прекрасен." } }`: Russian
+  translations of the example sentences, keyed by the sentence exactly as in `data/examples/` (with marks). A
+  sentence whose text changed has none.
 - Any of these may be missing or partial at build time. The app must work with what exists.
 
-### 4.3 What the build ships (`dist/deutsch-a1/data/`)
+### 4.3 What the build ships (`dist/deu-trainer/data/`)
 
-Superseded by section 10.3: one file per built-in set, `data/sets/<id>.json`, in the set format of 10.1 (words in rank
-order with gloss, forms, examples and their translations inside), and `data/sets/index.json`. The gloss is the one of
-`glosses.json`, else the raw one; a word without content sentences gets its `source_examples` with the word marked by a
-best-effort match (case-insensitive prefix of at least 4 letters, or the exact answer); a source sentence where nothing
-matches is shipped unmarked and used on level 0 only.
+Superseded by section 10.3: one file per built-in set, `data/sets/<id>.json`, in the set format of 10.1 (words
+in rank order with gloss, forms, the present tense of verbs (`conj`), examples and their translations inside), and
+`data/sets/index.json`. A word without a gloss shows its German word; a word without sentences ships none.
 
 ## 5. Exercises
 
@@ -282,10 +281,10 @@ The page shows:
 
 ## 9. Engineering
 
-- Stack as in `lebenindeutschland`: plain HTML, CSS, ES modules, no framework, no bundler, no runtime dependencies.
-  `make` builds `dist/deutsch-a1/`; `make serve` serves it at `http://127.0.0.1:8788/deutsch-a1/`. Hash-versioned
-  service worker with an update banner, manifest with icons (own icon: not the other app's, nothing that looks
-  official).
+- Stack as in `lebenindeutschland`: plain HTML, CSS, ES modules, no framework, no bundler, no runtime
+  dependencies. `make` builds `dist/deu-trainer/`; `make serve` serves it at
+  `http://127.0.0.1:8788/deu-trainer/`. Hash-versioned service worker with an update banner, manifest with
+  icons (own icon: not the other app's, nothing that looks official or uses an institution's branding).
 - Modules: `engine.js` (section 6, pure), `exercises.js` (building an exercise from a word: blanks, tiles,
   distractors, answer comparison; pure, seeded random for tests), `store.js` (localStorage under the prefix
   `da1:v2:` since section 10, export/import with a strict check; IndexedDB for added sets), `sets.js` (set
@@ -302,6 +301,8 @@ The page shows:
   exercise of every level, the done screen, RANDOM, the word list, the statistics page with a fake history,
   in light and dark; screenshots into `build/e2e/`. A `?debug` query adds a way to jump a word to a level and
   to shift the clock so this is testable.
+- All content (glosses, forms, sentences, translations) is written for this app. Frequencies come from wordfreq
+  (CC BY-SA 4.0), attributed in the README and the About text.
 
 ## 10. Word sets, version 2: separate files, groups, import (owner's request, 2026-11-24)
 
@@ -367,11 +368,10 @@ or re-importing a set keeps its progress.
 Stored progress written before this change has bare ids (`w0001`). **No backward compatibility** (owner's
 decision, 2026-11-24, until they say otherwise): the app stores everything under a new prefix `da1:v2:` and
 never reads the old `da1:v1:` keys (they are left alone, not deleted). There is no migration in the app. The
-owner's progress moves over once as a backup: exported with the old version (format 1), converted with
-`node tools/convert_backup.mjs <in.json> <out.json>` (each bare id becomes `<built-in set>:<id>`, looked up in
-the built-in set files of a build; states, tick, days and settings unchanged; an id no built-in set has stops
-it), and imported. The built-in word ids (`w0001` …) stay as they are. A later breaking change needs such a
-one-off converter for the owner's backup, nothing more.
+owner's progress moved over once as a backup, converted by a one-off script (each bare id became `<built-in
+set>:<id>`; the script was removed after use). The built-in word ids (`w0001` …) stay as they are. A later
+breaking change needs such a one-off converter for the owner's backup, nothing more. The backup's `app` field is
+written as `deu-trainer` but only its shape is checked, so backups made under the app's earlier name import.
 
 ### 10.3 Where sets live
 
@@ -380,12 +380,12 @@ one-off converter for the owner's backup, nothing more.
   (default on) has one group with order 1000, `a1-extra` (default off) one with order 2000, so the owner's own
   sets with small order numbers come first. The old `words.json`, `examples*.json`, `forms.json` and
   `sets.json` go away. Built-in sets cannot be deleted, only switched off.
-- Added by the owner: stored in IndexedDB (database `deutsch-a1`, store `sets`, key = set id) as
+- Added by the owner: stored in IndexedDB (database `deu-trainer`, store `sets`, key = set id) as
   `{ id, file: <the parsed file>, source: { kind: "file", name } | { kind: "url", url }, added, updated }`.
   IndexedDB because a few sets with examples do not fit in `localStorage`. If IndexedDB is not available the
   import says so and the app keeps working with the built-in sets.
 - The owner's own set files: the repo directory `sets/` (`sets/*.json`) is copied unchanged to
-  `dist/deutsch-a1/sets/`, so they are served next to the app. They are not built-in sets: not in the index,
+  `dist/deu-trainer/sets/`, so they are served next to the app. They are not built-in sets: not in the index,
   not precached, not part of the version hash, and the service worker never answers them from its cache. They
   are added by link like any other set, with a relative address (`sets/kurs-woche-01.json`). The build runs
   the app's own set check on them (`tools/check_sets.mjs`, also `make check-sets`) and warns about a bad file.
@@ -441,6 +441,13 @@ set and group.
 The owner learns verbs whose spelling changes with the person (`sein`: bin, bist, ist, sind, seid). Such a
 word gets a longer path with exercises on every form. First content: the set `artsiom-a1-lessons`
 (`sets/artsiom-a1-lessons.json`, group `verben-1` with order 1, 53 verbs, 50 examples each).
+
+The built-in verbs work the same way (owner's request, 2026-12-02): `data/conj.json` gives 264 of the 267
+built-in verbs their present tense, and every slot has at least 6 example sentences with the form marked and a
+Russian translation (`tools/validate_examples.py` checks it). Verbs used with a thing as subject at A1
+(kosten, dauern, schmecken, stattfinden …) have only the slots `er` and `wir` ("Die Äpfel kosten …");
+regnen, schneien (only "es") and gebrochen (a participle) have no `conj` and stay ordinary words. A verb's
+other examples (an infinitive after a modal verb, a participle) are shown on the card only.
 
 ### 11.1 Data
 

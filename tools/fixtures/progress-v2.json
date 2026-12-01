@@ -6,7 +6,7 @@
     "da1:v2:settings": "{\"lang\":\"ru\",\"sets\":{\"a1-extra\":true,\"kurs-herbst\":true},\"articles\":true,\"autoplay\":false,\"theme\":\"dark\",\"groupsOff\":{\"kurs-herbst:woche-02\":true}}"
   },
   "exported": {
-    "app": "deutsch-a1",
+    "app": "deu-trainer",
     "format": 2,
     "exported": "2026-11-24T22:00:00.000Z",
     "settings": {

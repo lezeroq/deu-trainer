@@ -1,11 +1,11 @@
-// Reads the built-in word sets of a build (<web>/deutsch-a1/data/sets/) through the app's own check, for the
-// tools that need them outside the browser (tools/convert_backup.mjs, tools/unit.test.mjs, tools/e2e.mjs).
+// Reads the built-in word sets of a build (<web>/deu-trainer/data/sets/) through the app's own check, for the
+// tools that need them outside the browser (tools/unit.test.mjs, tools/e2e.mjs, tools/simulate.mjs).
 import fs from "node:fs";
 import path from "node:path";
 import { checkSet } from "../app/js/sets.js";
 
 export function loadBuiltinSets(web = "dist") {
-  const dir = path.resolve(web, "deutsch-a1", "data", "sets");
+  const dir = path.resolve(web, "deu-trainer", "data", "sets");
   const index = JSON.parse(fs.readFileSync(path.join(dir, "index.json"), "utf8"));
   const sets = index.map((entry) => {
     const res = checkSet(JSON.parse(fs.readFileSync(path.join(dir, entry.file), "utf8")));

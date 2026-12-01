@@ -114,8 +114,8 @@ fields, and examples of a verb with forms whose marks spell none of its forms.
 
 ## Your own sets next to the app
 
-Files in the repository directory `sets/` are copied by `make` to `dist/deutsch-a1/sets/` and served next to
+Files in the repository directory `sets/` are copied by `make` to `dist/deu-trainer/sets/` and served next to
 the app. Add one under Settings → Sets → From a link with the address `sets/<file>.json`; after changing the
 file, run `make` and press "Resync" in the app. `make check-sets` checks them all.
 
-The bundled sets of the app (`dist/deutsch-a1/data/sets/*.json` after `make`) are examples of complete files.
+The bundled sets of the app (`dist/deu-trainer/data/sets/*.json` after `make`) are examples of complete files.

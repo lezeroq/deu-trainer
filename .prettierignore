@@ -2,7 +2,7 @@ build/
 dist/
 node_modules/
 .venv/
-# written by the content agent
+# hand-maintained word list and content, written by tools and the content agent
 data/
 # owned by the lead
 docs/

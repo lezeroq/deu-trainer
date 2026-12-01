@@ -321,6 +321,8 @@
 ],
 "w0074": [
 "Unterstrich",
+"Unterstriche",
+"Unterstrichen",
 "Unterstrichs"
 ],
 "w0075": [
@@ -332,7 +334,8 @@
 "vom"
 ],
 "w0077": [
-"Sie"
+"Sie",
+"sich"
 ],
 "w0078": [
 "Herr",
@@ -412,6 +415,8 @@
 ],
 "w0095": [
 "Mittag",
+"Mittage",
+"Mittagen",
 "Mittags"
 ],
 "w0096": [
@@ -450,7 +455,8 @@
 "Wie geht es dir"
 ],
 "w0105": [
-"es"
+"es",
+"sich"
 ],
 "w0106": [
 "gehen",
@@ -538,10 +544,12 @@
 "w0124": [
 "er",
 "ihn",
-"ihm"
+"ihm",
+"sich"
 ],
 "w0125": [
-"sie"
+"sie",
+"sich"
 ],
 "w0126": [
 "aber"
@@ -633,7 +641,9 @@
 "w0140": [
 "Krankenpfleger",
 "Krankenpflegern",
-"Krankenpflegers"
+"Krankenpflegers",
+"Krankenpflegerin",
+"Krankenpflegerinnen"
 ],
 "w0141": [
 "Krankenschwester",
@@ -1769,6 +1779,8 @@
 ],
 "w0354": [
 "Bier",
+"Biere",
+"Bieren",
 "Biers",
 "Bieres"
 ],
@@ -1969,7 +1981,7 @@
 ],
 "w0393": [
 "heiße Schokolade",
-"heiße Schokoladen"
+"heißen Schokoladen"
 ],
 "w0394": [
 "Espresso",
@@ -2787,7 +2799,9 @@
 "Marmeladen"
 ],
 "w0562": [
-"Wurst"
+"Wurst",
+"Würste",
+"Würsten"
 ],
 "w0563": [
 "Pfund",
@@ -3084,8 +3098,6 @@
 ],
 "w0613": [
 "Klavierunterricht",
-"Klavierunterrichte",
-"Klavierunterrichten",
 "Klavierunterrichts"
 ],
 "w0614": [
@@ -3217,8 +3229,6 @@
 ],
 "w0637": [
 "August",
-"Auguste",
-"Augusten",
 "Augusts",
 "Augustes"
 ],
@@ -3568,30 +3578,24 @@
 "gedacht"
 ],
 "w0695": [
-"vom ... bis"
+"vom ... bis",
+"vom",
+"bis"
 ],
 "w0696": [
 "Januar",
-"Januare",
-"Januaren",
 "Januars"
 ],
 "w0697": [
 "Februar",
-"Februare",
-"Februaren",
 "Februars"
 ],
 "w0698": [
 "März",
-"Märze",
-"Märzen",
 "Märzes"
 ],
 "w0699": [
 "April",
-"Aprile",
-"Aprilen",
 "Aprils"
 ],
 "w0700": [
@@ -3600,17 +3604,14 @@
 ],
 "w0701": [
 "Oktober",
-"Oktobern",
 "Oktobers"
 ],
 "w0702": [
 "November",
-"Novembern",
 "Novembers"
 ],
 "w0703": [
 "Dezember",
-"Dezembern",
 "Dezembers"
 ],
 "w0704": [
@@ -3963,12 +3964,12 @@
 "w0767": [
 "backen",
 "backe",
-"backst",
 "bäckst",
 "bäckt",
 "backt",
 "back",
-"gebacken"
+"gebacken",
+"backst"
 ],
 "w0768": [
 "Nummer",
@@ -4120,8 +4121,6 @@
 ],
 "w0790": [
 "Beginn",
-"Beginne",
-"Beginnen",
 "Beginns"
 ],
 "w0791": [
@@ -4787,6 +4786,7 @@
 ],
 "w0922": [
 "Sauna",
+"Saunas",
 "Saunen"
 ],
 "w0923": [
@@ -5068,6 +5068,8 @@
 ],
 "w0974": [
 "Netz",
+"Netze",
+"Netzen",
 "Netzes"
 ],
 "w0975": [
@@ -5216,7 +5218,9 @@
 "w1009": [
 "Leser",
 "Lesern",
-"Lesers"
+"Lesers",
+"Leserin",
+"Leserinnen"
 ],
 "w1010": [
 "Zucchini",
@@ -5261,12 +5265,13 @@
 "w1018": [
 "Programmierer",
 "Programmierern",
-"Programmierers"
+"Programmierers",
+"Programmiererin",
+"Programmiererinnen"
 ],
 "w1019": [
 "Programmiererin",
-"Programmiererinnen",
-"Programmiererins"
+"Programmiererinnen"
 ],
 "w1020": [
 "verschicken",
@@ -5424,7 +5429,9 @@
 "w1049": [
 "Glückwunsch",
 "Glückwünsche",
-"Glückwünschen"
+"Glückwünschen",
+"Glückwunschs",
+"Glückwunsches"
 ],
 "w1050": [
 "Weihnachten",
@@ -5670,7 +5677,6 @@
 ],
 "w1094": [
 "Kinderwagen",
-"Kinderwägen",
 "Kinderwagens"
 ],
 "w1095": [
@@ -5890,6 +5896,8 @@
 ],
 "w1141": [
 "Mal",
+"Male",
+"Malen",
 "Mals",
 "Males"
 ],
@@ -6751,8 +6759,7 @@
 ],
 "w1299": [
 "Geschwister",
-"Geschwistern",
-"Geschwisters"
+"Geschwistern"
 ],
 "w1300": [
 "Enkelkind",
@@ -7426,8 +7433,8 @@
 ],
 "w1425": [
 "Tourismuskaufmann",
-"Tourismuskaufmänner",
-"Tourismuskaufmännern",
+"Tourismuskaufleute",
+"Tourismuskaufleuten",
 "Tourismuskaufmanns",
 "Tourismuskauffrau",
 "Tourismuskauffrauen"
@@ -7452,8 +7459,6 @@
 ],
 "w1430": [
 "Abitur",
-"Abiture",
-"Abituren",
 "Abiturs"
 ],
 "w1431": [
@@ -7748,7 +7753,9 @@
 "Bauches"
 ],
 "w1486": [
-"Brust"
+"Brust",
+"Brüste",
+"Brüsten"
 ],
 "w1487": [
 "Rücken",
@@ -7967,7 +7974,9 @@
 "w1522": [
 "Marketingleiter",
 "Marketingleitern",
-"Marketingleiters"
+"Marketingleiters",
+"Marketingleiterin",
+"Marketingleiterinnen"
 ],
 "w1523": [
 "gewinnen",
@@ -8062,7 +8071,9 @@
 "anzuziehen"
 ],
 "w1538": [
-"Grad"
+"Grad",
+"Grads",
+"Grades"
 ],
 "w1539": [
 "Fieber",
@@ -8076,7 +8087,9 @@
 "Augenarzt",
 "Augenärzte",
 "Augenärzten",
-"Augenarzts"
+"Augenarzts",
+"Augenärztin",
+"Augenärztinnen"
 ],
 "w1542": [
 "Sprechstunde",
@@ -8091,8 +8104,6 @@
 ],
 "w1545": [
 "Tanzunterricht",
-"Tanzunterrichte",
-"Tanzunterrichten",
 "Tanzunterrichts"
 ],
 "w1546": [
@@ -8289,8 +8300,7 @@
 "einmal"
 ],
 "w1584": [
-"Gymnastik",
-"Gymnastiken"
+"Gymnastik"
 ],
 "w1585": [
 "Po",
@@ -8379,7 +8389,9 @@
 "w1602": [
 "Tanzlehrer",
 "Tanzlehrern",
-"Tanzlehrers"
+"Tanzlehrers",
+"Tanzlehrerin",
+"Tanzlehrerinnen"
 ],
 "w1603": [
 "Stadtplatz",
@@ -8726,8 +8738,7 @@
 "Sportartikels"
 ],
 "w1671": [
-"Sportkleidung",
-"Sportkleidungen"
+"Sportkleidung"
 ],
 "w1672": [
 "Fitnessgerät",
@@ -8744,16 +8755,13 @@
 "Zeitschriften"
 ],
 "w1675": [
-"Damenmode",
-"Damenmoden"
+"Damenmode"
 ],
 "w1676": [
-"Herrenmode",
-"Herrenmoden"
+"Herrenmode"
 ],
 "w1677": [
-"Kindermode",
-"Kindermoden"
+"Kindermode"
 ],
 "w1678": [
 "Damenschuh",
@@ -8933,8 +8941,6 @@
 "w1709": [
 "Schal",
 "Schals",
-"Schale",
-"Schalen",
 "Schales"
 ],
 "w1710": [
@@ -9024,7 +9030,9 @@
 "Modefreund",
 "Modefreunde",
 "Modefreunden",
-"Modefreunds"
+"Modefreunds",
+"Modefreundin",
+"Modefreundinnen"
 ],
 "w1729": [
 "Lieblingsklamotte",
@@ -9220,8 +9228,7 @@
 "bis zu"
 ],
 "w1771": [
-"Englische Garten",
-"Englische Gärten"
+"Englische Garten"
 ],
 "w1772": [
 "Lieblingsort",
@@ -9608,6 +9615,8 @@
 ],
 "w1849": [
 "Wellness-Angebot",
+"Wellness-Angebote",
+"Wellness-Angeboten",
 "Wellness-Angebots"
 ],
 "w1850": [
@@ -9742,6 +9751,8 @@
 ],
 "w1874": [
 "Schatz",
+"Schätze",
+"Schätzen",
 "Schatzes"
 ],
 "w1875": [
@@ -10163,8 +10174,7 @@
 "Sprach-Tandems"
 ],
 "w1963": [
-"Heimat",
-"Heimaten"
+"Heimat"
 ],
 "w1964": [
 "vermissen",

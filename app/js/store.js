@@ -1,16 +1,16 @@
 // Everything the app remembers lives on this device.
 // localStorage, under the prefix "da1:v2:" (data of earlier versions, under "da1:v1:", is left alone and not
-// read; tools/convert_backup.mjs converts a backup of it):
+// read):
 //   settings   { lang, sets, articles, autoplay, theme, groupsOff? }
 //   learn      { tick, last, progress }: the engine state (engine.js), keyed by "<set id>:<word id>"
 //   days       statistics per day (stats.js)
-// IndexedDB (database "deutsch-a1", store "sets"): the sets the owner added, { id, file, source, added, updated }.
+// IndexedDB (database "deu-trainer", store "sets"): the sets the owner added, { id, file, source, added, updated }.
 import { LANGS } from "./i18n.js";
 import { checkSet, ID_RE, isUid } from "./sets.js";
 import { FORMS_NEED, FORMS_REVIEW } from "./engine.js";
 
 const NS = "da1:v2:";
-export const APP_ID = "deutsch-a1";
+export const APP_ID = "deu-trainer";
 export const FORMAT = 2; // backup format
 
 function read(key, fallback) {
@@ -136,7 +136,9 @@ export function checkBackup(obj, builtinSets) {
   const problems = [];
   const bad = (msg) => problems.push(msg);
   if (!isObj(obj)) return ["not a JSON object"];
-  if (obj.app !== APP_ID) bad(`app is not ${APP_ID}`);
+  // the app's name is written on export but only its shape is checked: a backup made under the app's earlier
+  // name (before it was published as APP_ID) imports too
+  if (typeof obj.app !== "string" || !ID_RE.test(obj.app)) bad("app is not an app name");
   if (obj.format !== FORMAT) {
     bad(`unknown format ${obj.format}`);
     return problems;
@@ -211,7 +213,7 @@ export function checkBackup(obj, builtinSets) {
 
 /* ---------------- added sets in IndexedDB ---------------- */
 
-const DB_NAME = "deutsch-a1";
+const DB_NAME = "deu-trainer";
 const DB_STORE = "sets";
 let dbPromise = null;
 
