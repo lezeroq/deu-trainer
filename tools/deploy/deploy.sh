@@ -88,7 +88,7 @@ printf '%s\n' "$config" >"$OUT/wrangler.jsonc"
 commit=$(git rev-parse --short=12 HEAD 2>/dev/null || echo unknown)
 [[ -z $(git status --porcelain 2>/dev/null) ]] || commit+="-dirty"
 where=${GITHUB_ACTIONS:+"GitHub run $GITHUB_RUN_ID"}
-message="$commit from ${where:-${HOSTNAME:-a laptop}}"
+message="$commit from ${where:-a local run}"
 
 export WRANGLER_SEND_METRICS=false WRANGLER_SEND_ERROR_REPORTS=false
 echo "deploy: $DEPLOY_PATH to https://$DEPLOY_HOST/$DEPLOY_PATH/ ($message)"
