@@ -828,7 +828,6 @@ function badge(ex) {
   if (ex.screen === X.ART) return `<div class="ex-badges"><span class="badge lv">${esc(t("level.art"))}</span></div>`;
   const random = ui.run.mode === "random";
   const lv = ex.level === "5" && ex.screen === "5a" ? "5a" : ex.level;
-  // a forms word counts steps 0–8 (DESIGN 11.2); its exercise is named as for other words
   // a forms word: the level of its step (DESIGN 11.2: 0–5, the forms choice 1a, the forms typing 4a)
   const num = t("level.badge", {
     n: ex.forms ? E.levelOf(trackOf(ex.id), random ? E.FORMS_REVIEW : ex.step).label : lv,

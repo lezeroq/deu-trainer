@@ -1776,7 +1776,7 @@ test("forms choice: the distinct forms and the infinitive, shuffled, at least th
   assert.ok(orders.size > 1, "shuffled");
 });
 
-test("step 8 sentences: slots rotate with right answers, sentences rotate within a slot, a mistake asks the slot again", () => {
+test("step 7 sentences: slots rotate with right answers, sentences rotate within a slot, a mistake asks the slot again", () => {
   const sein = formsSet().words[0];
   const sentences = sein.ex.map((e) => e[0]);
   const { slots, bySlot } = F.formSentences(sentences, sein.conj, 7);

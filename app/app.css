@@ -1957,7 +1957,7 @@ mark.fi {
   font: 700 22px/1.2 var(--round);
 }
 
-/* step 8: the gaps are fields inside the sentence */
+/* step 7: the gaps are fields inside the sentence */
 .fsent {
   line-height: 1.75;
 }

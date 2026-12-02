@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "license": "MIT",
-  "description": "Offline phone app for learning the German A1 vocabulary",
+  "description": "Offline phone app for learning German words",
   "type": "module",
   "devDependencies": {
     "@eslint/js": "^10.0.1",

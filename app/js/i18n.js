@@ -161,7 +161,7 @@ export const STR = {
     "reset.toast": "Прогресс сброшен",
     "about.title": "О приложении",
     "about.source":
-      "Deutsch Trainer: около 2000 немецких слов уровня A1 с переводами на русский и примерами, написанными для этого приложения. Частотность слов — по данным wordfreq (CC BY-SA 4.0).",
+      "Deutsch Trainer: около 2000 немецких слов с переводами на русский и примерами, написанными для этого приложения. Частотность слов — по данным wordfreq (CC BY-SA 4.0).",
     "about.licence":
       "Код — MIT, слова с переводами и примерами — CC BY-SA 4.0. Автор: Artsiom Kaval, https://github.com/lezeroq/deu-trainer",
     "about.privacy": "Без рекламы, аналитики и cookies. Приложение работает офлайн, данные не покидают устройство.",
@@ -456,7 +456,7 @@ export const STR = {
     "reset.toast": "Progress reset",
     "about.title": "About",
     "about.source":
-      "Deutsch Trainer: about 2,000 German words of level A1 with Russian translations and example sentences written for this app. Word frequencies from wordfreq (CC BY-SA 4.0).",
+      "Deutsch Trainer: about 2,000 German words with Russian translations and example sentences written for this app. Word frequencies from wordfreq (CC BY-SA 4.0).",
     "about.licence":
       "Code: MIT; the words with their translations and examples: CC BY-SA 4.0. By Artsiom Kaval, https://github.com/lezeroq/deu-trainer",
     "about.privacy": "No ads, analytics or cookies. The app works offline and no data leaves the device.",

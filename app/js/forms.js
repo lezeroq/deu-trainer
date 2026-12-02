@@ -1,6 +1,6 @@
 // Verbs with forms (DESIGN section 11): the present tense of a word by person ("slot", `conj` in a set file),
 // the regular pattern and what differs from it (the table of forms), the slot of an example sentence, the
-// options of the forms choice, which sentence step 8 shows, and the lookup of a word tapped in an example.
+// options of the forms choice, which sentence step 7 shows, and the lookup of a word tapped in an example.
 // Pure: no DOM, no storage; randomness comes from the `rng` passed in.
 import { parseSentence, same } from "./exercises.js";
 
@@ -331,7 +331,7 @@ function seeded(seed) {
   };
 }
 
-// The sentences step 8 can ask, by slot: { slots: [slot, ...] (those with a sentence, rotated by the seed),
+// The sentences step 7 can ask, by slot: { slots: [slot, ...] (those with a sentence, rotated by the seed),
 // bySlot: { slot: [sentence index, ...] (in an order shuffled by the seed) } }. A sentence whose form two slots
 // share (steht: er, ihr) goes to the one with fewer sentences, so every slot that has a sentence keeps one.
 export function formSentences(sentences, conj, seed = 0) {
@@ -351,7 +351,7 @@ export function formSentences(sentences, conj, seed = 0) {
   return { slots, bySlot };
 }
 
-// Which sentence step 8 shows. `right` counts the word's right answers (it grows by one with every right
+// Which sentence step 7 shows. `right` counts the word's right answers (it grows by one with every right
 // answer), `mistakes` its wrong answers at the step. The slot moves on with every right answer, so any run of
 // as many right answers as there are slots covers each of them (the reviews of a verb walk through its persons); a
 // wrong answer asks the same slot again with the next sentence of it. Within a slot the sentences come round

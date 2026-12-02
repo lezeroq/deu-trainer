@@ -1,6 +1,6 @@
 # Deutsch Trainer (deu-trainer): notes for agents
 
-An offline phone app (PWA) for learning German A1 vocabulary, for Russian speakers. `docs/design/DESIGN.md` is the specification; read it before changing
+An offline phone app (PWA) for learning German words, for Russian speakers. `docs/design/DESIGN.md` is the specification; read it before changing
 behaviour. Sister project: `~/workspace/lebenindeutschland` (same stack, build and conventions).
 
 The app is plain HTML, CSS and ES modules: no framework, no bundler, no runtime dependencies, and no external
@@ -27,7 +27,7 @@ The lead reviews every result before it goes live and sends it back to the same 
 | `app/js/engine.js`                                      | Learning rules (DESIGN 6, 11.2, 14): word state, the two paths (`TRACKS`), sittings, next exercise, RANDOM. Pure     |
 | `app/js/fsrs.js`                                        | The review schedule's memory model (DESIGN 14.1): a port of the FSRS 6 formulas of py-fsrs (MIT). Pure               |
 | `app/js/exercises.js`                                   | Building exercises (choice, vowels, tiles, gap, the article exercise `art`) and judging answers. Pure                |
-| `app/js/forms.js`                                       | Verbs with forms (DESIGN 11): table of forms and the regular pattern, step-8 sentences, tapped-word lookup. Pure     |
+| `app/js/forms.js`                                       | Verbs with forms (DESIGN 11): table of forms and the regular pattern, step-7 sentences, tapped-word lookup. Pure     |
 | `app/js/drills.js`                                      | Drills by topic (DESIGN 12): the topic registry, items of a topic, what is asked next, the record update. Pure       |
 | `app/js/stats.js`                                       | Per-day statistics, streaks, calendar grid. Pure                                                                     |
 | `app/js/sets.js`                                        | Word sets (DESIGN 10): set file check, learning order, what changed, links. Pure                                     |
@@ -107,7 +107,7 @@ make format     # black, isort, eslint --fix, prettier
   mode `"try"` (?debug, the word page of a noun) stores and counts nothing and goes back.
 - Engine, exercises, drills and stats stay pure (no DOM, storage or clock); randomness comes in as `rng`. When
   you change a learning rule, change its unit test, run `make simulate` against the targets of DESIGN 9 and 14.7
-  and note any deviation in the README.
+  and note any deviation in `docs/design/IMPLEMENTATION.md`.
 - No texts that explain the interface (legends, how-to hints, notes on what a screen does): the owner does not
   want them. Facts about a word or a set are fine.
 - Interface text lives only in `app/js/i18n.js`, for every language in `LANGS`; the unit tests check keys,

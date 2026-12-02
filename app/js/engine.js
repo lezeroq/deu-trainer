@@ -192,7 +192,7 @@ export const isLearned = (e) => !!e && e.iv >= 1;
 
 // A resting word whose day has come re-enters the queue at the review stage, before everything else
 // (at = 0). Waking is gradual: only while fewer than REVIEW_ROOM review-stage words are active, the earliest
-// day first, so a backlog of reviews cannot crowd out new words (see "Deviations" in README.md).
+// day first, so a backlog of reviews cannot crowd out new words (see docs/design/IMPLEMENTATION.md).
 export function wake(st, today, order = Object.keys(st.progress), track = null) {
   const pos = posOf(order);
   const last = (id) => reviewOf(trackOf({ track }, id));
@@ -444,7 +444,7 @@ export function learnedIds(st, order) {
 }
 
 // A random learned word (not the one just shown, if there is another) and a random exercise of 5 / 5a; a forms
-// word gets its step-8 exercise (a form in a sentence).
+// word gets its step-7 exercise (a form in a sentence).
 export function randomNext(st, { order, rng, track = null }) {
   const ids = learnedIds(st, order);
   if (!ids.length) return { done: true };

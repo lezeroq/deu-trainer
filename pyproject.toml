@@ -1,7 +1,7 @@
 [project]
 name = "deu-trainer"
 version = "0.1.0"
-description = "Build tools for deu-trainer, an offline German A1 vocabulary app"
+description = "Build tools for deu-trainer, an offline app for learning German words"
 requires-python = ">=3.11"
 dependencies = []  # the tools only use the standard library
 

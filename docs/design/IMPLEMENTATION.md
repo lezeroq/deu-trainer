@@ -1,0 +1,110 @@
+# Implementation notes
+
+[`DESIGN.md`](DESIGN.md) says what the app does. This file records where the code makes a choice the design leaves
+open or goes its own way, and what the simulation of a virtual learner showed. When you change a learning rule,
+run `make simulate`, compare it with the targets of DESIGN 9 and 14.7, and add what differs here.
+
+## The queue
+
+### Reviews wake gradually
+
+The design lets every resting word re-enter the queue on its day, all at once and ahead of everything else. With
+rests of 1 to 5 days and 150 exercises a day, that stalls learning after about 360 words. The reviews of every
+learned word need more than the whole daily budget, the queue grows to 180 words, and no new word arrives for
+more than 80 days.
+
+So the engine has a constant, `REVIEW_ROOM`, now 8. Due words wake, earliest day first, only while fewer than
+`REVIEW_ROOM` review-stage words are in the queue and the queue is below `MAX_ACTIVE`. When there are too many
+reviews, they come late. They no longer block new words.
+
+DESIGN 14.6 leaves the value to the simulation. The learner of 150 exercises a day gave this:
+
+| `REVIEW_ROOM` | Every word learned once | What happens                                                                  |
+| ------------- | ----------------------- | ----------------------------------------------------------------------------- |
+| 15            | 86 to 88 days           | Misses the target of 85. Reviews, all on their day, took up to half of a day's exercises in months 2 and 3 |
+| 9 and 10      | 86 to 88 days           | Misses the target                                                             |
+| 8             | 75 to 83 days           | Meets the target. Reviews wait a little while new words are left               |
+| 7             | 66 to 75 days           | 92 to 97 % of the reviews are on their day after that                         |
+
+Raising `MAX_ACTIVE` to 35 or 40 does not help: 86 to 89 days.
+
+### `MAX_ACTIVE` is 31
+
+The design says 40. A batch of 10 new words is introduced while the queue is below `MAX_ACTIVE`, so 40 let the
+queue grow to 49. With 31 it stays within the target of 15 to 40 words.
+
+### Never the word just shown
+
+The design never shows the word just shown, unless it is the only eligible word. The code goes one step further:
+when the word just shown is the only eligible one, it takes another active word early (rule 4 of DESIGN 6.3). It
+repeats the word only when it is the only active word.
+
+## Word sets
+
+- The set check accepts a group title written as `{ ru, en }`, like a set title. The other things it accepts
+  beyond the format are in DESIGN 10.1.
+- Each built-in set has one group with the id `main`, titled like the set. The word card shows a group only for
+  sets with more than one group, so a built-in word does not show its set's title twice.
+- Built-in sets that are off load after the first screen. Only the enabled ones load before it. Until then the
+  Sets screen shows "loading…" for them.
+- Deleting an added set also forgets its switches (`settings.sets` and `settings.groupsOff`).
+
+## Simulation results
+
+All runs use `tools/simulate.mjs` on the real engine and the real word list. `--forget 0.7` makes the virtual
+learner forget faster than the model assumes. The full numbers are in the report of `make simulate`.
+
+The exercise count to a first rest, 7.8 at 90 % accuracy, comes from the seven exercises the design requires. No
+constant sets it.
+
+### Default set, review schedule
+
+The runs use the default set only, 90 % right on the levels, target 0.95, 365 days, seeds 1 to 3, and
+`REVIEW_ROOM` 8.
+
+| Learner                              | Every word learned once  | Reviews a day                                        | Reviews on their day                     |
+| ------------------------------------ | ------------------------ | ---------------------------------------------------- | ---------------------------------------- |
+| 150 a day (target)                   | 75, 82, 83 days (≤ 85)   | after day 180: 21.6, 20.8, 22.3 (< 30)               | after all are learned: 97.5–100 % (90 %) |
+| 450 a day (target)                   | 24, 23, 23 days (≤ 25)   | month 1: 133–135 (< 150); after day 90: 21–23 (< 40) | from day 1: 99.9–100 % (90 %)            |
+| 150 a day, `--forget 0.7` (reported) | 70, 72, 70 days          | after day 180: 38.9, 34.2, 33.6                      | after all are learned: 91.6–93.3 %       |
+| 450 a day, `--forget 0.7` (reported) | 24, 24, 24 days          | month 1: 144–147; after day 90: 33–36                | from day 1: 99.7–99.8 %                  |
+
+Reviews answered right at the first answer: 93 to 95 %, and 90 to 92 % with `--forget 0.7`.
+
+With the earlier schedule of rests of 1 to 5 days, the 150-a-day learner learned every word after 69 to 71 days,
+but its reviews came 8.8 days late on average and 0.2 % of them on their day.
+
+The other targets of DESIGN 9 hold. A word needs 7.8 exercises to its first rest. The queue has a median of 28 to
+29 words and a maximum of 36 to 40. A word repeats within 5 exercises 0 to 3 times a year with a queue of 6 or
+more words, when every queued word is still waiting for its gap. With the day ladder of 1 to 5 days that was 0
+times at 150 a day and 16 to 20 times at 450.
+
+### Built-in verbs with forms
+
+The default set has 161 verbs with forms: 128 regular, 22 with a vowel change and 11 others.
+
+The run uses the default set only, 150 a day, 90 % right, seeds 1 to 3, and the day ladder of 1 to 5 days that
+came before the schedule of DESIGN 14:
+
+| Measure                                              | Result                                                |
+| ---------------------------------------------------- | ----------------------------------------------------- |
+| Exercises to the first rest, forms words             | median 7 (p90 10)                                     |
+| Exercises to the first rest, ordinary words          | 7.7 to 7.8                                            |
+| Form-in-a-sentence exercises, share of a day         | median 4 % (maximum 9 to 12 %)                        |
+| Active queue                                         | median 31, p90 35, maximum 40                         |
+| Every word learned once                              | after 69 to 71 days; 66 to 67 days without verb forms |
+
+### The 53 verbs of the lessons set
+
+The run puts the 53 verbs of `sets/artsiom-a1-lessons.json` before the words of the default set. It uses
+`--set-file sets/artsiom-a1-lessons.json`, 90 % right and seeds 1 to 5.
+
+| Verbs                                       | Exercises to the first rest              |
+| ------------------------------------------- | ---------------------------------------- |
+| Regular (23)                                | median 16 to 17 (p90 17 to 20)           |
+| Vowel change (22)                           | median 18 to 19 (p90 20 to 22)           |
+| The other 8 (sein, haben, werden, modals, wissen) | median 22 to 27 (p90 34 to 56)     |
+
+Before the vowel rule, the vowel-change verbs needed a median of 21 to 23 (p90 24 to 26). All 53 verbs are
+learned once after 9 to 11 days. New words pause for up to 350 to 400 exercises. The targets of DESIGN 9 still
+hold: ordinary words need 7.8 exercises, no word repeats within 5, and the queue stays within 10 to 40 words.

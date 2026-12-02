@@ -1,4 +1,4 @@
-"""Writes data/forms.json (every form of every word an A1 sentence may contain) and data/adjectives.json (the ids
+"""Writes data/forms.json (every form of every word a sentence may contain) and data/adjectives.json (the ids
 of words that take adjective endings) from data/words.json and data/conj.json.
 
 Usage: python3 tools/content_forms.py   (the validators and the build read the two files)
