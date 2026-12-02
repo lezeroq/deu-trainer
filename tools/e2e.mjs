@@ -540,7 +540,13 @@ check(true, "done screen when every word rests");
 await shot("done");
 await click('.done-screen ~ .stack [data-act="start"][data-mode="random"]');
 ex = await current();
-check(["5", "5a"].includes(ex.level), "RANDOM gives level 5 or 5a");
+// RANDOM asks a verb with forms its sentence (DESIGN 11.2), any other word level 5 or 5a; the built-in sets have
+// verbs with forms, so either can be drawn
+const randomVerb = !!(await page.evaluate((id) => window.da1.conj(id), ex.id));
+check(
+  randomVerb ? ex.level === "fs" : ["5", "5a"].includes(ex.level),
+  `RANDOM gives a verb its sentence, another word level 5 or 5a (${ex.id}: ${ex.level})`,
+);
 await shot("random");
 await click('[data-act="dont-know"]');
 await page.waitForSelector(".sheet.bad");
