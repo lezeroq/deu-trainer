@@ -64,7 +64,7 @@ make format     # black, isort, eslint --fix, prettier
 
 - The content files may be missing, partial or half-written at any time; the build and the app must keep
   working (`build_app.py` skips what it cannot read). Never edit them from the app side.
-- Word sets are data. No app code may depend on `important`, on "core"/"extra", on particular set ids or on
+- Word sets are data. No app code may depend on a word's `set` field, on "core"/"extra", on particular set ids or on
   there being two sets; a new built-in set is one entry in `SETS` in `tools/build_app.py` plus its words. A
   word is identified by `<set id>:<word id>`; built-in word ids (`w0001` …) and set ids never change.
 - Everything shown from a set file is escaped text (`esc()` in `app.js`).

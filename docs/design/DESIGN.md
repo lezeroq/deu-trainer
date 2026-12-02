@@ -18,8 +18,8 @@ An offline phone app (PWA) for learning German A1 vocabulary (Russian speakers).
 ### Word sets
 
 Superseded by section 10 (word sets as separate files with groups, sets added from a file or a link). In
-short: the goal is the Core words, everything else is an optional set; the app knows nothing about
-"important" or "extra" and works with a list of sets. Wherever this document says "course", read "set".
+short: the goal is the A1 set, everything else is an optional set; the app knows nothing about which
+built-in set a word is in and works with a list of sets. Wherever this document says "course", read "set".
 
 ## 2. Decisions made here (owner said: no questions before a prototype)
 
