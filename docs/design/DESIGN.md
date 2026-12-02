@@ -368,23 +368,14 @@ under it, so the same German word in two sets is two cards with separate progres
 depends on the group, the title, the position or where the set came from, so moving a word to another group
 or re-importing a set keeps its progress.
 
-Stored progress written before this change has bare ids (`w0001`). **No backward compatibility** (owner's
-decision, 2026-11-24, until they say otherwise): the app stores everything under a new prefix `da1:v2:` and
-never reads the old `da1:v1:` keys (they are left alone, not deleted). There is no migration in the app. The
-owner's progress moved over once as a backup, converted by a one-off script (each bare id became `<built-in
-set>:<id>`; the script was removed after use). The built-in word ids (`w0001` …) stay as they are. A later
-breaking change needs such a one-off converter for the owner's backup, nothing more. The backup's `app` field is
-written as `deu-trainer` but only its shape is checked, so backups made under the app's earlier name import.
-
-**As published (2026-12-02): a one-off conversion** (`app/js/legacy.js`) of progress from before the built-in
-verbs had forms and before 60 words moved from `a1-extra` to `a1-core`: (A) a built-in verb stored at step 5
-(learned, or in its review stage on the path of an ordinary word) moves to the review step of the forms path,
-`FORMS_REVIEW`, with `p = 0` and `f = 0` (`iv` and `due` stay; one right sentence learns it, or passes its
-next review); (B) progress under `a1-extra:<id>` of a moved word moves to `a1-core:<id>`
-(when both exist the one further along stays: interval, then step, then answers), and so does `learn.last`. It
-runs once per device on stored progress (a marker `da1:v2:mark:builtinForms1`; a device without progress only
-gets the marker) and on the import of a backup whose `app` is not `deu-trainer`; a backup written by this
-version is imported as it is.
+**No backward compatibility** (owner's decision, 2026-11-24, again on 2026-12-02): the app is the owner's own,
+so it knows one shape of progress, the current one, stored under the prefix `da1:v2:`. It holds no code for
+older shapes: no migration at start, no conversion on import, no marker of a migration that ran. A change
+that breaks stored progress or the backup comes with a one-off conversion of the owner's progress: a backup
+exported before the change goes live is converted by a script that is run once and is not kept in the
+repository, and the result is imported. The import refuses a backup that is not of the current shape
+(10.3), and progress already stored on a device is read as it is, so the conversion comes before the owner
+uses the new version. The built-in word ids (`w0001` …) stay as they are.
 
 ### 10.3 Where sets live
 
@@ -415,8 +406,9 @@ version is imported as it is.
 - Deleting an added set removes its file and asks whether to delete its progress too (default: keep).
 - The backup (export) has `format: 2` and contains the added sets (`sets: [{ id, file, source }]`) next to
   the progress; import restores them (an added set with the same id is replaced, other added sets are kept).
-  Only format 2 is accepted (10.2). The strict check stays strict on shape; a progress key only has to look
-  like `<set id>:<word id>`, because the set may not be present.
+  Only a backup of this app (`app: "deu-trainer"`, `format: 2`) in the current shape is accepted (10.2).
+  The check is strict on shape; a progress key only has to look like `<set id>:<word id>`, because the set
+  may not be present.
 
 ### 10.4 Switching sets and groups on and off
 
@@ -625,22 +617,16 @@ missing word itself cannot be tapped, the others can.
 ### 11.5 As built (where the implementation fills in or differs)
 
 - **Stored shape:** no new field. `s` goes up to 7; at step 7 `p` counts right answers (it holds the 5/5a bits
-  for other words). The backup check accepts `s` 0..8 (8: the last step of the first version of this path, so
-  such a backup still loads) and `p` 0..10 for every word. A state read on another path (a set gained or lost
-  `conj`, a verb's forms changed) is fitted: a step beyond the path's last step becomes its last step, a step
-  the path does not have (5, 6 for a regular verb) the one before it.
-- **Progress of the first version** (steps 0–8 with an early forms choice at step 2, deployed for a few hours
-  on 2026-11-24/25): once per device (a marker `da1:v2:mark:formsPath2`, outside the progress and the backups)
-  every forms word moves to the step of the same exercise: 0→0, 1→1, 2→2, 3→2, 4→3, 5→4, 6→5, 7→6, 8→7 (a
-  regular verb: 5, 6, 7 → 4); right answers of the sentences and rests are kept, mistakes start again. Only
-  words of added sets are moved (the built-in sets had no verbs with forms in that version).
+  for other words). The backup check accepts `s` 0..7 and `p` 0..3 for every word: which path a word follows
+  is in its set, which may not be present. A state read on another path (a set gained or lost `conj`, a
+  verb's forms changed) is fitted: a step beyond the path's last step becomes its last step, a step the path
+  does not have (5, 6 for a regular verb) the one before it, and a count the path does not have is cleared
+  or cut to what it needs.
 - **Engine:** the context carries `track(id)`: "word", "forms" (a verb with irregular slots) or "formsRegular"
   (none; steps 0–4 and 7). `answerSlot` (one question of a sitting, an exercise of its own: tick, n, w,
   statistics) and `endSitting` (all right: step passed). The third mistake of a sitting step ends the sitting at
   once. Three mistakes in a review: one step back and `iv = 0`, so the word is learned again from there (as 6.2
-  resets the interval of a word that drops out of its review stage). Stored progress of the time of ten
-  sentences (`p` 1–9 at step 7) is fitted to `FORMS_NEED` = 1 when read but not marked learned: its next right
-  sentence learns it, so its rest starts from a real answer. The backup check still accepts `p` up to 10.
+  resets the interval of a word that drops out of its review stage).
 - **Step 7 rotation** is computed from the stored counters, not remembered: slot = the next one with every
   right answer (right answers = `n - w`, so any run of right answers as long as the number of slots covers every
   slot); within a slot the sentences come round in a fixed shuffled order, a mistake (`f`) moves on to the next
@@ -739,8 +725,7 @@ of the backup (format 2 stays; a backup without it loads as before):
 
 The key of an item is the word's progress key, plus `|` and the slot for `forms`. The backup check accepts any
 topic id of lower-case letters, digits and hyphens (a backup may know more topics) and checks every record
-strictly. Records of words that are not loaded are kept, as progress is. "Reset progress" clears `drills`; a
-backup under another app name (legacy conversion) has none.
+strictly. Records of words that are not loaded are kept, as progress is. "Reset progress" clears `drills`.
 
 ### 12.5 Screens
 
@@ -879,6 +864,9 @@ Three more fields in `progress[id]` (6.1):
 `iv` stays: the days of the current or last rest, now 1 to 180; `iv >= 1` still means learned and `iv == 0` in
 learning. `due` is unchanged. `clean` now means: this waking has not been graded yet.
 
+The three fields come together. A learned word (`iv >= 1`) always has them; a word in learning has them only
+after it dropped out of its review stage (14.3).
+
 ### 14.3 Answering (replaces the step-5 rules of 6.2)
 
 1. **Learned for the first time** (the review stage completed by a word without `st`): the exercises are as
@@ -902,26 +890,15 @@ learning. `due` is unchanged. `clean` now means: this waking has not been graded
 `wordStatus` says "mastered" when `iv >= MATURE_IV = 21` (a rest of three weeks or more). Everything that
 counts mastered words uses it.
 
-### 14.5 Progress from before (nothing is lost, nothing to do by hand)
+### 14.5 Progress from before
 
-A learned word without `st`, stored before this version or read from an older backup, gets its state when it
-is first read (`engine.fit`), as if its old rests had been reviews of this model:
+The app does not convert it (10.2). The owner's backup is converted once, outside the app, as if a word's old
+rests of 1, 2, … `iv` − 1 days had been right reviews of this model after `first("good")` (`first("hard")`
+for a word with wrong answers), with `lr = due − iv`. An old "5 days" word gets a stability of 43 days and
+rests 24 days after its next right review on its day.
 
-| Old `iv` | `st` if `w = 0` (`df` from 2.12) | `st` otherwise (`df` from 5.11) |
-| -------- | -------------------------------- | ------------------------------- |
-| 1        | 2.31                        | 1.29                       |
-| 2        | 7.32                        | 4.55                       |
-| 3        | 16.13                       | 10.47                      |
-| 4        | 28.16                       | 18.70                      |
-| 5        | 43.09                       | 28.99                      |
-
-(The table is computed by `fsrs.js` from `first` and right reviews after rests of 1, 2, 3 and 4 days, not typed
-in.) `lr = due − iv` days for a word that rests or waits, else the day of its last answer (`t`). Its `due` and
-`iv` stay, so it comes back when it would have, and its next rest is the model's: an old "5 days" word that is
-right on its day rests 24 days next (its stability of 43 alone would give 17; the right review adds to it).
-
-The backup stays format 2: `st`, `df` and `lr` are optional in the check (`st > 0`, `df` 1 to 10, `lr` a day),
-`iv` may be 0 to 180. A backup made before imports as it is. The conversion of 10.2 runs first and is unchanged.
+In the backup (format 2) `st > 0`, `df` is 1 to 10, `lr` is a day and `iv` is 0 to 180. A learned word
+without the three fields is refused by the check (14.2).
 
 ### 14.6 The queue
 
@@ -962,7 +939,7 @@ A drill answer does not touch `st`, `df` or `lr` in this version (12.3).
 - `fsrs.js` is tested against numbers produced by the reference implementation (a fixture in
   `tools/fixtures/`, with a note saying how it was made): first states, right and wrong reviews at several
   delays, intervals at the three targets, the fuzz range.
-- Unit tests for every rule of 14.3–14.5 and for the backup check; the e2e test follows (a review is one
+- Unit tests for every rule of 14.3 and 14.4 and for the backup check; the e2e test follows (a review is one
   exercise; mastered at 21 days).
 
 ### 14.11 As built (where the implementation fills in or differs)
@@ -972,10 +949,10 @@ A drill answer does not touch `st`, `df` or `lr` in this version (12.3).
   and fuzz bounds are rounded as Python does (halves to even), a fuzzed rest is `floor(rng · (hi − lo + 1) + lo)`
   as in 6.3.4. `tools/fixtures/fsrs-vectors.json` holds the reference's numbers (first states, recall, reviews of
   every grade at delays of 1–400 days, intervals at 0.95/0.93/0.90 with maxima 36500 and 180, review chains, fuzz);
-  `tools/fsrs_vectors.py` makes it. The port matches it to 1e-14. The tables of 14.1 and 14.5 (stability) come out
-  of it unchanged.
+  `tools/fsrs_vectors.py` makes it. The port matches it to 1e-14. The table of 14.1 comes out of it
+  unchanged.
 - **Stored state:** `st` and `df` to 4 decimals. `settings.retention` is absent until the learner picks a target
-  (absent = 0.95), so settings and backups from before stay byte for byte as they were.
+  (absent = 0.95).
 - **Same-day reviews:** a review with `lr` today (a RANDOM mistake on the day of a review, say) uses the long-term
   formulas with `t = 0`: a wrong one still cuts `S`, a right one leaves it.
 - **Waking** sets `clean = true`; a word learned for the first time does not use `clean` (only `w = 0`). A wrong
@@ -984,10 +961,6 @@ A drill answer does not touch `st`, `df` or `lr` in this version (12.3).
   again, rests `interval(S)` days and counts as `"later"`.
 - **RANDOM:** a mistake keeps `iv` (the days of the last rest, 14.2) instead of `max(1, iv − 1)` (6.4); the next
   rest comes from `S`. The word is back at its review stage with `clean = false`, so its next right answer rests it.
-- **14.5:** the conversion runs in `engine.fit` (every read of a word by the engine; `today` when the word has no
-  `due` and no last answer) and in `wake` before `due` is cleared. Its `df` follows the right reviews assumed:
-  2.12, 2.11, 2.10, 2.10, 2.09 for old `iv` 1–5 (5.11 … 5.07 with wrong answers). An old "5 days" word gets `st`
-  43.09 and rests 24 days after its next right review on its day (`t = 5`).
 - **Queue (14.6):** `REVIEW_ROOM` 15 → 8, `MAX_ACTIVE` stays 31. With 15 the 150-a-day learner learned every A1 word
   once after 86–88 days (target 85); 9–10 still miss (86–88), 8 meets every target, 7 too (66–75 days, 92–97 % of
   reviews on their day once all are learned). `MAX_ACTIVE` 35 or 40 does not help (86–89 days).

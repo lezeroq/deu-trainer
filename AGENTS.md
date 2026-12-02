@@ -31,7 +31,6 @@ The lead reviews every result before it goes live and sends it back to the same 
 | `app/js/drills.js`                                      | Drills by topic (DESIGN 12): the topic registry, items of a topic, what is asked next, the record update. Pure       |
 | `app/js/stats.js`                                       | Per-day statistics, streaks, calendar grid. Pure                                                                     |
 | `app/js/sets.js`                                        | Word sets (DESIGN 10): set file check, learning order, what changed, links. Pure                                     |
-| `app/js/legacy.js`                                      | One-off conversion of progress from before publication (DESIGN 10.2): built-in verbs, the 60 moved words. Pure       |
 | `app/js/store.js`                                       | `localStorage` under `da1:v2:`, added sets in IndexedDB, export, import with a strict check                          |
 | `app/js/i18n.js`                                        | Every interface string, Russian and English                                                                          |
 | `app/js/app.js`                                         | UI, routing, Sets screen, time tracking, speech, service worker, `?debug` helpers                                    |
@@ -99,9 +98,8 @@ make format     # black, isort, eslint --fix, prettier
   parameters) and is tested against `tools/fixtures/fsrs-vectors.json`, which `tools/fsrs_vectors.py` makes from
   the reference package (its header has the command; run it only when the port changes). The engine owns what
   the app adds: the target from the context (`settings.retention`, absent = 0.95), `MAX_IV = 180`,
-  `MATURE_IV = 21` (mastered: count words by `wordStatus`, never by `iv` directly), the state of 14.2 (`st`,
-  `df`, `lr`, optional in backups) and the conversion of older progress (`fitMemory`). A drill answer never
-  touches `st`, `df` or `lr`.
+  `MATURE_IV = 21` (mastered: count words by `wordStatus`, never by `iv` directly) and the state of 14.2 (`st`,
+  `df`, `lr`: a learned word always has them). A drill answer never touches `st`, `df` or `lr`.
 - The article exercise (DESIGN 13, exercise id `art`, `exercises.hasArticleExercise`) is no level: its badge is
   "Артикль" (in a drill the topic's name), and its answer never reaches `engine.js` or `learn`. It runs through
   the normal exercise screen: `buildExercise(id, "art")` builds it, `finish()` takes the answer. It is the
@@ -124,11 +122,14 @@ make format     # black, isort, eslint --fix, prettier
   deploys. To try a build without deploying it, use `python3 tools/build_app.py <out-dir>/deu-trainer` and
   serve `<out-dir>` on another port (`make e2e-run WEB=<out-dir>` tests it). Tests and `make serve` use port
   8789 (e2e also 8790).
-- No backward compatibility is promised yet; a breaking change needs a one-off converter for the owner's
-  backup (like `tools/convert_backup.mjs`).
+- No backward compatibility (owner's rule, DESIGN 10.2): the app is the owner's own and knows one shape of
+  progress, the current one. Never add code for an older shape: no migration at start, no conversion on
+  import, no "ran once" marker, no wider range in the backup check, no fixture or test of an old shape. When a
+  change breaks stored progress or the backup, say so to the lead before it goes live: the owner exports a
+  backup, it is converted once by a script that is not committed, and the owner imports the result.
 - `data/words.json` is source data, edited by hand; `tools/validate_words.py` must pass. Ids are never
   renumbered or reused. A word's `set` decides its built-in set; moving a word to another set changes its
-  progress key (`<set id>:<word id>`), so a change of the split needs a converter for existing backups. After a
+  progress key (`<set id>:<word id>`), so a change of the split is a breaking change (the rule above). After a
   change of a noun's plural or a verb's `conj`, run `python3 tools/content_forms.py`.
 - `make deploy` publishes to the Cloudflare Worker `deu-trainer`; a push to `main` deploys through
   `.github/workflows/deploy.yml`. The route `<host>/deu-trainer*` is made once by hand in the dashboard, and
