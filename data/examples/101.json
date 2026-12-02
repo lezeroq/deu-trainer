@@ -5,7 +5,7 @@
   "Das Museum ist [[vom]] Dienstag [[bis]] Sonntag geöffnet.",
   "Wir bleiben [[vom]] Freitag [[bis]] Sonntag in Wien.",
   "[[Vom]] Morgen [[bis]] zum Abend ist es heiß.",
-  "Ich habe [[vom]] Mittwoch [[bis]] Freitag Prüfung.",
+  "Ich habe [[vom]] Mittwoch [[bis]] Freitag Prüfungen.",
   "Der Kurs ist [[vom]] Montag [[bis]] Donnerstag.",
   "Ich bin [[vom]] Samstag [[bis]] Montag in Berlin.",
   "[[Vom]] Frühling [[bis]] Herbst ist hier viel los.",
@@ -100,7 +100,7 @@
   "Papa, [[wie spät]] ist es jetzt?",
   "Kannst du mir sagen, [[wie spät]] es ist?",
   "Sag mal, [[wie spät]] ist es jetzt?",
-  "[[Wie spät]] ist es schon!",
+  "[[Wie spät]] ist es schon?",
   "Entschuldigen Sie, [[wie spät]] ist es bitte?",
   "Mama, [[wie spät]] ist es?",
   "Anna fragt mich, [[wie spät]] es ist.",
@@ -201,7 +201,7 @@
   "Die [[Wände]] sind hier sehr hoch.",
   "Neben der [[Wand]] steht ein Sofa.",
   "Der Schrank steht an der [[Wand]].",
-  "Auf der [[Wand]] ist ein Plakat."
+  "An der [[Wand]] ist ein Plakat."
  ],
  "w1084": [
   "Das [[Schloss]] ist sehr alt.",
@@ -366,7 +366,7 @@
   "Das Zimmer ist in [[Gelb]].",
   "Die Wand ist in [[Gelb]].",
   "Ich trage heute viel [[Gelb]].",
-  "[[Gelb]] und Blau passt gut.",
+  "[[Gelb]] und Blau passen gut.",
   "Das [[Gelb]] von der Jacke ist toll.",
   "Mein Auto hat die Farbe [[Gelb]].",
   "Das [[Gelb]] gefällt mir nicht."
@@ -381,7 +381,7 @@
   "Die [[Unterschiede]] zwischen den Ländern sind interessant.",
   "Wo ist der [[Unterschied]] zwischen Bus und Zug?",
   "Macht das einen [[Unterschied]]?",
-  "Für mich ist das kein [[Unterschied]]."
+  "Wie groß ist der [[Unterschied]]?"
  ],
  "w0898": [
   "Das Hotel hat [[maximal]] zehn Zimmer.",
@@ -449,7 +449,7 @@
   "Der [[Unfall]] war nicht schlimm.",
   "Im Winter gibt es viele [[Unfälle]].",
   "Mein Vater hatte einen [[Unfall]] mit dem Auto.",
-  "Wegen des [[Unfalls]] gibt es einen Stau.",
+  "Es gibt einen Stau, denn da ist ein [[Unfall]].",
   "Hier passieren oft [[Unfälle]].",
   "Ich habe den [[Unfall]] gesehen.",
   "Nach dem [[Unfall]] ruft er den Arzt.",
@@ -465,7 +465,7 @@
   "Ich kaufe die Tickets [[getrennt]].",
   "Meine Eltern sind seit einem Jahr [[getrennt]].",
   "Das schreibt man [[getrennt]].",
-  "Wir machen Urlaub [[getrennt]]."
+  "Wir machen [[getrennt]] Urlaub."
  ],
  "w1609": [
   "Ich habe eine [[Info]] für dich.",
@@ -486,7 +486,7 @@
   "Die Kinder sind [[gespannt]] auf das Spiel.",
   "Sie ist [[gespannt]] auf den Film.",
   "Die [[gespannten]] Kinder warten vor der Bühne.",
-  "Das Kind schaut mit [[gespannten]] Augen.",
+  "Das Kind wartet [[gespannt]] auf Papa.",
   "Bist du [[gespannt]] auf die Reise?",
   "Er wartet [[gespannt]] auf die Antwort.",
   "Anna ist [[gespannt]] auf das neue Album."
@@ -505,7 +505,7 @@
  ],
  "w1930": [
   "Das ist ein [[öffentlicher]] Park.",
-  "Das Museum ist [[öffentlich]].",
+  "Der Park ist [[öffentlich]].",
   "Ich fahre mit [[öffentlichen]] Verkehrsmitteln.",
   "Die Party ist nicht [[öffentlich]].",
   "Das ist eine [[öffentliche]] Toilette.",

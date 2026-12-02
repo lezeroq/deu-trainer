@@ -44,7 +44,7 @@
   "Mein Bruder hat zwei [[Aquarien]].": "У моего брата два аквариума.",
   "Das [[Aquarium]] braucht frisches Wasser.": "В аквариуме нужна свежая вода.",
   "Ein großes [[Aquarium]] ist nicht billig.": "Большой аквариум стоит недёшево.",
-  "Wir besuchen heute das [[Aquarium]].": "Сегодня мы идём в океанариум.",
+  "Wir besuchen heute das [[Aquarium]].": "Сегодня мы идём в аквариум.",
   "In diesem Zoo gibt es drei [[Aquarien]].": "В этом зоопарке три аквариума."
  },
  "w1364": {
@@ -69,7 +69,7 @@
   "Für die [[Anfahrt]] brauche ich einen Plan.": "Чтобы добраться, мне нужен план.",
   "Die [[Anfahrt]] zum Konzert ist teuer.": "Дорога до концерта обходится дорого.",
   "Die [[Anfahrt]] mit dem Bus ist lang.": "Дорога на автобусе долгая.",
-  "Auf der Internetseite stehen zwei [[Anfahrten]] zum Schloss.": "На сайте описаны два маршрута до замка."
+  "Es gibt zwei [[Anfahrten]] zum Schloss.": "К замку ведут два маршрута."
  },
  "w1915": {
   "Ich lerne [[Dänisch]].": "Я учу датский.",
@@ -140,7 +140,7 @@
   "Das Konzert ist in der [[Staatsoper]].": "Концерт проходит в государственной опере.",
   "Die [[Staatsoper]] in Berlin ist alt.": "Государственная опера в Берлине старая.",
   "Die Tickets für die [[Staatsoper]] sind teuer.": "Билеты в государственную оперу дорогие.",
-  "Die Kasse der [[Staatsoper]] ist heute geschlossen.": "Касса государственной оперы сегодня закрыта.",
+  "Die Kasse in der [[Staatsoper]] ist heute geschlossen.": "Касса в государственной опере сегодня закрыта.",
   "In Berlin, Hamburg und München gibt es [[Staatsopern]].": "В Берлине, Гамбурге и Мюнхене есть государственные оперы."
  },
  "w1011": {
@@ -185,7 +185,7 @@
   "Kommst du auch zum [[Sommerfest]]?": "Ты тоже придёшь на летний праздник?",
   "Auf dem [[Sommerfest]] gibt es Musik und Kuchen.": "На летнем празднике будет музыка и пирог.",
   "Im Park ist heute ein [[Sommerfest]].": "Сегодня в парке летний праздник.",
-  "Das [[Sommerfest]] der Schule ist am Samstag.": "Летний праздник в школе в субботу.",
+  "In der Schule ist am Samstag ein [[Sommerfest]].": "В субботу в школе летний праздник.",
   "Ich bringe einen Kartoffelsalat zum [[Sommerfest]].": "Я принесу картофельный салат на летний праздник.",
   "Das [[Sommerfest]] war wunderbar.": "Летний праздник был замечательным.",
   "Im Juli gibt es in der Stadt viele [[Sommerfeste]].": "В июле в городе проходит много летних праздников.",
@@ -204,12 +204,12 @@
   "In vielen Wohnungen sind die [[Kinderzimmer]] klein.": "Во многих квартирах детские маленькие."
  },
  "w0969": {
-  "Der [[Hauptteil]] des Textes steht auf Seite zwei.": "Основная часть текста находится на второй странице.",
+  "Der [[Hauptteil]] steht auf Seite zwei.": "Основная часть находится на второй странице.",
   "Im [[Hauptteil]] erkläre ich die Idee.": "В основной части я объясняю идею.",
   "Der [[Hauptteil]] ist wichtig.": "Основная часть важна.",
-  "Der [[Hauptteil]] der E-Mail ist kurz.": "Основная часть письма короткая.",
+  "Die E-Mail hat einen kurzen [[Hauptteil]].": "У письма короткая основная часть.",
   "Der Anfang ist kurz, der [[Hauptteil]] ist lang.": "Начало короткое, основная часть длинная.",
-  "Im [[Hauptteil]] des Buches geht es um Berlin.": "В основной части книги речь идёт о Берлине.",
+  "Im [[Hauptteil]] geht es um Berlin.": "В основной части речь идёт о Берлине.",
   "Nach dem [[Hauptteil]] kommt der Schluss.": "После основной части идёт заключение.",
   "Den [[Hauptteil]] schreibe ich morgen.": "Основную часть я напишу завтра.",
   "Das ist der [[Hauptteil]] von der Präsentation.": "Это основная часть презентации.",
@@ -249,7 +249,7 @@
   "Wo kann ich ein [[Mountainbike]] mieten?": "Где можно взять напрокат горный велосипед?",
   "Mein Bruder hat zwei [[Mountainbikes]].": "У моего брата два горных велосипеда.",
   "Das [[Mountainbike]] steht im Keller.": "Горный велосипед стоит в подвале.",
-  "Für den Berg brauche ich ein [[Mountainbike]].": "Для горы мне нужен горный велосипед."
+  "Für die Berge brauche ich ein [[Mountainbike]].": "Для гор мне нужен горный велосипед."
  },
  "w0407": {
   "Die [[Melone]] ist groß und schwer.": "Дыня большая и тяжёлая.",
@@ -265,7 +265,7 @@
  },
  "w0550": {
   "Ich esse gern [[Indisch]].": "Я люблю индийскую кухню.",
-  "Heute essen wir [[Indisch]].": "Сегодня мы едим индийское.",
+  "Heute essen wir [[Indisch]].": "Сегодня мы едим индийскую еду.",
   "Magst du [[Indisch]]?": "Ты любишь индийскую кухню?",
   "Am Samstag kochen wir [[Indisch]].": "В субботу мы готовим индийские блюда.",
   "Gehen wir heute Abend [[Indisch]] essen?": "Пойдём сегодня вечером поедим индийской еды?",
@@ -326,14 +326,14 @@
  "w1276": {
   "Ich warte noch auf die [[Rückmeldung]].": "Я всё ещё жду ответа.",
   "Danke für die schnelle [[Rückmeldung]].": "Спасибо за быстрый ответ.",
-  "Die [[Rückmeldung]] der Firma ist positiv.": "Ответ фирмы положительный.",
+  "Die [[Rückmeldung]] von der Firma ist positiv.": "Ответ фирмы положительный.",
   "Gibst du mir bitte eine [[Rückmeldung]]?": "Дашь мне, пожалуйста, обратную связь?",
   "Der Chef gibt dem Praktikanten eine [[Rückmeldung]].": "Начальник даёт стажёру обратную связь.",
   "Ich habe keine [[Rückmeldung]] bekommen.": "Я не получил ответа.",
   "Bitte schicken Sie mir eine kurze [[Rückmeldung]].": "Пожалуйста, пришлите мне короткий ответ.",
   "Wir freuen uns auf Ihre [[Rückmeldung]].": "Мы будем рады вашему ответу.",
   "Heute bekomme ich viele [[Rückmeldungen]].": "Сегодня я получаю много ответов.",
-  "Die [[Rückmeldungen]] der Kunden sind gut.": "Отзывы клиентов хорошие."
+  "Die [[Rückmeldungen]] von den Kunden sind gut.": "Отзывы клиентов хорошие."
  },
  "w0983": {
   "Ich suche im Internet mit einer [[Suchmaschine]].": "Я ищу в интернете с помощью поисковой системы.",
@@ -390,7 +390,7 @@
   "Das Ticket für den [[Fernverkehr]] ist teurer.": "Билет на поезд дальнего следования дороже.",
   "Im [[Fernverkehr]] gibt es oft ein Bistro.": "В поездах дальнего следования часто есть бистро.",
   "Der Nahverkehr ist für die Stadt, der [[Fernverkehr]] für Reisen.": "Местный транспорт — для города, дальнее сообщение — для поездок.",
-  "Der [[Fernverkehr]] startet am Gleis zwölf.": "Поезд дальнего следования отправляется с пути двенадцать.",
+  "Der [[Fernverkehr]] fährt von Gleis zwölf ab.": "Поезда дальнего следования отправляются с пути двенадцать.",
   "Mit dem [[Fernverkehr]] fahre ich nach München.": "Поездом дальнего следования я еду в Мюнхен.",
   "Die Züge im [[Fernverkehr]] sind schnell.": "Поезда дальнего следования быстрые.",
   "Der [[Fernverkehr]] hält nicht an jeder Station.": "Поезда дальнего следования останавливаются не на каждой станции."
@@ -424,7 +424,7 @@
   "Der Bus kommt in einer [[Viertelstunde]].": "Автобус придёт через четверть часа.",
   "Die Pause dauert eine [[Viertelstunde]].": "Перерыв длится четверть часа.",
   "Es ist nur eine [[Viertelstunde]] zu Fuß.": "Это всего четверть часа пешком.",
-  "Nach einer [[Viertelstunde]] ist der Kaffee kalt.": "Через четверть часа кофе остынет.",
+  "Nach einer [[Viertelstunde]] ist der Kaffee kalt.": "Через четверть часа кофе уже холодный.",
   "Ich brauche eine [[Viertelstunde]] für den Weg.": "Мне нужна четверть часа на дорогу.",
   "Der Film beginnt in einer [[Viertelstunde]].": "Фильм начнётся через четверть часа.",
   "Eine [[Viertelstunde]] hat 15 Minuten.": "В четверти часа 15 минут.",
@@ -435,7 +435,7 @@
   "Der [[Wanderweg]] ist schön.": "Туристическая тропа красивая.",
   "Der [[Wanderweg]] beginnt am Bahnhof.": "Туристическая тропа начинается у вокзала.",
   "Wir gehen auf dem [[Wanderweg]] zum See.": "Мы идём по туристической тропе к озеру.",
-  "Der [[Wanderweg]] dauert drei Stunden.": "Маршрут занимает три часа.",
+  "Auf dem [[Wanderweg]] gehen wir drei Stunden.": "По туристической тропе мы идём три часа.",
   "In den Alpen gibt es viele [[Wanderwege]].": "В Альпах много туристических троп.",
   "Wo ist der [[Wanderweg]] zum Berg?": "Где тропа к горе?",
   "Der [[Wanderweg]] ist ganz einfach.": "Тропа совсем простая.",
@@ -532,10 +532,10 @@
   "Ich gehe ins [[Sekretariat]].": "Я иду в секретариат.",
   "Das [[Sekretariat]] ist bis 12 Uhr offen.": "Секретариат открыт до 12 часов.",
   "Im [[Sekretariat]] bekomme ich ein Formular.": "В секретариате я получу бланк.",
-  "Frag im [[Sekretariat]] nach dem Termin.": "Спроси в секретариате про срок.",
+  "Frag im [[Sekretariat]] nach dem Termin.": "Спроси в секретариате про дату встречи.",
   "Das [[Sekretariat]] schickt Ihnen eine E-Mail.": "Секретариат пришлёт вам письмо.",
   "Die Nummer vom [[Sekretariat]] steht auf der Internetseite.": "Номер секретариата указан на сайте.",
-  "Meine Mutter arbeitet im [[Sekretariat]] der Schule.": "Моя мама работает в секретариате школы.",
+  "Meine Mutter arbeitet im [[Sekretariat]] in der Schule.": "Моя мама работает в секретариате в школе.",
   "Das [[Sekretariat]] ist heute geschlossen.": "Секретариат сегодня закрыт.",
   "Alle [[Sekretariate]] sind am Freitag geschlossen.": "Все секретариаты в пятницу закрыты."
  },

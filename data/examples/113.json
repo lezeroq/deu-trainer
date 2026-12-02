@@ -44,7 +44,7 @@
   "Das [[Jobangebot]] aus Wien ist sehr interessant.",
   "Die [[Jobangebote]] stehen in der Zeitung.",
   "Mein Chef hat ein [[Jobangebot]] für dich.",
-  "Ich schreibe eine E-Mail wegen des [[Jobangebots]].",
+  "Ich schreibe eine E-Mail zum [[Jobangebot]].",
   "Wie finde ich ein gutes [[Jobangebot]]?"
  ],
  "w1586": [
@@ -105,19 +105,19 @@
   "Der Kurs für [[Akrobatik]] beginnt im Januar.",
   "Für [[Akrobatik]] muss man fit sein.",
   "Wo kann ich [[Akrobatik]] lernen?",
-  "Hast du Spaß an [[Akrobatik]]?"
+  "Macht dir [[Akrobatik]] Spaß?"
  ],
  "w1472": [
   "Mein Bruder ist [[Snowboarder]].",
-  "Die [[Snowboarderin]] ist sehr schnell.",
+  "Der [[Snowboarder]] ist jung.",
   "Im Winter sind viele [[Snowboarder]] in den Alpen.",
   "Der [[Snowboarder]] fährt sehr schnell.",
-  "Meine Schwester ist [[Snowboarderin]].",
+  "Mein Vater ist [[Snowboarder]].",
   "Sind Sie [[Snowboarder]]?",
   "Ein [[Snowboarder]] steht vor dem Hotel.",
   "Die [[Snowboarder]] und die Skifahrer treffen sich am Berg.",
   "Ich kenne einen guten [[Snowboarder]].",
-  "Die [[Snowboarderinnen]] haben viel Spaß."
+  "Die [[Snowboarder]] haben viel Spaß."
  ],
  "w1836": [
   "Ich mache gern [[Wassersport]].",
@@ -140,7 +140,7 @@
   "Wir haben heute einen [[besonderen]] Gast.",
   "Zum Geburtstag bekommt sie ein [[besonderes]] Buch.",
   "Gibt es hier [[besondere]] Angebote?",
-  "Ohne [[besondere]] Hilfe schaffe ich das nicht.",
+  "Ich habe heute keine [[besonderen]] Pläne.",
   "Für Kinder gibt es [[besondere]] Preise."
  ],
  "w1466": [
@@ -218,20 +218,20 @@
  "w1904": [
   "Der [[Briefträger]] kommt um 10 Uhr.",
   "Mein Vater ist [[Briefträger]].",
-  "Die [[Briefträgerin]] bringt einen Brief.",
+  "Der [[Briefträger]] bringt einen Brief.",
   "Der [[Briefträger]] ist schon da.",
   "Die [[Briefträger]] arbeiten früh.",
   "Ich kenne den [[Briefträger]] gut.",
   "Der [[Briefträger]] hat ein Paket für dich.",
-  "Meine Schwester arbeitet als [[Briefträgerin]].",
+  "Mein Bruder arbeitet als [[Briefträger]].",
   "Der Hund mag den [[Briefträger]] nicht.",
-  "Die [[Briefträgerinnen]] bringen die Post."
+  "Die [[Briefträger]] bringen die Post."
  ],
  "w1498": [
   "Ich habe [[Kopfschmerzen]].",
   "Hast du [[Kopfschmerzen]]?",
   "Meine Mutter hat oft [[Kopfschmerzen]].",
-  "Wegen der [[Kopfschmerzen]] gehe ich zum Arzt.",
+  "Bei [[Kopfschmerzen]] gehe ich zum Arzt.",
   "Seit wann haben Sie [[Kopfschmerzen]]?",
   "Mit [[Kopfschmerzen]] kann ich nicht arbeiten.",
   "Gegen [[Kopfschmerzen]] nehme ich eine Tablette.",
@@ -331,7 +331,7 @@
   "Die [[Röntgenbilder]] sind gut.",
   "Wo kann ich ein [[Röntgenbild]] machen?",
   "Der Arzt zeigt mir das [[Röntgenbild]].",
-  "Auf dem [[Röntgenbild]] ist mein Bein gebrochen.",
+  "Auf dem [[Röntgenbild]] sieht man mein Bein.",
   "Der Arzt hat die [[Röntgenbilder]] schon.",
   "Nach dem [[Röntgenbild]] habe ich einen Termin."
  ],
@@ -354,7 +354,7 @@
   "Ich brauche einen [[Arzttermin]].",
   "Ich muss den [[Arzttermin]] absagen.",
   "Hast du heute einen [[Arzttermin]]?",
-  "Wegen des [[Arzttermins]] komme ich später.",
+  "Ich komme später, ich habe einen [[Arzttermin]].",
   "Die [[Arzttermine]] stehen im Kalender.",
   "Ich vergesse nie einen [[Arzttermin]].",
   "Wie bekomme ich einen [[Arzttermin]]?"
@@ -393,7 +393,7 @@
   "Die [[Spätschicht]] endet um 22 Uhr.",
   "Ich mag die [[Spätschicht]] nicht.",
   "Die [[Spätschichten]] sind im Krankenhaus oft lang.",
-  "Wegen der [[Spätschicht]] bin ich abends nicht zu Hause."
+  "Wenn ich [[Spätschicht]] habe, bin ich abends nicht zu Hause."
  ],
  "w0405": [
   "Ich esse einen [[Obstsalat]].",
@@ -493,14 +493,14 @@
  ],
  "w0912": [
   "Mein [[Arbeitskollege]] heißt Paul.",
-  "Das ist meine [[Arbeitskollegin]].",
+  "Das ist mein [[Arbeitskollege]].",
   "Ich esse mit meinen [[Arbeitskollegen]] in der Kantine.",
   "Mein [[Arbeitskollege]] ist sehr nett.",
   "Meine [[Arbeitskollegen]] feiern heute eine Party.",
   "Mein [[Arbeitskollege]] hilft mir.",
-  "Meine [[Arbeitskollegin]] hat morgen Geburtstag.",
+  "Mein [[Arbeitskollege]] hat morgen Geburtstag.",
   "Ich telefoniere mit einem [[Arbeitskollegen]].",
-  "Die [[Arbeitskolleginnen]] im Büro sind freundlich.",
+  "Die [[Arbeitskollegen]] im Büro sind freundlich.",
   "Mein [[Arbeitskollege]] kommt aus Polen."
  ],
  "w1909": [
@@ -513,7 +513,7 @@
   "Hast du morgen [[Frühschicht]]?",
   "Ich mag die [[Frühschicht]], dann habe ich am Nachmittag frei.",
   "Die [[Frühschichten]] in der Bäckerei beginnen schon um vier Uhr.",
-  "Wegen der [[Frühschicht]] gehe ich früh ins Bett."
+  "Vor der [[Frühschicht]] gehe ich früh ins Bett."
  ],
  "w1565": [
   "Der Arzt gibt mir ein [[Antibiotikum]].",
@@ -548,7 +548,7 @@
   "Die [[Herrenmode]] im Winter ist dunkel.",
   "Hemden und Hosen gibt es in der [[Herrenmode]].",
   "Die [[Herrenmode]] ist hier günstig.",
-  "Mein Mann kauft seine [[Herrenmode]] im Internet.",
+  "Mein Mann kauft [[Herrenmode]] im Internet.",
   "Interessiert sich dein Vater für [[Herrenmode]]?"
  ],
  "w0575": [

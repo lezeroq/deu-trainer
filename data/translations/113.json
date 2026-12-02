@@ -44,13 +44,13 @@
   "Das [[Jobangebot]] aus Wien ist sehr interessant.": "Предложение о работе из Вены очень интересное.",
   "Die [[Jobangebote]] stehen in der Zeitung.": "Предложения о работе есть в газете.",
   "Mein Chef hat ein [[Jobangebot]] für dich.": "У моего начальника есть для тебя предложение о работе.",
-  "Ich schreibe eine E-Mail wegen des [[Jobangebots]].": "Я пишу письмо по поводу предложения о работе.",
+  "Ich schreibe eine E-Mail zum [[Jobangebot]].": "Я пишу письмо по поводу предложения о работе.",
   "Wie finde ich ein gutes [[Jobangebot]]?": "Как найти хорошее предложение о работе?"
  },
  "w1586": {
   "Ich mache zweimal pro Woche [[Krafttraining]].": "Я занимаюсь силовыми тренировками два раза в неделю.",
   "Das [[Krafttraining]] ist anstrengend.": "Силовая тренировка выматывает.",
-  "Nach dem [[Krafttraining]] bin ich müde.": "После силовой тренировки я устал.",
+  "Nach dem [[Krafttraining]] bin ich müde.": "После силовой тренировки я без сил.",
   "Machst du auch [[Krafttraining]]?": "Ты тоже занимаешься силовыми тренировками?",
   "Mein [[Krafttraining]] beginnt um 18 Uhr.": "Моя силовая тренировка начинается в 18 часов.",
   "Das [[Krafttraining]] macht mir Spaß.": "Силовые тренировки мне нравятся.",
@@ -105,19 +105,19 @@
   "Der Kurs für [[Akrobatik]] beginnt im Januar.": "Курс по акробатике начинается в январе.",
   "Für [[Akrobatik]] muss man fit sein.": "Для акробатики нужно быть в форме.",
   "Wo kann ich [[Akrobatik]] lernen?": "Где я могу научиться акробатике?",
-  "Hast du Spaß an [[Akrobatik]]?": "Тебе нравится акробатика?"
+  "Macht dir [[Akrobatik]] Spaß?": "Тебе нравится акробатика?"
  },
  "w1472": {
   "Mein Bruder ist [[Snowboarder]].": "Мой брат сноубордист.",
-  "Die [[Snowboarderin]] ist sehr schnell.": "Сноубордистка очень быстрая.",
+  "Der [[Snowboarder]] ist jung.": "Сноубордист молодой.",
   "Im Winter sind viele [[Snowboarder]] in den Alpen.": "Зимой в Альпах много сноубордистов.",
   "Der [[Snowboarder]] fährt sehr schnell.": "Сноубордист едет очень быстро.",
-  "Meine Schwester ist [[Snowboarderin]].": "Моя сестра сноубордистка.",
+  "Mein Vater ist [[Snowboarder]].": "Мой отец сноубордист.",
   "Sind Sie [[Snowboarder]]?": "Вы сноубордист?",
   "Ein [[Snowboarder]] steht vor dem Hotel.": "Перед отелем стоит сноубордист.",
   "Die [[Snowboarder]] und die Skifahrer treffen sich am Berg.": "Сноубордисты и лыжники встречаются на горе.",
   "Ich kenne einen guten [[Snowboarder]].": "Я знаю хорошего сноубордиста.",
-  "Die [[Snowboarderinnen]] haben viel Spaß.": "Сноубордистки получают массу удовольствия."
+  "Die [[Snowboarder]] haben viel Spaß.": "Сноубордисты получают массу удовольствия."
  },
  "w1836": {
   "Ich mache gern [[Wassersport]].": "Я люблю заниматься водными видами спорта.",
@@ -140,7 +140,7 @@
   "Wir haben heute einen [[besonderen]] Gast.": "Сегодня у нас особый гость.",
   "Zum Geburtstag bekommt sie ein [[besonderes]] Buch.": "На день рождения она получает особенную книгу.",
   "Gibt es hier [[besondere]] Angebote?": "Есть ли здесь особые предложения?",
-  "Ohne [[besondere]] Hilfe schaffe ich das nicht.": "Без особой помощи я с этим не справлюсь.",
+  "Ich habe heute keine [[besonderen]] Pläne.": "У меня сегодня нет особых планов.",
   "Für Kinder gibt es [[besondere]] Preise.": "Для детей есть особые цены."
  },
  "w1466": {
@@ -151,7 +151,7 @@
   "Die [[Wintersaison]] in den Alpen dauert lang.": "Зимний сезон в Альпах длится долго.",
   "In der [[Wintersaison]] arbeitet mein Bruder in den Bergen.": "В зимний сезон мой брат работает в горах.",
   "In der [[Wintersaison]] ist alles teuer.": "В зимний сезон всё дорого.",
-  "Ich freue mich auf die [[Wintersaison]].": "Я радуюсь зимнему сезону.",
+  "Ich freue mich auf die [[Wintersaison]].": "Я с нетерпением жду зимнего сезона.",
   "Die [[Wintersaison]] ist leider schon zu Ende.": "К сожалению, зимний сезон уже закончился.",
   "Vor der [[Wintersaison]] kaufe ich neue Ski.": "Перед зимним сезоном я покупаю новые лыжи."
  },
@@ -168,7 +168,7 @@
   "Die [[Sonntagnachmittage]] im Sommer sind wunderbar.": "Воскресные дни летом чудесные."
  },
  "w1058": {
-  "Ich mache einen [[Kochkurs]].": "Я записался на кулинарные курсы.",
+  "Ich mache einen [[Kochkurs]].": "Я прохожу кулинарные курсы.",
   "Der [[Kochkurs]] beginnt am Montag.": "Кулинарные курсы начинаются в понедельник.",
   "Der [[Kochkurs]] macht viel Spaß.": "Кулинарные курсы доставляют много удовольствия.",
   "Im [[Kochkurs]] lernen wir viele Rezepte.": "На кулинарных курсах мы учим много рецептов.",
@@ -195,7 +195,7 @@
   "Ich mache einen [[Tanzkurs]].": "Я хожу на курсы танцев.",
   "Der [[Tanzkurs]] beginnt um 19 Uhr.": "Курсы танцев начинаются в 19 часов.",
   "Wir gehen zusammen zum [[Tanzkurs]].": "Мы вместе идём на курсы танцев.",
-  "Der [[Tanzkurs]] ist am Freitag.": "Курсы танцев по пятницам.",
+  "Der [[Tanzkurs]] ist am Freitag.": "Курсы танцев в пятницу.",
   "Im [[Tanzkurs]] lernen wir Salsa und Tango.": "На курсах танцев мы учим сальсу и танго.",
   "Der [[Tanzkurs]] macht Spaß.": "Курсы танцев приносят удовольствие.",
   "Was kostet der [[Tanzkurs]]?": "Сколько стоят курсы танцев?",
@@ -218,20 +218,20 @@
  "w1904": {
   "Der [[Briefträger]] kommt um 10 Uhr.": "Почтальон приходит в 10 часов.",
   "Mein Vater ist [[Briefträger]].": "Мой отец почтальон.",
-  "Die [[Briefträgerin]] bringt einen Brief.": "Почтальон приносит письмо.",
+  "Der [[Briefträger]] bringt einen Brief.": "Почтальон приносит письмо.",
   "Der [[Briefträger]] ist schon da.": "Почтальон уже здесь.",
   "Die [[Briefträger]] arbeiten früh.": "Почтальоны работают рано.",
   "Ich kenne den [[Briefträger]] gut.": "Я хорошо знаю почтальона.",
   "Der [[Briefträger]] hat ein Paket für dich.": "У почтальона для тебя посылка.",
-  "Meine Schwester arbeitet als [[Briefträgerin]].": "Моя сестра работает почтальоном.",
+  "Mein Bruder arbeitet als [[Briefträger]].": "Мой брат работает почтальоном.",
   "Der Hund mag den [[Briefträger]] nicht.": "Собака не любит почтальона.",
-  "Die [[Briefträgerinnen]] bringen die Post.": "Почтальоны приносят почту."
+  "Die [[Briefträger]] bringen die Post.": "Почтальоны приносят почту."
  },
  "w1498": {
   "Ich habe [[Kopfschmerzen]].": "У меня болит голова.",
   "Hast du [[Kopfschmerzen]]?": "У тебя болит голова?",
   "Meine Mutter hat oft [[Kopfschmerzen]].": "У моей мамы часто болит голова.",
-  "Wegen der [[Kopfschmerzen]] gehe ich zum Arzt.": "Из-за головной боли я иду к врачу.",
+  "Bei [[Kopfschmerzen]] gehe ich zum Arzt.": "При головной боли я иду к врачу.",
   "Seit wann haben Sie [[Kopfschmerzen]]?": "Как давно у вас болит голова?",
   "Mit [[Kopfschmerzen]] kann ich nicht arbeiten.": "С головной болью я не могу работать.",
   "Gegen [[Kopfschmerzen]] nehme ich eine Tablette.": "От головной боли я принимаю таблетку.",
@@ -331,7 +331,7 @@
   "Die [[Röntgenbilder]] sind gut.": "Рентгеновские снимки хорошие.",
   "Wo kann ich ein [[Röntgenbild]] machen?": "Где можно сделать рентгеновский снимок?",
   "Der Arzt zeigt mir das [[Röntgenbild]].": "Врач показывает мне рентгеновский снимок.",
-  "Auf dem [[Röntgenbild]] ist mein Bein gebrochen.": "На рентгеновском снимке видно, что моя нога сломана.",
+  "Auf dem [[Röntgenbild]] sieht man mein Bein.": "На рентгеновском снимке видна моя нога.",
   "Der Arzt hat die [[Röntgenbilder]] schon.": "Рентгеновские снимки уже у врача.",
   "Nach dem [[Röntgenbild]] habe ich einen Termin.": "После рентгена у меня приём."
  },
@@ -354,14 +354,14 @@
   "Ich brauche einen [[Arzttermin]].": "Мне нужна запись к врачу.",
   "Ich muss den [[Arzttermin]] absagen.": "Мне нужно отменить приём у врача.",
   "Hast du heute einen [[Arzttermin]]?": "У тебя сегодня приём у врача?",
-  "Wegen des [[Arzttermins]] komme ich später.": "Из-за приёма у врача я приду позже.",
+  "Ich komme später, ich habe einen [[Arzttermin]].": "Я приду позже, у меня приём у врача.",
   "Die [[Arzttermine]] stehen im Kalender.": "Приёмы у врача записаны в календаре.",
   "Ich vergesse nie einen [[Arzttermin]].": "Я никогда не забываю о приёме у врача.",
   "Wie bekomme ich einen [[Arzttermin]]?": "Как записаться к врачу?"
  },
  "w0715": {
   "Wir treffen uns zum [[Kaffeetrinken]].": "Мы встречаемся на кофе с пирогом.",
-  "Das [[Kaffeetrinken]] beginnt um drei Uhr.": "Кофе с пирогом начинается в три часа.",
+  "Das [[Kaffeetrinken]] beginnt um drei Uhr.": "Кофепитие начинается в три часа.",
   "Wie lange dauert das [[Kaffeetrinken]]?": "Сколько длится кофепитие?",
   "Beim [[Kaffeetrinken]] sprechen wir über die Reise.": "За кофе мы говорим о поездке.",
   "Das [[Kaffeetrinken]] mit Oma ist immer schön.": "Кофе с бабушкой — это всегда приятно.",
@@ -393,7 +393,7 @@
   "Die [[Spätschicht]] endet um 22 Uhr.": "Поздняя смена заканчивается в 22 часа.",
   "Ich mag die [[Spätschicht]] nicht.": "Я не люблю позднюю смену.",
   "Die [[Spätschichten]] sind im Krankenhaus oft lang.": "Поздние смены в больнице часто бывают долгими.",
-  "Wegen der [[Spätschicht]] bin ich abends nicht zu Hause.": "Из-за поздней смены меня нет дома по вечерам."
+  "Wenn ich [[Spätschicht]] habe, bin ich abends nicht zu Hause.": "Когда у меня поздняя смена, меня вечером нет дома."
  },
  "w0405": {
   "Ich esse einen [[Obstsalat]].": "Я ем фруктовый салат.",
@@ -493,14 +493,14 @@
  },
  "w0912": {
   "Mein [[Arbeitskollege]] heißt Paul.": "Моего коллегу зовут Пауль.",
-  "Das ist meine [[Arbeitskollegin]].": "Это моя коллега.",
+  "Das ist mein [[Arbeitskollege]].": "Это мой коллега.",
   "Ich esse mit meinen [[Arbeitskollegen]] in der Kantine.": "Я обедаю с коллегами в столовой.",
   "Mein [[Arbeitskollege]] ist sehr nett.": "Мой коллега очень милый.",
   "Meine [[Arbeitskollegen]] feiern heute eine Party.": "Мои коллеги сегодня устраивают вечеринку.",
   "Mein [[Arbeitskollege]] hilft mir.": "Мой коллега мне помогает.",
-  "Meine [[Arbeitskollegin]] hat morgen Geburtstag.": "У моей коллеги завтра день рождения.",
+  "Mein [[Arbeitskollege]] hat morgen Geburtstag.": "У моего коллеги завтра день рождения.",
   "Ich telefoniere mit einem [[Arbeitskollegen]].": "Я разговариваю по телефону с коллегой.",
-  "Die [[Arbeitskolleginnen]] im Büro sind freundlich.": "Коллеги в офисе дружелюбные.",
+  "Die [[Arbeitskollegen]] im Büro sind freundlich.": "Коллеги в офисе дружелюбные.",
   "Mein [[Arbeitskollege]] kommt aus Polen.": "Мой коллега родом из Польши."
  },
  "w1909": {
@@ -511,9 +511,9 @@
   "Mein Vater arbeitet in der [[Frühschicht]].": "Мой отец работает в ранней смене.",
   "Für die [[Frühschicht]] stehe ich um fünf Uhr auf.": "Для ранней смены я встаю в пять часов.",
   "Hast du morgen [[Frühschicht]]?": "У тебя завтра ранняя смена?",
-  "Ich mag die [[Frühschicht]], dann habe ich am Nachmittag frei.": "Мне нравится ранняя смена, потому что после обеда я свободен.",
+  "Ich mag die [[Frühschicht]], dann habe ich am Nachmittag frei.": "Мне нравится ранняя смена: после обеда у меня свободное время.",
   "Die [[Frühschichten]] in der Bäckerei beginnen schon um vier Uhr.": "Ранние смены в пекарне начинаются уже в четыре часа.",
-  "Wegen der [[Frühschicht]] gehe ich früh ins Bett.": "Из-за ранней смены я рано ложусь спать."
+  "Vor der [[Frühschicht]] gehe ich früh ins Bett.": "Перед ранней сменой я рано ложусь спать."
  },
  "w1565": {
   "Der Arzt gibt mir ein [[Antibiotikum]].": "Врач выписывает мне антибиотик.",
@@ -548,7 +548,7 @@
   "Die [[Herrenmode]] im Winter ist dunkel.": "Зимняя мужская одежда тёмная.",
   "Hemden und Hosen gibt es in der [[Herrenmode]].": "Рубашки и брюки есть в отделе мужской одежды.",
   "Die [[Herrenmode]] ist hier günstig.": "Мужская одежда здесь недорогая.",
-  "Mein Mann kauft seine [[Herrenmode]] im Internet.": "Мой муж покупает свою одежду в интернете.",
+  "Mein Mann kauft [[Herrenmode]] im Internet.": "Мой муж покупает мужскую одежду в интернете.",
   "Interessiert sich dein Vater für [[Herrenmode]]?": "Твой отец интересуется мужской модой?"
  },
  "w0575": {

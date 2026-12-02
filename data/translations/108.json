@@ -38,14 +38,14 @@
  "w1002": {
   "Ich esse gern [[Pasta]].": "Я люблю есть пасту.",
   "Die [[Pasta]] ist lecker.": "Паста вкусная.",
-  "Heute gibt es [[Pasta]] mit Tomaten.": "Сегодня на обед паста с помидорами.",
+  "Heute gibt es [[Pasta]] mit Tomaten.": "Сегодня будет паста с помидорами.",
   "Ich koche [[Pasta]] für die Familie.": "Я готовлю пасту для семьи.",
   "Möchtest du [[Pasta]] oder Reis?": "Ты хочешь пасту или рис?",
   "Die [[Pasta]] ist fertig.": "Паста готова.",
   "Zum Mittagessen nehme ich [[Pasta]] mit Käse.": "На обед я возьму пасту с сыром.",
   "Wir essen am Samstag [[Pasta]].": "В субботу мы едим пасту.",
   "Mama macht die beste [[Pasta]].": "Мама готовит лучшую пасту.",
-  "Brauchen wir noch [[Pasta]] vom Supermarkt?": "Нам нужно ещё купить пасты в супермаркете?"
+  "Brauchen wir noch [[Pasta]]?": "Нам ещё нужна паста?"
  },
  "w1258": {
   "Das [[Geschirr]] ist neu.": "Посуда новая.",
@@ -80,7 +80,7 @@
   "Das [[Medikament]] kostet zehn Euro.": "Лекарство стоит десять евро.",
   "Hast du deine [[Medikamente]] dabei?": "У тебя с собой твои лекарства?",
   "Ich nehme das [[Medikament]] morgens.": "Я принимаю это лекарство по утрам.",
-  "Sie holt [[Medikamente]] für ihre Mutter.": "Она покупает лекарства для своей мамы.",
+  "Sie holt [[Medikamente]] für ihre Mutter.": "Она забирает лекарства для своей мамы.",
   "Wann nehme ich das [[Medikament]]?": "Когда мне принимать это лекарство?"
  },
  "w0724": {
@@ -207,7 +207,7 @@
   "Mein Onkel ist [[Taxifahrer]].": "Мой дядя таксист.",
   "Die [[Taxifahrerin]] ist sehr freundlich.": "Таксистка очень приветливая.",
   "Der [[Taxifahrer]] wartet vor dem Hotel.": "Таксист ждёт перед отелем.",
-  "Ich frage den [[Taxifahrer]] nach dem Weg.": "Я спрашиваю таксиста дорогу.",
+  "Ich frage den [[Taxifahrer]] nach dem Weg.": "Я спрашиваю у таксиста дорогу.",
   "Meine Mutter ist [[Taxifahrerin]] in Berlin.": "Моя мама работает таксисткой в Берлине.",
   "Der [[Taxifahrer]] bringt mich zum Flughafen.": "Таксист везёт меня в аэропорт.",
   "Die [[Taxifahrer]] warten am Bahnhof.": "Таксисты ждут на вокзале.",
@@ -253,7 +253,7 @@
  },
  "w1244": {
   "Der [[Zeitplan]] ist gut.": "График хороший.",
-  "Hast du den [[Zeitplan]] für morgen?": "У тебя есть план на завтра?",
+  "Hast du den [[Zeitplan]] für morgen?": "У тебя есть расписание на завтра?",
   "Der [[Zeitplan]] für die Woche ist voll.": "График на неделю плотный.",
   "Wir machen einen [[Zeitplan]].": "Мы составляем график.",
   "Der [[Zeitplan]] hängt an der Wand.": "График висит на стене.",
@@ -261,7 +261,7 @@
   "Die [[Zeitpläne]] sind verschieden.": "Графики разные.",
   "Wo ist der [[Zeitplan]] für die Reise?": "Где расписание поездки?",
   "Ich schreibe den [[Zeitplan]] auf.": "Я записываю график.",
-  "Der [[Zeitplan]] für das Fest ist fertig.": "План праздника готов."
+  "Der [[Zeitplan]] für das Fest ist fertig.": "Расписание праздника готово."
  },
  "w1771": {
   "Der [[Englische Garten]] ist in München.": "Английский сад находится в Мюнхене.",
@@ -308,7 +308,7 @@
   "Die [[Aufschriften]] sind auf Deutsch.": "Надписи на немецком языке.",
   "Das T-Shirt hat eine [[Aufschrift]] auf Englisch.": "На футболке надпись на английском.",
   "Die [[Aufschrift]] ist rot.": "Надпись красная.",
-  "Die [[Aufschrift]] an der Tür ist schwer zu lesen.": "Надпись на двери трудно прочитать.",
+  "Die [[Aufschrift]] an der Tür ist sehr klein.": "Надпись на двери очень маленькая.",
   "Ich verstehe die [[Aufschrift]] nicht.": "Я не понимаю эту надпись."
  },
  "w1683": {
@@ -343,7 +343,7 @@
   "Ein [[Arbeitstag]] hat acht Stunden.": "Рабочий день длится восемь часов.",
   "Wie war dein [[Arbeitstag]]?": "Как прошёл твой рабочий день?",
   "Heute ist mein letzter [[Arbeitstag]].": "Сегодня мой последний рабочий день.",
-  "Am Ende des [[Arbeitstags]] gehe ich nach Hause.": "В конце рабочего дня я иду домой.",
+  "Nach dem [[Arbeitstag]] gehe ich nach Hause.": "После рабочего дня я иду домой.",
   "Die Woche hat fünf [[Arbeitstage]].": "В неделе пять рабочих дней.",
   "Der [[Arbeitstag]] endet um fünf.": "Рабочий день заканчивается в пять."
  },
@@ -391,7 +391,7 @@
   "Das [[Trinkgeld]] ist nicht viel.": "Чаевые небольшие.",
   "Gibst du immer [[Trinkgeld]]?": "Ты всегда оставляешь чаевые?",
   "Der Taxifahrer bekommt [[Trinkgeld]].": "Таксист получает чаевые.",
-  "Die [[Trinkgelder]] sind im Restaurant wichtig.": "Чаевые в ресторане важны.",
+  "Im Restaurant ist [[Trinkgeld]] wichtig.": "В ресторане чаевые важны.",
   "Der Kellner bekommt zehn Prozent [[Trinkgeld]].": "Официант получает десять процентов чаевых.",
   "Ist das [[Trinkgeld]] inklusive?": "Чаевые включены?"
  },

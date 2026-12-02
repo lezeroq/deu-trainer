@@ -14,12 +14,12 @@
  "w1073": {
   "Die [[Sommernacht]] ist warm.": "Летняя ночь тёплая.",
   "Eine [[Sommernacht]] am Meer ist wunderbar.": "Летняя ночь у моря прекрасна.",
-  "Im Sommer sind die [[Sommernächte]] schön.": "Летом ночи прекрасны.",
+  "Hier sind die [[Sommernächte]] schön.": "Здесь летние ночи красивые.",
   "Wir sitzen in der [[Sommernacht]] draußen.": "Мы сидим на улице в летнюю ночь.",
   "In Berlin sind die [[Sommernächte]] oft warm.": "В Берлине летние ночи часто тёплые.",
   "Ich schlafe in einer heißen [[Sommernacht]] nicht gut.": "Жаркой летней ночью я плохо сплю.",
   "Wir feiern die ganze [[Sommernacht]].": "Мы празднуем всю летнюю ночь.",
-  "Nach der [[Sommernacht]] bin ich müde.": "После летней ночи я устал.",
+  "Nach der [[Sommernacht]] bin ich müde.": "После летней ночи мне хочется спать.",
   "In den [[Sommernächten]] hören wir im Park Musik.": "В летние ночи мы слушаем музыку в парке.",
   "Die Party in der [[Sommernacht]] war toll.": "Вечеринка летней ночью была классной."
  },
@@ -33,7 +33,7 @@
   "[[Prosit Neujahr]] euch allen!": "С Новым годом вам всем!",
   "[[Prosit Neujahr]], Frau Weber!": "С Новым годом, госпожа Вебер!",
   "Alle Gäste sagen laut: [[Prosit Neujahr]]!": "Все гости громко говорят: «С Новым годом!»",
-  "Anna schreibt: [[Prosit Neujahr]] und viel Glück!": "Анна пишет: «С Новым годом и больших успехов!»"
+  "Anna schreibt: [[Prosit Neujahr]] und viel Glück!": "Анна пишет: «С Новым годом и удачи!»"
  },
  "w1970": {
   "Meine [[Lernzeit]] beginnt um vier Uhr.": "Моё время для учёбы начинается в четыре часа.",
@@ -105,7 +105,7 @@
   "Vor dem [[Fußballstadion]] warte ich auf Tim.": "Перед стадионом я жду Тима.",
   "Das [[Fußballstadion]] in München ist sehr bekannt.": "Футбольный стадион в Мюнхене очень известен.",
   "Mein Vater arbeitet im [[Fußballstadion]].": "Мой отец работает на стадионе.",
-  "Die [[Fußballstadien]] sind oft voll.": "Футбольные стадионы часто переполнены."
+  "Die [[Fußballstadien]] sind oft voll.": "Футбольные стадионы часто полны."
  },
  "w1667": {
   "Das sind meine [[Klamotten]].": "Это мои шмотки.",
@@ -185,7 +185,7 @@
   "[[Snowboarden]] ist schwer, aber lustig.": "Сноубординг сложный, но весёлый.",
   "Ich mag [[Snowboarden]] mehr als Skifahren.": "Я люблю сноуборд больше, чем лыжи.",
   "Hast du Lust auf [[Snowboarden]]?": "Хочешь покататься на сноуборде?",
-  "Beim [[Snowboarden]] habe ich mein Bein gebrochen.": "Катаясь на сноуборде, я сломал ногу.",
+  "Beim [[Snowboarden]] ist es oft kalt.": "Во время сноуборда часто холодно.",
   "Im Winter gehe ich in den Alpen zum [[Snowboarden]].": "Зимой я езжу в Альпы кататься на сноуборде.",
   "Für das [[Snowboarden]] brauchst du warme Sachen.": "Для сноубординга нужна тёплая одежда.",
   "Nach dem [[Snowboarden]] trinken wir heißen Tee.": "После сноуборда мы пьём горячий чай.",
@@ -216,15 +216,15 @@
   "Auf dem blauen [[Briefumschlag]] steht dein Name.": "На синем конверте написано твоё имя."
  },
  "w1449": {
-  "Wir machen einen [[Tagesausflug]].": "Мы едем на однодневную экскурсию.",
+  "Wir machen einen [[Tagesausflug]].": "Мы отправляемся в однодневную поездку.",
   "Der [[Tagesausflug]] beginnt um acht Uhr.": "Поездка начинается в восемь часов.",
-  "Am Sonntag machen wir einen [[Tagesausflug]] an den See.": "В воскресенье мы едем на день на озеро.",
+  "Am Sonntag machen wir einen [[Tagesausflug]] an den See.": "В воскресенье мы отправляемся в однодневную поездку на озеро.",
   "Der [[Tagesausflug]] ist nicht teuer.": "Однодневная поездка недорогая.",
-  "Von Berlin aus gibt es viele [[Tagesausflüge]].": "Из Берлина можно съездить на много однодневных экскурсий.",
-  "Nach dem [[Tagesausflug]] bin ich müde.": "После поездки на день я устал.",
+  "Von Berlin aus gibt es viele [[Tagesausflüge]].": "Из Берлина есть много однодневных поездок.",
+  "Nach dem [[Tagesausflug]] bin ich müde.": "После однодневной поездки я без сил.",
   "Hast du Lust auf einen [[Tagesausflug]]?": "Хочешь съездить куда-нибудь на день?",
   "Der [[Tagesausflug]] dauert zehn Stunden.": "Поездка длится десять часов.",
-  "Im Sommer machen wir oft [[Tagesausflüge]] mit dem Fahrrad.": "Летом мы часто ездим на велосипедах на целый день.",
+  "Im Sommer machen wir oft [[Tagesausflüge]] mit dem Fahrrad.": "Летом мы часто ездим на велосипедах в однодневные поездки.",
   "Für den [[Tagesausflug]] brauchen wir Wasser und Brot.": "Для поездки нам нужны вода и хлеб."
  },
  "w1852": {
@@ -235,7 +235,7 @@
   "Wohin geht ihr im [[Winterurlaub]]?": "Куда вы едете в зимний отпуск?",
   "Ein [[Winterurlaub]] in Österreich ist nicht billig.": "Зимний отпуск в Австрии стоит недёшево.",
   "Wir planen den [[Winterurlaub]] schon im Herbst.": "Мы планируем зимний отпуск уже осенью.",
-  "Wir lieben [[Winterurlaube]] in den Bergen.": "Мы любим зимний отдых в горах.",
+  "Wir lieben [[Winterurlaube]] in den Bergen.": "Мы любим зимние отпуска в горах.",
   "Dein [[Winterurlaub]] klingt toll!": "Твой зимний отпуск звучит здорово!",
   "Nach dem [[Winterurlaub]] gehe ich wieder zur Arbeit.": "После зимнего отпуска я снова иду на работу."
  },
@@ -245,7 +245,7 @@
   "Die [[Stadtrundfahrt]] beginnt am Bahnhof.": "Экскурсия по городу начинается у вокзала.",
   "Die [[Stadtrundfahrt]] in Wien ist toll.": "Экскурсия по Вене - это здорово.",
   "Was kostet die [[Stadtrundfahrt]]?": "Сколько стоит экскурсия по городу?",
-  "Mit dem Bus machen wir eine [[Stadtrundfahrt]].": "На автобусе мы совершаем экскурсию по городу.",
+  "Mit dem Bus machen wir eine [[Stadtrundfahrt]].": "На автобусе мы едем на экскурсию по городу.",
   "Bei der [[Stadtrundfahrt]] sehen wir viele Kirchen.": "Во время экскурсии мы видим много церквей.",
   "Die [[Stadtrundfahrten]] starten jede Stunde.": "Экскурсии по городу отправляются каждый час.",
   "Hast du Lust auf eine [[Stadtrundfahrt]]?": "Хочешь поехать на экскурсию по городу?",
@@ -256,7 +256,7 @@
   "Hier ist meine [[Kundenkarte]].": "Вот моя клубная карта.",
   "Mit der [[Kundenkarte]] bekomme ich Rabatt.": "С клубной картой я получаю скидку.",
   "Die [[Kundenkarte]] ist gratis.": "Клубная карта бесплатная.",
-  "Ich habe meine [[Kundenkarte]] vergessen.": "Я забыл свою клубную карту.",
+  "Ich habe meine [[Kundenkarte]] nicht dabei.": "Моей клубной карты нет со мной.",
   "Der Supermarkt hat eine [[Kundenkarte]].": "В супермаркете есть клубная карта.",
   "Meine Eltern haben [[Kundenkarten]] für zwei Geschäfte.": "У моих родителей клубные карты двух магазинов.",
   "Ohne [[Kundenkarte]] ist das Produkt teurer.": "Без клубной карты этот товар дороже.",
@@ -268,7 +268,7 @@
   "Wie hoch ist der [[Eintrittspreis]]?": "Сколько стоит вход?",
   "Der [[Eintrittspreis]] für das Museum ist zehn Euro.": "Вход в музей стоит десять евро.",
   "Die [[Eintrittspreise]] sind in Paris hoch.": "В Париже входные билеты дорогие.",
-  "Kinder zahlen keinen [[Eintrittspreis]].": "Дети не платят за вход.",
+  "Der [[Eintrittspreis]] für Kinder ist günstig.": "Цена входа для детей невысокая.",
   "Im [[Eintrittspreis]] ist ein Getränk inklusive.": "В стоимость входа включён напиток.",
   "Wir finden den [[Eintrittspreis]] zu hoch.": "Мы считаем цену входа слишком высокой.",
   "Der [[Eintrittspreis]] steht auf dem Plakat.": "Стоимость входа написана на плакате.",
@@ -293,7 +293,7 @@
   "Im [[Posteingang]] ist eine Nachricht von Anna.": "Во входящих есть сообщение от Анны.",
   "Der [[Posteingang]] ist leer.": "Входящих нет, папка пуста.",
   "Hast du meine Mail im [[Posteingang]]?": "Моё письмо есть у тебя во входящих?",
-  "Meine zwei [[Posteingänge]] sind immer voll.": "Мои два почтовых ящика всегда переполнены.",
+  "Meine zwei [[Posteingänge]] sind immer voll.": "Обе мои папки «Входящие» всегда переполнены.",
   "Die Rechnung liegt im [[Posteingang]].": "Счёт лежит во входящих.",
   "Im [[Posteingang]] sind heute viele Mails.": "Во входящих сегодня много писем.",
   "Wo finde ich den [[Posteingang]]?": "Где найти входящие?",
@@ -321,7 +321,7 @@
   "Die [[Zugtickets]] liegen auf dem Tisch.": "Билеты на поезд лежат на столе.",
   "Mit dem [[Zugticket]] fahre ich nach Hamburg.": "С этим билетом на поезд я еду в Гамбург.",
   "Wir buchen die [[Zugtickets]] online.": "Мы бронируем билеты на поезд онлайн.",
-  "Ich habe das [[Zugticket]] zu Hause vergessen.": "Я забыл билет на поезд дома."
+  "Das [[Zugticket]] ist noch zu Hause.": "Билет на поезд ещё дома."
  },
  "w1670": {
   "Im Geschäft gibt es viele [[Sportartikel]].": "В магазине много спортивных товаров.",
@@ -389,10 +389,10 @@
   "Ein [[Omelette]] mit Käse, bitte.": "Омлет с сыром, пожалуйста.",
   "Für das [[Omelette]] brauche ich Eier.": "Для омлета мне нужны яйца.",
   "Mein Vater macht ein [[Omelette]] mit Schinken.": "Мой отец делает омлет с ветчиной.",
-  "Die [[Omeletten]] in diesem Café sind groß.": "Омлеты в этом кафе большие.",
+  "Die [[Omelettes]] in diesem Café sind groß.": "Омлеты в этом кафе большие.",
   "Möchtest du ein [[Omelette]] mit Pilzen?": "Хочешь омлет с грибами?",
   "Das [[Omelette]] ist noch heiß.": "Омлет ещё горячий.",
-  "Zum Abendessen gibt es [[Omeletten]] mit Salat.": "На ужин будут омлеты с салатом.",
+  "Zum Abendessen gibt es [[Omelettes]] mit Salat.": "На ужин будут омлеты с салатом.",
   "Ich nehme das [[Omelette]] mit Tomaten.": "Я возьму омлет с помидорами."
  },
  "w0425": {
@@ -410,7 +410,7 @@
  "w1941": {
   "Ich brauche eine [[Wegbeschreibung]].": "Мне нужно описание, как пройти.",
   "Die [[Wegbeschreibung]] ist leicht.": "Описание маршрута простое.",
-  "Können Sie mir eine [[Wegbeschreibung]] geben?": "Не могли бы вы объяснить мне, как пройти?",
+  "Können Sie mir eine [[Wegbeschreibung]] geben?": "Не могли бы вы описать мне дорогу?",
   "Die [[Wegbeschreibung]] ist nicht richtig.": "Описание маршрута неверное.",
   "Ich schicke dir die [[Wegbeschreibung]] als SMS.": "Я пришлю тебе описание маршрута в SMS.",
   "Mit der [[Wegbeschreibung]] finde ich das Hotel.": "С этим описанием я найду отель.",
@@ -427,7 +427,7 @@
   "Die Küche ist mein [[Lieblingsort]] zu Hause.": "Кухня - моё любимое место дома.",
   "Die Bibliothek ist ein ruhiger [[Lieblingsort]].": "Библиотека - тихое любимое место.",
   "Wir haben viele [[Lieblingsorte]] in Berlin.": "У нас много любимых мест в Берлине.",
-  "Am Meer ist mein [[Lieblingsort]].": "Моё любимое место - у моря.",
+  "Mein [[Lieblingsort]] ist am Meer.": "Моё любимое место - у моря.",
   "Unsere [[Lieblingsorte]] sind der Strand und der Garten.": "Наши любимые места - пляж и сад.",
   "Zeigst du mir deinen [[Lieblingsort]]?": "Покажешь мне своё любимое место?"
  },
@@ -439,7 +439,7 @@
   "Im Museumsshop gibt es viele [[Geschenkartikel]].": "В музейном магазине много подарочных товаров.",
   "Wo finde ich [[Geschenkartikel]]?": "Где найти товары для подарков?",
   "Die [[Geschenkartikel]] kosten nicht viel.": "Подарочные товары стоят недорого.",
-  "Zu Weihnachten kaufen wir viele [[Geschenkartikel]].": "К Рождеству мы покупаем много подарков.",
+  "Zu Weihnachten kaufen wir viele [[Geschenkartikel]].": "К Рождеству мы покупаем много товаров для подарков.",
   "Gibt es hier auch [[Geschenkartikel]] für Kinder?": "Есть ли здесь подарочные товары для детей?",
   "Dieser [[Geschenkartikel]] ist leider zu teuer.": "Этот подарочный товар, к сожалению, слишком дорогой."
  },
@@ -452,7 +452,7 @@
   "Meine Tochter nimmt [[Klavierunterricht]].": "Моя дочь берёт уроки фортепиано.",
   "Der [[Klavierunterricht]] dauert eine Stunde.": "Урок фортепиано длится час.",
   "Hast du am Montag [[Klavierunterricht]]?": "У тебя в понедельник урок фортепиано?",
-  "Ich brauche [[Klavierunterricht]], denn ich bin Anfänger.": "Мне нужны уроки фортепиано, ведь я начинающий.",
+  "Ich brauche [[Klavierunterricht]], denn ich bin Anfänger.": "Мне нужны уроки фортепиано, ведь я только начинаю.",
   "Mein Lehrer gibt auch [[Klavierunterricht]].": "Мой учитель тоже даёт уроки фортепиано."
  },
  "w0442": {
@@ -473,7 +473,7 @@
   "Ich kenne die [[Zugnummer]] nicht.": "Я не знаю номер поезда.",
   "Bitte schreiben Sie die [[Zugnummer]] hier auf.": "Запишите, пожалуйста, номер поезда здесь.",
   "Die [[Zugnummer]] ist 512.": "Номер поезда - 512.",
-  "Die [[Zugnummern]] stehen auf dem Plakat im Bahnhof.": "Номера поездов указаны на плакате в вокзале.",
+  "Die [[Zugnummern]] stehen auf dem Plakat im Bahnhof.": "Номера поездов указаны на плакате на вокзале.",
   "Ich suche die [[Zugnummer]] im Internet.": "Я ищу номер поезда в интернете.",
   "Mit der [[Zugnummer]] finde ich den Zug schnell.": "По номеру поезда я быстро найду поезд.",
   "Mein Zug hat die [[Zugnummer]] 78.": "У моего поезда номер 78.",
@@ -494,10 +494,10 @@
  "w1261": {
   "Die [[Internetnutzung]] ist im Hotel gratis.": "Интернет в отеле бесплатный.",
   "Die [[Internetnutzung]] kostet drei Euro.": "Пользование интернетом стоит три евро.",
-  "Im Urlaub habe ich weniger [[Internetnutzung]].": "В отпуске я меньше пользуюсь интернетом.",
+  "Meine [[Internetnutzung]] ist zu hoch.": "Я слишком много пользуюсь интернетом.",
   "Ist die [[Internetnutzung]] hier erlaubt?": "Здесь разрешено пользоваться интернетом?",
   "Die private [[Internetnutzung]] ist im Büro verboten.": "Личное пользование интернетом в офисе запрещено.",
-  "Die [[Internetnutzung]] der Kinder ist ein Thema.": "Использование интернета детьми - это тема для обсуждения.",
+  "Für Kinder ist die [[Internetnutzung]] nicht immer gut.": "Для детей пользование интернетом не всегда полезно.",
   "Wie viel kostet die [[Internetnutzung]] pro Stunde?": "Сколько стоит пользование интернетом в час?",
   "Die [[Internetnutzung]] in der Bibliothek ist gratis.": "Пользование интернетом в библиотеке бесплатно.",
   "Zu viel [[Internetnutzung]] ist nicht gesund.": "Слишком много интернета - это вредно.",
@@ -516,7 +516,7 @@
   "Im Museum nehme ich immer [[Informationsmaterial]] mit.": "В музее я всегда беру с собой информационные материалы."
  },
  "w1279": {
-  "Am [[Mittwochnachmittag]] habe ich frei.": "В среду после обеда я свободен.",
+  "Am [[Mittwochnachmittag]] habe ich frei.": "В среду после обеда у меня свободное время.",
   "Am [[Mittwochnachmittag]] spiele ich Fußball.": "В среду после обеда я играю в футбол.",
   "Der [[Mittwochnachmittag]] ist für die Familie.": "Вторая половина дня в среду - для семьи.",
   "Hast du am [[Mittwochnachmittag]] Zeit?": "У тебя есть время в среду после обеда?",

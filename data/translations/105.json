@@ -28,7 +28,7 @@
   "Ich komme zu spät, ich stehe im [[Stau]].": "Я опаздываю, я стою в пробке.",
   "Heute gibt es viele [[Staus]].": "Сегодня много пробок.",
   "Der [[Stau]] ist sehr lang.": "Пробка очень длинная.",
-  "Wegen des [[Staus]] kommt er später.": "Из-за пробки он придёт позже.",
+  "Er steht im [[Stau]] und kommt später.": "Он стоит в пробке и придёт позже.",
   "Gibt es heute Morgen einen [[Stau]]?": "Сегодня утром есть пробка?",
   "Nach dem Unfall gibt es einen [[Stau]].": "После аварии образовалась пробка.",
   "Ich mag keinen [[Stau]].": "Я не люблю пробки.",
@@ -52,12 +52,12 @@
   "Hast du [[Bargeld]] dabei?": "У тебя есть наличные с собой?",
   "Im Café zahle ich mit [[Bargeld]].": "В кафе я плачу наличными.",
   "Hier nehmen wir nur [[Bargeld]].": "Здесь принимают только наличные.",
-  "Der Geldautomat gibt kein [[Bargeld]].": "Банкомат не выдаёт наличные.",
+  "Der Geldautomat hat kein [[Bargeld]].": "В банкомате нет наличных.",
   "Wo ist mein [[Bargeld]]?": "Где мои наличные?",
   "Für das Taxi brauche ich [[Bargeld]].": "Для такси мне нужны наличные.",
   "Wir haben nur wenig [[Bargeld]].": "У нас мало наличных.",
   "Ohne [[Bargeld]] kann ich nicht einkaufen.": "Без наличных я не могу делать покупки.",
-  "Bitte nehmen Sie kein [[Bargeld]] mit.": "Пожалуйста, не берите с собой наличные."
+  "Bitte zahlen Sie mit [[Bargeld]].": "Пожалуйста, платите наличными."
  },
  "w1940": {
   "Mein Opa ist [[Rentner]].": "Мой дедушка пенсионер.",
@@ -175,7 +175,7 @@
   "Hast du den neuen [[Krimi]] gelesen?": "Ты прочитал новый детектив?",
   "Im Zug lese ich einen [[Krimi]].": "В поезде я читаю детектив.",
   "Der [[Krimi]] ist für meinen Opa.": "Этот детектив для моего дедушки.",
-  "Ich mag keine [[Krimis]], sie sind zu schlimm.": "Я не люблю детективы, они слишком жуткие.",
+  "Meine Mutter mag keine [[Krimis]].": "Моя мама не любит детективы.",
   "Der [[Krimi]] hat 300 Seiten.": "В детективе 300 страниц.",
   "Kannst du einen [[Krimi]] empfehlen?": "Ты можешь посоветовать детектив?"
  },
@@ -302,7 +302,7 @@
  "w0587": {
   "Nach dem Mittagessen [[bin]] ich immer [[satt]].": "После обеда я всегда сытый.",
   "Die Kinder [[sind]] noch nicht [[satt]].": "Дети ещё не наелись.",
-  "Wer gut frühstückt, kann lange [[satt sein]].": "Кто хорошо завтракает, долго остаётся сытым.",
+  "Mit Reis kann man lange [[satt sein]].": "От риса можно долго быть сытым.",
   "Die Kinder [[sind]] nach dem Frühstück [[satt]].": "После завтрака дети сыты.",
   "Wollt ihr noch Brot? Nein, wir [[sind]] [[satt]].": "Хотите ещё хлеба? Нет, мы сыты.",
   "Nach dem Frühstück möchte ich [[satt sein]].": "После завтрака я хочу быть сытым.",
@@ -315,7 +315,7 @@
   "[[Mittags]] esse ich in der Kantine.": "В обед я ем в столовой.",
   "Wir essen [[mittags]] Suppe.": "В обед мы едим суп.",
   "Er schläft [[mittags]] eine Stunde.": "В обед он спит час.",
-  "Ist die Praxis [[mittags]] offen?": "Приёмная работает в обеденное время?",
+  "Ist die Praxis [[mittags]] offen?": "Кабинет врача открыт в обед?",
   "Am Wochenende kochen wir [[mittags]] zusammen.": "По выходным мы вместе готовим обед.",
   "[[Mittags]] ist es auf der Straße sehr heiß.": "В полдень на улице очень жарко.",
   "Mein Vater kommt [[mittags]] nach Hause.": "Мой отец приходит домой в обед.",
@@ -353,7 +353,7 @@
   "Der [[Download]] ist gratis.": "Скачивание бесплатное.",
   "Ich starte den [[Download]].": "Я запускаю загрузку.",
   "Das Internet ist langsam, der [[Download]] dauert eine Stunde.": "Интернет медленный, загрузка идёт час.",
-  "Wo ist der [[Download]] für die App?": "Где скачать приложение?",
+  "Ich warte auf den [[Download]].": "Я жду загрузку.",
   "Meine [[Downloads]] sind im Ordner.": "Мои загрузки лежат в папке.",
   "Der [[Download]] von der Datei klappt nicht.": "Скачивание файла не получается.",
   "Wie viele [[Downloads]] hat die App?": "Сколько загрузок у приложения?",
@@ -367,7 +367,7 @@
   "Das [[Spa]] ist bis 20 Uhr offen.": "Спа открыт до 20 часов.",
   "Der [[Spa]] im Hotel ist toll.": "Спа в отеле классный.",
   "In der Stadt gibt es viele [[Spas]].": "В городе много спа-салонов.",
-  "Nach der Arbeit ruhe ich mich im [[Spa]] aus.": "После работы я отдыхаю в спа.",
+  "Nach der Arbeit gehe ich ins [[Spa]].": "После работы я иду в спа.",
   "Eine Massage im [[Spa]] kostet 50 Euro.": "Массаж в спа стоит 50 евро.",
   "Meine Schwester arbeitet im [[Spa]].": "Моя сестра работает в спа-центре."
  },
@@ -380,8 +380,8 @@
   "Hast du die [[Agenda]] für morgen?": "У тебя есть повестка на завтра?",
   "Das Thema ist nicht auf der [[Agenda]].": "Этой темы нет в повестке.",
   "Der Chef macht die [[Agenda]] für das Team-Meeting.": "Начальник составляет повестку для встречи команды.",
-  "Die [[Agenden]] der Meetings liegen im Ordner.": "Повестки встреч лежат в папке.",
-  "Wir ergänzen die [[Agenda]] um einen Punkt.": "Мы добавляем в повестку один пункт."
+  "Die [[Agenden]] liegen im Ordner.": "Повестки лежат в папке.",
+  "Ich schreibe einen Punkt auf die [[Agenda]].": "Я записываю один пункт в повестку."
  },
  "w1415": {
   "Die Arbeit ist [[anstrengend]].": "Работа утомительная.",
@@ -489,7 +489,7 @@
   "Die [[Comedy]] war so lustig, wir haben viel gelacht.": "Шоу было такое смешное, мы много смеялись.",
   "Nach der Arbeit sehe ich eine [[Comedy]] auf dem Laptop.": "После работы я смотрю комедию на ноутбуке.",
   "Kennst du die [[Comedy]] mit Tom?": "Ты знаешь комедию с Томом?",
-  "[[Comedy]] hilft bei Stress.": "Юмор помогает от стресса."
+  "[[Comedy]] hilft bei Stress.": "Комедия помогает от стресса."
  },
  "w1208": {
   "Der [[Bewerber]] wartet vor dem Büro.": "Кандидат ждёт перед офисом.",

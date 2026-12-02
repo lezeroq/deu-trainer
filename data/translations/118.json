@@ -30,10 +30,10 @@
   "Ich zahle die [[Fahrradmiete]] im Hotel.": "Я плачу за прокат велосипеда в отеле.",
   "Die [[Fahrradmiete]] ist im Preis inklusive.": "Прокат велосипеда входит в цену.",
   "Hier steht der Preis für die [[Fahrradmiete]].": "Здесь указана цена проката велосипеда.",
-  "Wir brauchen Geld für die [[Fahrradmiete]].": "Нам нужны деньги на прокат велосипедов.",
+  "Wir brauchen Geld für die [[Fahrradmiete]].": "Нам нужны деньги на прокат велосипеда.",
   "Die [[Fahrradmieten]] in der Stadt sind billig.": "Прокат велосипедов в городе дешёвый.",
   "Ohne [[Fahrradmiete]] ist der Ausflug billig.": "Без проката велосипеда поездка дешёвая.",
-  "Ich möchte die [[Fahrradmiete]] bezahlen.": "Я хотел бы оплатить прокат велосипеда."
+  "Ich möchte die [[Fahrradmiete]] bezahlen.": "Мне хотелось бы оплатить прокат велосипеда."
  },
  "w1531": {
   "Ich habe [[Ohrenschmerzen]].": "У меня болят уши.",
@@ -42,7 +42,7 @@
   "Gegen [[Ohrenschmerzen]] nehme ich eine Tablette.": "От боли в ушах я принимаю таблетку.",
   "Sie hat seit gestern [[Ohrenschmerzen]].": "У неё со вчерашнего дня болят уши.",
   "Wegen der [[Ohrenschmerzen]] gehe ich zum Arzt.": "Из-за боли в ушах я иду к врачу.",
-  "Der [[Ohrenschmerz]] kommt und geht.": "Боль в ухе то приходит, то уходит.",
+  "Die [[Ohrenschmerzen]] kommen und gehen.": "Боль в ушах то приходит, то уходит.",
   "Laute Musik macht mir [[Ohrenschmerzen]].": "От громкой музыки у меня болят уши.",
   "Der Arzt fragt mich nach den [[Ohrenschmerzen]].": "Врач спрашивает меня про боль в ушах.",
   "Zum Glück sind die [[Ohrenschmerzen]] weg.": "К счастью, боль в ушах прошла."
@@ -56,7 +56,7 @@
   "Bitte nehmen Sie den [[Terminzettel]] mit.": "Пожалуйста, возьмите листок с записью с собой.",
   "Ich schreibe die Zeit auf den [[Terminzettel]].": "Я записываю время на листок с записью.",
   "Die [[Terminzettel]] liegen an der Rezeption.": "Листки с записью лежат на ресепшене.",
-  "Ohne [[Terminzettel]] bekommen Sie keinen Termin.": "Без листка с записью вы не получите приём.",
+  "Ohne [[Terminzettel]] bekommen Sie keinen Termin.": "Без листка с записью вы не попадёте на приём.",
   "Auf den [[Terminzetteln]] stehen die Namen.": "На листках с записью указаны имена."
  },
  "w1549": {
@@ -68,7 +68,7 @@
   "Die [[Augenschmerzen]] sind schlimm.": "Боль в глазах сильная.",
   "Mein Vater hat seit Montag [[Augenschmerzen]].": "У моего отца с понедельника болят глаза.",
   "Die Sonne macht mir [[Augenschmerzen]].": "От солнца у меня болят глаза.",
-  "Der [[Augenschmerz]] kommt am Abend.": "Боль в глазах появляется вечером.",
+  "Die [[Augenschmerzen]] kommen am Abend.": "Боль в глазах появляется вечером.",
   "Sie hat nach der Arbeit oft [[Augenschmerzen]].": "После работы у неё часто болят глаза."
  },
  "w1684": {
@@ -206,19 +206,19 @@
  "w1080": {
   "Das ist der [[Silbenanfang]].": "Это начало слога.",
   "Ich markiere den [[Silbenanfang]].": "Я отмечаю начало слога.",
-  "Der [[Silbenanfang]] von Auto ist ein Vokal.": "Слог в слове Auto начинается с гласной.",
+  "Der [[Silbenanfang]] von Auto ist ein Vokal.": "Начало слога в слове Auto — гласный звук.",
   "Der [[Silbenanfang]] ist oft schwer zu hören.": "Начало слога часто трудно расслышать.",
   "Die [[Silbenanfänge]] sind rot.": "Начала слогов красные.",
   "Ich lese die [[Silbenanfänge]] laut.": "Я читаю начала слогов вслух.",
   "Der Lehrer zeigt den [[Silbenanfang]].": "Учитель показывает начало слога.",
-  "Am [[Silbenanfang]] spreche ich laut.": "В начале слога я говорю громко.",
+  "Am [[Silbenanfang]] steht oft ein Vokal.": "В начале слога часто стоит гласный.",
   "Jede Silbe hat einen [[Silbenanfang]].": "У каждого слога есть начало.",
   "Wo ist der [[Silbenanfang]]?": "Где начало слога?"
  },
  "w0300": {
   "Ich besuche einen [[Italienischkurs]].": "Я хожу на курс итальянского языка.",
   "Der [[Italienischkurs]] ist am Mittwoch.": "Курс итальянского проходит по средам.",
-  "Mein [[Italienischkurs]] macht Spaß.": "Мой курс итальянского — это весело.",
+  "Mein [[Italienischkurs]] macht Spaß.": "На моём курсе итальянского весело.",
   "Im Sommer mache ich einen [[Italienischkurs]].": "Летом я хожу на курс итальянского.",
   "Der [[Italienischkurs]] ist in der Schule.": "Курс итальянского проходит в школе.",
   "Wie teuer ist der [[Italienischkurs]]?": "Сколько стоит курс итальянского?",
@@ -255,11 +255,11 @@
   "Meine Großeltern feiern [[Diamanthochzeit]].": "Мои бабушка и дедушка отмечают бриллиантовую свадьбу.",
   "Die [[Diamanthochzeit]] ist im Mai.": "Бриллиантовая свадьба в мае.",
   "Zur [[Diamanthochzeit]] kommt die ganze Familie.": "На бриллиантовую свадьбу приходит вся семья.",
-  "Nach sechzig Jahren feiern sie die [[Diamanthochzeit]].": "Через шестьдесят лет они отмечают бриллиантовую свадьбу.",
+  "Nach sechzig Jahren feiern sie die [[Diamanthochzeit]].": "Спустя шестьдесят лет они отмечают бриллиантовую свадьбу.",
   "Die [[Diamanthochzeit]] ist sehr selten.": "Бриллиантовая свадьба бывает очень редко.",
   "Wir schenken Opa und Oma etwas zur [[Diamanthochzeit]].": "Мы дарим дедушке и бабушке подарок на бриллиантовую свадьбу.",
   "Wann ist eure [[Diamanthochzeit]]?": "Когда ваша бриллиантовая свадьба?",
-  "Meine Eltern haben noch keine [[Diamanthochzeit]].": "У моих родителей ещё нет бриллиантовой свадьбы.",
+  "Opa und Oma feiern die [[Diamanthochzeit]] im Garten.": "Дедушка и бабушка отмечают бриллиантовую свадьбу в саду.",
   "Auf der [[Diamanthochzeit]] spielt eine Band.": "На бриллиантовой свадьбе играет группа.",
   "Ich habe eine Einladung zur [[Diamanthochzeit]].": "У меня есть приглашение на бриллиантовую свадьбу."
  },
@@ -273,7 +273,7 @@
   "Die [[Bäckerstände]] auf dem Markt sind sehr beliebt.": "Прилавки пекарей на рынке очень популярны.",
   "Es gibt zwei [[Bäckerstände]] auf dem Marktplatz.": "На рыночной площади два прилавка пекарей.",
   "Am [[Bäckerstand]] ist heute viel los.": "У прилавка пекаря сегодня много народу.",
-  "Der [[Bäckerstand]] hat guten Kuchen.": "У прилавка пекаря хороший пирог."
+  "Der [[Bäckerstand]] hat guten Kuchen.": "На прилавке пекаря хороший пирог."
  },
  "w1267": {
   "Das [[Bewerberformular]] ist online.": "Анкета соискателя есть онлайн.",
@@ -339,8 +339,8 @@
   "Mein Onkel ist [[Tourismuskaufmann]].": "Мой дядя — специалист по туризму.",
   "Meine Schwester ist [[Tourismuskauffrau]].": "Моя сестра — специалист по туризму.",
   "Der [[Tourismuskaufmann]] arbeitet im Reisebüro.": "Специалист по туризму работает в турагентстве.",
-  "Die [[Tourismuskauffrau]] bucht meine Reise.": "Специалист по туризму бронирует мою поездку.",
-  "Die [[Tourismuskauffrau]] spricht gut Englisch.": "Специалист по туризму хорошо говорит по-английски.",
+  "Die [[Tourismuskauffrau]] bucht meine Reise.": "Специалистка по туризму бронирует мою поездку.",
+  "Die [[Tourismuskauffrau]] spricht gut Englisch.": "Специалистка по туризму хорошо говорит по-английски.",
   "Wir sprechen mit dem [[Tourismuskaufmann]].": "Мы разговариваем со специалистом по туризму.",
   "Im Reisebüro arbeiten drei [[Tourismuskaufleute]].": "В турагентстве работают три специалиста по туризму.",
   "Die [[Tourismuskaufleute]] kennen viele Hotels.": "Специалисты по туризму знают много отелей.",
@@ -368,7 +368,7 @@
   "Wir haben neue [[Büroöffnungszeiten]].": "У нас новые часы работы офиса.",
   "Bitte beachten Sie die [[Büroöffnungszeiten]].": "Пожалуйста, учитывайте часы работы офиса.",
   "Die [[Büroöffnungszeiten]] sind im Internet.": "Часы работы офиса есть в интернете.",
-  "Hat das Büro am Samstag eine [[Büroöffnungszeit]]?": "Работает ли офис по субботам?",
+  "Wie ist die [[Büroöffnungszeit]] am Samstag?": "Какие часы работы офиса в субботу?",
   "Ich kenne die [[Büroöffnungszeit]] nicht.": "Я не знаю часы работы офиса."
  }
 }

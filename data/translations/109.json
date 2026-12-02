@@ -29,7 +29,7 @@
   "Der [[Verkehrsunfall]] war schlimm.": "Авария была серьёзной.",
   "Der Mann hatte einen [[Verkehrsunfall]].": "Мужчина попал в аварию.",
   "Es gibt viele [[Verkehrsunfälle]] im Winter.": "Зимой много аварий.",
-  "Wegen des [[Verkehrsunfalls]] ist die Straße zu.": "Из-за аварии дорога закрыта.",
+  "Dort ist ein [[Verkehrsunfall]].": "Там авария.",
   "Hatte er einen [[Verkehrsunfall]]?": "Он попал в аварию?",
   "Nach dem [[Verkehrsunfall]] ist er im Krankenhaus.": "После аварии он в больнице.",
   "Ich habe den [[Verkehrsunfall]] gesehen.": "Я видел эту аварию.",
@@ -63,7 +63,7 @@
   "Mein [[Login]] ist falsch.": "Мой логин неверный.",
   "Wie ist dein [[Login]]?": "Какой у тебя логин?",
   "Ich habe das [[Login]] vergessen.": "Я забыл логин.",
-  "Wo ist das [[Login]] für das Internet?": "Где вход для интернета?",
+  "Wo finde ich das [[Login]]?": "Где мне найти вход (логин)?",
   "Wir haben zwei [[Logins]] für den Computer.": "У нас два логина для компьютера.",
   "Das [[Login]] geht nicht.": "Вход не работает.",
   "Kannst du mir dein [[Login]] geben?": "Ты можешь дать мне свой логин?",
@@ -85,15 +85,15 @@
  },
  "w1179": {
   "Klicke auf [[Durchsuchen]].": "Нажми на «Обзор».",
-  "Das [[Durchsuchen]] der Wohnung dauert zwei Stunden.": "Обыск квартиры длится два часа.",
+  "Das [[Durchsuchen]] dauert zwei Stunden.": "Поиск занимает два часа.",
   "Wähle die Datei mit [[Durchsuchen]] aus.": "Выбери файл с помощью «Обзор».",
-  "Beim [[Durchsuchen]] der Tasche finde ich den Schlüssel.": "Когда я обыскиваю сумку, я нахожу ключ.",
-  "Das [[Durchsuchen]] der Seite ist einfach.": "Поиск по сайту простой.",
+  "Beim [[Durchsuchen]] finde ich den Schlüssel.": "При поиске я нахожу ключ.",
+  "Das [[Durchsuchen]] hier ist einfach.": "Поиск здесь простой.",
   "Drücke auf [[Durchsuchen]] und wähle eine Datei.": "Нажми «Обзор» и выбери файл.",
-  "Das [[Durchsuchen]] des Internets macht Spaß.": "Рыться в интернете — это интересно.",
-  "Nach dem [[Durchsuchen]] der Küche habe ich den Schlüssel gefunden.": "Обыскав кухню, я нашёл ключ.",
+  "Das [[Durchsuchen]] im Internet macht Spaß.": "Искать в интернете — интересно.",
+  "Nach dem [[Durchsuchen]] habe ich den Schlüssel gefunden.": "После поиска я нашёл ключ.",
   "Das [[Durchsuchen]] ist nicht schwer.": "Поиск — это нетрудно.",
-  "Das [[Durchsuchen]] des Computers dauert lange.": "Просмотр компьютера занимает много времени."
+  "Das [[Durchsuchen]] am Computer dauert lange.": "Поиск на компьютере занимает много времени."
  },
  "w1748": {
   "Danke schön! [[Bitteschön]]!": "Большое спасибо! Пожалуйста!",
@@ -133,7 +133,7 @@
  },
  "w1818": {
   "Der [[Fußweg]] dauert zehn Minuten.": "Пешком идти десять минут.",
-  "Es ist nur ein kurzer [[Fußweg]].": "Это всего лишь короткая пешая прогулка.",
+  "Es ist nur ein kurzer [[Fußweg]].": "Это всего лишь короткий путь пешком.",
   "Der [[Fußweg]] zur Schule ist lang.": "Пешком до школы далеко.",
   "Wie lange ist der [[Fußweg]] zum Park?": "Сколько идти пешком до парка?",
   "Ich nehme den [[Fußweg]] durch den Park.": "Я иду пешеходной дорожкой через парк.",
@@ -204,7 +204,7 @@
   "Im Tanzstudio hören wir zwei [[Sambas]].": "В танцевальной студии мы слушаем две самбы."
  },
  "w1079": {
-  "Banane hat drei [[Silben]].": "В слове «банан» три слога.",
+  "Banane hat drei [[Silben]].": "В слове «Banane» три слога.",
   "Der Name Anna hat zwei [[Silben]].": "В имени Анна два слога.",
   "Deutsch hat nur eine [[Silbe]].": "В слове «Deutsch» всего один слог.",
   "Die erste [[Silbe]] ist kurz.": "Первый слог короткий.",
@@ -278,10 +278,10 @@
  "w1051": {
   "[[Frohe Weihnachten]] und alles Gute!": "Счастливого Рождества и всего хорошего!",
   "[[Frohe Weihnachten]], Anna!": "Весёлого Рождества, Анна!",
-  "Ich wünsche euch [[Frohe Weihnachten]].": "Желаю вам весёлого Рождества.",
-  "Wir wünschen Ihnen [[Frohe Weihnachten]] und ein gutes neues Jahr!": "Желаем вам весёлого Рождества и счастливого Нового года!",
+  "Ich wünsche euch [[frohe Weihnachten]].": "Желаю вам весёлого Рождества.",
+  "Wir wünschen Ihnen [[frohe Weihnachten]] und ein gutes neues Jahr!": "Желаем вам весёлого Рождества и счастливого Нового года!",
   "[[Frohe Weihnachten]], liebe Mama!": "Весёлого Рождества, дорогая мама!",
-  "Danke, [[Frohe Weihnachten]] auch an dich!": "Спасибо, и тебя с Рождеством!",
+  "Danke, [[frohe Weihnachten]] auch dir!": "Спасибо, и тебя с Рождеством!",
   "Auf der Karte steht: [[Frohe Weihnachten]]!": "На открытке написано: Весёлого Рождества!",
   "Am 24. Dezember sagen wir: [[Frohe Weihnachten]]!": "24 декабря мы говорим: Весёлого Рождества!",
   "[[Frohe Weihnachten]] an die Familie!": "Весёлого Рождества всей семье!",

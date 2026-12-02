@@ -21,7 +21,7 @@
   "Wir [[spielen]] zusammen [[Klavier]].": "Мы вместе играем на пианино.",
   "[[Klavier spielen]] macht mir Spaß.": "Мне нравится играть на пианино.",
   "Anna [[spielt]] heute nicht [[Klavier]].": "Анна сегодня не играет на пианино.",
-  "Ich muss heute noch [[Klavier spielen]] üben.": "Мне сегодня ещё надо поупражняться в игре на пианино."
+  "Ich möchte heute noch [[Klavier spielen]].": "Я хочу сегодня ещё поиграть на пианино."
  },
  "w1709": {
   "Im Winter trage ich einen [[Schal]].": "Зимой я ношу шарф.",
@@ -49,7 +49,7 @@
  },
  "w1037": {
   "An [[Silvester]] feiern wir mit Freunden.": "В канун Нового года мы празднуем с друзьями.",
-  "[[Silvester]] ist der letzte Tag im Jahr.": "Сильвестр — последний день года.",
+  "[[Silvester]] ist der letzte Tag im Jahr.": "Канун Нового года — последний день года.",
   "Was machst du an [[Silvester]]?": "Что ты делаешь в новогоднюю ночь?",
   "Wir gehen an [[Silvester]] auf eine Party.": "В новогоднюю ночь мы идём на вечеринку.",
   "An [[Silvester]] gibt es ein Feuerwerk.": "В новогоднюю ночь бывает фейерверк.",
@@ -89,8 +89,8 @@
   "Eine [[Massage]] kostet vierzig Euro.": "Массаж стоит сорок евро.",
   "Mein Rücken tut weh, ich brauche eine [[Massage]].": "У меня болит спина, мне нужен массаж.",
   "Im Hotel gibt es abends [[Massagen]].": "В отеле по вечерам делают массаж.",
-  "Die [[Massagen]] sind hier nicht teuer.": "Массаж здесь недорогой.",
-  "Nach der [[Massage]] bin ich sehr entspannt.": "После массажа я очень расслаблен.",
+  "Die [[Massagen]] sind hier nicht teuer.": "Массажи здесь недорогие.",
+  "Nach der [[Massage]] bin ich sehr entspannt.": "После массажа я чувствую себя очень расслабленно.",
   "Meine Mutter bekommt zum Geburtstag eine [[Massage]].": "Моя мама получает на день рождения массаж.",
   "Wann ist deine [[Massage]]?": "Когда у тебя массаж?",
   "Eine [[Massage]] ist gut für den Rücken.": "Массаж полезен для спины."
@@ -132,7 +132,7 @@
   "Heute haben wir [[Chinesisch]] in der Schule.": "Сегодня у нас в школе китайский."
  },
  "w1558": {
-  "Die [[Einnahme]] ist zweimal am Tag.": "Лекарство нужно принимать два раза в день.",
+  "Die [[Einnahme]] ist zweimal am Tag.": "Приём лекарства — два раза в день.",
   "Lesen Sie vor der [[Einnahme]] bitte die Information.": "Перед приёмом прочтите, пожалуйста, информацию.",
   "Nach der [[Einnahme]] bin ich müde.": "После приёма лекарства я устаю.",
   "Bei der [[Einnahme]] von Medikamenten trinke ich viel Wasser.": "Принимая лекарства, я пью много воды.",
@@ -152,12 +152,12 @@
   "Die [[Yoga-Kurse]] am Abend sind voll.": "Вечерние группы по йоге заполнены.",
   "Kommst du mit zum [[Yoga-Kurs]]?": "Пойдёшь со мной на йогу?",
   "Wie viel kostet der [[Yoga-Kurs]]?": "Сколько стоит курс йоги?",
-  "Nach dem [[Yoga-Kurs]] bin ich ruhig und fit.": "После занятия йогой я спокоен и бодр.",
+  "Nach dem [[Yoga-Kurs]] bin ich ruhig und fit.": "После занятия йогой я чувствую себя спокойно и бодро.",
   "Das Fitnessstudio hat drei [[Yoga-Kurse]].": "В фитнес-студии три курса йоги."
  },
  "w1555": {
   "[[Gute Besserung]]!": "Выздоравливай!",
-  "Du bist krank? [[Gute Besserung]] und viel Ruhe!": "Ты заболел? Выздоравливай и отдыхай!",
+  "Du bist krank? [[Gute Besserung]] und viel Ruhe!": "Ты болеешь? Выздоравливай и отдыхай!",
   "Du hast Fieber? Dann [[Gute Besserung]]!": "У тебя температура? Тогда выздоравливай!",
   "Wir wünschen Ihnen [[Gute Besserung]].": "Мы желаем вам скорейшего выздоровления.",
   "[[Gute Besserung]], Oma!": "Выздоравливай, бабушка!",
@@ -199,7 +199,7 @@
   "Mein Vater ist [[Friseur]] von Beruf.": "По профессии мой отец парикмахер.",
   "Ich habe um zehn Uhr einen Termin beim [[Friseur]].": "У меня в десять часов запись к парикмахеру.",
   "Der [[Friseur]] arbeitet nicht am Montag.": "Парикмахер не работает в понедельник.",
-  "Die [[Friseurin]] ist freundlich und schnell.": "Парикмахер приветлива и работает быстро.",
+  "Die [[Friseurin]] ist freundlich und schnell.": "Парикмахерша приветлива и работает быстро.",
   "In dieser Straße gibt es zwei [[Friseure]].": "На этой улице два парикмахера.",
   "Wie viel kostet es beim [[Friseur]]?": "Сколько это стоит у парикмахера?"
  },
@@ -249,7 +249,7 @@
   "Der [[Ausstieg]] ist heute geschlossen.": "Выход сегодня закрыт.",
   "Vor dem [[Ausstieg]] steht ein Kinderwagen.": "Перед выходом стоит детская коляска.",
   "Die [[Ausstiege]] sind nicht groß.": "Выходы небольшие.",
-  "Der nächste [[Ausstieg]] ist in der Nähe vom Bahnhof.": "Ближайший выход находится рядом с вокзалом."
+  "Der [[Ausstieg]] ist links.": "Выход слева."
  },
  "w1260": {
   "Meine [[Arbeitszeit]] ist von acht bis vier.": "Моё рабочее время с восьми до четырёх.",
@@ -333,7 +333,7 @@
   "Im [[Newsletter]] steht ein Tipp für den Urlaub.": "В рассылке есть совет для отпуска.",
   "Ich schreibe heute den [[Newsletter]].": "Сегодня я пишу рассылку.",
   "Hast du den [[Newsletter]] schon gelesen?": "Ты уже прочитал рассылку?",
-  "Ich habe drei [[Newsletter]] von Geschäften.": "Я получаю три рассылки от магазинов."
+  "Ich habe drei [[Newsletter]] von Geschäften.": "У меня три рассылки от магазинов."
  },
  "w1967": {
   "Ich schreibe eine [[Zusammenfassung]].": "Я пишу краткое содержание.",
@@ -342,10 +342,10 @@
   "Bitte lies zuerst die [[Zusammenfassung]].": "Пожалуйста, сначала прочитай краткое содержание.",
   "Am Ende des Textes steht eine [[Zusammenfassung]].": "В конце текста есть краткое изложение.",
   "Wir machen eine [[Zusammenfassung]] vom Meeting.": "Мы делаем резюме совещания.",
-  "Die [[Zusammenfassung]] ist leider falsch.": "Резюме, к сожалению, неверное.",
+  "Die [[Zusammenfassung]] ist leider falsch.": "Краткое изложение, к сожалению, неверное.",
   "Der Lehrer will eine [[Zusammenfassung]] von dem Buch.": "Учитель хочет краткое содержание этой книги.",
   "Die [[Zusammenfassungen]] der Schüler sind gut.": "Краткие изложения учеников хорошие.",
-  "Hast du die [[Zusammenfassung]] schon geschrieben?": "Ты уже написал резюме?"
+  "Hast du die [[Zusammenfassung]] schon geschrieben?": "Ты уже написал краткое изложение?"
  },
  "w0138": {
   "Der [[Apotheker]] ist sehr freundlich.": "Аптекарь очень приветливый.",
@@ -369,7 +369,7 @@
   "Eine Massage bringt [[Entspannung]].": "Массаж расслабляет.",
   "Wir machen heute eine Stunde [[Entspannung]].": "Сегодня у нас час релаксации.",
   "Für mich ist ein Bad [[Entspannung]].": "Для меня ванна — это расслабление.",
-  "Ohne [[Entspannung]] bin ich müde und nervös.": "Без расслабления я усталый и нервный."
+  "Ohne [[Entspannung]] bin ich müde und nervös.": "Без расслабления я чувствую усталость и нервозность."
  },
  "w0684": {
   "Morgen muss ich zum [[Zahnarzt]].": "Завтра мне надо к зубному врачу.",
@@ -461,7 +461,7 @@
   "Am Dienstag habe ich [[Power-Yoga]].": "По вторникам у меня пауэр-йога.",
   "Magst du [[Power-Yoga]]?": "Тебе нравится пауэр-йога?",
   "Wir machen im Fitnessstudio [[Power-Yoga]].": "Мы занимаемся пауэр-йогой в фитнес-студии.",
-  "Nach [[Power-Yoga]] bin ich müde, aber zufrieden.": "После пауэр-йоги я устаю, но доволен.",
+  "Nach [[Power-Yoga]] bin ich müde, aber zufrieden.": "После пауэр-йоги я устаю, но мне хорошо.",
   "[[Power-Yoga]] ist schneller als normales Yoga.": "Пауэр-йога динамичнее обычной йоги.",
   "Der Lehrer macht heute [[Power-Yoga]] mit uns.": "Сегодня учитель занимается с нами пауэр-йогой.",
   "Ich suche einen Kurs für [[Power-Yoga]].": "Я ищу курс по пауэр-йоге.",

@@ -5,7 +5,7 @@
   "Das Museum ist [[vom]] Dienstag [[bis]] Sonntag geöffnet.": "Музей открыт со вторника по воскресенье.",
   "Wir bleiben [[vom]] Freitag [[bis]] Sonntag in Wien.": "Мы остаёмся в Вене с пятницы до воскресенья.",
   "[[Vom]] Morgen [[bis]] zum Abend ist es heiß.": "С утра до вечера жарко.",
-  "Ich habe [[vom]] Mittwoch [[bis]] Freitag Prüfung.": "У меня экзамены со среды по пятницу.",
+  "Ich habe [[vom]] Mittwoch [[bis]] Freitag Prüfungen.": "У меня со среды по пятницу экзамены.",
   "Der Kurs ist [[vom]] Montag [[bis]] Donnerstag.": "Курс идёт с понедельника по четверг.",
   "Ich bin [[vom]] Samstag [[bis]] Montag in Berlin.": "Я в Берлине с субботы до понедельника.",
   "[[Vom]] Frühling [[bis]] Herbst ist hier viel los.": "С весны до осени здесь многолюдно.",
@@ -100,7 +100,7 @@
   "Papa, [[wie spät]] ist es jetzt?": "Пап, сколько сейчас времени?",
   "Kannst du mir sagen, [[wie spät]] es ist?": "Ты можешь сказать мне, который час?",
   "Sag mal, [[wie spät]] ist es jetzt?": "Скажи-ка, сколько сейчас времени?",
-  "[[Wie spät]] ist es schon!": "Как уже поздно!",
+  "[[Wie spät]] ist es schon?": "Который уже час?",
   "Entschuldigen Sie, [[wie spät]] ist es bitte?": "Простите, подскажите, пожалуйста, который час?",
   "Mama, [[wie spät]] ist es?": "Мам, сколько времени?",
   "Anna fragt mich, [[wie spät]] es ist.": "Анна спрашивает меня, который час.",
@@ -116,7 +116,7 @@
   "Ich kenne die [[Umgebung]] gut.": "Я хорошо знаю окрестности.",
   "Wo ist hier in der [[Umgebung]] ein Supermarkt?": "Где здесь поблизости супермаркет?",
   "Er zeigt mir die [[Umgebung]].": "Он показывает мне окрестности.",
-  "Stadt und Land sind zwei verschiedene [[Umgebungen]].": "Город и деревня это две разные среды.",
+  "Stadt und Land sind zwei verschiedene [[Umgebungen]].": "Город и деревня — это две разные среды.",
   "Ich fahre gern mit dem Fahrrad in der [[Umgebung]].": "Я люблю кататься на велосипеде по окрестностям."
  },
  "w1786": {
@@ -128,7 +128,7 @@
   "Waren Sie schon in der [[Türkei]]?": "Вы уже бывали в Турции?",
   "Die [[Türkei]] liegt weit weg von hier.": "Турция находится далеко отсюда.",
   "Ich möchte die [[Türkei]] besuchen.": "Я хочу посетить Турцию.",
-  "Das Frühstück in der [[Türkei]] ist lecker.": "Еда в Турции вкусная.",
+  "Das Frühstück in der [[Türkei]] ist lecker.": "Завтрак в Турции вкусный.",
   "Mein Onkel wohnt in der [[Türkei]].": "Мой дядя живёт в Турции."
  },
  "w0428": {
@@ -146,13 +146,13 @@
  "w1570": {
   "Ich bin heute nicht [[fit]].": "Я сегодня не в форме.",
   "Mein Opa ist noch sehr [[fit]].": "Мой дедушка ещё очень бодрый.",
-  "Sport macht dich [[fit]].": "Спорт делает тебя крепче.",
+  "Sport macht dich [[fit]].": "Спорт держит тебя в форме.",
   "Bist du nach dem Training noch [[fit]]?": "Ты после тренировки ещё в форме?",
   "Anna sieht heute [[fit]] aus.": "Анна сегодня выглядит бодрой.",
-  "Ich muss morgen [[fit]] sein.": "Завтра я должен быть в форме.",
+  "Ich muss morgen [[fit]] sein.": "Завтра мне нужно быть в форме.",
   "Wir sind alle [[fit]] und gesund.": "Мы все бодры и здоровы.",
   "Mit Sport bleibt unser Lehrer [[fit]].": "Благодаря спорту наш учитель остаётся в форме.",
-  "Nach dem Kaffee bin ich wieder [[fit]].": "После кофе я снова бодр.",
+  "Nach dem Kaffee bin ich wieder [[fit]].": "После кофе я снова в тонусе.",
   "Die Kinder sind [[fit]] und laufen schnell.": "Дети бодры и быстро бегают."
  },
  "w1171": {
@@ -164,7 +164,7 @@
   "Wie heißt das [[Album]]?": "Как называется альбом?",
   "Er hat drei [[Alben]].": "У него три альбома.",
   "Meine Schwester schenkt mir ein [[Album]] zum Geburtstag.": "Сестра дарит мне альбом на день рождения.",
-  "Das [[Album]] gefällt mir gut.": "Альбом мне очень нравится.",
+  "Das [[Album]] gefällt mir gut.": "Альбом мне нравится.",
   "Ich habe alle [[Alben]] von der Band.": "У меня есть все альбомы этой группы."
  },
  "w1146": {
@@ -201,7 +201,7 @@
   "Die [[Wände]] sind hier sehr hoch.": "Стены здесь очень высокие.",
   "Neben der [[Wand]] steht ein Sofa.": "Рядом со стеной стоит диван.",
   "Der Schrank steht an der [[Wand]].": "Шкаф стоит у стены.",
-  "Auf der [[Wand]] ist ein Plakat.": "На стене плакат."
+  "An der [[Wand]] ist ein Plakat.": "На стене плакат."
  },
  "w1084": {
   "Das [[Schloss]] ist sehr alt.": "Замок очень старый.",
@@ -258,9 +258,9 @@
   "Ich habe einen [[Tipp]] für dich.": "У меня есть для тебя совет.",
   "Die [[Tipps]] sind super.": "Советы отличные.",
   "Mein Lehrer gibt viele [[Tipps]].": "Мой учитель даёт много советов.",
-  "Hier ist ein [[Tipp]] für das Wochenende.": "Вот идея на выходные.",
+  "Hier ist ein [[Tipp]] für das Wochenende.": "Вот совет на выходные.",
   "Das Buch hat tolle [[Tipps]] für den Urlaub.": "В книге есть классные советы для отпуска.",
-  "Ich brauche einen [[Tipp]] für ein Restaurant.": "Мне нужна подсказка, где поесть.",
+  "Ich brauche einen [[Tipp]] für ein Restaurant.": "Мне нужен совет насчёт ресторана.",
   "Der [[Tipp]] von meiner Mutter hilft immer.": "Совет моей мамы всегда помогает."
  },
  "w1009": {
@@ -360,13 +360,13 @@
   "Danke, [[Papa]]!": "Спасибо, папа!"
  },
  "w1720": {
-  "[[Gelb]] ist meine Lieblingsfarbe.": "Жёлтый это мой любимый цвет.",
+  "[[Gelb]] ist meine Lieblingsfarbe.": "Жёлтый — мой любимый цвет.",
   "Ich mag [[Gelb]].": "Я люблю жёлтый цвет.",
   "Das [[Gelb]] ist schön.": "Этот жёлтый цвет красивый.",
   "Das Zimmer ist in [[Gelb]].": "Комната выдержана в жёлтом цвете.",
   "Die Wand ist in [[Gelb]].": "Стена жёлтая.",
   "Ich trage heute viel [[Gelb]].": "Сегодня на мне много жёлтого.",
-  "[[Gelb]] und Blau passt gut.": "Жёлтый и синий хорошо сочетаются.",
+  "[[Gelb]] und Blau passen gut.": "Жёлтый и синий хорошо сочетаются.",
   "Das [[Gelb]] von der Jacke ist toll.": "Жёлтый цвет куртки классный.",
   "Mein Auto hat die Farbe [[Gelb]].": "Моя машина жёлтого цвета.",
   "Das [[Gelb]] gefällt mir nicht.": "Мне не нравится этот жёлтый."
@@ -381,7 +381,7 @@
   "Die [[Unterschiede]] zwischen den Ländern sind interessant.": "Различия между странами интересны.",
   "Wo ist der [[Unterschied]] zwischen Bus und Zug?": "В чём разница между автобусом и поездом?",
   "Macht das einen [[Unterschied]]?": "Это имеет значение?",
-  "Für mich ist das kein [[Unterschied]].": "Для меня это не разница."
+  "Wie groß ist der [[Unterschied]]?": "Насколько велика разница?"
  },
  "w0898": {
   "Das Hotel hat [[maximal]] zehn Zimmer.": "В отеле максимум десять номеров.",
@@ -412,10 +412,10 @@
   "Wir haben eine [[Diskussion]] über das Thema.": "У нас дискуссия на эту тему.",
   "Die [[Diskussion]] war sehr gut.": "Дискуссия была очень хорошей.",
   "In der Schule gibt es oft [[Diskussionen]].": "В школе часто бывают дискуссии.",
-  "Ich mag keine [[Diskussionen]].": "Я не люблю споры.",
+  "Ich mag keine [[Diskussionen]].": "Я не люблю дискуссии.",
   "Nach der [[Diskussion]] gehen wir essen.": "После обсуждения мы идём есть.",
   "Die [[Diskussion]] beginnt um drei Uhr.": "Обсуждение начинается в три часа.",
-  "Das Thema von der [[Diskussion]] ist Musik.": "Тема дискуссии музыка.",
+  "Das Thema von der [[Diskussion]] ist Musik.": "Тема дискуссии — музыка.",
   "Keine [[Diskussion]], bitte!": "Без споров, пожалуйста!",
   "Zwei [[Diskussionen]] sind heute im Kurs.": "Сегодня на курсе две дискуссии."
  },
@@ -437,7 +437,7 @@
   "Wir sind mit dem [[Service]] zufrieden.": "Мы довольны обслуживанием.",
   "Das Restaurant hat einen tollen [[Service]].": "В ресторане отличное обслуживание.",
   "Ich finde den [[Service]] nicht gut.": "Я считаю, что обслуживание нехорошее.",
-  "Der [[Service]] kostet extra.": "Этот сервис стоит дополнительных денег.",
+  "Der [[Service]] kostet extra.": "Этот сервис стоит дополнительно.",
   "Guter [[Service]] ist wichtig.": "Хороший сервис важен.",
   "Die Bank hat einen guten [[Service]].": "У банка хороший сервис.",
   "Der [[Service]] in der Apotheke ist freundlich.": "Обслуживание в аптеке приветливое.",
@@ -449,7 +449,7 @@
   "Der [[Unfall]] war nicht schlimm.": "Авария была несерьёзной.",
   "Im Winter gibt es viele [[Unfälle]].": "Зимой бывает много аварий.",
   "Mein Vater hatte einen [[Unfall]] mit dem Auto.": "Мой отец попал в аварию на машине.",
-  "Wegen des [[Unfalls]] gibt es einen Stau.": "Из-за аварии пробка.",
+  "Es gibt einen Stau, denn da ist ein [[Unfall]].": "Есть пробка, потому что там авария.",
   "Hier passieren oft [[Unfälle]].": "Здесь часто случаются аварии.",
   "Ich habe den [[Unfall]] gesehen.": "Я видел эту аварию.",
   "Nach dem [[Unfall]] ruft er den Arzt.": "После несчастного случая он вызывает врача.",
@@ -465,7 +465,7 @@
   "Ich kaufe die Tickets [[getrennt]].": "Я покупаю билеты отдельно.",
   "Meine Eltern sind seit einem Jahr [[getrennt]].": "Мои родители уже год как расстались.",
   "Das schreibt man [[getrennt]].": "Это пишется раздельно.",
-  "Wir machen Urlaub [[getrennt]].": "Мы проводим отпуск порознь."
+  "Wir machen [[getrennt]] Urlaub.": "Мы проводим отпуск порознь."
  },
  "w1609": {
   "Ich habe eine [[Info]] für dich.": "У меня есть для тебя информация.",
@@ -486,7 +486,7 @@
   "Die Kinder sind [[gespannt]] auf das Spiel.": "Дети с нетерпением ждут игры.",
   "Sie ist [[gespannt]] auf den Film.": "Ей не терпится увидеть фильм.",
   "Die [[gespannten]] Kinder warten vor der Bühne.": "Заинтригованные дети ждут перед сценой.",
-  "Das Kind schaut mit [[gespannten]] Augen.": "Ребёнок смотрит с напряжённым ожиданием.",
+  "Das Kind wartet [[gespannt]] auf Papa.": "Ребёнок с нетерпением ждёт папу.",
   "Bist du [[gespannt]] auf die Reise?": "Ты ждёшь поездку с нетерпением?",
   "Er wartet [[gespannt]] auf die Antwort.": "Он с нетерпением ждёт ответа.",
   "Anna ist [[gespannt]] auf das neue Album.": "Анне не терпится услышать новый альбом."
@@ -505,7 +505,7 @@
  },
  "w1930": {
   "Das ist ein [[öffentlicher]] Park.": "Это общественный парк.",
-  "Das Museum ist [[öffentlich]].": "Музей открыт для всех.",
+  "Der Park ist [[öffentlich]].": "Парк общественный.",
   "Ich fahre mit [[öffentlichen]] Verkehrsmitteln.": "Я езжу на общественном транспорте.",
   "Die Party ist nicht [[öffentlich]].": "Вечеринка не публичная.",
   "Das ist eine [[öffentliche]] Toilette.": "Это общественный туалет.",
@@ -558,7 +558,7 @@
   "Das ist eine [[schwache]] Idee.": "Это слабая идея.",
   "Der Wind ist [[schwach]].": "Ветер слабый.",
   "Das Team ist [[schwach]].": "Команда слабая.",
-  "Nach dem Fieber bin ich noch [[schwach]].": "После температуры я ещё слаб.",
+  "Nach dem Fieber bin ich noch [[schwach]].": "После температуры я ещё чувствую слабость.",
   "Mein Opa ist alt und [[schwach]].": "Мой дедушка стар и слаб.",
   "Ich habe heute einen [[schwachen]] Tag.": "У меня сегодня неудачный день.",
   "Das war ein [[schwaches]] Spiel.": "Это была слабая игра."

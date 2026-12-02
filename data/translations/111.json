@@ -6,8 +6,8 @@
   "Zum Fisch trinken wir [[Weißwein]].": "К рыбе мы пьём белое вино.",
   "Ein Glas [[Weißwein]], bitte.": "Бокал белого вина, пожалуйста.",
   "Dieser [[Weißwein]] schmeckt sehr gut.": "Это белое вино очень вкусное.",
-  "Mein Vater mag [[Weißwein]] nicht.": "Мой отец не любит белое вино.",
-  "Wir haben drei [[Weißweine]] im Angebot.": "У нас в предложении три сорта белого вина.",
+  "Mein Vater mag keinen [[Weißwein]].": "Мой отец не любит белое вино.",
+  "Wir haben drei [[Weißweine]] im Angebot.": "У нас в ассортименте три сорта белого вина.",
   "Der [[Weißwein]] kostet nur sieben Euro.": "Белое вино стоит всего семь евро.",
   "Wo ist der [[Weißwein]]? Ich finde ihn nicht.": "Где белое вино? Я его не нахожу."
  },
@@ -67,7 +67,7 @@
   "Im Urlaub nehme ich eine [[Badehose]] mit.": "В отпуск я беру с собой плавки.",
   "Im Schwimmbad trägt er eine [[Badehose]].": "В бассейне он носит плавки.",
   "Die [[Badehose]] ist zu klein.": "Плавки слишком маленькие.",
-  "Er kauft zwei [[Badehosen]].": "Он покупает двое плавок.",
+  "Er kauft zwei [[Badehosen]].": "Он покупает две пары плавок.",
   "Hast du deine [[Badehose]] dabei?": "Плавки у тебя с собой?",
   "Die [[Badehose]] liegt auf dem Bett.": "Плавки лежат на кровати."
  },
@@ -125,7 +125,7 @@
   "Das [[Hip Hop-Festival]] beginnt um zwei Uhr.": "Хип-хоп-фестиваль начинается в два часа.",
   "Die Karten für das [[Hip Hop-Festival]] sind nicht teuer.": "Билеты на хип-хоп-фестиваль недорогие.",
   "Ich mag das [[Hip Hop-Festival]] sehr.": "Мне очень нравится хип-хоп-фестиваль.",
-  "Kommst du zum [[Hip Hop-Festival]] mit?": "Ты пойдёшь с нами на хип-хоп-фестиваль?",
+  "Kommst du zum [[Hip Hop-Festival]] mit?": "Ты тоже пойдёшь на хип-хоп-фестиваль?",
   "Auf dem [[Hip Hop-Festival]] spielen viele Bands.": "На хип-хоп-фестивале выступает много групп.",
   "Im Sommer gibt es drei [[Hip Hop-Festivals]] in der Stadt.": "Летом в городе проходят три хип-хоп-фестиваля.",
   "Das [[Hip Hop-Festival]] dauert zwei Tage.": "Хип-хоп-фестиваль длится два дня.",
@@ -150,7 +150,7 @@
   "Die [[Philharmonie]] ist groß und schön.": "Филармония большая и красивая.",
   "In der [[Philharmonie]] spielt ein Orchester.": "В филармонии играет оркестр.",
   "Ich kaufe zwei Karten für die [[Philharmonie]].": "Я покупаю два билета в филармонию.",
-  "Der Eingang der [[Philharmonie]] ist dort rechts.": "Вход в филармонию вон там справа.",
+  "Der Eingang zur [[Philharmonie]] ist dort rechts.": "Вход в филармонию вон там справа.",
   "Berlin hat eine berühmte [[Philharmonie]].": "В Берлине есть известная филармония.",
   "Wo ist die [[Philharmonie]], bitte?": "Скажите, пожалуйста, где филармония?",
   "In Deutschland gibt es viele [[Philharmonien]].": "В Германии много филармоний."
@@ -192,7 +192,7 @@
   "Nach dem [[Fußballspiel]] gehen wir in die Kneipe.": "После футбольного матча мы идём в пивную."
  },
  "w0040": {
-  "Ich höre gern ein [[Chanson]].": "Я люблю слушать шансон.",
+  "Ich höre gern [[Chansons]].": "Я люблю слушать шансон.",
   "Das [[Chanson]] ist aus Frankreich.": "Этот шансон из Франции.",
   "Dieses [[Chanson]] ist sehr schön.": "Эта песня-шансон очень красивая.",
   "Meine Oma mag [[Chansons]].": "Моя бабушка любит шансон.",
@@ -290,7 +290,7 @@
  "w1004": {
   "Heute ist der [[Pasta-Workshop]].": "Сегодня мастер-класс по пасте.",
   "Der [[Pasta-Workshop]] beginnt um zehn Uhr.": "Мастер-класс по пасте начинается в десять часов.",
-  "Ich mache am Samstag einen [[Pasta-Workshop]].": "В субботу я иду на мастер-класс по пасте.",
+  "Ich mache am Samstag einen [[Pasta-Workshop]].": "В субботу я участвую в мастер-классе по пасте.",
   "Der [[Pasta-Workshop]] dauert zwei Stunden.": "Мастер-класс по пасте длится два часа.",
   "Wir gehen zum [[Pasta-Workshop]].": "Мы идём на мастер-класс по пасте.",
   "Im [[Pasta-Workshop]] kochen wir Nudeln.": "На мастер-классе по пасте мы варим макароны.",
@@ -333,7 +333,7 @@
   "Der Text ist für [[Fortgeschrittene]] zu leicht.": "Этот текст слишком лёгкий для продвинутых.",
   "Mit den [[Fortgeschrittenen]] spreche ich nur Deutsch.": "С продвинутыми я говорю только по-немецки.",
   "Ich bin kein Anfänger mehr, ich bin [[Fortgeschrittener]].": "Я уже не начинающий, я продвинутый.",
-  "Frau Weber unterrichtet [[Fortgeschrittene]] am Dienstag.": "Госпожа Вебер преподаёт продвинутым по вторникам."
+  "Frau Weber unterrichtet [[Fortgeschrittene]] am Dienstag.": "Госпожа Вебер преподаёт продвинутым во вторник."
  },
  "w0387": {
   "Ich trinke gern [[Limonade]].": "Я люблю пить лимонад.",
@@ -350,13 +350,13 @@
  "w1354": {
   "Meine Oma hat drei [[Urenkel]].": "У моей бабушки трое правнуков.",
   "Das ist der [[Urenkel]] von Frau Weber.": "Это правнук госпожи Вебер.",
-  "Die [[Urenkelin]] ist erst ein Jahr alt.": "Правнучке всего один год.",
+  "Der [[Urenkel]] ist erst ein Jahr alt.": "Правнуку всего один год.",
   "Mein Opa spielt gern mit seinem [[Urenkel]].": "Мой дедушка любит играть со своим правнуком.",
-  "Sie schenkt ihrer [[Urenkelin]] ein Buch.": "Она дарит своей правнучке книгу.",
-  "Der [[Urenkel]] ist der Sohn von meinem Enkel.": "Правнук это сын моего внука.",
+  "Sie schenkt ihrem [[Urenkel]] ein Buch.": "Она дарит своему правнуку книгу.",
+  "Der [[Urenkel]] ist der Sohn von meinem Enkel.": "Правнук — это сын моего внука.",
   "Die [[Urenkel]] kommen am Sonntag zu Besuch.": "Правнуки приходят в воскресенье в гости.",
   "Er hat zwei Kinder, vier Enkel und sechs [[Urenkel]].": "У него двое детей, четверо внуков и шестеро правнуков.",
-  "Frau Müller ist 95 Jahre alt und hat eine [[Urenkelin]].": "Госпоже Мюллер 95 лет, и у неё есть правнучка.",
+  "Frau Müller ist 95 Jahre alt und hat einen [[Urenkel]].": "Госпоже Мюллер 95 лет, и у неё есть правнук.",
   "Der Opa erzählt seinen [[Urenkeln]] eine Geschichte.": "Дедушка рассказывает своим правнукам историю."
  },
  "w1114": {
@@ -366,7 +366,7 @@
   "Am Strand gibt es viele [[Souvenirs]].": "На пляже много сувениров.",
   "Das ist ein schönes [[Souvenir]] aus Paris.": "Это красивый сувенир из Парижа.",
   "Was kostet das [[Souvenir]]?": "Сколько стоит этот сувенир?",
-  "Ich bringe meinem Bruder ein [[Souvenir]] mit.": "Я привожу брату сувенир.",
+  "Ich bringe meinem Bruder ein [[Souvenir]] mit.": "Я привезу брату сувенир.",
   "Die [[Souvenirs]] sind nicht teuer.": "Сувениры недорогие.",
   "Im Laden am Bahnhof gibt es [[Souvenirs]].": "В магазине на вокзале есть сувениры.",
   "Als [[Souvenir]] kaufe ich eine Tasse.": "В качестве сувенира я покупаю чашку."
@@ -409,14 +409,14 @@
  },
  "w1382": {
   "Wir suchen einen [[Babysitter]].": "Мы ищем бебиситтера.",
-  "Die [[Babysitterin]] kommt um sieben Uhr.": "Няня приходит в семь часов.",
-  "Meine Tochter hat eine nette [[Babysitterin]].": "У моей дочери милая няня.",
+  "Der [[Babysitter]] kommt um sieben Uhr.": "Бебиситтер приходит в семь часов.",
+  "Meine Tochter hat einen netten [[Babysitter]].": "У моей дочери милый бебиситтер.",
   "Der [[Babysitter]] spielt mit den Kindern.": "Бебиситтер играет с детьми.",
   "Mein Bruder arbeitet als [[Babysitter]].": "Мой брат работает бебиситтером.",
   "Haben Sie einen [[Babysitter]] für Samstagabend?": "У вас есть бебиситтер на субботний вечер?",
   "Der [[Babysitter]] bekommt zehn Euro pro Stunde.": "Бебиситтер получает десять евро в час.",
-  "Die [[Babysitterin]] ist schon da.": "Няня уже здесь.",
-  "Ich rufe die [[Babysitterin]] an.": "Я звоню няне.",
+  "Der [[Babysitter]] ist schon da.": "Бебиситтер уже здесь.",
+  "Ich rufe den [[Babysitter]] an.": "Я звоню бебиситтеру.",
   "Wir brauchen heute Abend keinen [[Babysitter]].": "Сегодня вечером бебиситтер нам не нужен."
  },
  "w1534": {
@@ -433,7 +433,7 @@
  },
  "w1063": {
   "Der [[Graffiti-Workshop]] ist am Samstag.": "Мастер-класс по граффити в субботу.",
-  "Ich mache einen [[Graffiti-Workshop]].": "Я иду на мастер-класс по граффити.",
+  "Ich mache einen [[Graffiti-Workshop]].": "Я участвую в мастер-классе по граффити.",
   "Der [[Graffiti-Workshop]] ist für Kinder und Eltern.": "Мастер-класс по граффити для детей и родителей.",
   "Wir gehen zum [[Graffiti-Workshop]].": "Мы идём на мастер-класс по граффити.",
   "Der [[Graffiti-Workshop]] beginnt um 14 Uhr.": "Мастер-класс по граффити начинается в 14 часов.",
@@ -494,7 +494,7 @@
  "w1409": {
   "Das ist mein [[Traumjob]].": "Это работа моей мечты.",
   "Er hat seinen [[Traumjob]] gefunden.": "Он нашёл работу своей мечты.",
-  "Mein [[Traumjob]] ist Fotograf.": "Работа моей мечты фотограф.",
+  "Mein [[Traumjob]] ist Fotograf.": "Работа моей мечты — фотограф.",
   "Hast du einen [[Traumjob]]?": "У тебя есть работа мечты?",
   "Ihr [[Traumjob]] ist bei einer Zeitung.": "Её работа мечты в газете.",
   "Ich suche meinen [[Traumjob]] im Internet.": "Я ищу работу своей мечты в интернете.",
@@ -533,7 +533,7 @@
   "Mein [[Ladegerät]] ist leider kaputt.": "Моя зарядка, к сожалению, сломана.",
   "Wo ist das [[Ladegerät]]?": "Где зарядное устройство?",
   "Mein [[Ladegerät]] liegt zu Hause.": "Моя зарядка осталась дома.",
-  "Ich habe mein [[Ladegerät]] vergessen.": "Я забыл свою зарядку.",
+  "Ich habe mein [[Ladegerät]] nicht dabei.": "Моей зарядки у меня с собой нет.",
   "Das [[Ladegerät]] kostet 20 Euro.": "Зарядное устройство стоит 20 евро.",
   "Im Hotel gibt es [[Ladegeräte]].": "В отеле есть зарядные устройства.",
   "Mein Laptop braucht ein anderes [[Ladegerät]].": "Моему ноутбуку нужна другая зарядка.",

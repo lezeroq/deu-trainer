@@ -9,7 +9,7 @@
   "Von der Terrasse sehen wir viele [[Dächer]].": "С террасы мы видим много крыш.",
   "Auf dem [[Dach]] ist eine Terrasse.": "На крыше есть терраса.",
   "Wann repariert er das [[Dach]]?": "Когда он чинит крышу?",
-  "Die [[Dächer]] der Altstadt sind rot.": "Крыши старого города красные."
+  "Die [[Dächer]] in der Altstadt sind rot.": "Крыши в старом городе красные."
  },
  "w1468": {
   "Der [[Besucher]] wartet an der Kasse.": "Посетитель ждёт у кассы.",
@@ -17,7 +17,7 @@
   "Die [[Besucher]] kaufen Tickets.": "Посетители покупают билеты.",
   "Ein [[Besucher]] fragt nach dem Weg.": "Один посетитель спрашивает дорогу.",
   "Heute kommen 200 [[Besucher]] zum Konzert.": "Сегодня на концерт придут 200 посетителей.",
-  "Die [[Besucherin]] ist aus Wien.": "Посетительница из Вены.",
+  "Der [[Besucher]] ist aus Wien.": "Посетитель из Вены.",
   "Wir haben [[Besucher]] aus Berlin.": "У нас гости из Берлина.",
   "Der Eintritt für [[Besucher]] kostet fünf Euro.": "Вход для посетителей стоит пять евро.",
   "Die [[Besucher]] sind begeistert.": "Посетители в восторге.",
@@ -121,15 +121,15 @@
  },
  "w0730": {
   "Unser [[Motto]] ist: Spaß haben!": "Наш девиз: получать удовольствие!",
-  "Das [[Motto]] vom Fest ist Familie.": "Тема праздника — семья.",
+  "Das [[Motto]] vom Fest ist Familie.": "Девиз праздника — семья.",
   "Mein [[Motto]] heißt Ruhe.": "Мой девиз — спокойствие.",
   "Hast du ein [[Motto]]?": "У тебя есть девиз?",
-  "Wie lautet das [[Motto]] vom Festival?": "Какая тема у фестиваля?",
+  "Wie lautet das [[Motto]] vom Festival?": "Какой девиз у фестиваля?",
   "Das Festival hat ein tolles [[Motto]].": "У фестиваля отличный девиз.",
   "Die Gruppen haben verschiedene [[Mottos]].": "У групп разные девизы.",
   "Dein [[Motto]] gefällt mir.": "Мне нравится твой девиз.",
   "Unser [[Motto]] für den Urlaub: Keine Arbeit!": "Наш девиз на отпуск: никакой работы!",
-  "Das [[Motto]] der Party ist Rot.": "Тема вечеринки — красный цвет."
+  "Das [[Motto]] für die Party ist Rot.": "Девиз вечеринки — красный цвет."
  },
  "w0142": {
   "Mein [[Profil]] ist online.": "Мой профиль есть в интернете.",
@@ -139,7 +139,7 @@
   "Wie finde ich dein [[Profil]]?": "Как мне найти твой профиль?",
   "Ihr [[Profil]] ist sehr interessant.": "Её профиль очень интересный.",
   "Im [[Profil]] steht mein Name.": "В профиле указано моё имя.",
-  "Die [[Profile]] der Bewerber sind gut.": "Профили кандидатов хорошие.",
+  "Die [[Profile]] von Anna und Ben sind gut.": "Профили Анны и Бена хорошие.",
   "Bitte erstelle ein [[Profil]].": "Пожалуйста, создай профиль.",
   "Ich brauche ein neues [[Profil]].": "Мне нужен новый профиль."
  },
@@ -173,8 +173,8 @@
   "Das ist ein [[soziales]] Netzwerk.": "Это социальная сеть.",
   "Er ist [[sozial]] und hilft gern.": "Он отзывчивый и охотно помогает.",
   "Das [[soziale]] Leben im Dorf ist schön.": "Общественная жизнь в деревне прекрасна.",
-  "Ich suche eine [[soziale]] Arbeit.": "Я ищу социальную работу.",
-  "Mein Freund macht ein [[soziales]] Praktikum.": "Мой друг проходит социальную практику.",
+  "Ich suche eine [[soziale]] Arbeit.": "Я ищу работу в социальной сфере.",
+  "Mein Freund macht ein [[soziales]] Praktikum.": "Мой друг проходит стажировку в социальной сфере.",
   "Die Firma ist sehr [[sozial]].": "Фирма очень социально ответственная.",
   "Sie sind nicht [[sozial]], sie helfen nie.": "Они не отзывчивые, они никогда не помогают.",
   "Mein Chef ist [[sozial]] und freundlich.": "Мой начальник отзывчивый и приветливый."
@@ -184,7 +184,7 @@
   "Die Firma hat ein neues [[Produkt]].": "У фирмы есть новый продукт.",
   "Dieses [[Produkt]] kostet fünf Euro.": "Этот товар стоит пять евро.",
   "Die [[Produkte]] sind aus Deutschland.": "Товары из Германии.",
-  "Ich kaufe nur gute [[Produkte]].": "Я покупаю только хорошие продукты.",
+  "Ich kaufe nur gute [[Produkte]].": "Я покупаю только хорошие товары.",
   "Käse ist ein [[Produkt]] aus Milch.": "Сыр — продукт из молока.",
   "Im Supermarkt gibt es viele [[Produkte]].": "В супермаркете много товаров.",
   "Wie gefällt dir das [[Produkt]]?": "Как тебе этот товар?",
@@ -198,7 +198,7 @@
   "In [[Kanada]] ist es im Winter sehr kalt.": "В Канаде зимой очень холодно.",
   "Kennst du [[Kanada]]?": "Ты знаешь Канаду?",
   "Meine Eltern machen Urlaub in [[Kanada]].": "Мои родители проводят отпуск в Канаде.",
-  "[[Kanada]] liegt in Amerika.": "Канада находится в Америке.",
+  "[[Kanada]] liegt im Norden von Amerika.": "Канада находится на севере Америки.",
   "Das Flugticket nach [[Kanada]] ist teuer.": "Авиабилет в Канаду дорогой.",
   "Sie kommt aus [[Kanada]].": "Она родом из Канады.",
   "In [[Kanada]] sprechen die Leute Englisch und Französisch.": "В Канаде люди говорят по-английски и по-французски."
@@ -219,11 +219,11 @@
   "Mein Vater ist [[Musiker]].": "Мой отец музыкант.",
   "Der [[Musiker]] spielt Gitarre.": "Музыкант играет на гитаре.",
   "Die [[Musiker]] kommen um acht.": "Музыканты придут в восемь.",
-  "Meine Schwester ist [[Musikerin]].": "Моя сестра музыкант.",
+  "Mein Onkel ist [[Musiker]].": "Мой дядя музыкант.",
   "Auf dem Fest spielen viele [[Musiker]].": "На празднике играют много музыкантов.",
   "Ich kenne einen [[Musiker]] aus Wien.": "Я знаю одного музыканта из Вены.",
   "Der [[Musiker]] hat ein neues Album.": "У музыканта новый альбом.",
-  "Die [[Musikerin]] spielt Klavier.": "Музыкантша играет на пианино.",
+  "Der [[Musiker]] spielt Klavier.": "Музыкант играет на пианино.",
   "Die [[Musiker]] machen eine Pause.": "Музыканты делают перерыв.",
   "Als [[Musiker]] arbeitet er abends.": "Как музыкант он работает по вечерам."
  },
@@ -236,14 +236,14 @@
   "Die Kinder sind zum Geburtstag [[eingeladen]].": "Детей пригласили на день рождения.",
   "Wer ist noch nicht [[eingeladen]]?": "Кого ещё не пригласили?",
   "Ihr seid herzlich [[eingeladen]]!": "Вы сердечно приглашены!",
-  "Thomas hat mich zum Mittagessen [[eingeladen]].": "Томас пригласил меня на обед.",
+  "Thomas ist zum Mittagessen [[eingeladen]].": "Томас приглашён на обед.",
   "Ich war zum Grillfest [[eingeladen]].": "Меня пригласили на барбекю."
  },
  "w1613": {
   "Im Alter ist [[Gesundheit]] besonders wichtig.": "В старости здоровье особенно важно.",
   "Meine [[Gesundheit]] ist gut.": "У меня хорошее здоровье.",
   "Sport ist gut für die [[Gesundheit]].": "Спорт полезен для здоровья.",
-  "Oh, [[Gesundheit]]!": "Ой, будь здоров!",
+  "Oh, [[Gesundheit]]!": "Будь здоров!",
   "Rauchen ist nicht gut für die [[Gesundheit]].": "Курение вредно для здоровья.",
   "Die [[Gesundheit]] ist mir sehr wichtig.": "Здоровье для меня очень важно.",
   "Ich wünsche dir Glück und [[Gesundheit]].": "Желаю тебе счастья и здоровья.",
@@ -312,8 +312,8 @@
   "Wir hören gern [[beliebte]] Songs.": "Мы любим слушать популярные песни."
  },
  "w0477": {
-  "Die [[Fläche]] der Stadt ist groß.": "Площадь города большая.",
-  "Im Zimmer ist wenig [[Fläche]].": "В комнате мало места.",
+  "Die [[Fläche]] von Berlin ist groß.": "Площадь Берлина большая.",
+  "Das Zimmer hat eine kleine [[Fläche]].": "У комнаты небольшая площадь.",
   "Auf der [[Fläche]] hinter dem Haus ist ein Garten.": "На участке за домом есть сад.",
   "Russland hat eine große [[Fläche]].": "У России большая площадь.",
   "Wir brauchen mehr [[Fläche]] für das Büro.": "Нам нужно больше площади для офиса.",
@@ -333,12 +333,12 @@
   "Wer macht die [[Planung]]?": "Кто занимается планированием?",
   "Ohne [[Planung]] gibt es Probleme.": "Без планирования будут проблемы.",
   "Bei der [[Planung]] hilft mir mein Bruder.": "В планировании мне помогает брат.",
-  "Die [[Planung]] der Hochzeit dauert lange.": "Планирование свадьбы занимает много времени."
+  "Die [[Planung]] für die Hochzeit dauert lange.": "Планирование свадьбы занимает много времени."
  },
  "w1673": {
   "Ich habe eine [[DVD]] mit dem Film.": "У меня есть диск с этим фильмом.",
   "Die [[DVD]] kostet zehn Euro.": "Этот диск стоит десять евро.",
-  "Wir sehen heute Abend eine [[DVD]].": "Сегодня вечером мы смотрим диск.",
+  "Wir sehen heute Abend eine [[DVD]].": "Сегодня вечером мы смотрим DVD.",
   "Meine [[DVDs]] sind im Regal.": "Мои диски стоят на полке.",
   "Hast du die [[DVD]] von dem Film?": "У тебя есть диск с этим фильмом?",
   "Die [[DVD]] ist kaputt.": "Диск сломан.",
@@ -403,14 +403,14 @@
   "Die [[U-Bahn-Linie]] fährt alle fünf Minuten.": "Эта линия метро ходит каждые пять минут.",
   "Gibt es eine [[U-Bahn-Linie]] zum Flughafen?": "Есть ли линия метро до аэропорта?",
   "Die [[U-Bahn-Linie]] hält am Marktplatz.": "Линия метро останавливается на рыночной площади.",
-  "Meine [[U-Bahn-Linie]] ist heute nicht pünktlich.": "Моя линия метро сегодня не по расписанию.",
+  "Meine [[U-Bahn-Linie]] fährt heute nicht.": "Моя линия метро сегодня не ходит.",
   "Hier fahren drei [[U-Bahn-Linien]].": "Здесь ходят три линии метро.",
   "Mit der [[U-Bahn-Linie]] fahre ich zur Arbeit.": "По этой линии метро я езжу на работу."
  },
  "w1137": {
   "Ich lerne [[Chemie]].": "Я учу химию.",
   "[[Chemie]] ist schwer.": "Химия трудная.",
-  "Meine Schwester studiert [[Chemie]].": "Моя сестра учится на химика.",
+  "Meine Schwester studiert [[Chemie]].": "Моя сестра изучает химию.",
   "Wir haben heute [[Chemie]] in der Schule.": "У нас сегодня химия в школе.",
   "Ich mag [[Chemie]] nicht.": "Я не люблю химию.",
   "Der Test in [[Chemie]] ist morgen.": "Тест по химии завтра.",
@@ -459,7 +459,7 @@
   "Das ist [[prima]]!": "Это здорово!",
   "Das Wetter ist [[prima]].": "Погода отличная.",
   "[[Prima]], dann bis morgen!": "Отлично, тогда до завтра!",
-  "Du hast das [[prima]] gemacht.": "Ты отлично это сделал.",
+  "Du hast das [[prima]] gemacht.": "У тебя это отлично получилось.",
   "Das klingt [[prima]].": "Звучит здорово.",
   "Mir geht es [[prima]].": "У меня всё отлично.",
   "Der Plan ist [[prima]].": "План отличный.",
@@ -494,7 +494,7 @@
  "w0669": {
   "Dein Zimmer ist sehr [[ordentlich]].": "Твоя комната очень аккуратная.",
   "Er ist ein [[ordentlicher]] Mensch.": "Он аккуратный человек.",
-  "Wir räumen die Küche [[ordentlich]] auf.": "Мы как следует убираем на кухне.",
+  "Wir räumen die Küche [[ordentlich]] auf.": "Мы как следует убираем кухню.",
   "Das Büro ist nicht [[ordentlich]].": "В офисе не прибрано.",
   "Sie schreibt [[ordentlich]].": "Она пишет аккуратно.",
   "Meine Schwester ist immer [[ordentlich]].": "Моя сестра всегда аккуратная.",
@@ -517,7 +517,7 @@
  },
  "w0632": {
   "Ich schreibe eine [[SMS]].": "Я пишу СМС.",
-  "Ich habe eine [[SMS]] bekommen.": "Я получил СМС.",
+  "Ich habe eine [[SMS]] bekommen.": "Мне пришло СМС.",
   "Hast du meine [[SMS]] gelesen?": "Ты прочитал моё СМС?",
   "Sie schickt mir eine [[SMS]].": "Она присылает мне СМС.",
   "Die [[SMS]] ist von Anna.": "Это СМС от Анны.",

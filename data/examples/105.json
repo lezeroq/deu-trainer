@@ -28,7 +28,7 @@
   "Ich komme zu spät, ich stehe im [[Stau]].",
   "Heute gibt es viele [[Staus]].",
   "Der [[Stau]] ist sehr lang.",
-  "Wegen des [[Staus]] kommt er später.",
+  "Er steht im [[Stau]] und kommt später.",
   "Gibt es heute Morgen einen [[Stau]]?",
   "Nach dem Unfall gibt es einen [[Stau]].",
   "Ich mag keinen [[Stau]].",
@@ -52,12 +52,12 @@
   "Hast du [[Bargeld]] dabei?",
   "Im Café zahle ich mit [[Bargeld]].",
   "Hier nehmen wir nur [[Bargeld]].",
-  "Der Geldautomat gibt kein [[Bargeld]].",
+  "Der Geldautomat hat kein [[Bargeld]].",
   "Wo ist mein [[Bargeld]]?",
   "Für das Taxi brauche ich [[Bargeld]].",
   "Wir haben nur wenig [[Bargeld]].",
   "Ohne [[Bargeld]] kann ich nicht einkaufen.",
-  "Bitte nehmen Sie kein [[Bargeld]] mit."
+  "Bitte zahlen Sie mit [[Bargeld]]."
  ],
  "w1940": [
   "Mein Opa ist [[Rentner]].",
@@ -175,7 +175,7 @@
   "Hast du den neuen [[Krimi]] gelesen?",
   "Im Zug lese ich einen [[Krimi]].",
   "Der [[Krimi]] ist für meinen Opa.",
-  "Ich mag keine [[Krimis]], sie sind zu schlimm.",
+  "Meine Mutter mag keine [[Krimis]].",
   "Der [[Krimi]] hat 300 Seiten.",
   "Kannst du einen [[Krimi]] empfehlen?"
  ],
@@ -302,7 +302,7 @@
  "w0587": [
   "Nach dem Mittagessen [[bin]] ich immer [[satt]].",
   "Die Kinder [[sind]] noch nicht [[satt]].",
-  "Wer gut frühstückt, kann lange [[satt sein]].",
+  "Mit Reis kann man lange [[satt sein]].",
   "Die Kinder [[sind]] nach dem Frühstück [[satt]].",
   "Wollt ihr noch Brot? Nein, wir [[sind]] [[satt]].",
   "Nach dem Frühstück möchte ich [[satt sein]].",
@@ -353,7 +353,7 @@
   "Der [[Download]] ist gratis.",
   "Ich starte den [[Download]].",
   "Das Internet ist langsam, der [[Download]] dauert eine Stunde.",
-  "Wo ist der [[Download]] für die App?",
+  "Ich warte auf den [[Download]].",
   "Meine [[Downloads]] sind im Ordner.",
   "Der [[Download]] von der Datei klappt nicht.",
   "Wie viele [[Downloads]] hat die App?",
@@ -367,7 +367,7 @@
   "Das [[Spa]] ist bis 20 Uhr offen.",
   "Der [[Spa]] im Hotel ist toll.",
   "In der Stadt gibt es viele [[Spas]].",
-  "Nach der Arbeit ruhe ich mich im [[Spa]] aus.",
+  "Nach der Arbeit gehe ich ins [[Spa]].",
   "Eine Massage im [[Spa]] kostet 50 Euro.",
   "Meine Schwester arbeitet im [[Spa]]."
  ],
@@ -380,8 +380,8 @@
   "Hast du die [[Agenda]] für morgen?",
   "Das Thema ist nicht auf der [[Agenda]].",
   "Der Chef macht die [[Agenda]] für das Team-Meeting.",
-  "Die [[Agenden]] der Meetings liegen im Ordner.",
-  "Wir ergänzen die [[Agenda]] um einen Punkt."
+  "Die [[Agenden]] liegen im Ordner.",
+  "Ich schreibe einen Punkt auf die [[Agenda]]."
  ],
  "w1415": [
   "Die Arbeit ist [[anstrengend]].",

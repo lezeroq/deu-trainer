@@ -21,7 +21,7 @@
   "Der [[Schatz]] liegt unter dem Baum.": "Сокровище лежит под деревом.",
   "Ich liebe dich, [[Schatz]].": "Я люблю тебя, дорогая.",
   "Hast du Hunger, [[Schatz]]?": "Ты голоден, милый?",
-  "Das ist die Karte des [[Schatzes]].": "Это карта сокровища."
+  "Wir finden den [[Schatz]] im Garten.": "Мы находим сокровище в саду."
  },
  "w1578": {
   "Wir wollen heute [[Fußball spielen]].": "Мы хотим сегодня поиграть в футбол.",
@@ -87,12 +87,12 @@
   "Die [[Umfrage]] ist kurz.": "Опрос короткий.",
   "Wir machen eine [[Umfrage]] in der Klasse.": "Мы проводим опрос в классе.",
   "Die [[Umfragen]] zeigen ein klares Ergebnis.": "Опросы показывают чёткий результат.",
-  "Hast du an der [[Umfrage]] teilgenommen?": "Ты участвовал в опросе?",
-  "Das Ergebnis der [[Umfrage]] ist interessant.": "Результат опроса интересный.",
+  "Ich mache bei der [[Umfrage]] mit.": "Я участвую в опросе.",
+  "Die [[Umfrage]] ist sehr interessant.": "Опрос очень интересный.",
   "Die Firma macht eine [[Umfrage]] zum Thema Arbeit.": "Фирма проводит опрос на тему работы.",
-  "Viele Leute antworten nicht bei [[Umfragen]].": "Многие люди не отвечают в опросах.",
+  "Viele Leute mögen [[Umfragen]] nicht.": "Многие люди не любят опросы.",
   "Die [[Umfrage]] läuft online.": "Опрос проходит онлайн.",
-  "Laut einer [[Umfrage]] haben viele Menschen Angst.": "По данным опроса, многие люди боятся.",
+  "Ich lese die [[Umfrage]] im Internet.": "Я читаю опрос в интернете.",
   "Möchten Sie bei unserer [[Umfrage]] helfen?": "Не хотите помочь с нашим опросом?"
  },
  "w0489": {
@@ -124,10 +124,10 @@
   "Mein Vater hat ein kleines [[Business]].": "У моего отца небольшой бизнес.",
   "Wir starten ein neues [[Business]].": "Мы запускаем новый бизнес.",
   "Das [[Business]] meiner Eltern ist in Hamburg.": "Бизнес моих родителей находится в Гамбурге.",
-  "Sie macht [[Business]] in Polen.": "Она ведёт бизнес в Польше.",
+  "Sie hat ein [[Business]] in Polen.": "У неё бизнес в Польше.",
   "Wie läuft dein [[Business]]?": "Как идёт твой бизнес?",
   "Ich habe kein Geld für ein [[Business]].": "У меня нет денег на бизнес.",
-  "In der Stadt gibt es viele kleine [[Businesses]].": "В городе много небольших фирм.",
+  "Mein Onkel hat ein großes [[Business]].": "У моего дяди большой бизнес.",
   "Das [[Business]] braucht eine gute Idee.": "Бизнесу нужна хорошая идея.",
   "Nach der Arbeit sprechen wir nicht über [[Business]].": "После работы мы не говорим о бизнесе."
  },
@@ -148,7 +148,7 @@
   "So ein [[Pech]]!": "Какое невезение!",
   "Er hat immer [[Pech]] im Spiel.": "Ему всегда не везёт в игре.",
   "[[Pech]] gehabt, das Konzert ist voll.": "Не повезло, на концерт всё занято.",
-  "Das war wirklich [[Pech]].": "Это правда не повезло.",
+  "Das war wirklich [[Pech]].": "Это правда было невезение.",
   "Wir hatten [[Pech]] mit dem Wetter.": "Нам не повезло с погодой.",
   "Ich hatte [[Pech]], der Zug war weg.": "Мне не повезло, поезд уже ушёл.",
   "Mein Bruder hat bei der Prüfung [[Pech]] gehabt.": "Моему брату не повезло на экзамене.",
@@ -158,7 +158,7 @@
  "w1336": {
   "Die [[Statistik]] zeigt viele Zahlen.": "Статистика показывает много цифр.",
   "Ich lese die [[Statistik]] im Internet.": "Я читаю статистику в интернете.",
-  "Die [[Statistiken]] sind nicht immer richtig.": "Статистика не всегда верна.",
+  "Die [[Statistiken]] sind nicht immer richtig.": "Статистические данные не всегда верны.",
   "Das ist eine interessante [[Statistik]].": "Это интересная статистика.",
   "Wir lernen [[Statistik]] an der Uni.": "Мы изучаем статистику в университете.",
   "Diese [[Statistik]] ist falsch.": "Эта статистика неверна.",
@@ -177,15 +177,15 @@
   "Die Kellnerin ist sehr [[fix]].": "Официантка очень проворная.",
   "Kannst du das [[fix]] machen?": "Ты можешь сделать это быстренько?",
   "Meine Mutter kocht [[fix]] eine Suppe.": "Моя мама быстренько варит суп.",
-  "Nach dem Training bin ich [[fix]] und fertig.": "После тренировки я совершенно без сил."
+  "Die Kinder sind [[fix]].": "Дети шустрые."
  },
  "w0663": {
-  "Fahren Sie bitte zum [[Krankenhaus]].": "Отвезите меня, пожалуйста, в больницу.",
+  "Fahren Sie bitte zum [[Krankenhaus]].": "Поезжайте, пожалуйста, в больницу.",
   "Das [[Krankenhaus]] ist groß.": "Больница большая.",
   "Wo ist das nächste [[Krankenhaus]]?": "Где ближайшая больница?",
   "In der Stadt gibt es zwei [[Krankenhäuser]].": "В городе две больницы.",
   "Meine Schwester arbeitet im [[Krankenhaus]].": "Моя сестра работает в больнице.",
-  "Der Arzt kommt aus dem [[Krankenhaus]].": "Врач выходит из больницы.",
+  "Der Arzt kommt aus dem [[Krankenhaus]].": "Врач приходит из больницы.",
   "Ich muss ins [[Krankenhaus]].": "Мне нужно в больницу.",
   "Das [[Krankenhaus]] liegt direkt neben dem Park.": "Больница находится прямо рядом с парком.",
   "Die [[Krankenhäuser]] in Berlin sind sehr gut.": "Больницы в Берлине очень хорошие.",
@@ -207,7 +207,7 @@
   "Meine Schwester arbeitet im [[Marketing]].": "Моя сестра работает в маркетинге.",
   "[[Marketing]] ist wichtig für jede Firma.": "Маркетинг важен для каждой фирмы.",
   "Meine Schwester studiert [[Marketing]].": "Моя сестра изучает маркетинг.",
-  "Das [[Marketing]] der Firma ist sehr gut.": "Маркетинг этой фирмы очень хороший.",
+  "Das [[Marketing]] in der Firma ist sehr gut.": "Маркетинг в этой фирме очень хороший.",
   "Wir brauchen mehr [[Marketing]] im Internet.": "Нам нужно больше маркетинга в интернете.",
   "Er ist der Chef vom [[Marketing]].": "Он начальник отдела маркетинга.",
   "Gutes [[Marketing]] bringt viele Kunden.": "Хороший маркетинг приводит много клиентов.",
@@ -220,7 +220,7 @@
   "Die [[Kette]] ist sehr schön.": "Цепочка очень красивая.",
   "Mein Fahrrad hat eine neue [[Kette]].": "У моего велосипеда новая цепь.",
   "Ich schenke meiner Mutter eine [[Kette]].": "Я дарю маме цепочку.",
-  "Die [[Kette]] ist kaputt.": "Цепочка порвалась.",
+  "Die [[Kette]] ist kaputt.": "Цепочка сломана.",
   "Sie hat viele [[Ketten]] und Ringe.": "У неё много цепочек и колец.",
   "Wo ist meine [[Kette]]?": "Где моя цепочка?",
   "Der Hund ist an einer [[Kette]].": "Собака на цепи.",
@@ -231,13 +231,13 @@
   "Das [[Netzwerk]] ist langsam.": "Сеть медленная.",
   "Zu Hause haben wir ein schnelles [[Netzwerk]].": "Дома у нас быстрая сеть.",
   "Mein Handy findet das [[Netzwerk]] nicht.": "Мой телефон не находит сеть.",
-  "Das [[Netzwerk]] der Schule ist gut.": "Сеть в школе хорошая.",
+  "Das [[Netzwerk]] in der Schule ist gut.": "Сеть в школе хорошая.",
   "Es gibt viele soziale [[Netzwerke]].": "Существует много социальных сетей.",
   "Ich brauche Hilfe mit dem [[Netzwerk]].": "Мне нужна помощь с сетью.",
   "In der Firma gibt es ein großes [[Netzwerk]].": "В фирме есть большая сеть.",
   "Kennst du dieses [[Netzwerk]]?": "Ты знаешь эту сеть?",
   "Das [[Netzwerk]] funktioniert nicht.": "Сеть не работает.",
-  "Mit einem guten [[Netzwerk]] findet man leichter einen Job.": "С хорошими связями легче найти работу."
+  "Unser [[Netzwerk]] ist neu.": "Наша сеть новая."
  },
  "w1443": {
   "Wir machen eine [[3-Tages-Tour]] durch die Alpen.": "Мы совершаем трёхдневный тур по Альпам.",
@@ -247,9 +247,9 @@
   "Die [[3-Tages-Touren]] sind bei Touristen beliebt.": "Трёхдневные туры популярны среди туристов.",
   "Wir buchen eine [[3-Tages-Tour]] nach Wien.": "Мы бронируем трёхдневный тур в Вену.",
   "Auf der [[3-Tages-Tour]] sehen wir viele Berge und Seen.": "В трёхдневном туре мы увидим много гор и озёр.",
-  "Die [[3-Tages-Tour]] ist nicht zu schwer.": "Трёхдневный маршрут не слишком сложный.",
+  "Die [[3-Tages-Tour]] ist nicht zu schwer.": "Трёхдневный тур не слишком тяжёлый.",
   "Das Reisebüro hat zwei [[3-Tages-Touren]] im Angebot.": "Турагентство предлагает два трёхдневных тура.",
-  "Am Ende der [[3-Tages-Tour]] sind wir müde.": "В конце трёхдневного тура мы устали."
+  "Nach der [[3-Tages-Tour]] sind wir müde.": "После трёхдневного тура мы устали."
  },
  "w0344": {
   "Wir gehen heute in den [[Zoo]].": "Сегодня мы идём в зоопарк.",
@@ -258,7 +258,7 @@
   "Es gibt viele [[Zoos]] in Deutschland.": "В Германии много зоопарков.",
   "Im [[Zoo]] gibt es auch ein Café.": "В зоопарке есть и кафе.",
   "Was kostet der Eintritt im [[Zoo]]?": "Сколько стоит вход в зоопарк?",
-  "Ich war mit meiner Klasse im [[Zoo]].": "Я был в зоопарке со своим классом.",
+  "Wir waren mit der Klasse im [[Zoo]].": "Мы с классом были в зоопарке.",
   "Der [[Zoo]] öffnet um neun Uhr.": "Зоопарк открывается в девять часов.",
   "Der Bus fährt direkt zum [[Zoo]].": "Автобус едет прямо до зоопарка.",
   "Mein Opa kommt gern mit in den [[Zoo]].": "Мой дедушка охотно идёт с нами в зоопарк."
@@ -266,14 +266,14 @@
  "w0781": {
   "Ich wohne in einer [[WG]].": "Я живу в квартире с соседями.",
   "Meine [[WG]] ist in der Altstadt.": "Моя общая квартира находится в старом городе.",
-  "In unserer [[WG]] wohnen vier Leute.": "В нашей квартире живут четыре человека.",
-  "Unsere [[WG]] sucht einen neuen Mitbewohner.": "В нашу квартиру ищут нового соседа.",
+  "In unserer [[WG]] wohnen vier Leute.": "В нашей общей квартире живут четыре человека.",
+  "Unsere [[WG]] sucht einen neuen Mitbewohner.": "В нашу общую квартиру ищут нового соседа.",
   "Viele Studenten leben in einer [[WG]].": "Многие студенты живут в общих квартирах.",
-  "Die [[WG]] hat eine große Küche.": "В этой квартире большая кухня.",
+  "Die [[WG]] hat eine große Küche.": "В этой общей квартире большая кухня.",
   "Es gibt in Berlin viele [[WGs]].": "В Берлине много общих квартир.",
-  "In meiner [[WG]] kochen wir zusammen.": "В нашей квартире мы готовим вместе.",
+  "In meiner [[WG]] kochen wir zusammen.": "В моей общей квартире мы готовим вместе.",
   "Mein Bruder sucht ein Zimmer in einer [[WG]].": "Мой брат ищет комнату в общей квартире.",
-  "Am Samstag feiert unsere [[WG]] eine Party.": "В субботу в нашей квартире вечеринка."
+  "Am Samstag feiert unsere [[WG]] eine Party.": "В субботу в нашей общей квартире вечеринка."
  },
  "w0737": {
   "Ich höre gern [[Jazz]].": "Я люблю слушать джаз.",
@@ -295,7 +295,7 @@
   "Die [[Dialoge]] im Buch sind einfach.": "Диалоги в книге простые.",
   "In diesem [[Dialog]] sprechen zwei Freunde.": "В этом диалоге разговаривают два друга.",
   "Ergänzt den [[Dialog]].": "Дополните диалог.",
-  "Wir sprechen den [[Dialog]] zusammen.": "Мы читаем диалог вместе.",
+  "Wir sprechen den [[Dialog]] zusammen.": "Мы проговариваем диалог вместе.",
   "Ich übe die [[Dialoge]] mit meinem Freund.": "Я репетирую диалоги со своим другом.",
   "Ein guter [[Dialog]] braucht gute Fragen.": "Хорошему диалогу нужны хорошие вопросы."
  },
@@ -336,7 +336,7 @@
   "[[Normalerweise]] ist es hier ruhig.": "Обычно здесь тихо."
  },
  "w1896": {
-  "Der Zoo ist für [[Jung und Alt]] schön.": "Зоопарк нравится и стар, и млад.",
+  "Der Zoo ist für [[Jung und Alt]] schön.": "Зоопарк прекрасен для стара и млада.",
   "Das Fest ist für [[Jung und Alt]].": "Праздник для всех, стар и млад.",
   "Hier spielen [[Jung und Alt]] zusammen.": "Здесь вместе играют стар и млад.",
   "Die Musik gefällt [[Jung und Alt]].": "Эта музыка нравится и старым, и малым.",
@@ -357,7 +357,7 @@
   "Die [[Gewinnerin]] freut sich sehr.": "Победительница очень рада.",
   "Ich gratuliere dem [[Gewinner]].": "Я поздравляю победителя.",
   "Die [[Gewinnerinnen]] bekommen Karten für das Konzert.": "Победительницы получают билеты на концерт.",
-  "Das Foto des [[Gewinners]] ist in der Zeitung.": "Фото победителя напечатано в газете."
+  "Das Foto vom [[Gewinner]] ist in der Zeitung.": "Фото победителя напечатано в газете."
  },
  "w1144": {
   "[[Portugal]] liegt am Meer.": "Португалия находится у моря.",
@@ -376,10 +376,10 @@
   "Ich suche die [[Einstellungen]] im Handy.": "Я ищу настройки в телефоне.",
   "Die [[Einstellung]] zur Arbeit ist wichtig.": "Отношение к работе важно.",
   "Deine [[Einstellung]] gefällt mir.": "Мне нравится твой настрой.",
-  "Öffne bitte die [[Einstellungen]] der App.": "Открой, пожалуйста, настройки приложения.",
+  "Öffne bitte die [[Einstellungen]] in der App.": "Открой, пожалуйста, настройки в приложении.",
   "Meine [[Einstellung]] zum Sport ist positiv.": "У меня позитивное отношение к спорту.",
   "Mit dieser [[Einstellung]] schaffst du das.": "С таким настроем ты справишься.",
-  "Die [[Einstellung]] der Kamera ist falsch.": "Настройка камеры неправильная.",
+  "Diese [[Einstellung]] ist falsch.": "Эта настройка неправильная.",
   "Im Computer finde ich die [[Einstellung]] nicht.": "Я не могу найти эту настройку в компьютере.",
   "Meine Eltern haben eine andere [[Einstellung]] zu Geld.": "У моих родителей другое отношение к деньгам."
  },
@@ -403,7 +403,7 @@
   "Man kann [[Skier]] im Hotel mieten.": "Лыжи можно взять напрокат в отеле.",
   "Mein Bruder kauft neue [[Skier]].": "Мой брат покупает новые лыжи.",
   "Die [[Skier]] stehen im Keller.": "Лыжи стоят в подвале.",
-  "Hast du deine [[Skier]] dabei?": "Ты взял свои лыжи?",
+  "Hast du deine [[Skier]] dabei?": "Лыжи у тебя с собой?",
   "Ein [[Ski]] ist gebrochen.": "Одна лыжа сломана.",
   "Ich gehe mit meinen [[Skiern]] zum Berg.": "Я иду с лыжами к горе."
  },
@@ -414,13 +414,13 @@
   "Am [[Hafen]] gibt es viele Restaurants.": "В порту много ресторанов.",
   "In Deutschland gibt es viele [[Häfen]].": "В Германии много портов.",
   "Der [[Hafen]] ist abends schön.": "Порт вечером красивый.",
-  "Das Boot liegt im kleinen [[Hafen]].": "Лодка стоит в маленькой гавани.",
+  "Das Boot liegt im kleinen [[Hafen]].": "Лодка стоит в маленьком порту.",
   "Wie komme ich zum [[Hafen]]?": "Как мне добраться до порта?",
   "Mein Onkel arbeitet im [[Hafen]].": "Мой дядя работает в порту.",
   "Vom [[Hafen]] fährt ein Schiff nach Norwegen.": "Из порта отходит корабль в Норвегию."
  },
  "w1294": {
-  "Ich bin heute sehr [[entspannt]].": "Сегодня я очень расслаблен.",
+  "Ich bin heute sehr [[entspannt]].": "Сегодня я чувствую себя очень расслабленно.",
   "Mein Chef ist immer [[entspannt]].": "Мой начальник всегда спокоен.",
   "Der Abend war ruhig und [[entspannt]].": "Вечер был тихим и спокойным.",
   "Sie sitzt [[entspannt]] auf dem Sofa.": "Она расслабленно сидит на диване.",
@@ -494,14 +494,14 @@
  "w0081": {
   "Die [[Angabe]] ist falsch.": "Эти данные неверны.",
   "Bitte machen Sie alle [[Angaben]].": "Пожалуйста, укажите все данные.",
-  "Die [[Angaben]] im Formular sind klar.": "Данные в формуляре понятны.",
-  "Ohne [[Angabe]] einer Adresse kann ich nichts schicken.": "Без указания адреса я ничего не могу отправить.",
-  "Laut [[Angaben]] der Firma ist das Produkt neu.": "По данным фирмы, продукт новый.",
+  "Die [[Angaben]] im Formular sind klar.": "Данные в форме понятны.",
+  "Ohne [[Angaben]] kann ich nichts schicken.": "Без данных я ничего не могу отправить.",
+  "Diese [[Angaben]] kommen von der Firma.": "Эти данные поступили от фирмы.",
   "Meine [[Angaben]] stimmen.": "Мои данные верны.",
-  "Hier fehlt eine [[Angabe]].": "Здесь не хватает одного указания.",
-  "Die [[Angabe]] der Uhrzeit ist wichtig.": "Указание времени важно.",
+  "Hier fehlt eine [[Angabe]].": "Здесь не указано одно из данных.",
+  "Die [[Angabe]] zur Uhrzeit ist wichtig.": "Указание времени важно.",
   "Ich brauche Ihre [[Angaben]] für die Rechnung.": "Мне нужны ваши данные для счёта.",
-  "Haben Sie die [[Angaben]] auf dem Ausweis kontrolliert?": "Вы проверили данные в удостоверении?"
+  "Haben Sie die [[Angaben]] auf dem Ausweis kontrolliert?": "Вы проверили данные в удостоверении личности?"
  },
  "w1383": {
   "Mein [[Gehalt]] ist gut.": "Моя зарплата хорошая.",
@@ -509,7 +509,7 @@
   "Wie hoch ist dein [[Gehalt]]?": "Какая у тебя зарплата?",
   "Die [[Gehälter]] in Deutschland sind hoch.": "Зарплаты в Германии высокие.",
   "Sie bekommt ein gutes [[Gehalt]].": "Она получает хорошую зарплату.",
-  "Ich will mehr [[Gehalt]].": "Я хочу большую зарплату.",
+  "Ich will mehr [[Gehalt]].": "Я хочу больше зарплаты.",
   "Mit dem [[Gehalt]] kaufe ich ein Auto.": "На эту зарплату я куплю машину.",
   "Der Chef spricht mit mir über das [[Gehalt]].": "Начальник говорит со мной о зарплате.",
   "Das [[Gehalt]] ist für diesen Job super.": "Для этой работы зарплата отличная.",
@@ -522,7 +522,7 @@
   "Die Schweiz und Österreich liegen in den [[Alpen]].": "Швейцария и Австрия расположены в Альпах.",
   "Ich möchte die [[Alpen]] sehen.": "Я хочу увидеть Альпы.",
   "Mein Onkel wohnt in den [[Alpen]].": "Мой дядя живёт в Альпах.",
-  "Die Berge der [[Alpen]] sind schön.": "Горы Альп красивы.",
+  "Die Berge in den [[Alpen]] sind schön.": "Горы в Альпах красивы.",
   "Im Sommer wandern wir in den [[Alpen]].": "Летом мы ходим в походы по Альпам.",
   "Von hier sieht man die [[Alpen]].": "Отсюда видны Альпы.",
   "Das Hotel liegt mitten in den [[Alpen]].": "Отель находится прямо посреди Альп."
@@ -548,15 +548,15 @@
   "Wir essen heute [[zu Mittag]] Pizza.": "Сегодня на обед мы едим пиццу.",
   "Die Kinder essen [[zu Mittag]] in der Schule.": "Дети обедают в школе.",
   "Möchtest du mit mir [[zu Mittag]] essen?": "Хочешь пообедать со мной?",
-  "Gestern habe ich [[zu Mittag]] einen Salat gegessen.": "Вчера на обед я съел салат.",
+  "Gestern haben wir [[zu Mittag]] einen Salat gegessen.": "Вчера на обед мы ели салат.",
   "Ich esse nie [[zu Mittag]] Fleisch.": "На обед я никогда не ем мясо."
  },
  "w1527": {
   "Mein Arm ist [[gebrochen]].": "Моя рука сломана.",
   "Mein Bein ist nicht [[gebrochen]].": "Моя нога не сломана.",
-  "Ich habe mein Bein [[gebrochen]].": "Я сломал ногу.",
+  "Mein Bruder hat sich das Bein [[gebrochen]].": "Мой брат сломал ногу.",
   "Der Stock ist [[gebrochen]].": "Палка сломана.",
-  "Der Ring ist [[gebrochen]].": "Кольцо сломано.",
+  "Sein Bein ist [[gebrochen]].": "Его нога сломана.",
   "Die Brille ist [[gebrochen]].": "Очки сломаны.",
   "Hast du dir das Bein [[gebrochen]]?": "Ты сломал ногу?",
   "Sie hat den Arm [[gebrochen]] und kann nicht schreiben.": "Она сломала руку и не может писать.",

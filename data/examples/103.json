@@ -21,7 +21,7 @@
   "Der [[Schatz]] liegt unter dem Baum.",
   "Ich liebe dich, [[Schatz]].",
   "Hast du Hunger, [[Schatz]]?",
-  "Das ist die Karte des [[Schatzes]]."
+  "Wir finden den [[Schatz]] im Garten."
  ],
  "w1578": [
   "Wir wollen heute [[Fußball spielen]].",
@@ -87,12 +87,12 @@
   "Die [[Umfrage]] ist kurz.",
   "Wir machen eine [[Umfrage]] in der Klasse.",
   "Die [[Umfragen]] zeigen ein klares Ergebnis.",
-  "Hast du an der [[Umfrage]] teilgenommen?",
-  "Das Ergebnis der [[Umfrage]] ist interessant.",
+  "Ich mache bei der [[Umfrage]] mit.",
+  "Die [[Umfrage]] ist sehr interessant.",
   "Die Firma macht eine [[Umfrage]] zum Thema Arbeit.",
-  "Viele Leute antworten nicht bei [[Umfragen]].",
+  "Viele Leute mögen [[Umfragen]] nicht.",
   "Die [[Umfrage]] läuft online.",
-  "Laut einer [[Umfrage]] haben viele Menschen Angst.",
+  "Ich lese die [[Umfrage]] im Internet.",
   "Möchten Sie bei unserer [[Umfrage]] helfen?"
  ],
  "w0489": [
@@ -124,10 +124,10 @@
   "Mein Vater hat ein kleines [[Business]].",
   "Wir starten ein neues [[Business]].",
   "Das [[Business]] meiner Eltern ist in Hamburg.",
-  "Sie macht [[Business]] in Polen.",
+  "Sie hat ein [[Business]] in Polen.",
   "Wie läuft dein [[Business]]?",
   "Ich habe kein Geld für ein [[Business]].",
-  "In der Stadt gibt es viele kleine [[Businesses]].",
+  "Mein Onkel hat ein großes [[Business]].",
   "Das [[Business]] braucht eine gute Idee.",
   "Nach der Arbeit sprechen wir nicht über [[Business]]."
  ],
@@ -177,7 +177,7 @@
   "Die Kellnerin ist sehr [[fix]].",
   "Kannst du das [[fix]] machen?",
   "Meine Mutter kocht [[fix]] eine Suppe.",
-  "Nach dem Training bin ich [[fix]] und fertig."
+  "Die Kinder sind [[fix]]."
  ],
  "w0663": [
   "Fahren Sie bitte zum [[Krankenhaus]].",
@@ -207,7 +207,7 @@
   "Meine Schwester arbeitet im [[Marketing]].",
   "[[Marketing]] ist wichtig für jede Firma.",
   "Meine Schwester studiert [[Marketing]].",
-  "Das [[Marketing]] der Firma ist sehr gut.",
+  "Das [[Marketing]] in der Firma ist sehr gut.",
   "Wir brauchen mehr [[Marketing]] im Internet.",
   "Er ist der Chef vom [[Marketing]].",
   "Gutes [[Marketing]] bringt viele Kunden.",
@@ -231,13 +231,13 @@
   "Das [[Netzwerk]] ist langsam.",
   "Zu Hause haben wir ein schnelles [[Netzwerk]].",
   "Mein Handy findet das [[Netzwerk]] nicht.",
-  "Das [[Netzwerk]] der Schule ist gut.",
+  "Das [[Netzwerk]] in der Schule ist gut.",
   "Es gibt viele soziale [[Netzwerke]].",
   "Ich brauche Hilfe mit dem [[Netzwerk]].",
   "In der Firma gibt es ein großes [[Netzwerk]].",
   "Kennst du dieses [[Netzwerk]]?",
   "Das [[Netzwerk]] funktioniert nicht.",
-  "Mit einem guten [[Netzwerk]] findet man leichter einen Job."
+  "Unser [[Netzwerk]] ist neu."
  ],
  "w1443": [
   "Wir machen eine [[3-Tages-Tour]] durch die Alpen.",
@@ -249,7 +249,7 @@
   "Auf der [[3-Tages-Tour]] sehen wir viele Berge und Seen.",
   "Die [[3-Tages-Tour]] ist nicht zu schwer.",
   "Das Reisebüro hat zwei [[3-Tages-Touren]] im Angebot.",
-  "Am Ende der [[3-Tages-Tour]] sind wir müde."
+  "Nach der [[3-Tages-Tour]] sind wir müde."
  ],
  "w0344": [
   "Wir gehen heute in den [[Zoo]].",
@@ -258,7 +258,7 @@
   "Es gibt viele [[Zoos]] in Deutschland.",
   "Im [[Zoo]] gibt es auch ein Café.",
   "Was kostet der Eintritt im [[Zoo]]?",
-  "Ich war mit meiner Klasse im [[Zoo]].",
+  "Wir waren mit der Klasse im [[Zoo]].",
   "Der [[Zoo]] öffnet um neun Uhr.",
   "Der Bus fährt direkt zum [[Zoo]].",
   "Mein Opa kommt gern mit in den [[Zoo]]."
@@ -357,7 +357,7 @@
   "Die [[Gewinnerin]] freut sich sehr.",
   "Ich gratuliere dem [[Gewinner]].",
   "Die [[Gewinnerinnen]] bekommen Karten für das Konzert.",
-  "Das Foto des [[Gewinners]] ist in der Zeitung."
+  "Das Foto vom [[Gewinner]] ist in der Zeitung."
  ],
  "w1144": [
   "[[Portugal]] liegt am Meer.",
@@ -376,10 +376,10 @@
   "Ich suche die [[Einstellungen]] im Handy.",
   "Die [[Einstellung]] zur Arbeit ist wichtig.",
   "Deine [[Einstellung]] gefällt mir.",
-  "Öffne bitte die [[Einstellungen]] der App.",
+  "Öffne bitte die [[Einstellungen]] in der App.",
   "Meine [[Einstellung]] zum Sport ist positiv.",
   "Mit dieser [[Einstellung]] schaffst du das.",
-  "Die [[Einstellung]] der Kamera ist falsch.",
+  "Diese [[Einstellung]] ist falsch.",
   "Im Computer finde ich die [[Einstellung]] nicht.",
   "Meine Eltern haben eine andere [[Einstellung]] zu Geld."
  ],
@@ -495,11 +495,11 @@
   "Die [[Angabe]] ist falsch.",
   "Bitte machen Sie alle [[Angaben]].",
   "Die [[Angaben]] im Formular sind klar.",
-  "Ohne [[Angabe]] einer Adresse kann ich nichts schicken.",
-  "Laut [[Angaben]] der Firma ist das Produkt neu.",
+  "Ohne [[Angaben]] kann ich nichts schicken.",
+  "Diese [[Angaben]] kommen von der Firma.",
   "Meine [[Angaben]] stimmen.",
   "Hier fehlt eine [[Angabe]].",
-  "Die [[Angabe]] der Uhrzeit ist wichtig.",
+  "Die [[Angabe]] zur Uhrzeit ist wichtig.",
   "Ich brauche Ihre [[Angaben]] für die Rechnung.",
   "Haben Sie die [[Angaben]] auf dem Ausweis kontrolliert?"
  ],
@@ -522,7 +522,7 @@
   "Die Schweiz und Österreich liegen in den [[Alpen]].",
   "Ich möchte die [[Alpen]] sehen.",
   "Mein Onkel wohnt in den [[Alpen]].",
-  "Die Berge der [[Alpen]] sind schön.",
+  "Die Berge in den [[Alpen]] sind schön.",
   "Im Sommer wandern wir in den [[Alpen]].",
   "Von hier sieht man die [[Alpen]].",
   "Das Hotel liegt mitten in den [[Alpen]]."
@@ -548,15 +548,15 @@
   "Wir essen heute [[zu Mittag]] Pizza.",
   "Die Kinder essen [[zu Mittag]] in der Schule.",
   "Möchtest du mit mir [[zu Mittag]] essen?",
-  "Gestern habe ich [[zu Mittag]] einen Salat gegessen.",
+  "Gestern haben wir [[zu Mittag]] einen Salat gegessen.",
   "Ich esse nie [[zu Mittag]] Fleisch."
  ],
  "w1527": [
   "Mein Arm ist [[gebrochen]].",
   "Mein Bein ist nicht [[gebrochen]].",
-  "Ich habe mein Bein [[gebrochen]].",
+  "Mein Bruder hat sich das Bein [[gebrochen]].",
   "Der Stock ist [[gebrochen]].",
-  "Der Ring ist [[gebrochen]].",
+  "Sein Bein ist [[gebrochen]].",
   "Die Brille ist [[gebrochen]].",
   "Hast du dir das Bein [[gebrochen]]?",
   "Sie hat den Arm [[gebrochen]] und kann nicht schreiben.",

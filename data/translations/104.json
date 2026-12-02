@@ -2,7 +2,7 @@
  "w1585": {
   "Mein [[Po]] tut weh.": "У меня болит попа.",
   "Das Kind sitzt auf dem [[Po]].": "Ребёнок сидит на попе.",
-  "Die Hose ist am [[Po]] zu eng.": "Брюки в попе слишком узкие.",
+  "Die Hose ist am [[Po]] zu eng.": "Брюки на попе слишком тесные.",
   "Die Mutter wäscht dem Kind den [[Po]].": "Мама моет ребёнку попу.",
   "Im Fitnessstudio trainieren wir Beine und [[Po]].": "В фитнес-зале мы тренируем ноги и ягодицы.",
   "Hast du Schmerzen am [[Po]]?": "У тебя болит попа?",
@@ -81,7 +81,7 @@
   "Der Test ist für beide [[Geschlechter]].": "Тест предназначен для обоих полов.",
   "Im Pass steht dein [[Geschlecht]].": "В паспорте указан твой пол.",
   "Welches [[Geschlecht]] hat das Kind?": "Какого пола ребёнок?",
-  "Mann und Frau haben ein anderes [[Geschlecht]].": "У мужчины и женщины разный пол."
+  "Ich schreibe mein [[Geschlecht]] ins Formular.": "Я вписываю свой пол в анкету."
  },
  "w1428": {
   "Ich lese einen [[Reise-Blog]].": "Я читаю блог о путешествиях.",
@@ -128,7 +128,7 @@
   "Ich wohne gern [[zentral]].": "Я люблю жить в центре.",
   "Ist das Hotel [[zentral]]?": "Отель в центре?",
   "Mein Büro ist [[zentral]], aber teuer.": "Мой офис в центре, но дорогой.",
-  "Das Krankenhaus liegt sehr [[zentral]].": "Больница расположена очень удобно, в центре.",
+  "Das Krankenhaus liegt sehr [[zentral]].": "Больница находится в самом центре.",
   "Die Schule liegt nicht [[zentral]], aber der Bus fährt oft.": "Школа не в центре, но автобус ходит часто."
  },
  "w0333": {
@@ -151,7 +151,7 @@
   "Die [[To-Do-Liste]] hilft mir im Alltag.": "Список дел помогает мне в повседневной жизни.",
   "Hast du schon deine [[To-Do-Liste]] gemacht?": "Ты уже составил свой список дел?",
   "Ich mache eine neue [[To-Do-Liste]] für morgen.": "Я составляю новый список дел на завтра.",
-  "Die [[To-Do-Listen]] meiner Kollegen sind kurz.": "Списки дел у моих коллег короткие.",
+  "Meine Kollegen haben kurze [[To-Do-Listen]].": "У моих коллег короткие списки дел.",
   "Die [[To-Do-Liste]] liegt auf dem Schreibtisch.": "Список дел лежит на письменном столе.",
   "Meine [[To-Do-Liste]] ist im Handy.": "Мой список дел в телефоне."
  },
@@ -221,10 +221,10 @@
   "Hast du einen guten [[Wein-Tipp]]?": "У тебя есть хороший совет, какое вино взять?",
   "Der [[Wein-Tipp]] von Anna ist toll.": "Совет Анны по вину просто отличный.",
   "Die [[Wein-Tipps]] in der Zeitschrift sind gut.": "Советы по вину в журнале хорошие.",
-  "Mein Onkel gibt uns einen [[Wein-Tipp]].": "Мой дядя советует нам вино.",
+  "Mein Onkel gibt uns einen [[Wein-Tipp]].": "Мой дядя даёт нам совет по вину.",
   "Der Kellner hat einen [[Wein-Tipp]].": "У официанта есть совет по вину.",
   "Ich suche einen [[Wein-Tipp]] für das Abendessen.": "Я ищу совет, какое вино взять к ужину.",
-  "Dieser [[Wein-Tipp]] ist nicht teuer.": "Это недорогой совет по вину.",
+  "Dieser [[Wein-Tipp]] ist sehr gut.": "Этот совет по вину очень хороший.",
   "Danke für den [[Wein-Tipp]]!": "Спасибо за совет по вину!"
  },
  "w1919": {
@@ -291,13 +291,13 @@
   "Der [[Schmuck]] ist teuer.": "Украшения дорогие.",
   "Ich trage gern [[Schmuck]].": "Я люблю носить украшения.",
   "Meine Mutter hat viel [[Schmuck]].": "У моей мамы много украшений.",
-  "Ich kaufe [[Schmuck]] für meine Freundin.": "Я покупаю украшения для своей девушки.",
+  "Ich kaufe [[Schmuck]] für meine Freundin.": "Я покупаю украшения для своей подруги.",
   "Der [[Schmuck]] liegt im Schrank.": "Украшения лежат в шкафу.",
   "Der [[Schmuck]] ist von meiner Oma.": "Эти украшения от моей бабушки.",
   "Zu dem Kleid passt der [[Schmuck]] perfekt.": "К этому платью украшения подходят идеально.",
   "Im Geschäft gibt es schönen [[Schmuck]].": "В магазине есть красивые украшения.",
   "Ich trage keinen [[Schmuck]].": "Я не ношу украшения.",
-  "Wo hast du den [[Schmuck]] gekauft?": "Где ты купила эти украшения?"
+  "Wo hast du den [[Schmuck]] gekauft?": "Где ты купил эти украшения?"
  },
  "w0439": {
   "Die [[Premiere]] ist am Freitag.": "Премьера в пятницу.",
@@ -409,7 +409,7 @@
  },
  "w1394": {
   "Der [[Tourismus]] ist wichtig für die Stadt.": "Туризм важен для города.",
-  "Im Sommer gibt es viel [[Tourismus]].": "Летом много туристов.",
+  "Im Sommer gibt es viel [[Tourismus]].": "Летом туризм очень оживлён.",
   "Ich arbeite im [[Tourismus]].": "Я работаю в туризме.",
   "Der [[Tourismus]] in Spanien ist groß.": "Туризм в Испании развит.",
   "Mein Bruder studiert [[Tourismus]].": "Мой брат изучает туризм.",
@@ -424,9 +424,9 @@
   "Ist das [[zeitlich]] möglich?": "Это возможно по времени?",
   "[[Zeitlich]] ist es heute schwierig.": "По времени сегодня сложно.",
   "Wir sind [[zeitlich]] sehr flexibel.": "У нас очень гибкий график.",
-  "Der [[zeitliche]] Plan ist gut.": "Временной план хороший.",
+  "Wir haben keine [[zeitlichen]] Probleme.": "У нас нет проблем со временем.",
   "Wir haben ein [[zeitliches]] Problem.": "У нас проблема со временем.",
-  "Von Berlin nach Hamburg ist es [[zeitlich]] nicht weit.": "От Берлина до Гамбурга по времени недалеко.",
+  "Der Mittwoch geht [[zeitlich]] gut.": "Среда по времени подходит.",
   "Die [[zeitliche]] Planung ist wichtig.": "Планирование по времени важно.",
   "Passt Montag [[zeitlich]] für dich?": "Тебе подходит понедельник по времени?",
   "Mit dem Zug geht es [[zeitlich]] besser.": "На поезде по времени получается лучше."
@@ -448,11 +448,11 @@
   "Wir wohnen [[südlich]] von Hamburg.": "Мы живём к югу от Гамбурга.",
   "Der Park ist [[südlich]] vom Bahnhof.": "Парк находится к югу от вокзала.",
   "Italien liegt [[südlich]] von Österreich.": "Италия находится к югу от Австрии.",
-  "Das Hotel liegt [[südlich]] der Stadt.": "Отель находится к югу от города.",
+  "Das Hotel liegt [[südlich]] von der Stadt.": "Отель находится к югу от города.",
   "[[Südlich]] von Berlin gibt es viele Seen.": "К югу от Берлина много озёр.",
   "Liegt das Dorf [[südlich]] von Bonn?": "Эта деревня находится к югу от Бонна?",
   "Spanien liegt [[südlich]] von Frankreich.": "Испания находится к югу от Франции.",
-  "Wir fahren [[südlich]] von Wien nach Italien.": "Мы едем в Италию через места южнее Вены.",
+  "Die Schweiz liegt [[südlich]] von Deutschland.": "Швейцария находится к югу от Германии.",
   "Die Alpen liegen [[südlich]] von Deutschland.": "Альпы находятся к югу от Германии."
  },
  "w1928": {
@@ -473,7 +473,7 @@
   "Der [[Umzug]] war anstrengend.": "Переезд был изматывающим.",
   "Mein [[Umzug]] nach Berlin ist im Mai.": "Мой переезд в Берлин в мае.",
   "Meine Freunde kommen zum [[Umzug]].": "Мои друзья приходят на переезд.",
-  "Der [[Umzug]] kostet viel Geld.": "Переезд стоит больших денег.",
+  "Der [[Umzug]] kostet viel Geld.": "Переезд стоит много денег.",
   "Nach dem [[Umzug]] habe ich ein großes Zimmer.": "После переезда у меня будет большая комната.",
   "Wie war dein [[Umzug]]?": "Как прошёл твой переезд?",
   "Im Sommer sind [[Umzüge]] oft teuer.": "Летом переезды часто дорогие.",
@@ -510,10 +510,10 @@
   "Meine [[Motivation]] ist groß.": "У меня большая мотивация.",
   "Wie finde ich [[Motivation]] für den Sport?": "Как найти мотивацию для занятий спортом?",
   "Die Musik gibt mir [[Motivation]].": "Музыка даёт мне мотивацию.",
-  "Mein Chef gibt uns viel [[Motivation]].": "Мой начальник мотивирует нас.",
+  "Mein Chef gibt uns viel [[Motivation]].": "Мой начальник даёт нам много мотивации.",
   "Ohne [[Motivation]] arbeite ich nicht gern.": "Без мотивации я не люблю работать.",
   "Die [[Motivation]] fehlt mir.": "Мне не хватает мотивации.",
-  "Die [[Motivationen]] der Schüler sind verschieden.": "У учеников разная мотивация."
+  "Die Schüler haben verschiedene [[Motivationen]].": "У учеников разная мотивация."
  },
  "w0558": {
   "Ich esse [[Honig]] mit Brot.": "Я ем мёд с хлебом.",

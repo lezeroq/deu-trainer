@@ -14,7 +14,7 @@
  "w1106": {
   "Ein [[Senior]] sitzt im Park.": "Пожилой человек сидит в парке.",
   "Die [[Senioren]] spielen im Park Karten.": "Пожилые люди играют в парке в карты.",
-  "Mein Opa ist [[Senior]] und lebt in Hamburg.": "Мой дедушка пожилой человек и живёт в Гамбурге.",
+  "Der [[Senior]] wohnt in Hamburg.": "Пожилой человек живёт в Гамбурге.",
   "Der [[Senior]] bekommt einen Rabatt.": "Пожилой человек получает скидку.",
   "Die [[Seniorin]] fragt nach dem Weg.": "Пожилая женщина спрашивает дорогу.",
   "Was kostet das Ticket für [[Senioren]]?": "Сколько стоит билет для пожилых людей?",
@@ -39,10 +39,10 @@
   "Das [[Semester]] beginnt im Oktober.": "Семестр начинается в октябре.",
   "Wie lange dauert ein [[Semester]]?": "Сколько длится семестр?",
   "Im [[Semester]] habe ich viel Arbeit.": "В семестр у меня много работы.",
-  "Maria studiert schon das dritte [[Semester]].": "Мария уже учится на третьем семестре.",
+  "Maria ist schon im dritten [[Semester]].": "Мария уже в третьем семестре.",
   "Am Ende vom [[Semester]] schreiben wir einen Test.": "В конце семестра мы пишем тест.",
   "Dieses [[Semester]] lerne ich Französisch.": "В этом семестре я учу французский.",
-  "Zwei [[Semester]] sind ein Jahr.": "Два семестра это один год.",
+  "Zwei [[Semester]] sind ein Jahr.": "Два семестра — это один год.",
   "Das erste [[Semester]] ist oft schwer.": "Первый семестр часто трудный.",
   "Nach dem [[Semester]] mache ich Urlaub.": "После семестра я поеду в отпуск.",
   "In diesem [[Semester]] hat Tim viele Kurse.": "В этом семестре у Тима много курсов."
@@ -99,12 +99,12 @@
   "Welche [[Qualifikation]] brauche ich für den Job?": "Какая квалификация нужна мне для этой работы?",
   "Er hat eine gute [[Qualifikation]].": "У него хорошая квалификация.",
   "Für diesen Beruf braucht man eine [[Qualifikation]].": "Для этой профессии нужна квалификация.",
-  "Ihre [[Qualifikationen]] stehen in der Bewerbung.": "Ваша квалификация указана в резюме.",
+  "Ihre [[Qualifikationen]] stehen in der Bewerbung.": "Её квалификации указаны в заявлении о приёме на работу.",
   "Mit dieser [[Qualifikation]] findest du leicht einen Job.": "С такой квалификацией ты легко найдёшь работу.",
   "Hast du eine [[Qualifikation]] als Lehrerin?": "У тебя есть квалификация учителя?",
   "Die Firma sucht Leute mit [[Qualifikationen]].": "Фирма ищет людей с квалификацией.",
-  "Welche [[Qualifikationen]] hat der Bewerber?": "Какая квалификация у соискателя?",
-  "Die Ausbildung ist eine wichtige [[Qualifikation]].": "Профессиональное обучение это важная квалификация.",
+  "Welche [[Qualifikationen]] hat der Bewerber?": "Какие квалификации у соискателя?",
+  "Die Ausbildung ist eine wichtige [[Qualifikation]].": "Профессиональное обучение — это важная квалификация.",
   "Ohne [[Qualifikation]] bekommt man hier keinen Job.": "Без квалификации здесь работу не получить."
  },
  "w1406": {
@@ -113,11 +113,11 @@
   "Im Text gibt es drei [[Korrekturen]].": "В тексте три исправления.",
   "Danke für die [[Korrektur]]!": "Спасибо за исправление!",
   "Hier ist meine [[Korrektur]].": "Вот моё исправление.",
-  "Die [[Korrektur]] dauert nur eine Stunde.": "Проверка и исправление займут всего час.",
+  "Die [[Korrektur]] dauert nur eine Stunde.": "Исправление занимает всего час.",
   "Siehst du die [[Korrekturen]] auf der Seite?": "Ты видишь исправления на странице?",
   "Ich brauche noch eine [[Korrektur]] von dir.": "Мне нужно от тебя ещё одно исправление.",
   "Nach der [[Korrektur]] ist der Text richtig.": "После исправления текст правильный.",
-  "Die Übersetzung braucht eine [[Korrektur]].": "Перевод нужно исправить."
+  "Die Übersetzung braucht eine [[Korrektur]].": "Переводу нужно исправление."
  },
  "w1075": {
   "Die [[Musik-Arena]] ist sehr groß.": "Концертная арена очень большая.",
@@ -174,7 +174,7 @@
   "Am Sonntag hört man die [[Glocken]] in der ganzen Stadt.": "В воскресенье колокола слышно по всему городу.",
   "An der Tür hängt eine [[Glocke]].": "На двери висит колокольчик.",
   "Die [[Glocke]] ist alt und groß.": "Колокол старый и большой.",
-  "Ich drücke auf die [[Glocke]].": "Я нажимаю на звонок.",
+  "Ich höre die [[Glocke]] der Kirche.": "Я слышу колокол церкви.",
   "Die Kirche hat drei [[Glocken]].": "В церкви три колокола.",
   "Im Dorf klingt die [[Glocke]] jeden Morgen.": "В деревне колокол звонит каждое утро.",
   "Die Kinder hören die [[Glocke]] und gehen in die Klasse.": "Дети слышат звонок и идут в класс."
@@ -210,8 +210,8 @@
   "Wir suchen einen [[Fotografen]] für die Feier.": "Мы ищем фотографа на праздник.",
   "Die [[Fotografen]] warten vor dem Hotel.": "Фотографы ждут перед отелем.",
   "Der [[Fotograf]] zeigt uns die Bilder.": "Фотограф показывает нам снимки.",
-  "Das ist eine bekannte [[Fotografin]].": "Это известный фотограф.",
-  "Als [[Fotograf]] reist man viel.": "Фотограф много путешествует.",
+  "Das ist eine bekannte [[Fotografin]].": "Это известная женщина-фотограф.",
+  "Als [[Fotograf]] reist man viel.": "Фотографы много путешествуют.",
   "Ich kenne einen [[Fotografen]] in Wien.": "Я знаю одного фотографа в Вене.",
   "Die [[Fotografin]] arbeitet für eine Zeitung.": "Фотограф работает на газету."
  },
@@ -240,7 +240,7 @@
   "Unter dem [[Schreibtisch]] schläft der Hund.": "Под письменным столом спит собака."
  },
  "w0165": {
-  "Ich mache einen [[Workshop]].": "Я хожу на мастер-класс.",
+  "Ich mache einen [[Workshop]].": "Я участвую в мастер-классе.",
   "Der [[Workshop]] beginnt um zehn Uhr.": "Мастер-класс начинается в десять часов.",
   "Der [[Workshop]] dauert zwei Stunden.": "Мастер-класс длится два часа.",
   "Wir haben am Freitag einen [[Workshop]].": "В пятницу у нас мастер-класс.",
@@ -267,29 +267,29 @@
   "Wir gehen in die [[Kneipe]].": "Мы идём в пивную.",
   "Die [[Kneipe]] ist gleich um die Ecke.": "Пивная совсем рядом, за углом.",
   "In der [[Kneipe]] trinken wir Bier.": "В пивной мы пьём пиво.",
-  "Die [[Kneipe]] ist am Montag nicht offen.": "В понедельник пивная закрыта.",
+  "Die [[Kneipe]] ist am Montag geschlossen.": "В понедельник пивная закрыта.",
   "Es gibt hier viele [[Kneipen]].": "Здесь много пивных.",
   "Am Abend treffe ich Freunde in der [[Kneipe]].": "Вечером я встречаюсь с друзьями в пивной.",
   "Die [[Kneipe]] ist klein, aber nett.": "Пивная маленькая, но уютная.",
   "Kennst du eine gute [[Kneipe]] in der Nähe?": "Ты знаешь хорошую пивную поблизости?",
-  "Die [[Kneipen]] in der Altstadt sind voll.": "Пивные в старом городе полные.",
+  "Die [[Kneipen]] in der Altstadt sind voll.": "Пивные в старом городе переполнены.",
   "Hinter der [[Kneipe]] gibt es einen Garten.": "За пивной есть сад."
  },
  "w1373": {
   "Im Februar ist [[Karneval]].": "В феврале карнавал.",
   "Wir feiern [[Karneval]].": "Мы празднуем карнавал.",
-  "Der [[Karneval]] ist ein großes Fest.": "Карнавал это большой праздник.",
+  "Der [[Karneval]] ist ein großes Fest.": "Карнавал — это большой праздник.",
   "Die Kinder lieben den [[Karneval]].": "Дети обожают карнавал.",
   "Kommst du zum [[Karneval]]?": "Ты придёшь на карнавал?",
   "Der [[Karneval]] ist in Deutschland sehr bekannt.": "Карнавал в Германии очень известен.",
   "Zum [[Karneval]] gibt es viel Musik.": "На карнавале много музыки.",
   "Ich mag [[Karneval]] nicht so gern.": "Я не очень люблю карнавал.",
   "Im Winter ist in vielen Städten [[Karneval]].": "Зимой во многих городах проходит карнавал.",
-  "Beim [[Karneval]] sieht man viele Leute mit Mützen.": "На карнавале видно много людей в шапках."
+  "Beim [[Karneval]] sind viele Leute auf der Straße.": "На карнавале много людей на улице."
  },
  "w1460": {
   "Das [[Verb]] steht auf Platz zwei.": "Глагол стоит на втором месте.",
-  "Gehen ist ein [[Verb]].": "Gehen это глагол.",
+  "Gehen ist ein [[Verb]].": "«Gehen» — это глагол.",
   "Welches [[Verb]] ist das?": "Какой это глагол?",
   "Die [[Verben]] sind schwer.": "Глаголы трудные.",
   "Ich lerne heute zehn [[Verben]].": "Сегодня я учу десять глаголов.",
@@ -315,7 +315,7 @@
   "Ich bin [[flexibel]].": "Я гибкий человек, меня легко устроить.",
   "Meine Arbeit ist sehr [[flexibel]].": "У меня очень гибкая работа.",
   "Wir haben [[flexible]] Termine.": "У нас гибкие сроки.",
-  "Bist du morgen [[flexibel]]?": "Ты завтра свободен по времени?",
+  "Bist du morgen [[flexibel]]?": "Ты завтра можешь подстроиться по времени?",
   "Der Job hat eine [[flexible]] Arbeitszeit.": "На этой работе гибкий график.",
   "Das Ticket ist [[flexibel]].": "Билет с возможностью изменения.",
   "Wir sind bei der Reise [[flexibel]].": "В поездке мы можем подстроиться.",
@@ -352,7 +352,7 @@
   "Die [[Packung]] ist fast leer.": "Упаковка почти пустая.",
   "Eine [[Packung]] Kaffee kostet fünf Euro.": "Пачка кофе стоит пять евро.",
   "Auf der [[Packung]] steht der Preis.": "На упаковке написана цена.",
-  "Wir brauchen zwei [[Packungen]] Milch.": "Нам нужно две упаковки молока.",
+  "Wir brauchen zwei [[Packungen]] Milch.": "Нам нужны две упаковки молока.",
   "Die [[Packung]] ist offen.": "Упаковка открыта.",
   "Hast du eine [[Packung]] Zucker?": "У тебя есть пачка сахара?",
   "Die [[Packungen]] liegen im Regal.": "Упаковки лежат на полке.",
@@ -373,7 +373,7 @@
  },
  "w1535": {
   "Obst hat viele [[Vitamine]].": "В фруктах много витаминов.",
-  "Ich nehme ein [[Vitamin]] aus der Apotheke.": "Я принимаю витамин из аптеки.",
+  "Ich kaufe [[Vitamine]] in der Apotheke.": "Я покупаю витамины в аптеке.",
   "Das [[Vitamin]] ist gut für die Gesundheit.": "Витамин полезен для здоровья.",
   "Im Winter brauchen wir mehr [[Vitamine]].": "Зимой нам нужно больше витаминов.",
   "Der Saft hat viele [[Vitamine]].": "В соке много витаминов.",
@@ -398,7 +398,7 @@
  "w1716": {
   "Ich brauche einen [[Gürtel]].": "Мне нужен ремень.",
   "Der [[Gürtel]] ist braun.": "Ремень коричневый.",
-  "Die Hose ist zu groß, ich nehme einen [[Gürtel]].": "Брюки велики, я надену ремень.",
+  "Die Hose ist zu groß, ich nehme einen [[Gürtel]].": "Брюки велики, я возьму ремень.",
   "Wo ist mein [[Gürtel]]?": "Где мой ремень?",
   "Der [[Gürtel]] passt gut zur Hose.": "Ремень хорошо подходит к брюкам.",
   "Er trägt einen schwarzen [[Gürtel]].": "Он носит чёрный ремень.",
@@ -421,7 +421,7 @@
  },
  "w0516": {
   "Ich gehe in den [[Supermarkt]].": "Я иду в супермаркет.",
-  "Der [[Supermarkt]] ist direkt am Bahnhof.": "Супермаркет прямо на вокзале.",
+  "Der [[Supermarkt]] ist direkt am Bahnhof.": "Супермаркет прямо у вокзала.",
   "Im [[Supermarkt]] kaufe ich Brot und Milch.": "В супермаркете я покупаю хлеб и молоко.",
   "Am Sonntag ist der [[Supermarkt]] geschlossen.": "В воскресенье супермаркет закрыт.",
   "Es gibt hier zwei [[Supermärkte]].": "Здесь два супермаркета.",
@@ -509,9 +509,9 @@
   "Am [[folgenden]] Tag regnet es.": "На следующий день идёт дождь.",
   "Beantworten Sie die [[folgenden]] Fragen.": "Ответьте на следующие вопросы.",
   "Die [[folgende]] Seite ist leer.": "Следующая страница пустая.",
-  "Im [[folgenden]] Jahr ziehe ich um.": "В следующем году я переезжаю.",
+  "Die [[folgenden]] Fragen sind leicht.": "Следующие вопросы лёгкие.",
   "Wir brauchen [[folgende]] Zutaten: Mehl, Zucker und Eier.": "Нам нужны следующие ингредиенты: мука, сахар и яйца.",
-  "Der [[folgende]] Zug fährt um zehn Uhr.": "Следующий поезд отправляется в десять часов.",
+  "Die [[folgende]] Frage ist leicht.": "Следующий вопрос лёгкий.",
   "Das [[folgende]] Beispiel ist leicht.": "Следующий пример лёгкий.",
   "Im [[folgenden]] Dialog sprechen zwei Freunde.": "В следующем диалоге разговаривают двое друзей."
  },
@@ -558,7 +558,7 @@
   "Der [[Clown]] hat eine rote Nase.": "У клоуна красный нос.",
   "Auf dem Fest gibt es zwei [[Clowns]].": "На празднике два клоуна.",
   "Ich habe Angst vor [[Clowns]].": "Я боюсь клоунов.",
-  "Der [[Clown]] macht Musik.": "Клоун играет музыку.",
+  "Der [[Clown]] hat große Schuhe.": "У клоуна большие туфли.",
   "Das Foto zeigt einen [[Clown]].": "На фото клоун.",
   "Der [[Clown]] kommt zur Party.": "Клоун приходит на вечеринку.",
   "Mein Bruder ist der [[Clown]] in der Klasse.": "Мой брат клоун в классе."

@@ -41,7 +41,7 @@
   "Hast du Lust auf [[Improtheater]]?",
   "Im [[Improtheater]] gibt es keinen Text.",
   "Meine Freundin spielt im [[Improtheater]].",
-  "Das Programm des [[Improtheaters]] ist neu.",
+  "Das Programm im [[Improtheater]] ist neu.",
   "Wann beginnt der Abend im [[Improtheater]]?",
   "Im [[Improtheater]] lachen wir viel.",
   "Ich möchte einmal im [[Improtheater]] spielen.",
@@ -54,10 +54,10 @@
   "Bis zum [[Konzertbeginn]] ist noch Zeit.",
   "Der [[Konzertbeginn]] steht auf dem Ticket.",
   "Nach dem [[Konzertbeginn]] kommt niemand mehr rein.",
-  "Wegen des Wetters ist der [[Konzertbeginn]] später.",
+  "Heute ist der [[Konzertbeginn]] später.",
   "Weißt du den [[Konzertbeginn]]?",
   "Zum [[Konzertbeginn]] sind alle Plätze voll.",
-  "Pünktlich zum [[Konzertbeginn]] beginnt es zu regnen."
+  "Pünktlich zum [[Konzertbeginn]] regnet es."
  ],
  "w0885": [
   "Das ist meine [[Traumwohnung]].",
@@ -74,14 +74,14 @@
  "w1429": [
   "Mein [[Mathematiklehrer]] ist sehr nett.",
   "Der [[Mathematiklehrer]] erklärt die Aufgabe.",
-  "Meine [[Mathematiklehrerin]] heißt Frau Schulz.",
+  "Mein [[Mathematiklehrer]] heißt Herr Müller.",
   "Wo ist der [[Mathematiklehrer]]?",
   "Der [[Mathematiklehrer]] gibt uns viele Aufgaben.",
   "Wir fragen unseren [[Mathematiklehrer]].",
-  "Sie ist von Beruf [[Mathematiklehrerin]].",
+  "Er ist von Beruf [[Mathematiklehrer]].",
   "An unserer Schule arbeiten drei [[Mathematiklehrer]].",
   "Der [[Mathematiklehrer]] ist heute krank.",
-  "Wir haben eine neue [[Mathematiklehrerin]]."
+  "Wir haben einen neuen [[Mathematiklehrer]]."
  ],
  "w1755": [
   "Käse ist ein [[Milchprodukt]].",
@@ -160,11 +160,11 @@
   "Mein Vater hat oft [[Rückenschmerzen]].",
   "Hast du [[Rückenschmerzen]]?",
   "Gegen [[Rückenschmerzen]] hilft Bewegung.",
-  "Wegen der [[Rückenschmerzen]] gehe ich zum Arzt.",
+  "Mit [[Rückenschmerzen]] gehe ich zum Arzt.",
   "Nach der Arbeit am Computer bekomme ich [[Rückenschmerzen]].",
-  "Der [[Rückenschmerz]] ist schlimm.",
+  "Die [[Rückenschmerzen]] sind schlimm.",
   "Was kann ich bei [[Rückenschmerzen]] tun?",
-  "Der [[Rückenschmerz]] kommt oft vom Stress.",
+  "[[Rückenschmerzen]] kommen oft vom Stress.",
   "Sie hat seit gestern [[Rückenschmerzen]]."
  ],
  "w1668": [
@@ -272,7 +272,7 @@
   "In München gibt es viele [[Kulturveranstaltungen]].",
   "Die [[Kulturveranstaltung]] findet in der Halle statt.",
   "Wir organisieren eine [[Kulturveranstaltung]].",
-  "Das Programm der [[Kulturveranstaltung]] ist interessant.",
+  "Die [[Kulturveranstaltung]] hat ein interessantes Programm.",
   "Meine Familie mag [[Kulturveranstaltungen]]."
  ],
  "w1082": [
@@ -308,7 +308,7 @@
   "Die Bilder sind von der [[Fotoagentur]].",
   "Die [[Fotoagenturen]] in Berlin sind bekannt.",
   "Die [[Fotoagentur]] hat viele Kunden.",
-  "Er ist Chef einer [[Fotoagentur]].",
+  "Er arbeitet in einer [[Fotoagentur]].",
   "Die [[Fotoagentur]] macht Fotos für Zeitungen."
  ],
  "w1871": [
@@ -343,7 +343,7 @@
   "Sie hat zwei [[Lieblingskleider]].",
   "Das [[Lieblingskleid]] passt dir super.",
   "Ich wasche mein [[Lieblingskleid]] mit der Hand.",
-  "Das [[Lieblingskleid]] meiner Mutter ist rot.",
+  "Meine Mutter hat ein rotes [[Lieblingskleid]].",
   "Im [[Lieblingskleid]] ist sie glücklich.",
   "Meine Schwester hat ihr [[Lieblingskleid]] verloren."
  ],
@@ -511,9 +511,9 @@
   "Die [[Marketingagentur]] organisiert unser Sommerfest.",
   "Die [[Marketingagentur]] ruft uns morgen an.",
   "Die [[Marketingagenturen]] in Hamburg sind groß.",
-  "Die Rechnung der [[Marketingagentur]] ist hoch.",
+  "Die Rechnung von der [[Marketingagentur]] ist hoch.",
   "Eine [[Marketingagentur]] braucht gute Ideen.",
-  "Im Team der [[Marketingagentur]] arbeiten zehn Leute."
+  "In der [[Marketingagentur]] arbeiten zehn Leute."
  ],
  "w1199": [
   "Ich bin bei einer [[Personalagentur]] angemeldet.",

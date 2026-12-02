@@ -18,8 +18,8 @@
   "Am [[Wellnesswochenende]] gehen wir in die Sauna.": "В спа-выходные мы идём в сауну.",
   "Wie war euer [[Wellnesswochenende]]?": "Как прошли ваши спа-выходные?",
   "Ich schenke Anna ein [[Wellnesswochenende]].": "Я дарю Анне спа-выходные.",
-  "Das Hotel bietet im Herbst zwei [[Wellnesswochenenden]] an.": "Осенью отель предлагает двое спа-выходных.",
-  "Nach dem [[Wellnesswochenende]] bin ich total entspannt.": "После спа-выходных я совершенно расслаблен.",
+  "Das Hotel bietet im Herbst zwei [[Wellnesswochenenden]] an.": "Осенью отель предлагает два спа-уикенда.",
+  "Nach dem [[Wellnesswochenende]] bin ich total entspannt.": "После спа-выходных я чувствую себя совершенно расслабленно.",
   "Das [[Wellnesswochenende]] beginnt am Freitag.": "Спа-выходные начинаются в пятницу.",
   "Ein [[Wellnesswochenende]] mit Massage und Sauna ist perfekt.": "Спа-выходные с массажем и сауной — это идеально."
  },
@@ -62,17 +62,17 @@
  "w1168": {
   "Ich brauche eine [[Farbkopie]].": "Мне нужна цветная копия.",
   "Eine [[Farbkopie]] kostet 50 Cent.": "Цветная копия стоит 50 центов.",
-  "Machen Sie bitte eine [[Farbkopie]]?": "Сделайте, пожалуйста, цветную копию.",
+  "Können Sie bitte eine [[Farbkopie]] machen?": "Вы не могли бы сделать цветную копию?",
   "Die [[Farbkopie]] ist sehr gut.": "Цветная копия очень хорошая.",
   "Ich möchte drei [[Farbkopien]].": "Я хочу три цветные копии.",
   "Die [[Farbkopien]] sind teuer.": "Цветные копии дорогие.",
   "Der Kopierer macht [[Farbkopien]].": "Копировальный аппарат делает цветные копии.",
   "Hier kann man [[Farbkopien]] machen.": "Здесь можно делать цветные копии.",
   "Die [[Farbkopie]] ist leider zu dunkel.": "Цветная копия, к сожалению, слишком тёмная.",
-  "Wo bekomme ich eine [[Farbkopie]] vom Foto?": "Где мне сделать цветную копию фотографии?"
+  "Wo bekomme ich eine [[Farbkopie]] vom Foto?": "Где я могу получить цветную копию фотографии?"
  },
  "w0785": {
-  "Wir treffen uns in meiner [[Lieblingskneipe]].": "Мы встречаемся в моём любимом баре.",
+  "Wir treffen uns in meiner [[Lieblingskneipe]].": "Мы встречаемся в моём любимом пабе.",
   "Meine [[Lieblingskneipe]] ist gleich um die Ecke.": "Мой любимый паб прямо за углом.",
   "Wir treffen uns in der [[Lieblingskneipe]].": "Мы встречаемся в любимом пабе.",
   "In meiner [[Lieblingskneipe]] gibt es gutes Bier.": "В моём любимом пабе подают хорошее пиво.",
@@ -170,14 +170,14 @@
  "w1372": {
   "Wir machen ein [[Skiwochenende]].": "Мы устраиваем лыжные выходные.",
   "Das [[Skiwochenende]] war super.": "Лыжные выходные были супер.",
-  "Ich freue mich auf das [[Skiwochenende]].": "Я радуюсь предстоящим лыжным выходным.",
+  "Ich freue mich auf das [[Skiwochenende]].": "Я с нетерпением жду лыжных выходных.",
   "Das [[Skiwochenende]] kostet 150 Euro.": "Лыжные выходные стоят 150 евро.",
   "Am [[Skiwochenende]] ist das Wetter schön.": "В лыжные выходные погода хорошая.",
   "Kommst du mit zum [[Skiwochenende]]?": "Ты поедешь с нами на лыжные выходные?",
   "Für das [[Skiwochenende]] brauche ich eine warme Jacke.": "Для лыжных выходных мне нужна тёплая куртка.",
-  "Im Winter machen wir zwei [[Skiwochenenden]].": "Зимой мы устраиваем двое лыжных выходных.",
-  "Nach dem [[Skiwochenende]] bin ich müde.": "После лыжных выходных я устал.",
-  "Hast du Lust auf ein [[Skiwochenende]] in Österreich?": "Хочешь лыжные выходные в Австрии?"
+  "Im Winter machen wir zwei [[Skiwochenenden]].": "Зимой мы устраиваем два лыжных уикенда.",
+  "Nach dem [[Skiwochenende]] bin ich müde.": "После лыжных выходных я без сил.",
+  "Hast du Lust auf ein [[Skiwochenende]] in Österreich?": "Хочешь провести лыжные выходные в Австрии?"
  },
  "w1459": {
   "Der [[Reisetermin]] ist im Juli.": "Поездка запланирована на июль.",
@@ -200,7 +200,7 @@
   "Wie viel kostet der [[Kletterkurs]]?": "Сколько стоит курс скалолазания?",
   "Hat die Halle einen [[Kletterkurs]] für Anfänger?": "Есть ли в зале курс скалолазания для начинающих?",
   "Die [[Kletterkurse]] beginnen im Mai.": "Курсы скалолазания начинаются в мае.",
-  "Für den [[Kletterkurs]] brauchen Sie Sportkleidung.": "Для курса скалолазания нужна спортивная одежда.",
+  "Für den [[Kletterkurs]] brauchen Sie Sportkleidung.": "Для курса скалолазания вам нужна спортивная одежда.",
   "Wir haben einen [[Kletterkurs]] in den Alpen gebucht.": "Мы забронировали курс скалолазания в Альпах."
  },
  "w1732": {
@@ -235,7 +235,7 @@
   "Gegen [[Halsschmerzen]] trinke ich warmen Tee.": "От боли в горле я пью тёплый чай.",
   "Wegen der [[Halsschmerzen]] spreche ich nicht viel.": "Из-за боли в горле я мало говорю.",
   "Die [[Halsschmerzen]] sind schlimm.": "Горло болит ужасно.",
-  "Mein Kind hat [[Halsschmerzen]] und Schnupfen.": "У моего ребёнка болит горло и насморк.",
+  "Mein Kind hat [[Halsschmerzen]] und Schnupfen.": "У моего ребёнка боль в горле и насморк.",
   "Die Tablette hilft gegen [[Halsschmerzen]].": "Таблетка помогает от боли в горле.",
   "Ich habe keine [[Halsschmerzen]] mehr.": "У меня больше не болит горло."
  },
@@ -244,7 +244,7 @@
   "Das [[Abschlussfeuerwerk]] beginnt um zehn Uhr.": "Финальный фейерверк начинается в десять часов.",
   "Das [[Abschlussfeuerwerk]] war fantastisch.": "Финальный фейерверк был фантастический.",
   "Wir warten auf das [[Abschlussfeuerwerk]].": "Мы ждём финальный фейерверк.",
-  "Das Fest hat ein großes [[Abschlussfeuerwerk]].": "На празднике будет большой финальный фейерверк.",
+  "Das Fest hat ein großes [[Abschlussfeuerwerk]].": "На празднике есть большой финальный фейерверк.",
   "Die Kinder lieben das [[Abschlussfeuerwerk]].": "Дети обожают финальный фейерверк.",
   "Wann ist das [[Abschlussfeuerwerk]]?": "Когда финальный фейерверк?",
   "Das [[Abschlussfeuerwerk]] ist sehr laut.": "Финальный фейерверк очень громкий.",
@@ -265,8 +265,8 @@
  },
  "w1060": {
   "Ich mache einen [[Gitarrenkurs]].": "Я хожу на курс игры на гитаре.",
-  "Der [[Gitarrenkurs]] ist am Montag.": "Курс игры на гитаре по понедельникам.",
-  "Der [[Gitarrenkurs]] macht viel Spaß.": "Курс игры на гитаре очень весёлый.",
+  "Der [[Gitarrenkurs]] ist am Montag.": "Курс игры на гитаре в понедельник.",
+  "Der [[Gitarrenkurs]] macht viel Spaß.": "На курсе игры на гитаре очень весело.",
   "Im [[Gitarrenkurs]] lerne ich neue Songs.": "На курсе игры на гитаре я учу новые песни.",
   "Wie lange dauert der [[Gitarrenkurs]]?": "Как долго длится курс игры на гитаре?",
   "Tim besucht einen [[Gitarrenkurs]] für Anfänger.": "Тим ходит на курс игры на гитаре для начинающих.",
@@ -331,14 +331,14 @@
   "An der [[Buchausleihe]] zeige ich meinen Ausweis.": "На выдаче книг я показываю своё удостоверение.",
   "Die [[Buchausleihe]] schließt um 18 Uhr.": "Выдача книг закрывается в 18 часов.",
   "Bei der [[Buchausleihe]] bekomme ich zwei Bücher.": "На выдаче книг я получаю две книги.",
-  "Die [[Buchausleihe]] ist für vier Wochen.": "Книги выдаются на четыре недели.",
+  "Die [[Buchausleihe]] ist am Montag geschlossen.": "Выдача книг в понедельник закрыта.",
   "Die [[Buchausleihen]] sind in der Uni gratis.": "Выдача книг в университете бесплатная.",
   "Ich stehe an der [[Buchausleihe]] und warte.": "Я стою у выдачи книг и жду."
  },
  "w1310": {
   "Mein [[Reisedatum]] ist im Mai.": "Дата моей поездки — в мае.",
-  "Wie ist Ihr [[Reisedatum]]?": "Какая у вас дата поездки?",
-  "Bitte schreiben Sie Ihr [[Reisedatum]] ins Formular.": "Пожалуйста, впишите дату поездки в форму.",
+  "Ist das Ihr [[Reisedatum]]?": "Это ваша дата поездки?",
+  "Bitte schreiben Sie Ihr [[Reisedatum]] ins Formular.": "Пожалуйста, впишите дату поездки в анкету.",
   "Das [[Reisedatum]] steht auf dem Ticket.": "Дата поездки указана на билете.",
   "Mein [[Reisedatum]] ist leider falsch.": "Моя дата поездки, к сожалению, неверная.",
   "Das [[Reisedatum]] ist noch nicht klar.": "Дата поездки ещё не ясна.",
@@ -388,7 +388,7 @@
   "Das [[Aktivprogramm]] beginnt um neun Uhr.": "Программа активного отдыха начинается в девять часов.",
   "Im [[Aktivprogramm]] gibt es Yoga und Gymnastik.": "В программе активного отдыха есть йога и гимнастика.",
   "Das [[Aktivprogramm]] ist für Kinder und Erwachsene.": "Программа активного отдыха рассчитана на детей и взрослых.",
-  "Wie ist das [[Aktivprogramm]] heute?": "Какая сегодня программа активного отдыха?",
+  "Was steht heute im [[Aktivprogramm]]?": "Что сегодня в программе активного отдыха?",
   "Das [[Aktivprogramm]] im Ferienpark ist super.": "Программа активного отдыха в парк-отеле супер.",
   "Ich nehme am [[Aktivprogramm]] teil.": "Я участвую в программе активного отдыха.",
   "Die [[Aktivprogramme]] sind im Preis inklusive.": "Программы активного отдыха включены в цену.",
@@ -557,10 +557,10 @@
   "Im [[Traumzimmer]] gibt es ein Sofa und einen Fernseher.": "В комнате мечты есть диван и телевизор.",
   "Wie sieht dein [[Traumzimmer]] aus?": "Как выглядит комната твоей мечты?",
   "Ich suche mein [[Traumzimmer]] im Internet.": "Я ищу комнату своей мечты в интернете.",
-  "Das Hotel hat ein [[Traumzimmer]] mit Balkon.": "В отеле есть идеальный номер с балконом.",
+  "Das Hotel hat ein [[Traumzimmer]] mit Balkon.": "В отеле есть номер мечты с балконом.",
   "Das [[Traumzimmer]] hat ein großes Bett.": "В комнате мечты большая кровать.",
   "Mein [[Traumzimmer]] hat Fenster zum Garten.": "В комнате моей мечты окна в сад.",
   "Dieses Zimmer ist kein [[Traumzimmer]].": "Эта комната — не комната мечты.",
-  "Die [[Traumzimmer]] im Hotel sind teuer.": "Идеальные номера в отеле дорогие."
+  "Die [[Traumzimmer]] im Hotel sind teuer.": "Номера мечты в отеле дорогие."
  }
 }

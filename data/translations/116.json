@@ -41,7 +41,7 @@
   "Hast du Lust auf [[Improtheater]]?": "Хочешь сходить на импровизационный театр?",
   "Im [[Improtheater]] gibt es keinen Text.": "В импровизационном театре нет текста.",
   "Meine Freundin spielt im [[Improtheater]].": "Моя подруга играет в импровизационном театре.",
-  "Das Programm des [[Improtheaters]] ist neu.": "Программа импровизационного театра новая.",
+  "Das Programm im [[Improtheater]] ist neu.": "Программа в импровизационном театре новая.",
   "Wann beginnt der Abend im [[Improtheater]]?": "Во сколько начинается вечер в импровизационном театре?",
   "Im [[Improtheater]] lachen wir viel.": "В импровизационном театре мы много смеёмся.",
   "Ich möchte einmal im [[Improtheater]] spielen.": "Я хочу когда-нибудь сыграть в импровизационном театре.",
@@ -54,10 +54,10 @@
   "Bis zum [[Konzertbeginn]] ist noch Zeit.": "До начала концерта ещё есть время.",
   "Der [[Konzertbeginn]] steht auf dem Ticket.": "Начало концерта указано на билете.",
   "Nach dem [[Konzertbeginn]] kommt niemand mehr rein.": "После начала концерта уже никого не пускают.",
-  "Wegen des Wetters ist der [[Konzertbeginn]] später.": "Из-за погоды начало концерта сдвинули на более позднее время.",
+  "Heute ist der [[Konzertbeginn]] später.": "Сегодня начало концерта позже.",
   "Weißt du den [[Konzertbeginn]]?": "Ты знаешь, во сколько начало концерта?",
   "Zum [[Konzertbeginn]] sind alle Plätze voll.": "К началу концерта все места заняты.",
-  "Pünktlich zum [[Konzertbeginn]] beginnt es zu regnen.": "Ровно к началу концерта начинается дождь."
+  "Pünktlich zum [[Konzertbeginn]] regnet es.": "Ровно к началу концерта идёт дождь."
  },
  "w0885": {
   "Das ist meine [[Traumwohnung]].": "Это квартира моей мечты.",
@@ -74,14 +74,14 @@
  "w1429": {
   "Mein [[Mathematiklehrer]] ist sehr nett.": "Мой учитель математики очень добрый.",
   "Der [[Mathematiklehrer]] erklärt die Aufgabe.": "Учитель математики объясняет задачу.",
-  "Meine [[Mathematiklehrerin]] heißt Frau Schulz.": "Мою учительницу математики зовут фрау Шульц.",
+  "Mein [[Mathematiklehrer]] heißt Herr Müller.": "Моего учителя математики зовут господин Мюллер.",
   "Wo ist der [[Mathematiklehrer]]?": "Где учитель математики?",
   "Der [[Mathematiklehrer]] gibt uns viele Aufgaben.": "Учитель математики задаёт нам много заданий.",
   "Wir fragen unseren [[Mathematiklehrer]].": "Мы спросим нашего учителя математики.",
-  "Sie ist von Beruf [[Mathematiklehrerin]].": "Она по профессии учительница математики.",
+  "Er ist von Beruf [[Mathematiklehrer]].": "Он по профессии учитель математики.",
   "An unserer Schule arbeiten drei [[Mathematiklehrer]].": "В нашей школе работают три учителя математики.",
   "Der [[Mathematiklehrer]] ist heute krank.": "Учитель математики сегодня болеет.",
-  "Wir haben eine neue [[Mathematiklehrerin]].": "У нас новая учительница математики."
+  "Wir haben einen neuen [[Mathematiklehrer]].": "У нас новый учитель математики."
  },
  "w1755": {
   "Käse ist ein [[Milchprodukt]].": "Сыр — молочный продукт.",
@@ -144,7 +144,7 @@
   "Das [[Schlittenfahren]] am Berg ist toll.": "Кататься на санках с горы — здорово."
  },
  "w1965": {
-  "Ich besuche einen [[Abendkurs]].": "Я хожу на вечерние курсы.",
+  "Ich besuche einen [[Abendkurs]].": "Я посещаю вечерний курс.",
   "Der [[Abendkurs]] beginnt um 18 Uhr.": "Вечерний курс начинается в 18 часов.",
   "Mein [[Abendkurs]] ist am Dienstag.": "Мой вечерний курс во вторник.",
   "Wir lernen Spanisch im [[Abendkurs]].": "Мы учим испанский на вечернем курсе.",
@@ -160,11 +160,11 @@
   "Mein Vater hat oft [[Rückenschmerzen]].": "У моего отца часто болит спина.",
   "Hast du [[Rückenschmerzen]]?": "У тебя болит спина?",
   "Gegen [[Rückenschmerzen]] hilft Bewegung.": "От боли в спине помогает движение.",
-  "Wegen der [[Rückenschmerzen]] gehe ich zum Arzt.": "Из-за боли в спине я иду к врачу.",
+  "Mit [[Rückenschmerzen]] gehe ich zum Arzt.": "Из-за боли в спине я иду к врачу.",
   "Nach der Arbeit am Computer bekomme ich [[Rückenschmerzen]].": "После работы за компьютером у меня начинает болеть спина.",
-  "Der [[Rückenschmerz]] ist schlimm.": "Боль в спине ужасная.",
+  "Die [[Rückenschmerzen]] sind schlimm.": "Боль в спине сильная.",
   "Was kann ich bei [[Rückenschmerzen]] tun?": "Что мне делать при боли в спине?",
-  "Der [[Rückenschmerz]] kommt oft vom Stress.": "Боль в спине часто бывает от стресса.",
+  "[[Rückenschmerzen]] kommen oft vom Stress.": "Боль в спине часто бывает от стресса.",
   "Sie hat seit gestern [[Rückenschmerzen]].": "У неё со вчерашнего дня болит спина."
  },
  "w1668": {
@@ -272,7 +272,7 @@
   "In München gibt es viele [[Kulturveranstaltungen]].": "В Мюнхене много культурных мероприятий.",
   "Die [[Kulturveranstaltung]] findet in der Halle statt.": "Культурное мероприятие проходит в зале.",
   "Wir organisieren eine [[Kulturveranstaltung]].": "Мы организуем культурное мероприятие.",
-  "Das Programm der [[Kulturveranstaltung]] ist interessant.": "Программа культурного мероприятия интересная.",
+  "Die [[Kulturveranstaltung]] hat ein interessantes Programm.": "У культурного мероприятия интересная программа.",
   "Meine Familie mag [[Kulturveranstaltungen]].": "Моя семья любит культурные мероприятия."
  },
  "w1082": {
@@ -297,7 +297,7 @@
   "Ich habe den [[Wortanfang]] vergessen.": "Я забыл начало слова.",
   "Die [[Wortanfänge]] sind hier gleich.": "Начала слов здесь одинаковые.",
   "Dieser [[Wortanfang]] ist schwer für mich.": "Это начало слова мне трудно даётся.",
-  "Viele [[Wortanfänge]] sind schwer für Anfänger.": "Многие начала слов трудны для начинающих."
+  "Viele [[Wortanfänge]] sind schwer für Anfänger.": "Начало многих слов трудно для начинающих."
  },
  "w1438": {
   "Meine Schwester arbeitet in einer [[Fotoagentur]].": "Моя сестра работает в фотоагентстве.",
@@ -308,7 +308,7 @@
   "Die Bilder sind von der [[Fotoagentur]].": "Эти снимки от фотоагентства.",
   "Die [[Fotoagenturen]] in Berlin sind bekannt.": "Фотоагентства в Берлине известны.",
   "Die [[Fotoagentur]] hat viele Kunden.": "У фотоагентства много клиентов.",
-  "Er ist Chef einer [[Fotoagentur]].": "Он директор фотоагентства.",
+  "Er arbeitet in einer [[Fotoagentur]].": "Он работает в фотоагентстве.",
   "Die [[Fotoagentur]] macht Fotos für Zeitungen.": "Фотоагентство делает фото для газет."
  },
  "w1871": {
@@ -333,7 +333,7 @@
   "Wir zeigen heute einen [[Jazztanz]].": "Сегодня мы покажем джазовый танец.",
   "Der [[Jazztanz]] ist schwierig, aber schön.": "Джазовый танец сложный, но красивый.",
   "Die [[Jazztänze]] auf der Bühne sind toll.": "Джазовые танцы на сцене — просто класс.",
-  "Nach dem [[Jazztanz]] bin ich fit.": "После джазового танца я бодр."
+  "Nach dem [[Jazztanz]] bin ich fit.": "После джазового танца я в форме."
  },
  "w1735": {
   "Mein [[Lieblingskleid]] ist blau.": "Моё любимое платье синее.",
@@ -343,7 +343,7 @@
   "Sie hat zwei [[Lieblingskleider]].": "У неё два любимых платья.",
   "Das [[Lieblingskleid]] passt dir super.": "Любимое платье тебе очень идёт.",
   "Ich wasche mein [[Lieblingskleid]] mit der Hand.": "Я стираю своё любимое платье вручную.",
-  "Das [[Lieblingskleid]] meiner Mutter ist rot.": "Любимое платье моей мамы красное.",
+  "Meine Mutter hat ein rotes [[Lieblingskleid]].": "У моей мамы красное любимое платье.",
   "Im [[Lieblingskleid]] ist sie glücklich.": "В любимом платье она счастлива.",
   "Meine Schwester hat ihr [[Lieblingskleid]] verloren.": "Моя сестра потеряла своё любимое платье."
  },
@@ -366,10 +366,10 @@
   "Die [[Glückwunschkarte]] ist schön.": "Поздравительная открытка красивая.",
   "Wo kann ich eine [[Glückwunschkarte]] kaufen?": "Где можно купить поздравительную открытку?",
   "Ich habe eine [[Glückwunschkarte]] bekommen.": "Я получил поздравительную открытку.",
-  "Auf der [[Glückwunschkarte]] steht mein Name.": "На открытке написано моё имя.",
+  "Auf der [[Glückwunschkarte]] steht mein Name.": "На поздравительной открытке написано моё имя.",
   "Die [[Glückwunschkarten]] liegen auf dem Tisch.": "Поздравительные открытки лежат на столе.",
   "Er schickt jedes Jahr eine [[Glückwunschkarte]].": "Он каждый год отправляет поздравительную открытку.",
-  "Wir kaufen viele [[Glückwunschkarten]] für Weihnachten.": "Мы покупаем много открыток к Рождеству."
+  "Wir kaufen viele [[Glückwunschkarten]] für Weihnachten.": "Мы покупаем много поздравительных открыток к Рождеству."
  },
  "w1944": {
   "Der [[Fahrkartenschalter]] ist im Bahnhof.": "Билетная касса находится на вокзале.",
@@ -468,7 +468,7 @@
   "Das [[Online-Modemagazin]] schickt jeden Montag einen Newsletter.": "Онлайн-журнал о моде присылает рассылку каждый понедельник."
  },
  "w1454": {
-  "Wir machen eine [[Schiffstour]].": "Мы совершаем прогулку на корабле.",
+  "Wir machen eine [[Schiffstour]].": "Мы отправляемся на прогулку на корабле.",
   "Die [[Schiffstour]] startet um elf Uhr.": "Прогулка на корабле начинается в одиннадцать часов.",
   "Die [[Schiffstour]] dauert eine Stunde.": "Прогулка на корабле длится час.",
   "Auf der [[Schiffstour]] sehen wir die Altstadt.": "Во время прогулки на корабле мы увидим старый город.",
@@ -511,9 +511,9 @@
   "Die [[Marketingagentur]] organisiert unser Sommerfest.": "Маркетинговое агентство организует наш летний праздник.",
   "Die [[Marketingagentur]] ruft uns morgen an.": "Маркетинговое агентство позвонит нам завтра.",
   "Die [[Marketingagenturen]] in Hamburg sind groß.": "Маркетинговые агентства в Гамбурге большие.",
-  "Die Rechnung der [[Marketingagentur]] ist hoch.": "Счёт маркетингового агентства очень большой.",
+  "Die Rechnung von der [[Marketingagentur]] ist hoch.": "Счёт от маркетингового агентства большой.",
   "Eine [[Marketingagentur]] braucht gute Ideen.": "Маркетинговому агентству нужны хорошие идеи.",
-  "Im Team der [[Marketingagentur]] arbeiten zehn Leute.": "В команде маркетингового агентства работают десять человек."
+  "In der [[Marketingagentur]] arbeiten zehn Leute.": "В маркетинговом агентстве работают десять человек."
  },
  "w1199": {
   "Ich bin bei einer [[Personalagentur]] angemeldet.": "Я зарегистрирован в кадровом агентстве.",
@@ -525,7 +525,7 @@
   "Die [[Personalagentur]] sucht Leute für Hotels.": "Кадровое агентство ищет людей для отелей.",
   "Mit der [[Personalagentur]] finde ich schnell eine Stelle.": "С кадровым агентством я быстро найду место.",
   "Ich habe einen Termin in der [[Personalagentur]].": "У меня встреча в кадровом агентстве.",
-  "Die [[Personalagentur]] braucht deine Bewerbung.": "Кадровому агентству нужно твоё резюме."
+  "Die [[Personalagentur]] braucht deine Bewerbung.": "Кадровому агентству нужна твоя заявка."
  },
  "w0968": {
   "Wandern ist eine schöne [[Freizeitaktivität]].": "Походы — прекрасное занятие в свободное время.",
@@ -533,7 +533,7 @@
   "Tanzen ist eine tolle [[Freizeitaktivität]].": "Танцы — отличное занятие для досуга.",
   "Es gibt viele [[Freizeitaktivitäten]] in der Stadt.": "В городе много возможностей для досуга.",
   "Unsere Gruppe plant eine neue [[Freizeitaktivität]].": "Наша группа планирует новое занятие для досуга.",
-  "Meine [[Freizeitaktivitäten]] sind Yoga und Tennis.": "Мои увлечения — йога и теннис.",
+  "Meine [[Freizeitaktivitäten]] sind Yoga und Tennis.": "Мои занятия в свободное время — йога и теннис.",
   "Die [[Freizeitaktivität]] ist günstig.": "Это занятие для досуга недорогое.",
   "Hast du eine [[Freizeitaktivität]] mit Freunden?": "Есть ли у тебя занятие для досуга с друзьями?",
   "Eine [[Freizeitaktivität]] ohne Handy ist gut.": "Занятие для досуга без телефона — это хорошо.",

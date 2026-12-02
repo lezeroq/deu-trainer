@@ -6,7 +6,7 @@
   "Zum Fisch trinken wir [[Weißwein]].",
   "Ein Glas [[Weißwein]], bitte.",
   "Dieser [[Weißwein]] schmeckt sehr gut.",
-  "Mein Vater mag [[Weißwein]] nicht.",
+  "Mein Vater mag keinen [[Weißwein]].",
   "Wir haben drei [[Weißweine]] im Angebot.",
   "Der [[Weißwein]] kostet nur sieben Euro.",
   "Wo ist der [[Weißwein]]? Ich finde ihn nicht."
@@ -150,7 +150,7 @@
   "Die [[Philharmonie]] ist groß und schön.",
   "In der [[Philharmonie]] spielt ein Orchester.",
   "Ich kaufe zwei Karten für die [[Philharmonie]].",
-  "Der Eingang der [[Philharmonie]] ist dort rechts.",
+  "Der Eingang zur [[Philharmonie]] ist dort rechts.",
   "Berlin hat eine berühmte [[Philharmonie]].",
   "Wo ist die [[Philharmonie]], bitte?",
   "In Deutschland gibt es viele [[Philharmonien]]."
@@ -192,7 +192,7 @@
   "Nach dem [[Fußballspiel]] gehen wir in die Kneipe."
  ],
  "w0040": [
-  "Ich höre gern ein [[Chanson]].",
+  "Ich höre gern [[Chansons]].",
   "Das [[Chanson]] ist aus Frankreich.",
   "Dieses [[Chanson]] ist sehr schön.",
   "Meine Oma mag [[Chansons]].",
@@ -350,13 +350,13 @@
  "w1354": [
   "Meine Oma hat drei [[Urenkel]].",
   "Das ist der [[Urenkel]] von Frau Weber.",
-  "Die [[Urenkelin]] ist erst ein Jahr alt.",
+  "Der [[Urenkel]] ist erst ein Jahr alt.",
   "Mein Opa spielt gern mit seinem [[Urenkel]].",
-  "Sie schenkt ihrer [[Urenkelin]] ein Buch.",
+  "Sie schenkt ihrem [[Urenkel]] ein Buch.",
   "Der [[Urenkel]] ist der Sohn von meinem Enkel.",
   "Die [[Urenkel]] kommen am Sonntag zu Besuch.",
   "Er hat zwei Kinder, vier Enkel und sechs [[Urenkel]].",
-  "Frau Müller ist 95 Jahre alt und hat eine [[Urenkelin]].",
+  "Frau Müller ist 95 Jahre alt und hat einen [[Urenkel]].",
   "Der Opa erzählt seinen [[Urenkeln]] eine Geschichte."
  ],
  "w1114": [
@@ -409,14 +409,14 @@
  ],
  "w1382": [
   "Wir suchen einen [[Babysitter]].",
-  "Die [[Babysitterin]] kommt um sieben Uhr.",
-  "Meine Tochter hat eine nette [[Babysitterin]].",
+  "Der [[Babysitter]] kommt um sieben Uhr.",
+  "Meine Tochter hat einen netten [[Babysitter]].",
   "Der [[Babysitter]] spielt mit den Kindern.",
   "Mein Bruder arbeitet als [[Babysitter]].",
   "Haben Sie einen [[Babysitter]] für Samstagabend?",
   "Der [[Babysitter]] bekommt zehn Euro pro Stunde.",
-  "Die [[Babysitterin]] ist schon da.",
-  "Ich rufe die [[Babysitterin]] an.",
+  "Der [[Babysitter]] ist schon da.",
+  "Ich rufe den [[Babysitter]] an.",
   "Wir brauchen heute Abend keinen [[Babysitter]]."
  ],
  "w1534": [
@@ -533,7 +533,7 @@
   "Mein [[Ladegerät]] ist leider kaputt.",
   "Wo ist das [[Ladegerät]]?",
   "Mein [[Ladegerät]] liegt zu Hause.",
-  "Ich habe mein [[Ladegerät]] vergessen.",
+  "Ich habe mein [[Ladegerät]] nicht dabei.",
   "Das [[Ladegerät]] kostet 20 Euro.",
   "Im Hotel gibt es [[Ladegeräte]].",
   "Mein Laptop braucht ein anderes [[Ladegerät]].",
