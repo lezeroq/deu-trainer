@@ -728,7 +728,9 @@ check((await text(".qrows")).includes("Отдыхают"), "queue summary on the
   await p.evaluate(
     (id, out) => {
       window.da1.setLevel(id, 7);
-      Object.assign(window.da1.state.learn.progress[id], { iv: 1, n: 6 });
+      // learned today without a wrong answer: first("good")
+      const lr = window.da1.today();
+      Object.assign(window.da1.state.learn.progress[id], { iv: 1, n: 6, st: 2.3065, df: 2.1181, lr });
       window.da1.setLevel(out, 6);
       Object.assign(window.da1.state.learn.progress[out], { iv: 0, n: 20, w: 3, st: 9.4, df: 4.2, lr: "2026-01-05" });
       location.hash = "drills";
@@ -1974,54 +1976,6 @@ check(
 await page.emulateMediaFeatures([{ name: "prefers-color-scheme", value: "light" }]);
 await click('[data-act="set-lang"][data-v="ru"]');
 
-/* ---------------- verbs in progress from the path before (DESIGN 11.2) ---------------- */
-
-// Progress written by the version with steps 0–8 (an early forms choice at step 2) moves once, at the next start,
-// to the same exercise on the new path; a regular verb has no forms steps and falls back to step 4.
-await click('[data-act="go"][data-tab="learn"]');
-await page.evaluate(() => {
-  const p = window.da1.state.learn.progress;
-  const old = (s, extra = {}) => ({ s, f: 1, at: 0, p: 0, iv: 0, due: null, clean: true, n: 9, w: 1, t: 0, ...extra });
-  p["verben-test:sein"] = old(8, { p: 4 });
-  p["verben-test:fahren"] = old(3);
-  p["verben-test:arbeiten"] = old(6);
-  p["verben-test:aufstehen"] = old(8, { iv: 2, due: "2099-01-01" });
-  localStorage.removeItem("da1:v2:mark:formsPath2");
-  window.da1.again("verben-test:sein"); // saves the progress
-});
-await page.reload({ waitUntil: "networkidle0" });
-await page.waitForSelector(".kpis");
-const migrated = await page.evaluate(() =>
-  ["sein", "fahren", "arbeiten", "aufstehen"].map((id) => {
-    const e = window.da1.state.learn.progress["verben-test:" + id];
-    return [e.s, e.p, e.f, e.due];
-  }),
-);
-check(
-  JSON.stringify(migrated) ===
-    JSON.stringify([
-      [7, 1, 0, null],
-      [2, 0, 0, null],
-      [4, 0, 0, null],
-      [7, 0, 0, "2099-01-01"],
-    ]),
-  `old steps of verbs moved to the new path: ${JSON.stringify(migrated)}`,
-);
-check(
-  await page.evaluate(() => localStorage.getItem("da1:v2:mark:formsPath2") !== null),
-  "… once: the device remembers it",
-);
-await page.evaluate(() => {
-  window.da1.state.learn.progress["verben-test:fahren"].s = 3;
-  window.da1.again("verben-test:fahren");
-});
-await page.reload({ waitUntil: "networkidle0" });
-await page.waitForSelector(".kpis");
-check(
-  (await page.evaluate(() => window.da1.state.learn.progress["verben-test:fahren"].s)) === 3,
-  "new progress is not moved again",
-);
-
 /* ---------------- persistence and offline ---------------- */
 
 await click('[data-act="go"][data-tab="learn"]');
@@ -2142,76 +2096,6 @@ const storageOf = (p) => p.evaluate(() => ({ ...localStorage }));
   await p.screenshot({ path: `${OUT}/${String(++n).padStart(2, "0")}-imported-progress.png` });
   await nextIsSensible(p, "backup import");
   await p.close();
-}
-
-// Progress from before the published version (tools/fixtures/backup-legacy.json, under another app name):
-// converted once (app/js/legacy.js), A: a built-in verb at step 5 moves to the review step of its forms path (7),
-// B: progress of a word moved from a1-extra to a1-core follows it. Once stored on a device (at boot), once imported.
-{
-  const fx = JSON.parse(fs.readFileSync(new URL("fixtures/backup-legacy.json", import.meta.url)));
-  const p0 = fx.learn.progress;
-  const review = (e) => ({ ...e, s: 7, p: 0, f: 0 });
-  const want = {
-    "a1-core:w0003": review(p0["a1-core:w0003"]),
-    "a1-core:w0026": review(p0["a1-core:w0026"]),
-    "a1-core:w0023": p0["a1-core:w0023"],
-    "a1-core:w0002": p0["a1-core:w0002"],
-    "a1-core:w1544": p0["a1-extra:w1544"],
-    "a1-core:w0451": p0["a1-extra:w0451"],
-    "a1-core:w0764": review(p0["a1-extra:w0764"]),
-    "a1-extra:w0975": review(p0["a1-extra:w0975"]),
-    "a1-extra:w1292": p0["a1-extra:w1292"],
-  };
-  const sameProgress = (got) =>
-    Object.keys(got).length === Object.keys(want).length &&
-    Object.entries(want).every(([k, e]) => JSON.stringify(got[k]) === JSON.stringify(e));
-  const verbsA = ["a1-core:w0003", "a1-core:w0026", "a1-extra:w0975"];
-
-  const stored = {
-    "da1:v2:learn": JSON.stringify(fx.learn),
-    "da1:v2:days": JSON.stringify(fx.days),
-    "da1:v2:settings": JSON.stringify(fx.settings),
-  };
-  const p = await freshProfile("legacy progress at boot", stored);
-  const after = await storageOf(p);
-  const learn = JSON.parse(after["da1:v2:learn"]);
-  check(
-    verbsA.every((k) => JSON.stringify(learn.progress[k]) === JSON.stringify(want[k])),
-    "legacy at boot (A): built-in verbs at step 5 are at the review step of their forms path",
-  );
-  check(
-    sameProgress(learn.progress) && learn.last === "a1-core:w1544",
-    "legacy at boot (B): moved words under a1-core, the further state kept, last moved",
-  );
-  check(after["da1:v2:mark:builtinForms1"] !== undefined, "legacy at boot: the device remembers it");
-  await p.reload({ waitUntil: "networkidle0" });
-  const again = JSON.parse((await storageOf(p))["da1:v2:learn"]);
-  check(
-    again.progress["a1-core:w0003"]?.s === 7 && !("a1-extra:w1544" in again.progress),
-    "legacy at boot: after a reload the converted progress stays",
-  );
-  await nextIsSensible(p, "legacy at boot");
-  await p.close();
-
-  const q = await freshProfile("legacy backup import");
-  await q.$eval('[data-act="go"][data-tab="settings"]', (el) => el.click());
-  await q.waitForSelector("#import-file");
-  await (await q.$("#import-file")).uploadFile("tools/fixtures/backup-legacy.json");
-  await sleep(800);
-  check((await q.$eval("#toast", (el) => el.textContent)).includes("загружен"), "legacy import: accepted");
-  const imported = JSON.parse((await storageOf(q))["da1:v2:learn"]);
-  check(
-    verbsA.every((k) => JSON.stringify(imported.progress[k]) === JSON.stringify(want[k])),
-    "legacy import (A): built-in verbs at step 5 are at the review step of their forms path",
-  );
-  check(
-    sameProgress(imported.progress) && imported.last === "a1-core:w1544",
-    "legacy import (B): moved words under a1-core, the further state kept, last moved",
-  );
-  await q.$eval('[data-act="go"][data-tab="learn"]', (el) => el.click());
-  await q.waitForSelector(".kpis");
-  await nextIsSensible(q, "legacy import");
-  await q.close();
 }
 
 // The app goes to the background while the first-start window is open (it saves the progress then): the window

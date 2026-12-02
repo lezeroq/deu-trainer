@@ -79,16 +79,6 @@ The build works with whatever content exists: `data/glosses.json`, `data/forms.j
 `data/examples/*.json` and `data/translations/*.json` may be missing, partial or half-written; a word then ships
 without what is missing (a word without a gloss shows its German word).
 
-## Updating from the version before publication
-
-- Progress moves with a backup: export it in the old app (Settings → save progress) and load it in the new one.
-  The import converts it once: built-in verbs that were learned or in their review stage continue on the review
-  step of their new forms path, and the progress of the 60 words that moved from A1+ to A1 moves with them.
-  Progress already stored on a device is converted the same way the first time the new version opens there.
-- Added sets are kept in the browser under the new app's own database, so they do not appear by themselves in
-  a new copy of the app (a new address or the renamed one); the backup carries them: export in the old app,
-  import in the new one.
-
 ## How learning works
 
 Every word climbs levels 0–4 (one exercise each, back after 8–14 exercises), then the review stage: the gap
@@ -104,8 +94,7 @@ late; wrong: it shrinks, the word stays in the queue until it is right and then 
 95 % when every review is right: 1, 3, 8, 19, 43, 89, 175 days; 1, 2, 4, 8, 16, 30, 53 after a word that had
 wrong answers while it was learned; 3, 9, 23, 54, 117, 180 after "Уже знаю" (or "я это знаю" on the word card,
 with an undo in the toast). Rests of 3 days and more are spread by a day or more, the longest rest is 180 days,
-and a word resting 21 days or more counts as mastered. Progress from before keeps its days and gets its state
-when first read (DESIGN 14.5).
+and a word resting 21 days or more counts as mastered.
 
 A verb with forms has levels 0–4 for the infinitive (card with the table, choice, vowels, letters, typed), then
 1a and 4a for the forms that differ from the regular pattern (chosen and typed, one sitting over those persons
@@ -152,9 +141,6 @@ either is right. It is no level and no part of the learning path: its answer nev
     0 days (the same-day formula is not ported): a right one leaves the stability as it is.
   - RANDOM: a wrong answer keeps `iv` (the days of the last rest; DESIGN 6.4 lowered it by one), since the
     next rest comes from the stability.
-  - The 14.5 conversion runs in `engine.fit` (every read of a word by the engine) and when a word wakes, before
-    its due day is cleared. Its `df` follows the right reviews it assumes: 2.12 → 2.09 and 5.11 → 5.07 for an
-    old "5 days" word.
 - **Gradual waking of reviews (new constant `REVIEW_ROOM`, now 8).** In the design every resting word re-enters
   the queue on its day, all at once and ahead of everything else. In the simulation at 150 exercises a day this
   stalls learning after about 360 words: the reviews of every learned word every ≤ 5 days need more than the
@@ -180,26 +166,19 @@ either is right. It is no level and no part of the learning path: its answer nev
     Sets screen shows "loading…" for them until then.
   - Importing a backup adds or replaces the added sets it contains and keeps other added sets; deleting an
     added set also forgets its switches (`settings.sets`, `settings.groupsOff`).
-  - No backward compatibility: the app stores under `da1:v2:` and does not read the `da1:v1:` data of the
-    previous version; format 1 backups are converted once with `tools/convert_backup.mjs` (owner's decision).
+  - No backward compatibility (owner's decision): the app reads and imports only the current shape of
+    progress (DESIGN 10.2).
 
 - **Verbs with forms (DESIGN 11)**, where the implementation fills in or differs from the text:
-  - No new stored field: `s` goes up to 7 and, at step 7, `p` counts the right answers (the backup check takes
-    the wider ranges, 0..8 and 0..10, for every word, since a word's set may not be present; 8 is the last step
-    of the first version of the verb path). A stored state read on another path (a set gained or lost `conj`, a
-    verb's forms changed) is fitted: a step beyond the path's last step becomes the last step, a step the path
-    does not have (5 and 6 for a regular verb) the one before.
-  - Verbs in progress from the first version of the path (steps 0–8, deployed for a few hours) move once per
-    device to the step of the same exercise (old 2 and 3 → 2, 4 → 3, … 8 → 7; a regular verb at old 6–7 → 4);
-    a marker `da1:v2:mark:formsPath2`, outside the progress and the backups, makes it happen only once. Only
-    words of added sets move: the built-in sets had no verbs with forms then.
-  - Built-in verbs with forms (2026-12-02): A1 has 161 of them (128 regular, 22 vowel-change, 11 others). Stored
-    progress of a built-in verb from before is converted once ("Updating" above, DESIGN 10.2). Simulation (150
-    a day, 90 %, A1 only, seeds 1–3, with the day ladder of 1–5 days before DESIGN 14): forms words median 7
-    exercises to their first rest (p90 10), ordinary words 7.7–7.8; form-in-a-sentence exercises median 4 % of a
-    day (max 9–12 %); the active queue median 31, p90 35, max 40; every A1 word learned once after 69–71 days,
-    against 66–67 days for the same 938 words without verb forms (62–63 for the 878 words of the earlier core
-    set).
+  - No new stored field: `s` goes up to 7 and, at step 7, `p` counts the right answers (the backup check takes `s` 0..7
+    and `p` 0..3 for every word, since a word's set may not be present). A stored state read on another path (a set
+    gained or lost `conj`, a verb's forms changed) is fitted: a step beyond the path's last step becomes the last step,
+    a step the path does not have (5 and 6 for a regular verb) the one before.
+  - Built-in verbs with forms (2026-12-02): A1 has 161 of them (128 regular, 22 vowel-change, 11 others). Simulation
+    (150 a day, 90 %, A1 only, seeds 1–3, with the day ladder of 1–5 days before DESIGN 14): forms words median 7
+    exercises to their first rest (p90 10), ordinary words 7.7–7.8; form-in-a-sentence exercises median 4 % of a day
+    (max 9–12 %); the active queue median 31, p90 35, max 40; every A1 word learned once after 69–71 days, against 66–67
+    days for the same 938 words without verb forms (62–63 for the 878 words of the earlier core set).
   - Which sentence step 7 shows is computed from the stored counters, not remembered: the person moves on with
     every right answer, so the reviews of a verb walk through its persons, a person's sentences come round
     in turn, a mistake brings the next sentence of the same person, and never the sentence shown just before
@@ -211,8 +190,6 @@ either is right. It is no level and no part of the learning path: its answer nev
   - The third mistake of a sitting step ends the sitting at once (one step back); the rest is not asked.
   - Three mistakes in a review of a forms word: one step back and learned again from there, as a word that
     drops out of its review stage (it keeps its stability and difficulty, DESIGN 14.3).
-  - Stored progress of the time of ten sentences (`p` 1–9 at step 7) is fitted to one when read, not marked
-    learned: its next right sentence learns it.
   - Step 4 (the infinitive typed, "as exercise 5a") keeps 5a's retry for "right word, wrong form"; in the forms
     typing and in sentences another form of the verb counts as wrong, with a note.
   - A forms word without any sentence that spells a person's form gets one typed form ("du ___ (sein)") as its

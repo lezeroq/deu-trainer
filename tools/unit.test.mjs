@@ -15,7 +15,6 @@ import * as X from "../app/js/exercises.js";
 import * as ST from "../app/js/stats.js";
 import * as SE from "../app/js/sets.js";
 import * as F from "../app/js/forms.js";
-import * as L from "../app/js/legacy.js";
 import * as FSRS from "../app/js/fsrs.js";
 import { checkBackup, DEFAULT_SETTINGS } from "../app/js/store.js";
 import { loadBuiltinSets } from "./builtin_sets.mjs";
@@ -25,6 +24,12 @@ const TODAY = "2026-03-27";
 const ids = (n, from = 1) => Array.from({ length: n }, (_, i) => `w${String(i + from).padStart(4, "0")}`);
 const ctx = (order, extra = {}) => ({ order, today: TODAY, rng: E.seeded(1), ...extra });
 const word = (s, extra = {}) => ({ ...E.fresh(0), s, ...extra });
+// Every learned word has a memory state (DESIGN 14.2): here that of a word learned for the first time on `day`.
+const memory = (day, w = 0) => {
+  const { st, df, lr } = E.learnFirst({ w }, day);
+  return { st, df, lr };
+};
+const ago = (n) => E.addDays(TODAY, -n);
 const between = (v, [lo, hi], base) => v >= base + lo && v <= base + hi;
 const r4 = (x) => Math.round(x * 1e4) / 1e4; // the engine stores st and df to 4 decimals
 
@@ -200,7 +205,7 @@ test("wrong twice at step 0 stays at step 0", () => {
 });
 
 test("wrong twice in the review stage: back to step 4, passed bits and interval cleared", () => {
-  const st = { tick: 0, last: null, progress: { a: word(5, { p: E.BIT_GAP, iv: 3 }) } };
+  const st = { tick: 0, last: null, progress: { a: word(5, { p: E.BIT_GAP, iv: 3, ...memory(ago(3)) }) } };
   E.answer(st, "a", "5a", false, ctx(["a"]));
   assert.deepEqual([st.progress.a.s, st.progress.a.p, st.progress.a.iv], [5, E.BIT_GAP, 3], "one wrong keeps all");
   E.answer(st, "a", "5a", false, ctx(["a"]));
@@ -208,8 +213,8 @@ test("wrong twice in the review stage: back to step 4, passed bits and interval 
 });
 
 test("a waking is graded once: a woken word is clean, its first answer the review, the rest of the day not", () => {
-  const st = { tick: 0, last: null, progress: { a: word(5, { iv: 3, due: TODAY, clean: false, st: 7.32, df: 2.11 }) } };
-  st.progress.a.lr = E.addDays(TODAY, -3);
+  const a = word(5, { iv: 3, due: TODAY, clean: false, st: 7.32, df: 2.11, lr: ago(3) });
+  const st = { tick: 0, last: null, progress: { a } };
   E.wake(st, TODAY, ["a"]);
   assert.equal(st.progress.a.clean, true);
   E.answer(st, "a", "5", false, ctx(["a"]));
@@ -223,9 +228,9 @@ test("exerciseFor: steps 0–4 are their level; review: 5 then 5a on the first p
   for (let s = 0; s < 5; s++) assert.equal(E.exerciseFor(word(s), E.seeded(1)), String(s));
   assert.equal(E.exerciseFor(word(5), E.seeded(1)), "5");
   assert.equal(E.exerciseFor(word(5, { p: E.BIT_GAP }), E.seeded(1)), "5a");
-  assert.equal(E.exerciseFor(word(5, { p: E.BIT_RECALL, iv: 2 }), E.seeded(1)), "5");
+  assert.equal(E.exerciseFor(word(5, { p: E.BIT_RECALL, iv: 2, ...memory(ago(2)) }), E.seeded(1)), "5");
   const rng = E.seeded(9);
-  const seen = new Set(Array.from({ length: 50 }, () => E.exerciseFor(word(5, { iv: 2 }), rng)));
+  const seen = new Set(Array.from({ length: 50 }, () => E.exerciseFor(word(5, { iv: 2, ...memory(ago(2)) }), rng)));
   assert.deepEqual([...seen].sort(), ["5", "5a"]);
 });
 
@@ -234,8 +239,8 @@ test("a resting word wakes on its day at step 5 with p = 0, at = 0, clean = true
     tick: 300,
     last: null,
     progress: {
-      a: word(5, { iv: 2, due: TODAY, clean: false, at: 120 }),
-      b: word(5, { iv: 2, due: E.addDays(TODAY, 1) }),
+      a: word(5, { iv: 2, due: TODAY, clean: false, at: 120, ...memory(ago(2)) }),
+      b: word(5, { iv: 2, due: E.addDays(TODAY, 1), ...memory(ago(1)) }),
     },
   };
   assert.equal(E.wake(st, TODAY), 1);
@@ -249,8 +254,8 @@ test("a resting word wakes on its day at step 5 with p = 0, at = 0, clean = true
 test("waking is gradual: at most REVIEW_ROOM review-stage words in the queue, earliest day first", () => {
   const order = ids(E.REVIEW_ROOM + 10);
   const st = { tick: 0, last: null, progress: {} };
-  order.forEach((id, i) => (st.progress[id] = word(5, { iv: 2, due: E.addDays(TODAY, -(i % 3)) })));
-  st.progress[order[0]] = word(5, { iv: 1 }); // already reviewing
+  order.forEach((id, i) => (st.progress[id] = word(5, { iv: 2, due: ago(i % 3), ...memory(ago((i % 3) + 2)) })));
+  st.progress[order[0]] = word(5, { iv: 1, ...memory(ago(1)) }); // already reviewing
   assert.equal(E.wake(st, TODAY, order), E.REVIEW_ROOM - 1);
   const woken = order.filter((id) => E.isActive(st.progress[id]));
   assert.equal(woken.length, E.REVIEW_ROOM);
@@ -269,7 +274,7 @@ test("waking never fills the queue beyond MAX_ACTIVE", () => {
   const order = ids(E.MAX_ACTIVE + 5);
   const st = { tick: 0, last: null, progress: {} };
   order.slice(0, E.MAX_ACTIVE - 2).forEach((id) => (st.progress[id] = word(1)));
-  order.slice(E.MAX_ACTIVE - 2).forEach((id) => (st.progress[id] = word(5, { iv: 1, due: TODAY })));
+  order.slice(E.MAX_ACTIVE - 2).forEach((id) => (st.progress[id] = word(5, { iv: 1, due: TODAY, ...memory(ago(1)) })));
   assert.equal(E.wake(st, TODAY, order), 2);
 });
 
@@ -369,7 +374,7 @@ test("rule 2 with only the last word eligible prefers another active word over a
 test("rule 5: no active words and nothing new: done for today", () => {
   const order = ids(3);
   const st = { tick: 0, last: null, progress: {} };
-  for (const id of order) st.progress[id] = word(5, { iv: 1, due: E.addDays(TODAY, 1) });
+  for (const id of order) st.progress[id] = word(5, { iv: 1, due: E.addDays(TODAY, 1), ...memory(TODAY) });
   const p = E.next(st, ctx(order));
   assert.equal(p.done, true);
   assert.equal(E.next(st, ctx(order, { today: E.addDays(TODAY, 1) })).id, order[0], "the next day they are back");
@@ -379,7 +384,7 @@ test("words outside the enabled sets are neither shown nor introduced, and keep 
   const core = ids(3),
     extra = ids(3, 100);
   const st = { tick: 0, last: null, progress: {} };
-  for (const id of core) st.progress[id] = word(5, { iv: 1, due: E.addDays(TODAY, 1) });
+  for (const id of core) st.progress[id] = word(5, { iv: 1, due: E.addDays(TODAY, 1), ...memory(TODAY) });
   st.progress[extra[0]] = word(2);
   assert.equal(E.next(st, ctx(core)).done, true);
   assert.deepEqual(st.progress[extra[0]], word(2));
@@ -391,7 +396,7 @@ test("woken reviews come before learning words (at = 0)", () => {
   const order = ids(12);
   const st = { tick: 500, last: null, progress: {} };
   for (const id of order.slice(0, 10)) st.progress[id] = word(2, { at: 480 });
-  st.progress.w0012 = word(5, { iv: 2, due: TODAY });
+  st.progress.w0012 = word(5, { iv: 2, due: TODAY, ...memory(ago(2)) });
   const p = E.next(st, ctx(order));
   assert.equal(p.id, "w0012");
 });
@@ -401,8 +406,8 @@ test("woken reviews come before learning words (at = 0)", () => {
 test("RANDOM picks only learned words, avoids the last one, and offers 5 and 5a", () => {
   const order = ids(6);
   const st = { tick: 0, last: "w0001", progress: {} };
-  st.progress.w0001 = word(5, { iv: 1, due: E.addDays(TODAY, 1) });
-  st.progress.w0002 = word(5, { iv: 5, due: E.addDays(TODAY, 3) });
+  st.progress.w0001 = word(5, { iv: 1, due: E.addDays(TODAY, 1), ...memory(TODAY) });
+  st.progress.w0002 = word(5, { iv: 3, due: E.addDays(TODAY, 3), ...memory(TODAY) });
   st.progress.w0003 = word(3);
   const c = ctx(order, { rng: E.seeded(5) });
   const picks = Array.from({ length: 40 }, () => E.randomNext(st, c));
@@ -412,21 +417,16 @@ test("RANDOM picks only learned words, avoids the last one, and offers 5 and 5a"
 });
 
 test("RANDOM: a correct answer changes nothing in the schedule; a wrong one sends the word back", () => {
-  const due = E.addDays(TODAY, 4);
-  const st = { tick: 20, last: null, progress: { a: word(5, { iv: 4, due, at: 3 }) } };
+  const due = E.addDays(TODAY, 2);
+  const learned = FSRS.review(FSRS.first("good"), 1, true);
+  const mem = { st: r4(learned.S), df: r4(learned.D), lr: ago(1) };
+  const st = { tick: 20, last: null, progress: { a: word(5, { iv: 3, due, at: 3, n: 8, ...mem }) } };
   const before = { ...st.progress.a };
   assert.equal(E.randomAnswer(st, "a", true, ctx(["a"])).relearn, false);
-  const after = st.progress.a;
-  assert.deepEqual([after.s, after.iv, after.due, after.at, after.p], [before.s, before.iv, due, 3, 0]);
-  const mem = { st: after.st, df: after.df, lr: after.lr };
-  assert.deepEqual(
-    [mem.st.toFixed(2), mem.lr],
-    ["28.16", E.addDays(due, -4)],
-    "an old 4-day word got its state (14.5)",
-  );
+  assert.deepEqual(st.progress.a, { ...before, n: 9 }, "only the exercise is counted");
   assert.equal(E.randomAnswer(st, "a", false, ctx(["a"])).relearn, true);
   const e = st.progress.a;
-  assert.deepEqual([e.s, e.due, e.p, e.f, e.clean, e.iv], [5, null, 0, 0, false, 4], "iv keeps the last rest");
+  assert.deepEqual([e.s, e.due, e.p, e.f, e.clean, e.iv], [5, null, 0, 0, false, 3], "iv keeps the last rest");
   assert.ok(between(e.at, E.GAP_BAD, st.tick));
   const wrong = FSRS.review({ S: mem.st, D: mem.df }, E.daysBetween(mem.lr, TODAY), false);
   assert.deepEqual([e.st, e.df, e.lr], [r4(wrong.S), r4(wrong.D), TODAY], "a wrong review of the model (14.3)");
@@ -472,7 +472,11 @@ test("'I know this' on a word in learning keeps its totals; on a learned word it
   assert.equal(E.markLearned(st, "a", TODAY).counted, false, "already learned");
   const dropped = { tick: 0, last: null, progress: { a: word(4, { n: 9 }) } }; // fell out of review: iv = 0
   assert.equal(E.markLearned(dropped, "a", TODAY).counted, true);
-  const resting = { tick: 0, last: null, progress: { a: word(5, { iv: 2, due: E.addDays(TODAY, 1) }) } };
+  const resting = {
+    tick: 0,
+    last: null,
+    progress: { a: word(5, { iv: 2, due: E.addDays(TODAY, 1), ...memory(ago(1)) }) },
+  };
   assert.equal(E.markLearned(resting, "a", TODAY).counted, false);
   assert.equal(resting.progress.a.due, E.addDays(TODAY, 3));
 });
@@ -505,9 +509,13 @@ test("'I know this' on a young word: the next new word takes its place at once, 
   // not for a word at step 3 or higher, a learned or resting word, or one never introduced
   st = { tick: 30, last: null, progress: { ...young(10), w0003: word(3) } };
   assert.equal(E.markLearned(st, "w0003", TODAY, "word", ctx).added, null, "step 3");
-  st = { tick: 30, last: null, progress: { ...young(10), w0003: word(1, { iv: 2 }) } };
+  st = { tick: 30, last: null, progress: { ...young(10), w0003: word(1, { iv: 2, ...memory(ago(9)) }) } };
   assert.equal(E.markLearned(st, "w0003", TODAY, "word", ctx).added, null, "learned once");
-  st = { tick: 30, last: null, progress: { ...young(10), w0003: word(5, { iv: 2, due: "2099-01-01" }) } };
+  st = {
+    tick: 30,
+    last: null,
+    progress: { ...young(10), w0003: word(5, { iv: 2, due: E.addDays(TODAY, 1), ...memory(ago(1)) }) },
+  };
   assert.equal(E.markLearned(st, "w0003", TODAY, "word", ctx).added, null, "resting");
   st = { tick: 30, last: null, progress: young(10) };
   assert.equal(E.markLearned(st, "w0014", TODAY, "word", ctx).added, null, "never introduced");
@@ -540,7 +548,7 @@ test("'I know this' on a young word: the next new word takes its place at once, 
 });
 
 test("'learn again' makes the word new", () => {
-  const st = { tick: 0, last: "a", progress: { a: word(5, { iv: 3 }) } };
+  const st = { tick: 0, last: "a", progress: { a: word(5, { iv: 3, ...memory(ago(3)) }) } };
   E.resetWord(st, "a");
   assert.deepEqual([st.progress.a, st.last], [undefined, null]);
 });
@@ -550,9 +558,10 @@ test("queueSummary counts new, by step, due, resting and mastered words of the e
   const st = { tick: 0, last: null, progress: {} };
   st.progress.w0001 = word(0);
   st.progress.w0002 = word(3);
-  st.progress.w0003 = word(5, { iv: 2 }); // reviewing
-  st.progress.w0004 = word(5, { iv: E.MATURE_IV, due: E.addDays(TODAY, 1) }); // mastered: a rest of 21 days
-  st.progress.w0005 = word(5, { iv: E.MATURE_IV - 1, due: E.addDays(TODAY, 3) }); // learned
+  st.progress.w0003 = word(5, { iv: 2, ...memory(ago(2)) }); // reviewing
+  // mastered: a rest of 21 days; learned: 20
+  st.progress.w0004 = word(5, { iv: E.MATURE_IV, due: E.addDays(TODAY, 1), ...memory(ago(E.MATURE_IV - 1)) });
+  st.progress.w0005 = word(5, { iv: E.MATURE_IV - 1, due: E.addDays(TODAY, 3), ...memory(ago(E.MATURE_IV - 4)) });
   st.progress.w0999 = word(2); // not in the enabled sets
   const q = E.queueSummary(st, order, TODAY);
   assert.deepEqual(q.steps, [1, 0, 0, 1, 0, 1]);
@@ -644,53 +653,10 @@ test("DESIGN 14.1: the rests at 95 % without fuzz come out of fsrs.js", () => {
   assert.ok(FSRS.fuzz(E.MAX_IV, () => 0.999, E.MAX_IV) <= E.MAX_IV);
 });
 
-test("DESIGN 14.5: a learned word without st gets its state when first read, computed by fsrs.js", () => {
-  // the table of 14.5: st by the old iv, for w = 0 and otherwise
-  const table = {
-    1: ["2.31", "1.29"],
-    2: ["7.32", "4.55"],
-    3: ["16.13", "10.47"],
-    4: ["28.16", "18.70"],
-    5: ["43.09", "28.99"],
-  };
-  // df is the first difficulty (2.12, 5.11), moved slightly by the mean reversion of every right review
-  const dfs = {
-    1: ["2.12", "5.11"],
-    2: ["2.11", "5.10"],
-    3: ["2.10", "5.09"],
-    4: ["2.10", "5.08"],
-    5: ["2.09", "5.07"],
-  };
-  for (const iv of [1, 2, 3, 4, 5]) {
-    for (const [i, w] of [0, 2].entries()) {
-      const due = E.addDays(TODAY, 2);
-      const e = E.fitMemory(word(5, { iv, due, n: 10, w }));
-      assert.deepEqual([e.st.toFixed(2), e.df.toFixed(2)], [table[iv][i], dfs[iv][i]], `iv ${iv}, w ${w}`);
-      assert.deepEqual([e.lr, e.iv, e.due], [E.addDays(due, -iv), iv, due], "lr = due − iv; iv and due stay");
-    }
-  }
-  // an old "5 days" word: its rest now would be 17 days; after its next right review on its day, 24
-  const old = E.fitMemory(word(5, { iv: 5, due: TODAY, n: 10 }));
-  assert.equal(FSRS.interval(old.st, E.TARGET), 17);
-  assert.equal(FSRS.interval(FSRS.review({ S: old.st, D: old.df }, 5, true).S, E.TARGET), 24);
-  // in the queue (no due): the day of its last answer, else today; never twice; a word in learning: nothing
-  const t = new Date(2026, 2, 20, 18, 30).getTime();
-  assert.equal(E.fitMemory(word(5, { iv: 2, t })).lr, "2026-03-20");
-  assert.equal(E.fitMemory(word(5, { iv: 2 }), TODAY).lr, TODAY);
-  assert.equal(E.fitMemory(word(5, { iv: 2 })).st, undefined, "no day known: left as it is");
-  const has = word(5, { iv: 3, st: 9.9, df: 3, lr: "2026-03-01", due: TODAY });
-  assert.deepEqual(E.fitMemory({ ...has }), has);
-  assert.equal(E.fitMemory(word(3, { n: 4 })).st, undefined);
-  // fit() does it on every read of the engine, and a woken word is fitted before its due day is cleared
-  const st = { tick: 0, last: null, progress: { a: word(5, { iv: 4, due: TODAY, n: 9 }) } };
-  E.wake(st, TODAY, ["a"]);
-  assert.deepEqual([st.progress.a.due, st.progress.a.lr], [null, E.addDays(TODAY, -4)]);
-});
-
 test("DESIGN 14.4: mastered is a rest of MATURE_IV = 21 days or more; MAX_IV is 180", () => {
   assert.deepEqual([E.MATURE_IV, E.MAX_IV, E.TARGET, E.TARGETS], [21, 180, 0.95, [0.95, 0.93, 0.9]]);
-  assert.equal(E.wordStatus(word(5, { iv: 20 })), "learned");
-  assert.equal(E.wordStatus(word(5, { iv: 21 })), "mastered");
+  assert.equal(E.wordStatus(word(5, { iv: 20, ...memory(ago(20)) })), "learned");
+  assert.equal(E.wordStatus(word(5, { iv: 21, ...memory(ago(21)) })), "mastered");
   assert.equal(E.wordStatus(word(4, { iv: 0, st: 50, df: 3, lr: TODAY })), "learning", "dropped out: learning");
 });
 
@@ -1391,23 +1357,8 @@ test("preset sets: the owner's lessons set by its fixed link", () => {
   assert.equal(own.id, SE.PRESET_SETS[0].id, "the file at the link is the set of that id");
 });
 
-test("data of earlier versions (prefix da1:v1:) is neither read nor touched", async () => {
-  const old = { "da1:v1:learn": '{"tick":3,"last":"w0001","progress":{}}', "da1:v1:settings": '{"lang":"en"}' };
-  const { mem, writes } = fakeStorage(old);
-  try {
-    const store = await loadStore();
-    assert.deepEqual(store.S.learn, { tick: 0, last: null, progress: {} });
-    assert.equal(store.S.settings.lang, "ru");
-    store.save("learn", "settings", "days");
-    assert.ok(writes.every((k) => k.startsWith("da1:v2:")));
-    assert.equal(mem.get("da1:v1:learn"), old["da1:v1:learn"]);
-  } finally {
-    delete globalThis.localStorage;
-  }
-});
-
 // A learner's backup (tools/fixtures/backup-v2.json, synthetic: 60 words of the built-in sets, verbs on their
-// forms path among them) imports with every state unchanged, also when it was made under another app name.
+// forms path among them) imports with every state unchanged.
 const learnerBackup = () => readFixture("backup-v2.json");
 
 test("a learner's backup imports: 60 words with the same states under <set>:<id>, tick, last, days, settings", async () => {
@@ -1450,99 +1401,18 @@ test("a learner's backup imports: 60 words with the same states under <set>:<id>
   }
 });
 
-test("a backup made under the app's earlier name imports; one without an app name does not", async () => {
+test("a backup of another app, or without an app name, is refused", async () => {
   const { mem } = fakeStorage({});
   try {
     const store = await loadStore();
-    const older = { ...learnerBackup(), app: "an-earlier-name" };
-    assert.deepEqual(store.checkBackup(older, BUILT.builtinSets), []);
-    store.applyBackup(older);
-    assert.equal(Object.keys(JSON.parse(mem.get("da1:v2:learn")).progress).length, 60);
-    for (const app of [undefined, 7, "", "Not An Id"])
-      assert.ok(store.checkBackup({ ...learnerBackup(), app }, BUILT.builtinSets).length > 0, `app ${app}`);
-    assert.equal(store.exportData([], new Date(0)).app, store.APP_ID, "an export carries the current name");
-  } finally {
-    delete globalThis.localStorage;
-  }
-});
-
-/* ---------------- progress from before the published version (legacy.js) ---------------- */
-
-// tools/fixtures/backup-legacy.json: synthetic progress of the version before built-in verbs had forms and before
-// 60 words moved from a1-extra to a1-core, exported under another app name.
-const legacyBackup = () => readFixture("backup-legacy.json");
-const formsReview = (e) => ({ ...e, s: E.FORMS_REVIEW, p: 0, f: 0 });
-function expectedLegacy() {
-  const p = legacyBackup().learn.progress;
-  return {
-    "a1-core:w0003": formsReview(p["a1-core:w0003"]),
-    "a1-core:w0026": formsReview(p["a1-core:w0026"]),
-    "a1-core:w0023": p["a1-core:w0023"],
-    "a1-core:w0002": p["a1-core:w0002"],
-    "a1-core:w1544": p["a1-extra:w1544"],
-    "a1-core:w0451": p["a1-extra:w0451"],
-    "a1-core:w0764": formsReview(p["a1-extra:w0764"]),
-    "a1-extra:w0975": formsReview(p["a1-extra:w0975"]),
-    "a1-extra:w1292": p["a1-extra:w1292"],
-  };
-}
-
-test("legacy A: a built-in verb at step 5 (learned or in review) moves to the review step of its forms path", () => {
-  const { learn } = L.convertLegacy(legacyBackup().learn);
-  const want = expectedLegacy();
-  for (const k of ["a1-core:w0003", "a1-core:w0026", "a1-extra:w0975", "a1-core:w0764"])
-    assert.deepEqual(learn.progress[k], want[k], k);
-  const sein = learn.progress["a1-core:w0003"];
-  assert.equal(E.formsNeed(sein), 1, "a learned verb needs one right sentence at its review");
-  assert.equal(E.formsNeed(learn.progress["a1-core:w0026"]), E.FORMS_NEED, "an unlearned one too");
-  assert.deepEqual(learn.progress["a1-core:w0023"], want["a1-core:w0023"], "steps 0–4 stay");
-  assert.deepEqual(learn.progress["a1-core:w0002"], want["a1-core:w0002"], "a word without forms stays");
-});
-
-test("legacy B: progress of a word moved to a1-core follows it; the further state wins; last follows", () => {
-  const { learn, changed } = L.convertLegacy(legacyBackup().learn);
-  assert.deepEqual(learn.progress, expectedLegacy());
-  assert.equal(learn.last, "a1-core:w1544");
-  assert.equal(learn.tick, 400);
-  assert.ok(changed > 0);
-  assert.equal(L.convertLegacy(learn).changed, 0, "converting twice changes nothing");
-  for (const id of L.MOVED_TO_CORE) assert.equal(BUILT.lookup.get(id), "a1-core", `${id} is in a1-core`);
-  for (const id of L.FORMS_VERBS) {
-    const set = BUILT.sets.find((s) => s.id === BUILT.lookup.get(id));
-    assert.ok(set.words.find((w) => w.id === id).conj, `${id} is a built-in verb with forms`);
-  }
-  assert.equal(L.MOVED_TO_CORE.size, 60);
-});
-
-test("legacy: a backup under another app name is converted on import (A and B)", async () => {
-  const { mem } = fakeStorage({});
-  try {
-    const store = await loadStore();
-    const fx = legacyBackup();
-    assert.deepEqual(store.checkBackup(fx, BUILT.builtinSets), []);
-    store.applyBackup(fx);
-    const learn = JSON.parse(mem.get("da1:v2:learn"));
-    assert.deepEqual(learn.progress, expectedLegacy());
-    assert.equal(learn.last, "a1-core:w1544");
-    assert.equal(mem.get("da1:v2:days"), JSON.stringify(fx.days));
-  } finally {
-    delete globalThis.localStorage;
-  }
-});
-
-test("legacy: a backup exported by this version passes through unchanged", async () => {
-  const { mem } = fakeStorage({});
-  try {
-    const store = await loadStore();
-    store.applyBackup(legacyBackup());
-    const exported = JSON.parse(JSON.stringify(store.exportData([], new Date(0))));
-    assert.equal(exported.app, store.APP_ID);
-    store.resetProgress();
-    store.applyBackup(exported);
-    assert.equal(mem.get("da1:v2:learn"), JSON.stringify(exported.learn), "the second import changes nothing");
-    const fx = learnerBackup();
-    store.applyBackup(fx);
-    assert.equal(mem.get("da1:v2:learn"), JSON.stringify(fx.learn));
+    for (const app of ["an-earlier-name", undefined, 7, ""])
+      assert.deepEqual(
+        store.checkBackup({ ...learnerBackup(), app }, BUILT.builtinSets),
+        [`app ${JSON.stringify(app)} is not deu-trainer`],
+        `app ${app}`,
+      );
+    assert.equal(mem.size, 0);
+    assert.equal(store.exportData([], new Date(0)).app, store.APP_ID, "an export carries the app's name");
   } finally {
     delete globalThis.localStorage;
   }
@@ -1566,7 +1436,7 @@ function backup() {
       tick: 12,
       last: "kurs-herbst:wohnung",
       progress: {
-        "a1-core:w0001": word(5, { iv: 1, due: "2026-03-28", n: 9, w: 2 }),
+        "a1-core:w0001": word(5, { iv: 1, due: "2026-03-28", n: 9, w: 2, ...memory(TODAY, 2) }),
         "kurs-herbst:wohnung": word(2),
         "gone:x": word(1),
       },
@@ -1585,23 +1455,30 @@ function backup() {
 test("checkBackup accepts a backup, with the progress of sets that are not there", () => {
   assert.deepEqual(checkBackup(backup(), BUILTIN), []);
   const forms = backup();
-  forms.learn.progress["verben-test:sein"] = word(7, { p: 9, f: 2 }); // a forms word at step 7, 9 right answers
-  forms.learn.progress["verben-test:fahren"] = word(8, { p: 10 }); // step 8 of the path before (DESIGN 11.2)
-  assert.deepEqual(checkBackup(forms, BUILTIN), [], "the wider ranges of a forms word (DESIGN 11.2)");
+  forms.learn.progress["verben-test:sein"] = word(7, { f: 2 }); // a forms word at its sentence step
+  forms.learn.progress["verben-test:fahren"] = word(7, { iv: 2, due: "2026-03-29", ...memory(TODAY) }); // learned
+  forms.learn.progress["kurs-herbst:wohnung"].p = E.BIT_GAP | E.BIT_RECALL;
+  assert.deepEqual(checkBackup(forms, BUILTIN), [], "steps up to 7 and p up to 3 for every word (DESIGN 11.5)");
   const fileSource = backup();
   fileSource.sets[0].source = { kind: "file", name: "kurs.json" };
   assert.deepEqual(checkBackup(fileSource, BUILTIN), []);
   const none = backup();
   none.sets = [];
   assert.deepEqual(checkBackup(none, BUILTIN), []);
-  // the review schedule (DESIGN 14.5): st, df and lr optional, rests up to MAX_IV, the target one of three
-  const memory = backup();
-  memory.learn.progress["a1-core:w0002"] = word(5, { iv: E.MAX_IV, due: "2026-09-23", st: 451.2, df: 10, lr: TODAY });
-  memory.learn.progress["a1-core:w0003"] = word(5, { iv: 21, st: 0.001, df: 1, lr: TODAY, n: 5 });
-  memory.learn.progress["a1-core:w0004"] = word(4, { st: 3.2, df: 5.5, lr: TODAY, n: 9 }); // dropped: memory kept
+  // the review schedule (DESIGN 14.2, 14.5): st, df and lr, rests up to MAX_IV, the target one of three
+  const withMemory = backup();
+  withMemory.learn.progress["a1-core:w0002"] = word(5, {
+    iv: E.MAX_IV,
+    due: "2026-09-23",
+    st: 451.2,
+    df: 10,
+    lr: TODAY,
+  });
+  withMemory.learn.progress["a1-core:w0003"] = word(5, { iv: 21, st: 0.001, df: 1, lr: TODAY, n: 5 });
+  withMemory.learn.progress["a1-core:w0004"] = word(4, { st: 3.2, df: 5.5, lr: TODAY, n: 9 }); // dropped: memory kept
   for (const retention of E.TARGETS) {
-    memory.settings.retention = retention;
-    assert.deepEqual(checkBackup(memory, BUILTIN), [], `retention ${retention}`);
+    withMemory.settings.retention = retention;
+    assert.deepEqual(checkBackup(withMemory, BUILTIN), [], `retention ${retention}`);
   }
 });
 
@@ -1609,6 +1486,7 @@ test("checkBackup rejects broken backups", () => {
   const breakers = {
     "no app name": (b) => delete b.app,
     "an app name that is no name": (b) => (b.app = "Other App"),
+    "another app's name": (b) => (b.app = "an-earlier-name"),
     "format 1": (b) => (b.format = 1),
     "unknown language": (b) => (b.settings.lang = "xx"),
     "unknown theme": (b) => (b.settings.theme = "blue"),
@@ -1620,8 +1498,8 @@ test("checkBackup rejects broken backups", () => {
     "bare word id": (b) => (b.learn.progress.w0001 = word(1)),
     "bad set id in a key": (b) => (b.learn.progress["Kurs:x"] = word(1)),
     "bare last word": (b) => (b.learn.last = "w0001"),
-    "step out of range": (b) => (b.learn.progress["a1-core:w0001"].s = 9),
-    "right answers out of range": (b) => (b.learn.progress["a1-core:w0001"].p = 11),
+    "step out of range": (b) => (b.learn.progress["a1-core:w0001"].s = 8),
+    "right answers out of range": (b) => (b.learn.progress["a1-core:w0001"].p = 4),
     "interval out of range": (b) => (b.learn.progress["a1-core:w0001"].iv = E.MAX_IV + 1),
     "stability 0": (b) => (b.learn.progress["a1-core:w0001"].st = 0),
     "stability as text": (b) => (b.learn.progress["a1-core:w0001"].st = "3"),
@@ -1653,6 +1531,57 @@ test("checkBackup rejects broken backups", () => {
     assert.notDeepEqual(checkBackup(b, BUILTIN), [], name);
   }
   assert.deepEqual(checkBackup(null, BUILTIN), ["not a JSON object"]);
+});
+
+test("checkBackup knows one shape of progress: this app, steps 0–7, p 0–3, st, df and lr together (DESIGN 10.2)", () => {
+  const problems = (change) => {
+    const b = backup();
+    change(b, b.learn.progress["a1-core:w0001"], b.learn.progress["kurs-herbst:wohnung"]);
+    return checkBackup(b, BUILTIN);
+  };
+  const without = (e, ...keys) => keys.forEach((k) => delete e[k]);
+  const cases = [
+    ["another app", (b) => (b.app = "an-earlier-name"), 'app "an-earlier-name" is not deu-trainer'],
+    ["step 8", (b, e) => (e.s = 8), "progress a1-core:w0001 has step 8, not 0..7"],
+    ["p 4", (b, e) => (e.p = 4), "progress a1-core:w0001 has p 4, not 0..3"],
+    [
+      "a learned word without memory",
+      (b, e) => without(e, "st", "df", "lr"),
+      "progress a1-core:w0001 is learned but has no memory state (st, df, lr)",
+    ],
+    [
+      "a learned word with st only",
+      (b, e) => without(e, "df", "lr"),
+      "progress a1-core:w0001 has no df and lr: st, df and lr come together",
+    ],
+    [
+      "a learned word without lr",
+      (b, e) => without(e, "lr"),
+      "progress a1-core:w0001 has no lr: st, df and lr come together",
+    ],
+    [
+      "a word in learning with df only",
+      (b, e, young) => (young.df = 5),
+      "progress kurs-herbst:wohnung has no st and lr: st, df and lr come together",
+    ],
+    [
+      "a word in learning with st and lr",
+      (b, e, young) => Object.assign(young, { st: 3, lr: TODAY }),
+      "progress kurs-herbst:wohnung has no df: st, df and lr come together",
+    ],
+    ["a bad stability", (b, e) => (e.st = 0), "progress a1-core:w0001 has a bad memory state (st, df, lr)"],
+  ];
+  for (const [name, change, problem] of cases) assert.deepEqual(problems(change), [problem], name);
+  // a word in learning without memory, and one that dropped out of its review stage with it, are fine
+  assert.deepEqual(
+    problems((b, e) => Object.assign(e, { s: 4, iv: 0, due: null })),
+    [],
+    "dropped out: memory kept",
+  );
+  assert.deepEqual(
+    problems(() => {}),
+    [],
+  );
 });
 
 /* ---------------- interface strings ---------------- */
@@ -2204,24 +2133,23 @@ test("forms step 7: one right answer makes the word learned; wrong ones before i
   const r = E.answer(st, "v1", "fs", true, FCTX());
   assert.equal(r.completed, "first");
   assert.deepEqual([e().iv, e().due, e().p, e().f, e().s], [1, E.addDays(TODAY, 1), 0, 0, 7]);
-  // stored progress of the time of ten sentences (p 1–9 at step 7): fitted, not learned at load, learned by the
-  // next right answer
-  const old = { tick: 0, last: null, progress: { v1: word(7, { p: 6 }) } };
-  E.fit(old.progress.v1, "forms");
-  assert.deepEqual([old.progress.v1.p, old.progress.v1.iv, old.progress.v1.due], [1, 0, null], "not learned at load");
-  assert.equal(E.answer(old, "v1", "fs", true, FCTX()).completed, "first");
-  // three wrong answers: back to step 6, the right answers kept
-  const st2 = { tick: 0, last: null, progress: { v1: word(7, { p: 6 }) } };
+  // three wrong answers: back to step 6
+  const st2 = { tick: 0, last: null, progress: { v1: word(7) } };
   for (let i = 0; i < 2; i++) assert.equal(E.answer(st2, "v1", "fs", false, FCTX()).dropped, false);
   const d = E.answer(st2, "v1", "fs", false, FCTX());
-  assert.deepEqual([d.dropped, st2.progress.v1.s, st2.progress.v1.p, st2.progress.v1.f], [true, 6, 1, 0]);
+  assert.deepEqual([d.dropped, st2.progress.v1.s, st2.progress.v1.p, st2.progress.v1.f], [true, 6, 0, 0]);
 });
 
 test("forms word reviews: one sentence; right grows the rest, a mistake is one wrong review, three relearn", () => {
+  // a 2-day word, learned without a wrong answer and right after 1 day: first("good") and one right review
+  const learned = FSRS.review(FSRS.first("good"), 1, true);
   const st = {
     tick: 50,
     last: null,
-    progress: { v1: word(7, { iv: 2, due: TODAY, p: 0 }), w1: word(5, { iv: 2, due: TODAY }) },
+    progress: {
+      v1: word(7, { iv: 2, due: TODAY, p: 0, st: r4(learned.S), df: r4(learned.D), lr: ago(2) }),
+      w1: word(5, { iv: 2, due: TODAY, ...memory(ago(2)) }),
+    },
   };
   const ctx = { order: ["v1", "w1"], ...FCTX() };
   E.wake(st, TODAY, ctx.order, ctx.track);
@@ -2232,10 +2160,9 @@ test("forms word reviews: one sentence; right grows the rest, a mistake is one w
   );
   const pick = E.next(st, ctx);
   assert.equal(pick.ex, pick.id === "v1" ? "fs" : "5");
-  // an old 2-day word, w = 0 (14.5): first("good") and one right review after 1 day, lr = due − 2
+  // right on its day: a right review after 2 days
   let r = E.answer(st, "v1", "fs", true, FCTX());
-  const old = FSRS.review(FSRS.first("good"), 1, true);
-  const mem = FSRS.review({ S: r4(old.S), D: r4(old.D) }, 2, true);
+  const mem = FSRS.review({ S: r4(learned.S), D: r4(learned.D) }, 2, true);
   assert.equal(r.completed, "later");
   assert.deepEqual([st.progress.v1.st, st.progress.v1.lr], [r4(mem.S), TODAY]);
   const [lo, hi] = FSRS.fuzzRange(FSRS.interval(r4(mem.S), E.TARGET));
@@ -2257,10 +2184,14 @@ test("forms word reviews: one sentence; right grows the rest, a mistake is one w
 });
 
 test("forms word: RANDOM asks a form in a sentence; a mistake sends it back to step 7; 'I know this' rests it there", () => {
-  const st = { tick: 9, last: null, progress: { v1: word(7, { iv: 3, due: "2099-01-01" }) } };
+  const st = { tick: 9, last: null, progress: { v1: word(7, { iv: 3, due: E.addDays(TODAY, 2), ...memory(ago(1)) }) } };
   const pick = E.randomNext(st, { order: ["v1"], rng: E.seeded(2), track: FCTX().track });
   assert.deepEqual(pick, { id: "v1", ex: "fs" });
-  const regular = { tick: 9, last: null, progress: { r1: word(7, { iv: 2, due: "2099-01-01" }) } };
+  const regular = {
+    tick: 9,
+    last: null,
+    progress: { r1: word(7, { iv: 2, due: E.addDays(TODAY, 1), ...memory(ago(1)) }) },
+  };
   assert.deepEqual(
     E.randomNext(regular, { order: ["r1"], rng: E.seeded(2), track: () => "formsRegular" }),
     { id: "r1", ex: "fs" },
@@ -2293,39 +2224,17 @@ test("tracks: forms words in the six level buckets of the queue summary; a state
   const st = {
     tick: 0,
     last: null,
-    progress: { v1: word(6), v2: word(7, { iv: 1 }), w1: word(5), w2: word(8, { p: 7 }) },
+    progress: { v1: word(6), v2: word(7, { iv: 1, ...memory(ago(1)) }), w1: word(5), w2: word(7) },
   };
   const q = E.queueSummary(st, ["v1", "v2", "w1", "w2"], TODAY, FCTX().track);
-  assert.deepEqual(q.steps, [0, 0, 0, 0, 1, 3], "4a in bucket 4; w2 (step 8 on the word track) in its review stage");
+  assert.deepEqual(q.steps, [0, 0, 0, 0, 1, 3], "4a in bucket 4; w2 (step 7 on the word track) in its review stage");
   assert.equal(q.due, 1);
-  const x = word(8, { p: 7 });
+  const x = word(7, { p: 1 });
   E.fit(x, "word");
-  assert.deepEqual([x.s, x.p], [5, 0]);
+  assert.deepEqual([x.s, x.p], [5, 0], "a verb whose set lost its forms: the review stage, its count cleared");
   const y = word(5, { p: 3 });
   E.fit(y, "forms");
   assert.deepEqual([y.s, y.p], [5, 1], "a count above FORMS_NEED is brought down");
-});
-
-test("verbs in progress from the path before (steps 0–8) move once to the same exercise on the new path", () => {
-  // old: 0 card, 1 choice, 2 forms choice, 3 vowels, 4 letters, 5 infinitive typed, 6 forms choice, 7 forms typing,
-  // 8 sentences
-  const moved = (s, track = "forms", extra = {}) => {
-    const e = word(s, { f: 1, ...extra });
-    E.migrateFormsStep(e, track);
-    return e;
-  };
-  assert.deepEqual(
-    [0, 1, 2, 3, 4, 5, 6, 7, 8].map((s) => moved(s).s),
-    [0, 1, 2, 2, 3, 4, 5, 6, 7],
-  );
-  assert.deepEqual(
-    [5, 6, 7, 8].map((s) => moved(s, "formsRegular").s),
-    [4, 4, 4, 7],
-    "a regular verb has no sittings: back to typing the infinitive",
-  );
-  const e = moved(8, "forms", { p: 6, iv: 2, due: "2026-03-29" });
-  assert.deepEqual([e.s, e.p, e.f, e.iv, e.due], [7, 1, 0, 2, "2026-03-29"], "rest kept, right answers fitted");
-  assert.equal(E.migrateFormsStep(word(3), "word"), false, "words without forms are left alone");
 });
 
 test("verbs at their sentence count in the queue limit like every other word (DESIGN 6.3)", () => {
@@ -2705,9 +2614,6 @@ test("drills in storage: saved apart, exported when there are any, imported, cle
     assert.equal(mem.get("da1:v2:drills"), JSON.stringify(drills));
     store.applyBackup(learnerBackup());
     assert.deepEqual(store.S.drills, {}, "a backup without drills has none");
-    store.applyBackup(exp);
-    store.applyBackup({ ...legacyBackup(), drills });
-    assert.deepEqual(store.S.drills, {}, "a backup under another app name (legacy conversion) has none");
   } finally {
     delete globalThis.localStorage;
   }

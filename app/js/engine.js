@@ -95,21 +95,19 @@ export function levelOf(track, s) {
   return { label, bucket };
 }
 
-// Right answers at step 7 a forms word needs: one, to be learned and in every review (DESIGN 11.2). Stored
-// progress of the time of ten sentences (p up to 9 at step 7) is fitted to it and learned by its next right answer.
+// Right answers at step 7 a forms word needs: one, to be learned and in every review (DESIGN 11.2).
 export const formsNeed = () => FORMS_NEED;
 
 // A stored state read on another path (a set gained or lost `conj`, a verb's forms changed): a step beyond the
 // path's last step is its last step, a step the path does not have is the one before it, and review bits or
-// counts that mean nothing there are cleared. A learned word without a memory state gets one (fitMemory).
-// Changes `e`.
-export function fit(e, track = "word", today = null) {
+// counts that mean nothing there are cleared or cut to what the path needs. Changes `e`.
+export function fit(e, track = "word") {
   const T = TRACKS[track] || TRACKS.word;
   if (e.s > T.review) Object.assign(e, { s: T.review, p: 0 });
   if (!T.steps.includes(e.s)) Object.assign(e, { s: Math.max(...T.steps.filter((x) => x < e.s)), f: 0 });
   if (track === "word" && e.p > (BIT_GAP | BIT_RECALL)) e.p = 0;
   if (isFormsTrack(track) && e.p > FORMS_NEED) e.p = FORMS_NEED;
-  return fitMemory(e, today);
+  return e;
 }
 
 /* ---------------- the memory of a word (DESIGN 14) ---------------- */
@@ -133,32 +131,11 @@ function rest(e, today, ctx) {
   e.iv = ctx?.rng ? FS.fuzz(days, ctx.rng, MAX_IV) : days;
   e.due = addDays(today, e.iv);
 }
-// The state a learned word without one gets when it is first read (DESIGN 14.5), as if its old rests of
-// 1, 2, … iv − 1 days had been right reviews of this model after its first learning ("good" without a wrong
-// answer, else "hard"). lr: the start of its current rest (due − iv), else the day of its last answer, else
-// `today`; without any of them the word is left as it is. Changes `e`.
-export function fitMemory(e, today = null) {
-  if (!e || !(e.iv >= 1) || hasMemory(e)) return e;
-  const lr = e.due ? addDays(e.due, -e.iv) : e.t > 0 ? dayKey(new Date(e.t)) : today;
-  if (!lr) return e;
-  let mem = FS.first(e.w === 0 ? "good" : "hard");
-  for (let t = 1; t < e.iv; t++) mem = FS.review(mem, t, true);
-  remember(e, mem, lr);
+// The memory of a word learned for the first time on `day` (DESIGN 14.3): first("good") without a wrong answer,
+// else first("hard"). Changes `e`.
+export function learnFirst(e, day) {
+  remember(e, FS.first(e.w === 0 ? "good" : "hard"), day);
   return e;
-}
-
-// The steps of a forms word before the shorter path of DESIGN 11.2 (owner's correction, 2026-11-25): 0 card,
-// 1 choice, 2 forms choice, 3 vowels, 4 letters, 5 infinitive typed, 6 forms choice, 7 forms typing, 8 sentences.
-// Old step -> new step: the step of the same exercise, or the one before when it is gone (the early forms
-// choice). Used once on the progress of the version before (app.js, boot); fit() then places a step a regular
-// verb does not have (5, 6) on step 4. The right answers of the sentences (p) are kept; mistakes start again.
-export const OLD_FORMS_STEP = [0, 1, 2, 2, 3, 4, 5, 6, 7];
-export function migrateFormsStep(e, track) {
-  if (!e || !isFormsTrack(track)) return false;
-  const s = OLD_FORMS_STEP[Math.min(8, Math.max(0, e.s))];
-  Object.assign(e, { s, f: 0 });
-  fit(e, track);
-  return true;
 }
 
 /* ---------------- randomness and dates ---------------- */
@@ -232,10 +209,7 @@ export function wake(st, today, order = Object.keys(st.progress), track = null) 
         : pos.get(a) - pos.get(b),
   );
   const woken = due.slice(0, room);
-  for (const id of woken) {
-    fitMemory(st.progress[id], today); // before `due` goes: an old word's last review is due − iv (DESIGN 14.5)
-    Object.assign(st.progress[id], { due: null, s: last(id), p: 0, at: 0, clean: true, f: 0 });
-  }
+  for (const id of woken) Object.assign(st.progress[id], { due: null, s: last(id), p: 0, at: 0, clean: true, f: 0 });
   return woken.length;
 }
 
@@ -321,7 +295,7 @@ export function next(st, { order, today, rng, track = null }) {
   const others = active.filter((id) => id !== st.last);
   const pick = (id) => {
     const tr = trackOf({ track }, id);
-    return { id, ex: exerciseFor(fit(st.progress[id], tr, today), rng, tr), introduced };
+    return { id, ex: exerciseFor(fit(st.progress[id], tr), rng, tr), introduced };
   };
 
   // 2. The earliest eligible word, never the one just shown.
@@ -356,7 +330,7 @@ export function answer(st, id, ex, correct, ctx) {
   const { today, rng } = ctx;
   let e = st.progress[id];
   if (!e) e = st.progress[id] = fresh(st.tick);
-  fit(e, tr, today);
+  fit(e, tr);
   if (T.sittings.includes(e.s)) {
     const out = answerSlot(st, id, correct, ctx);
     return out.dropped ? out : { ...out, ...endSitting(st, id, correct, ctx) };
@@ -380,7 +354,7 @@ export function answer(st, id, ex, correct, ctx) {
       const done = forms ? e.p >= formsNeed(e) : e.iv >= 1 ? e.p !== 0 : e.p === (BIT_GAP | BIT_RECALL);
       if (done) {
         out.completed = e.iv === 0 && !hasMemory(e) ? "first" : "later";
-        if (!hasMemory(e)) remember(e, FS.first(e.w === 0 ? "good" : "hard"), today);
+        if (!hasMemory(e)) learnFirst(e, today);
         else if (e.iv >= 1 && e.clean) reviewMemory(e, true, today);
         rest(e, today, ctx);
         e.p = 0;
@@ -427,7 +401,7 @@ export function answerSlot(st, id, correct, ctx) {
   const tr = trackOf(ctx, id);
   let e = st.progress[id];
   if (!e) e = st.progress[id] = fresh(st.tick);
-  fit(e, tr, ctx.today);
+  fit(e, tr);
   const out = count(st, id, e, ctx);
   if (correct) return out;
   e.w += 1;
@@ -447,7 +421,7 @@ export function answerSlot(st, id, correct, ctx) {
 // Returns { passed, entered } (entered: the word reached its last step).
 export function endSitting(st, id, allRight, ctx) {
   const tr = trackOf(ctx, id);
-  const e = fit(st.progress[id], tr, ctx.today);
+  const e = fit(st.progress[id], tr);
   const out = { passed: !!allRight, entered: false };
   if (!allRight) {
     e.at = st.tick + randInt(ctx.rng, ...GAP_BAD);
@@ -484,7 +458,7 @@ export function randomNext(st, { order, rng, track = null }) {
 // sends the word back to the review stage, graded for this waking (clean = false): its next right answer rests
 // it. `iv` keeps the days of the last rest.
 export function randomAnswer(st, id, correct, { rng, now = 0, track = null, today = null }) {
-  const e = fitMemory(st.progress[id], today);
+  const e = st.progress[id];
   st.tick += 1;
   st.last = id;
   e.n += 1;

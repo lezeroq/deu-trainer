@@ -12,8 +12,5 @@ export function loadBuiltinSets(web = "dist") {
     if (!res.set) throw new Error(`built-in set ${entry.id} does not pass the check: ${JSON.stringify(res.problems)}`);
     return res.set;
   });
-  // bare word id -> the first built-in set that has it, as the app's migration looks it up
-  const lookup = new Map();
-  for (const set of sets) for (const w of set.words) if (!lookup.has(w.id)) lookup.set(w.id, set.id);
-  return { index, sets, lookup, builtinSets: index.map((e) => e.id) };
+  return { index, sets, builtinSets: index.map((e) => e.id) };
 }

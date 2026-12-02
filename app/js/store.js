@@ -1,6 +1,5 @@
 // Everything the app remembers lives on this device.
-// localStorage, under the prefix "da1:v2:" (data of earlier versions, under "da1:v1:", is left alone and not
-// read):
+// localStorage, under the prefix "da1:v2:":
 //   settings   { lang, sets, articles, autoplay, theme, groupsOff?, retention? }
 //   learn      { tick, last, progress }: the engine state (engine.js), keyed by "<set id>:<word id>"
 //   days       statistics per day (stats.js)
@@ -8,11 +7,9 @@
 // IndexedDB (database "deu-trainer", store "sets"): the sets the owner added, { id, file, source, added, updated }.
 import { LANGS } from "./i18n.js";
 import { checkSet, ID_RE, isUid } from "./sets.js";
-import { FORMS_REVIEW, MAX_IV, TARGETS } from "./engine.js";
-import { convertLegacy } from "./legacy.js";
+import { BIT_GAP, BIT_RECALL, FORMS_REVIEW, MAX_IV, TARGETS } from "./engine.js";
 
 const NS = "da1:v2:";
-// A backup under any other name is converted as progress from before publication (legacy.js): do not rename.
 export const APP_ID = "deu-trainer";
 export const FORMAT = 2; // backup format
 
@@ -62,10 +59,6 @@ export function save(...keys) {
   for (const k of keys) write(k, S[k]);
 }
 
-// One-off markers of this device, outside the progress and the backups (a migration that ran, say).
-export const hasMark = (name) => read("mark:" + name, null) !== null;
-export const setMark = (name) => write("mark:" + name, 1);
-
 /* ---------------- export and import ---------------- */
 
 // addedSets: the records of the added sets ({ id, file, source, ... }).
@@ -82,15 +75,14 @@ export function exportData(addedSets = [], now = new Date()) {
   };
 }
 
-// Replaces settings, progress and statistics with a backup that passed checkBackup(). The added sets of a
-// backup are stored by the caller (IndexedDB is async). A backup written under another app name holds progress
-// from before the published version and is converted once (legacy.js); a backup of this app is taken as it is.
-// The records of the drills come only with a backup of this app; one without them clears them.
+// Replaces settings, progress, statistics and the records of the drills with a backup that passed checkBackup(),
+// as it is; a backup without drills clears them. The added sets of a backup are stored by the caller (IndexedDB
+// is async).
 export function applyBackup(obj) {
   S.settings = Object.assign({}, DEFAULT_SETTINGS, obj.settings);
-  S.learn = obj.app === APP_ID ? obj.learn : convertLegacy(obj.learn).learn;
+  S.learn = obj.learn;
   S.days = obj.days;
-  S.drills = (obj.app === APP_ID && obj.drills) || {};
+  S.drills = obj.drills || {};
   save("settings", "learn", "days", "drills");
 }
 
@@ -115,43 +107,42 @@ const THEMES = ["system", "light", "dark"];
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const isCount = (v) => Number.isInteger(v) && v >= 0;
 const isTime = (v) => Number.isFinite(v) && v >= 0;
+const isDay = (v) => typeof v === "string" && DAY.test(v);
 const between = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
 const sameKeys = (obj, keys) => Object.keys(obj).length === keys.length && keys.every((k) => k in obj);
 const unknownKeys = (obj, allowed) => Object.keys(obj).filter((k) => !allowed.includes(k));
 
 // A word's state (engine.js). The ranges cover both paths of DESIGN 11.2: a word without forms has steps 0..5
-// and review bits 0..3 in p; a forms word has steps 0..7 and, at step 7, counts right answers in p (0..1; up to
-// 10 in backups of the time when ten right sentences were needed: engine.fit brings such a count down).
-// Which path a word follows is in its set, which may not be present, so the check takes the wider range. Step 8
-// is the last step of the version before the shorter path of DESIGN 11.2: such a backup still loads, and the
-// engine places the word on its path (engine.fit).
-// The memory state of DESIGN 14.2 (st, df, lr) is optional: a backup made before it has none, and the engine
-// gives a learned word one when it is first read (engine.fitMemory). iv is 0..MAX_IV (1..5 before).
-const MAX_STEP = FORMS_REVIEW + 1;
-const MAX_P = 10;
+// and review bits 0..3 in p; a forms word has steps 0..7 and, at step 7, counts right answers in p (0..1).
+// Which path a word follows is in its set, which may not be present, so the check takes the wider range.
+// The memory state of DESIGN 14.2 (st, df, lr) comes as a whole: all three or none, and a learned word (iv >= 1)
+// has it. iv is 0..MAX_IV.
+const MAX_P = BIT_GAP | BIT_RECALL;
 const MEMORY_KEYS = ["st", "df", "lr"];
 const memoryOk = (e) =>
-  (!("st" in e) || (Number.isFinite(e.st) && e.st > 0)) &&
-  (!("df" in e) || (Number.isFinite(e.df) && e.df >= 1 && e.df <= 10)) &&
-  (!("lr" in e) || (typeof e.lr === "string" && DAY.test(e.lr)));
-export function wordOk(e) {
-  return (
-    isObj(e) &&
-    WORD_KEYS.every((k) => k in e) &&
-    unknownKeys(e, [...WORD_KEYS, ...MEMORY_KEYS]).length === 0 &&
-    memoryOk(e) &&
-    between(e.s, 0, MAX_STEP) &&
+  Number.isFinite(e.st) && e.st > 0 && Number.isFinite(e.df) && e.df >= 1 && e.df <= 10 && isDay(e.lr);
+// The problem of a word's state, or null when it is valid.
+function wordProblem(e) {
+  if (!isObj(e) || !WORD_KEYS.every((k) => k in e) || unknownKeys(e, [...WORD_KEYS, ...MEMORY_KEYS]).length)
+    return "is malformed";
+  if (!between(e.s, 0, FORMS_REVIEW)) return `has step ${JSON.stringify(e.s)}, not 0..${FORMS_REVIEW}`;
+  if (!between(e.p, 0, MAX_P)) return `has p ${JSON.stringify(e.p)}, not 0..${MAX_P}`;
+  const missing = MEMORY_KEYS.filter((k) => !(k in e));
+  if (missing.length === 0 && !memoryOk(e)) return "has a bad memory state (st, df, lr)";
+  if (missing.length && missing.length < MEMORY_KEYS.length)
+    return `has no ${missing.join(" and ")}: st, df and lr come together`;
+  if (missing.length && e.iv >= 1) return "is learned but has no memory state (st, df, lr)";
+  const ok =
     isCount(e.f) &&
     Number.isInteger(e.at) &&
-    between(e.p, 0, MAX_P) &&
     between(e.iv, 0, MAX_IV) &&
-    (e.due === null || (typeof e.due === "string" && DAY.test(e.due))) &&
+    (e.due === null || isDay(e.due)) &&
     typeof e.clean === "boolean" &&
     isCount(e.n) &&
     isCount(e.w) &&
     e.w <= e.n &&
-    isTime(e.t)
-  );
+    isTime(e.t);
+  return ok ? null : "is malformed";
 }
 
 // A record of a drill (DESIGN 12.4): written on an answer, so at least one; x = 1 only after a wrong answer.
@@ -188,9 +179,7 @@ export function checkBackup(obj, builtinSets) {
   const problems = [];
   const bad = (msg) => problems.push(msg);
   if (!isObj(obj)) return ["not a JSON object"];
-  // the app's name is written on export but only its shape is checked: a backup made under the app's earlier
-  // name (before it was published as APP_ID) imports too
-  if (typeof obj.app !== "string" || !ID_RE.test(obj.app)) bad("app is not an app name");
+  if (obj.app !== APP_ID) bad(`app ${JSON.stringify(obj.app)} is not ${APP_ID}`);
   if (obj.format !== FORMAT) {
     bad(`unknown format ${obj.format}`);
     return problems;
@@ -235,7 +224,10 @@ export function checkBackup(obj, builtinSets) {
     else
       for (const [id, e] of Object.entries(L.progress)) {
         if (!isUid(id)) bad(`progress: unknown word ${id}`);
-        else if (!wordOk(e)) bad(`progress ${id} is malformed`);
+        else {
+          const problem = wordProblem(e);
+          if (problem) bad(`progress ${id} ${problem}`);
+        }
       }
   }
 

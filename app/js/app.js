@@ -12,8 +12,6 @@ import {
   loadAddedSets,
   putAddedSet,
   deleteAddedSet,
-  hasMark,
-  setMark,
   isFirstStart,
 } from "./store.js";
 import * as SE from "./sets.js";
@@ -22,7 +20,6 @@ import * as X from "./exercises.js";
 import * as F from "./forms.js";
 import * as ST from "./stats.js";
 import * as D from "./drills.js";
-import { LEGACY_MARK, convertLegacy } from "./legacy.js";
 import { VERSION } from "./version.js";
 
 const RANDOM_MIN = 10; // learned words needed before RANDOM appears on the home screen
@@ -121,7 +118,6 @@ const trackOf = (id) => {
   const w = BY_ID.get(id);
   return !F.isFormsWord(w) ? "word" : w.irr.length ? "forms" : "formsRegular";
 };
-const isForms = (id) => trackOf(id) !== "word";
 // The engine's context for the learning flow; target: the learner's target of the review schedule (DESIGN 14.1).
 const engineCtx = () => ({
   order: ORDER,
@@ -2496,13 +2492,13 @@ const debugApi = {
     }
     render();
   },
-  // Every enabled word learned today and resting until tomorrow, with the memory state of a word learned without
-  // a wrong answer (DESIGN 14.2, through engine.fitMemory): the next start is "done".
+  // Every enabled word learned today without a wrong answer and resting until tomorrow, with the memory state of
+  // such a word (DESIGN 14.3, engine.learnFirst): the next start is "done".
   restAll() {
     const tomorrow = E.addDays(today(), 1);
     for (const id of ORDER) {
       const e = { ...E.fresh(0), s: E.reviewOf(trackOf(id)), iv: 1, due: tomorrow, n: 7, t: now() };
-      S.learn.progress[id] = E.fitMemory(e, today());
+      S.learn.progress[id] = E.learnFirst(e, today());
     }
     save("learn");
     render();
@@ -2619,32 +2615,6 @@ function setTranslations(data) {
 
 /* ---------------- boot ---------------- */
 
-// Verbs in progress from the version before the shorter path of DESIGN 11.2 (steps 0–8, an early forms choice):
-// once per device their steps move to the same exercise on the new path (engine.migrateFormsStep). Only words of
-// added sets: the built-in sets had no verbs with forms in that version, so their progress is never moved.
-// Progress stored before the published version (built-in verbs without forms, the old split of the built-in
-// sets): converted once per device (legacy.js). A device without progress only gets the mark.
-function convertLegacyProgress() {
-  if (hasMark(LEGACY_MARK)) return;
-  const { learn, changed } = convertLegacy(S.learn);
-  if (changed) {
-    S.learn = learn;
-    save("learn");
-  }
-  setMark(LEGACY_MARK);
-}
-
-const FORMS_PATH_MARK = "formsPath2";
-const isBuiltinWord = (id) => SETS.some((e) => e.builtin && id.startsWith(e.id + ":"));
-function migrateFormsPath() {
-  if (hasMark(FORMS_PATH_MARK)) return;
-  let moved = 0;
-  for (const [id, e] of Object.entries(S.learn.progress))
-    if (BY_ID.has(id) && !isBuiltinWord(id) && isForms(id) && E.migrateFormsStep(e, trackOf(id))) moved++;
-  if (moved) save("learn");
-  setMark(FORMS_PATH_MARK);
-}
-
 async function boot() {
   applyLang();
   applyTheme();
@@ -2692,9 +2662,7 @@ async function boot() {
   } catch {
     return failed();
   }
-  convertLegacyProgress();
   rebuild();
-  migrateFormsPath();
   if ("speechSynthesis" in window) {
     findVoice();
     speechSynthesis.addEventListener?.("voiceschanged", () => {
