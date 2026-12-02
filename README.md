@@ -114,7 +114,13 @@ one level back. A review of such a verb is one sentence (DESIGN section 11.2).
     does not have (5 and 6 for a regular verb) the one before.
   - Verbs in progress from the first version of the path (steps 0–8, deployed for a few hours) move once per
     device to the step of the same exercise (old 2 and 3 → 2, 4 → 3, … 8 → 7; a regular verb at old 6–7 → 4);
-    a marker `da1:v2:mark:formsPath2`, outside the progress and the backups, makes it happen only once.
+    a marker `da1:v2:mark:formsPath2`, outside the progress and the backups, makes it happen only once. Only
+    words of added sets move: the built-in sets had no verbs with forms then.
+  - Built-in verbs with forms (2026-12-02): A1 has 161 of them (128 regular, 22 vowel-change, 11 others). A stored
+    state of a built-in verb from before (word path) is fitted to the verb's path as above. Simulation (150 a day,
+    90 %, seed 1, A1 only): forms words median 17 exercises to their first rest (p90 21), ordinary words 7.8; the
+    active queue median 38, p90 42, max 50 (target 15–40; the sentence-stage allowance lets it pass 40); longest
+    run without a new word 176 exercises; every A1 word learned once after 85 days.
   - Which sentence step 7 shows is computed from the stored counters, not remembered: the person moves on with
     every right answer (any five right answers in a row cover all five persons), a person's sentences come round
     in turn, a mistake brings the next sentence of the same person, and never the sentence shown just before

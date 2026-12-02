@@ -55,6 +55,7 @@ make check      # lint, unit tests, data validators, public-text check; run befo
 make e2e        # screenshots in build/e2e/ (CHROME=/path/to/chrome if not /usr/bin/google-chrome)
 make e2e-run WEB=<dir>   # the same against a build in <dir>/deu-trainer, without building (no deploy)
 make check-sets # the app's set check on sets/*.json
+make validate   # word list, glosses, forms, conj, sentences and translations (part of make check)
 make simulate   # ARGS="--per-day 150 --acc 0.9 --days 200"
 make format     # black, isort, eslint --fix, prettier
 ```

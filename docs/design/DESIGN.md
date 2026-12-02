@@ -593,7 +593,8 @@ missing word itself cannot be tapped, the others can.
 - **Progress of the first version** (steps 0–8 with an early forms choice at step 2, deployed for a few hours
   on 2026-11-24/25): once per device (a marker `da1:v2:mark:formsPath2`, outside the progress and the backups)
   every forms word moves to the step of the same exercise: 0→0, 1→1, 2→2, 3→2, 4→3, 5→4, 6→5, 7→6, 8→7 (a
-  regular verb: 5, 6, 7 → 4); right answers of the sentences and rests are kept, mistakes start again.
+  regular verb: 5, 6, 7 → 4); right answers of the sentences and rests are kept, mistakes start again. Only
+  words of added sets are moved (the built-in sets had no verbs with forms in that version).
 - **Engine:** the context carries `track(id)`: "word", "forms" (a verb with irregular slots) or "formsRegular"
   (none; steps 0–4 and 7). `answerSlot` (one question of a sitting, an exercise of its own: tick, n, w,
   statistics) and `endSitting` (all right: step passed). The third mistake of a sitting step ends the sitting at
