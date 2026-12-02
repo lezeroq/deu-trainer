@@ -832,7 +832,7 @@ function badge(ex) {
   const num = t("level.badge", {
     n: ex.forms ? E.levelOf(trackOf(ex.id), random ? E.FORMS_REVIEW : ex.step).label : lv,
   });
-  return `<div class="ex-badges">${random ? `<span class="badge lv new">${esc(t("level.random"))} · ${esc(num)}</span>` : `<span class="badge lv">${esc(num)} · ${esc(t("level." + lv))}</span>`}${ex.screen !== "0" && !ui.run.fb ? `<button type="button" class="know-btn" data-act="know-now">${ICONS.check}<span>${esc(t("ex.know"))}</span></button>` : ""}</div>`;
+  return `<div class="ex-badges">${random ? `<span class="badge lv new">${esc(t("level.random"))} · ${esc(num)}</span>` : `<span class="badge lv">${esc(num)} · ${esc(t("level." + lv))}</span>`}${!ui.run.fb ? `<button type="button" class="know-btn" data-act="know-now">${ICONS.check}<span>${esc(t("ex.know"))}</span></button>` : ""}</div>`;
 }
 
 // The slots of a sitting as a row of chips: answered right or wrong, the current one, the ones to come.
@@ -894,7 +894,7 @@ function viewExercise() {
       const s = X.cardSentence(EXAMPLES[w.id]);
       const si = s ? EXAMPLES[w.id].indexOf(s) : -1;
       body = `<section class="card wcard">${wordHead(w, true, true)}<p class="gloss">${esc(w.ru)}</p>${tableOf(w)}${s ? sentenceBlock(w.id, si, sentenceHTML(s, w.id), "example") : ""}</section>`;
-      bar = `<button type="button" class="btn" data-act="know-now">${esc(t("ex.know"))}</button><button type="button" class="btn primary" data-act="card-next">${esc(t("next"))}</button>`;
+      bar = `<button type="button" class="btn primary" data-act="card-next">${esc(t("next"))}</button>`;
       break;
     }
     case "1": {
@@ -1394,7 +1394,7 @@ function viewWordCard(w) {
       </dl>
     </section>
     <div class="stack">
-      <button type="button" class="btn" data-act="know" data-id="${esc(w.id)}">${esc(t("card.know"))}</button>
+      <button type="button" class="btn" data-act="know" data-id="${esc(w.id)}">${esc(t("ex.know"))}</button>
       <p class="note">${esc(t("card.know.note"))}</p>
       ${e ? `<button type="button" class="btn danger-outline" data-act="relearn" data-id="${esc(w.id)}">${esc(t("card.reset"))}</button>` : ""}
     </div>

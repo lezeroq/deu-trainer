@@ -164,6 +164,41 @@ const exerciseFor = async (id, s, p = 0) => {
   return ex;
 };
 const levelIs = async (lv) => check((await text(".badge.lv")).includes(lv), `badge shows level ${lv}`);
+// "I know this" (DESIGN 5): where the button sits on an exercise screen, and what the bottom bar holds.
+const knowSpot = () =>
+  page.evaluate(() => {
+    const k = document.querySelector('.ex-badges .know-btn[data-act="know-now"]');
+    const b = document.querySelector(".ex-badges .badge.lv");
+    const kr = k?.getBoundingClientRect();
+    const br = b?.getBoundingClientRect();
+    return {
+      know: kr ? { left: kr.left, right: kr.right, top: kr.top, bottom: kr.bottom } : null,
+      apart: !!(kr && br) && (br.right <= kr.left || br.bottom <= kr.top),
+      others: document.querySelectorAll('[data-act="know-now"]').length,
+      bar: [...document.querySelectorAll(".actionbar button")].map(
+        (x) => x.dataset.act + (x.matches(".primary") ? "+" : ""),
+      ),
+    };
+  });
+let knowAt = null; // the button's place on the first exercise checked; every other screen must match it
+const knowTopRight = async (where) => {
+  const k = await knowSpot();
+  check(
+    !!k.know && k.others === 1 && k.know.right > 390 - 40 && k.know.top < 200 && k.apart,
+    `${where}: “I know this” at the top right, clear of the badge`,
+  );
+  if (!knowAt) knowAt = k.know;
+  else
+    check(
+      !!k.know && Math.abs(k.know.right - knowAt.right) < 1 && Math.abs(k.know.top - knowAt.top) < 1,
+      `${where}: “I know this” in the same place as on the other exercises`,
+    );
+  return k;
+};
+const cardBarOnlyNext = async (where) => {
+  const k = await knowTopRight(where);
+  check(JSON.stringify(k.bar) === JSON.stringify(["card-next+"]), `${where}: the bar has only “Дальше” (${k.bar})`);
+};
 
 /* ---------------- first start ---------------- */
 
@@ -234,6 +269,7 @@ await click('[data-act="start"][data-mode="learn"]');
 let ex = await current();
 check(ex.level === "0" && ex.id === firstWords[0].id, "first exercise is the card of the most frequent word");
 await levelIs("0");
+await cardBarOnlyNext("card");
 await shot("level0-card");
 check(!!(await page.$(".wcard .hint-btn")), "light bulb next to the card's sentence");
 check(!(await trShown(".wcard")), "the translation is hidden until asked for");
@@ -267,7 +303,7 @@ const youngCount = () =>
 const youngBefore = await youngCount();
 const keysBefore = await page.evaluate(() => Object.keys(window.da1.state.learn.progress));
 await shot("level0-know");
-await click('[data-act="know-now"]');
+await click('.ex-badges [data-act="know-now"]');
 const after = await progressOf(known);
 const replacement = (await page.evaluate(() => Object.keys(window.da1.state.learn.progress))).filter(
   (id) => !keysBefore.includes(id),
@@ -403,12 +439,16 @@ await click("#fb-next");
 /* ---------------- level 3: letters with the article question ---------------- */
 
 const sehens = byAnswer("Sehenswürdigkeit");
+await exerciseFor(sehens.id, 0);
+await cardBarOnlyNext("card of a long word");
+await noOverflow("level 0 long word");
+await shot("level0-long");
 ex = await exerciseFor(sehens.id, 3);
 await levelIs("3");
 check(ex.askArticle, "a noun on level 3 asks for the article");
 check(ex.tiles.tiles.length === 16, "16 tiles, no extra letters on level 3");
 await shot("level3-letters");
-check(!!(await page.$('.ex-badges [data-act="know-now"]')), "I know this is on every exercise screen");
+await knowTopRight("level 3");
 await noOverflow("level 3 tiles");
 await click('[data-act="article"][data-a="die"]');
 const place = async (chars, exo) => {
@@ -585,6 +625,7 @@ check(
   randomVerb ? ex.level === "fs" : ["5", "5a"].includes(ex.level),
   `RANDOM gives a verb its sentence, another word level 5 or 5a (${ex.id}: ${ex.level})`,
 );
+await knowTopRight("RANDOM");
 await shot("random");
 await click('[data-act="dont-know"]');
 await page.waitForSelector(".sheet.bad");
@@ -869,6 +910,7 @@ await shot("word-card", true);
 await noOverflow("word card");
 await click('[data-act="relearn"]');
 check((await text(".wcard")).includes("новое"), "learn again makes the word new");
+check((await text('[data-act="know"]')) === "Уже знаю", "the word page's button has the exercise button's name");
 await click('[data-act="know"]');
 const sehensKnown = await progressOf(sehens.id);
 check(
@@ -1313,6 +1355,7 @@ check(
   "sein: every form is irregular, so the forms are shown plain",
 );
 check(!(await page.$(".wcard .fnote")), "no note under the table");
+await cardBarOnlyNext("card of a verb with forms");
 await shot("forms-card-irregular");
 await noOverflow("card with the table of forms");
 // a stem-vowel change is a rule: a tag after the infinitive instead of the table; a verb that also deviates
@@ -1492,7 +1535,7 @@ check(
   [...ex.options.map((o) => o.text)].sort().join() === "bin,bist,ist,seid,sein,sind",
   "options: the forms and the infinitive",
 );
-check(!!(await page.$('.ex-badges [data-act="know-now"]')), "I know this on a sitting too");
+await knowTopRight("a sitting of forms");
 await shot("forms-choice");
 await noOverflow("forms choice");
 const exBefore = await dayEx();
@@ -1890,6 +1933,7 @@ await click('[data-act="set-theme"][data-v="dark"]');
 await click('[data-act="go"][data-tab="learn"]');
 await shot("dark-home");
 ex = await exerciseFor(sehens.id, 4);
+await knowTopRight("dark level 4");
 await shot("dark-level4");
 ex = await exerciseFor(long.id, 2);
 await click(`[data-act="vowel"][data-c="${ex.vowels.need[0]}"]`);
@@ -1900,6 +1944,7 @@ await page.waitForSelector(".sheet.bad");
 await shot("dark-level2-checked");
 await click("#fb-next");
 await exerciseFor(byAnswer("Fahrkartenschalter").id, 0);
+await cardBarOnlyNext("dark card of a long word");
 await shot("dark-level0-long");
 await noOverflow("level 0 long word");
 await exerciseFor("verben-test:sein", 0);
