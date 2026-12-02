@@ -907,8 +907,8 @@ counts mastered words uses it.
 A learned word without `st`, stored before this version or read from an older backup, gets its state when it
 is first read (`engine.fit`), as if its old rests had been reviews of this model:
 
-| Old `iv` | `st` if `w = 0` (`df` 2.12) | `st` otherwise (`df` 5.11) |
-| -------- | --------------------------- | -------------------------- |
+| Old `iv` | `st` if `w = 0` (`df` from 2.12) | `st` otherwise (`df` from 5.11) |
+| -------- | -------------------------------- | ------------------------------- |
 | 1        | 2.31                        | 1.29                       |
 | 2        | 7.32                        | 4.55                       |
 | 3        | 16.13                       | 10.47                      |
@@ -917,8 +917,8 @@ is first read (`engine.fit`), as if its old rests had been reviews of this model
 
 (The table is computed by `fsrs.js` from `first` and right reviews after rests of 1, 2, 3 and 4 days, not typed
 in.) `lr = due − iv` days for a word that rests or waits, else the day of its last answer (`t`). Its `due` and
-`iv` stay, so it comes back when it would have, and its next rest is the model's: an old "5 days" word rests 17
-days after its next right review.
+`iv` stay, so it comes back when it would have, and its next rest is the model's: an old "5 days" word that is
+right on its day rests 24 days next (its stability of 43 alone would give 17; the right review adds to it).
 
 The backup stays format 2: `st`, `df` and `lr` are optional in the check (`st > 0`, `df` 1 to 10, `lr` a day),
 `iv` may be 0 to 180. A backup made before imports as it is. The conversion of 10.2 runs first and is unchanged.
