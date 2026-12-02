@@ -1369,7 +1369,7 @@ check(
   await page.evaluate(() => window.da1.sets().some((x) => x.id === "kurs-herbst" && x.loaded)),
   "import restores a deleted added set",
 );
-fs.writeFileSync(file, JSON.stringify({ ...exported, app: "other" }));
+fs.writeFileSync(file, JSON.stringify({ ...exported, app: "Another App", format: 1 }));
 await (await page.$("#import-file")).uploadFile(file);
 await sleep(400);
 check((await text("#toast")).includes("не подходит"), "a foreign file is rejected");

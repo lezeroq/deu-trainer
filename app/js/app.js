@@ -2373,13 +2373,15 @@ function setTranslations(data) {
 /* ---------------- boot ---------------- */
 
 // Verbs in progress from the version before the shorter path of DESIGN 11.2 (steps 0–8, an early forms choice):
-// once per device their steps move to the same exercise on the new path (engine.migrateFormsStep).
+// once per device their steps move to the same exercise on the new path (engine.migrateFormsStep). Only words of
+// added sets: the built-in sets had no verbs with forms in that version, so their progress is never moved.
 const FORMS_PATH_MARK = "formsPath2";
+const isBuiltinWord = (id) => SETS.some((e) => e.builtin && id.startsWith(e.id + ":"));
 function migrateFormsPath() {
   if (hasMark(FORMS_PATH_MARK)) return;
   let moved = 0;
   for (const [id, e] of Object.entries(S.learn.progress))
-    if (BY_ID.has(id) && isForms(id) && E.migrateFormsStep(e, trackOf(id))) moved++;
+    if (BY_ID.has(id) && !isBuiltinWord(id) && isForms(id) && E.migrateFormsStep(e, trackOf(id))) moved++;
   if (moved) save("learn");
   setMark(FORMS_PATH_MARK);
 }
