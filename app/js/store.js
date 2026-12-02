@@ -11,6 +11,7 @@ import { FORMS_NEED, FORMS_REVIEW } from "./engine.js";
 import { convertLegacy } from "./legacy.js";
 
 const NS = "da1:v2:";
+// A backup under any other name is converted as progress from before publication (legacy.js): do not rename.
 export const APP_ID = "deu-trainer";
 export const FORMAT = 2; // backup format
 

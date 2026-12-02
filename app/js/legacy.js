@@ -12,6 +12,9 @@
 // app name (store.js applyBackup); a backup of this version is never converted.
 import { FORMS_REVIEW } from "./engine.js";
 
+// Only this mark (boot) and the app name of a backup (import) keep the conversion away from progress of this
+// version. Rule A would push a verb that is rightly at step 5 or 6 of the forms path to its sentences, so an action
+// that clears the mark, or a change of APP_ID, needs a new guard first.
 export const LEGACY_MARK = "builtinForms1";
 const FROM = "a1-extra:";
 const TO = "a1-core:";
