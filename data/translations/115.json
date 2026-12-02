@@ -7,7 +7,7 @@
   "Es gibt viele [[Zahnarztpraxen]] in Berlin.": "В Берлине много стоматологических кабинетов.",
   "Meine Mutter arbeitet in einer [[Zahnarztpraxis]].": "Моя мама работает в стоматологическом кабинете.",
   "Die [[Zahnarztpraxis]] hat von Montag bis Freitag offen.": "Стоматология работает с понедельника по пятницу.",
-  "Ich gehe morgen zur [[Zahnarztpraxis]].": "Завтра я иду к стоматологу.",
+  "Ich gehe morgen zur [[Zahnarztpraxis]].": "Завтра я иду в стоматологический кабинет.",
   "In der [[Zahnarztpraxis]] sind viele Kinder.": "В стоматологическом кабинете много детей.",
   "Die [[Zahnarztpraxis]] ist nicht weit von hier.": "Стоматологический кабинет недалеко отсюда."
  },
@@ -15,13 +15,13 @@
   "Norden, Süden, Osten und Westen sind [[Himmelsrichtungen]].": "Север, юг, восток и запад — стороны света.",
   "Welche [[Himmelsrichtung]] ist das?": "Это какая сторона света?",
   "Der Norden ist eine [[Himmelsrichtung]].": "Север — это сторона света.",
-  "Aus welcher [[Himmelsrichtung]] kommt der Zug?": "С какой стороны приходит поезд?",
+  "Aus welcher [[Himmelsrichtung]] kommt der Zug?": "С какой стороны света приходит поезд?",
   "Es gibt vier [[Himmelsrichtungen]].": "Существует четыре стороны света.",
   "Ich kenne die [[Himmelsrichtungen]] nicht.": "Я не знаю сторон света.",
-  "In welcher [[Himmelsrichtung]] liegt Hamburg?": "В какой стороне находится Гамбург?",
+  "In welcher [[Himmelsrichtung]] liegt Hamburg?": "В какой стороне света находится Гамбург?",
   "Der Westen ist auch eine [[Himmelsrichtung]].": "Запад — тоже сторона света.",
   "Wir lernen heute die [[Himmelsrichtungen]].": "Сегодня мы учим стороны света.",
-  "Der Bahnhof liegt in dieser [[Himmelsrichtung]].": "Вокзал находится в этой стороне."
+  "Der Bahnhof liegt in dieser [[Himmelsrichtung]].": "Вокзал находится в этой стороне света."
  },
  "w1348": {
   "Meine Eltern feiern die [[Silberhochzeit]].": "Мои родители празднуют серебряную свадьбу.",
@@ -141,12 +141,12 @@
   "Die Kinder zeigen den [[Urgroßeltern]] ein Bild.": "Дети показывают прабабушке и прадедушке картинку.",
   "Wo wohnen deine [[Urgroßeltern]]?": "Где живут твои прабабушка и прадедушка?",
   "Zum Geburtstag kommen auch die [[Urgroßeltern]].": "На день рождения приходят и прабабушка с прадедушкой.",
-  "Die Familie meiner [[Urgroßeltern]] war sehr groß.": "Семья моих прабабушки и прадедушки была очень большой."
+  "Meine [[Urgroßeltern]] hatten eine große Familie.": "У моих прабабушки и прадедушки была большая семья."
  },
  "w1040": {
   "Der [[Geburtstagskuchen]] ist lecker.": "Именинный пирог вкусный.",
   "Ich backe einen [[Geburtstagskuchen]] für meine Mutter.": "Я пеку именинный пирог для мамы.",
-  "Wer isst ein Stück [[Geburtstagskuchen]]?": "Кто хочет кусок именинного пирога?",
+  "Wer isst ein Stück [[Geburtstagskuchen]]?": "Кто съест кусок именинного пирога?",
   "Auf dem Tisch steht ein [[Geburtstagskuchen]].": "На столе стоит именинный пирог.",
   "Der [[Geburtstagskuchen]] kostet 15 Euro.": "Именинный пирог стоит 15 евро.",
   "Wir kaufen den [[Geburtstagskuchen]] in der Bäckerei.": "Мы покупаем именинный пирог в пекарне.",
@@ -284,7 +284,7 @@
   "Eine [[Gemüsesuppe]] mit Brot, bitte.": "Овощной суп с хлебом, пожалуйста.",
   "Mein Opa kocht gern [[Gemüsesuppen]].": "Мой дедушка любит варить овощные супы.",
   "Die [[Gemüsesuppe]] braucht Salz.": "В овощной суп нужна соль.",
-  "Hast du Hunger? Es gibt [[Gemüsesuppe]].": "Ты голоден? Есть овощной суп.",
+  "Hast du Hunger? Es gibt [[Gemüsesuppe]].": "Ты голоден? Сегодня овощной суп.",
   "Im Winter esse ich oft [[Gemüsesuppe]].": "Зимой я часто ем овощной суп."
  },
  "w0729": {
@@ -319,7 +319,7 @@
   "Die neue [[Kindermode]] ist schön.": "Новая детская одежда красивая.",
   "Meine Schwester arbeitet in einem Geschäft für [[Kindermode]].": "Моя сестра работает в магазине детской одежды.",
   "Im Internet kaufe ich oft [[Kindermode]].": "В интернете я часто покупаю детскую одежду.",
-  "Gute [[Kindermode]] muss nicht teuer sein.": "Хорошая детская одежда не обязана быть дорогой.",
+  "Gute [[Kindermode]] muss nicht teuer sein.": "Хорошая детская одежда не обязательно дорогая.",
   "Die [[Kindermode]] kommt aus Paris.": "Детская мода приходит из Парижа.",
   "Ist die [[Kindermode]] links oder rechts?": "Детская одежда слева или справа?"
  },
@@ -328,11 +328,11 @@
   "Auf welchem [[Bahngleis]] fährt der Zug nach Bonn?": "С какого пути отправляется поезд в Бонн?",
   "Das [[Bahngleis]] ist hier.": "Путь здесь.",
   "Bitte nicht auf das [[Bahngleis]] gehen!": "Пожалуйста, не ходите по путям!",
-  "Wo ist das [[Bahngleis]] sieben?": "Где седьмой путь?",
+  "Wo ist das [[Bahngleis]], bitte?": "Скажите, пожалуйста, где путь?",
   "Der Bahnhof hat acht [[Bahngleise]].": "На вокзале восемь путей.",
   "Die Kinder spielen nie auf den [[Bahngleisen]].": "Дети никогда не играют на железнодорожных путях.",
   "Das [[Bahngleis]] ist weit von hier.": "Путь далеко отсюда.",
-  "Wir warten auf dem [[Bahngleis]] auf den Zug.": "Мы ждём поезд на платформе.",
+  "Ist das [[Bahngleis]] frei?": "Путь свободен?",
   "Die Stadt baut ein neues [[Bahngleis]].": "Город строит новый железнодорожный путь."
  },
  "w1030": {
@@ -390,7 +390,7 @@
   "Der [[Fotokurs]] kostet 80 Euro.": "Курс фотографии стоит 80 евро.",
   "Wo ist der [[Fotokurs]]?": "Где проходит курс фотографии?",
   "Mein Vater geht zum [[Fotokurs]].": "Мой отец ходит на курс фотографии.",
-  "Die [[Fotokurse]] der Schule sind gut.": "Курсы фотографии в школе хорошие.",
+  "Die [[Fotokurse]] in der Schule sind gut.": "Курсы фотографии в школе хорошие.",
   "Nach dem [[Fotokurs]] fotografiere ich besser.": "После курса фотографии я фотографирую лучше.",
   "Gibt es einen [[Fotokurs]] für Kinder?": "Есть ли курс фотографии для детей?",
   "Im [[Fotokurs]] zeigen wir unsere Bilder.": "На курсе фотографии мы показываем свои снимки."
@@ -424,7 +424,7 @@
   "Ich nehme [[Tanzunterricht]].": "Я беру уроки танцев.",
   "Mein Sohn hat am Mittwoch [[Tanzunterricht]].": "У моего сына в среду урок танцев.",
   "Der [[Tanzunterricht]] dauert eine Stunde.": "Урок танцев длится час.",
-  "Die Preise des [[Tanzunterrichts]] sind günstig.": "Цены на уроки танцев невысокие.",
+  "Der [[Tanzunterricht]] ist günstig.": "Уроки танцев недорогие.",
   "Der [[Tanzunterricht]] macht viel Spaß.": "Уроки танцев доставляют большое удовольствие.",
   "Meine Frau gibt [[Tanzunterricht]].": "Моя жена преподаёт танцы.",
   "Was kostet der [[Tanzunterricht]]?": "Сколько стоят уроки танцев?",
@@ -463,7 +463,7 @@
   "Der [[Bandcontest]] beginnt um acht Uhr.": "Конкурс групп начинается в восемь часов.",
   "Der Eintritt zum [[Bandcontest]] ist gratis.": "Вход на конкурс групп бесплатный.",
   "In Hamburg gibt es viele [[Bandcontests]].": "В Гамбурге проходит много конкурсов групп.",
-  "Wer ist Gewinner vom [[Bandcontest]]?": "Кто победитель конкурса групп?",
+  "Wer ist der Gewinner vom [[Bandcontest]]?": "Кто победитель конкурса групп?",
   "Beim [[Bandcontest]] hören wir gute Musik.": "На конкурсе групп мы слушаем хорошую музыку.",
   "Ich habe Karten für den [[Bandcontest]].": "У меня есть билеты на конкурс групп."
  },
@@ -506,7 +506,7 @@
  "w1522": {
   "Herr Weber ist [[Marketingleiter]] in einer Firma.": "Господин Вебер — руководитель маркетинга в одной фирме.",
   "Der [[Marketingleiter]] hat heute einen Termin.": "У руководителя маркетинга сегодня встреча.",
-  "Die [[Marketingleiterin]] heißt Sabine Müller.": "Руководителя маркетинга зовут Сабина Мюллер.",
+  "Die [[Marketingleiterin]] heißt Sabine Müller.": "Руководительницу маркетинга зовут Сабина Мюллер.",
   "Der [[Marketingleiter]] arbeitet viel.": "Руководитель маркетинга много работает.",
   "Ich möchte mit dem [[Marketingleiter]] sprechen.": "Я хочу поговорить с руководителем маркетинга.",
   "Meine Schwester ist [[Marketingleiterin]] in Wien.": "Моя сестра — руководитель маркетинга в Вене.",
@@ -537,7 +537,7 @@
   "Mein Opa liebt [[Erdbeerkuchen]].": "Мой дедушка обожает клубничный пирог.",
   "Die Bäckerei hat heute [[Erdbeerkuchen]].": "В пекарне сегодня есть клубничный пирог.",
   "Wer möchte [[Erdbeerkuchen]]?": "Кто хочет клубничный пирог?",
-  "Das Rezept meines [[Erdbeerkuchens]] ist einfach.": "Рецепт моего клубничного пирога простой."
+  "Das Rezept für den [[Erdbeerkuchen]] ist einfach.": "Рецепт клубничного пирога простой."
  },
  "w1115": {
   "Die [[Touristeninformation]] ist am Bahnhof.": "Туристическое бюро находится на вокзале.",
@@ -554,7 +554,7 @@
  "w1385": {
   "Ich suche einen [[Sommerjob]].": "Я ищу летнюю подработку.",
   "Mein [[Sommerjob]] ist in einem Café.": "Моя летняя подработка в кафе.",
-  "Als Student habe ich einen [[Sommerjob]].": "Как студент я работаю летом.",
+  "Als Student habe ich einen [[Sommerjob]].": "Я студент, и у меня есть летняя подработка.",
   "Der [[Sommerjob]] dauert acht Wochen.": "Летняя подработка длится восемь недель.",
   "Im [[Sommerjob]] verdiene ich viel Geld.": "На летней подработке я много зарабатываю.",
   "Wo finde ich einen [[Sommerjob]]?": "Где я могу найти летнюю подработку?",
