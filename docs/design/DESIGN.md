@@ -12,8 +12,8 @@ An offline phone app (PWA) for learning German A1 vocabulary (Russian speakers).
 - Every word has a frequency number; words are learned most-common first.
 - Every word has a few tens of example sentences that use only words from the list.
 - Seven exercise types ("levels") of rising difficulty, a learning queue with spaced returns, day-based review
-  with a maximum interval of 5 days, a RANDOM mode, and a statistics page with time spent and a GitHub-style
-  calendar.
+  with a maximum interval of 5 days (superseded by section 14: rests that grow with every right review), a
+  RANDOM mode, and a statistics page with time spent and a GitHub-style calendar.
 
 ### Word sets
 
@@ -151,6 +151,11 @@ Details:
 
 All of this is pure logic in `app/js/engine.js`, without DOM or storage access, with unit tests and a
 simulation (section 9). Constants live at the top of the file.
+
+**The rests between reviews are superseded by section 14** (owner's decision, 2026-12-02): what `iv` can be,
+when a word is mastered, what a review asks, what a right or wrong review does to the next rest (6.1, the step-5
+rules of 6.2, "Уже знаю", the wrong answer of RANDOM in 6.4). The steps 0–4, the gaps inside a session, the
+drop rule and the choice of the next exercise (6.3) stay as written here.
 
 ### 6.1 State of a word
 
@@ -780,3 +785,146 @@ An exercise that asks nothing but the article of a noun. Exercise id `art`.
   `app.js`, texts in `i18n.js`. Outside a drill the badge reads "Артикль" / "Article". Under `?debug` the word
   page of a noun has a button that opens the exercise for that word, so the e2e test reaches it without the
   drills: a right and a wrong answer, a noun with two articles, a long noun ("Sehenswürdigkeit"), light and dark.
+
+## 14. Review schedule: rests that grow with every right review (owner's decision, 2026-12-02)
+
+Until now a learned word rested 1 to 5 days and a review asked two exercises. A simulated year (A1, 150
+exercises a day, 90 % right) showed what that costs: every word learned once after 71 days, then nothing but
+reviews, about 600 words always waiting past their day and reviews 9 days late on average; with A1+ about 1,640
+waiting. The backlog set the real pace, the same for a word always right and a word often missed.
+
+The owner's aim: learn many words fast (about 50 a day), see a new word again soon, then at longer and longer
+rests after every right review, and never lose sight of a word.
+
+### 14.1 The model
+
+FSRS (version 6) with its published default parameters, ported from the reference implementation
+`open-spaced-repetition/py-fsrs` (MIT; attributed in the README, the licence notes and the About text).
+
+- Every learned word has a **stability** `S` (the days after which the chance to recall it is 90 %) and a
+  **difficulty** `D` (1 to 10). The chance to recall it `t` days after the last review is
+  `R = (1 + F·t/S)^(−w20)`, with `F = 0.9^(−1/w20) − 1`.
+- A right review multiplies `S` (more for a low `D`, more for a small `S`, more the lower `R` was when it was
+  asked); a wrong one cuts `S` and raises `D`.
+- The next rest is the number of days after which `R` falls to the **target**: `round(S · (target^(−1/w20) − 1) / F)`,
+  at least 1 day, at most `MAX_IV = 180`. Target 0.95 (owner's choice): the rest is 0.40 · `S`.
+- `app/js/fsrs.js`, pure: the 21 parameters, `recall(t, S)`, `interval(S, target)`, `first(grade)` → `{ S, D }`,
+  `review({ S, D }, t, right)` → `{ S, D }`, `fuzz(days, rng)`. Grades: a wrong review is "again", a right one
+  "good"; "hard" and "easy" are used only for the first state (14.3). The same-day formula and the fitting of
+  parameters to one's own history are not ported.
+- Rests of 3 days and more are spread with the reference's fuzz range (drawn with the engine's `rng`), so the
+  words learned on one day do not all return on one day.
+- **Setting** `settings.retention`: 0.95 by default; Settings offers 95 %, 93 % and 90 %. A change applies to a
+  word from its next completed review; nothing is rescheduled.
+
+Rests in days at 95 % when every review is right:
+
+| How the word was learned         | Rests                    |
+| -------------------------------- | ------------------------ |
+| without a wrong answer           | 1, 3, 8, 19, 43, 89, 175 |
+| with wrong answers               | 1, 2, 4, 8, 16, 30, 53   |
+| "Уже знаю"                       | 3, 9, 23, 54, 117, 180   |
+
+A missed review brings the word back the next day, and its rests then grow more slowly. A review done late
+counts for more: a word due after 8 days and still known after 30 rests 39 days next, not 19.
+
+### 14.2 State of a word
+
+Three more fields in `progress[id]` (6.1):
+
+```jsonc
+{
+  "st": 19.83,          // stability in days
+  "df": 2.12,           // difficulty, 1..10
+  "lr": "2026-12-02"    // the day of the answer that last set st and df
+}
+```
+
+`iv` stays: the days of the current or last rest, now 1 to 180; `iv >= 1` still means learned and `iv == 0` in
+learning. `due` is unchanged. `clean` now means: this waking has not been graded yet.
+
+### 14.3 Answering (replaces the step-5 rules of 6.2)
+
+1. **Learned for the first time** (the review stage completed by a word without `st`): the exercises are as
+   before (a word: 5, then 5a; a verb: one sentence). The state is `first("good")` if the word never had a wrong
+   answer (`w = 0`), else `first("hard")`; `lr = today`, `iv = interval(S)`, `due = today + iv`.
+2. **A review of a learned word is one exercise**: a random one of 5 and 5a, for a verb one sentence.
+   - Right at the first answer: `review(state, today − lr, right)`, then the word rests: `iv`, `due`, `lr = today`.
+   - Wrong at the first answer: `review(state, today − lr, wrong)` once, `lr = today`, `clean = false`. The word
+     stays in the queue (the "wrong" gap) until an answer is right, then rests `interval(S)` days. Further wrong
+     answers of that waking do not change `S` and `D`.
+   - The drop rule stays (2 wrong answers, a verb 3: one step down, `iv = 0`, learned again through the steps,
+     both 5 and 5a). The word keeps `st` and `df`: when it completes the review stage again it rests
+     `interval(S)` days and counts as a later review, not as a newly learned word.
+3. **"Уже знаю":** `first("easy")`, `lr = today`, rest as for any word.
+4. **RANDOM:** a right answer changes nothing, as before. A wrong one is a wrong review
+   (`review(state, today − lr, wrong)`, `lr = today`) and sends the word back to its review stage as in 6.4.
+5. Late and early reviews need no rule of their own: the days since `lr` enter the formula.
+
+### 14.4 Mastered
+
+`wordStatus` says "mastered" when `iv >= MATURE_IV = 21` (a rest of three weeks or more). Everything that
+counts mastered words uses it.
+
+### 14.5 Progress from before (nothing is lost, nothing to do by hand)
+
+A learned word without `st`, stored before this version or read from an older backup, gets its state when it
+is first read (`engine.fit`), as if its old rests had been reviews of this model:
+
+| Old `iv` | `st` if `w = 0` (`df` 2.12) | `st` otherwise (`df` 5.11) |
+| -------- | --------------------------- | -------------------------- |
+| 1        | 2.31                        | 1.29                       |
+| 2        | 7.32                        | 4.55                       |
+| 3        | 16.13                       | 10.47                      |
+| 4        | 28.16                       | 18.70                      |
+| 5        | 43.09                       | 28.99                      |
+
+(The table is computed by `fsrs.js` from `first` and right reviews after rests of 1, 2, 3 and 4 days, not typed
+in.) `lr = due − iv` days for a word that rests or waits, else the day of its last answer (`t`). Its `due` and
+`iv` stay, so it comes back when it would have, and its next rest is the model's: an old "5 days" word rests 17
+days after its next right review.
+
+The backup stays format 2: `st`, `df` and `lr` are optional in the check (`st > 0`, `df` 1 to 10, `lr` a day),
+`iv` may be 0 to 180. A backup made before imports as it is. The conversion of 10.2 runs first and is unchanged.
+
+### 14.6 The queue
+
+The rules of 6.3 stay, `REVIEW_ROOM` included. A review is now one exercise, so due words pass through the
+queue faster. Whether `REVIEW_ROOM` or `MAX_ACTIVE` should change is decided by the simulation (14.7), not
+guessed.
+
+### 14.7 Simulation and targets
+
+`tools/simulate.mjs` gets a memory: the virtual learner answers a review right with the chance `R` of this
+model for the days since the last review, with a true stability of the model's times `--forget` (1 by default;
+0.7: a learner who forgets faster than the parameters assume). Levels 0–4 keep their fixed accuracies. New
+output: reviews per day by month, the share of reviews answered right, how late reviews are shown, the words by
+length of rest at the end.
+
+Targets, A1 only, seeds 1–3, 90 % right on the levels, target 0.95:
+
+| Learner                         | Every word learned once | Reviews a day                                    | Reviews on their day        |
+| ------------------------------- | ----------------------- | ------------------------------------------------ | --------------------------- |
+| 150 exercises a day             | within 85 days          | under 30 on average after day 180                | 90 % once all are learned   |
+| 450 a day (about 50 new words)  | within 25 days          | under 150 on average in month 1, under 40 after day 90 | 90 % from the first day |
+
+With `--forget 0.7` the numbers are reported, not judged. A target that is missed is reported to the lead with
+the numbers; it is not tuned away.
+
+### 14.8 Screens
+
+- Settings: the target (14.1). About: the attribution of the schedule.
+- Wherever a word's rest or next review is shown, it is the real one. "Mastered" follows 14.4.
+- Nothing else changes; no texts that explain the schedule.
+
+### 14.9 Drills
+
+A drill answer does not touch `st`, `df` or `lr` in this version (12.3).
+
+### 14.10 Engineering
+
+- `fsrs.js` is tested against numbers produced by the reference implementation (a fixture in
+  `tools/fixtures/`, with a note saying how it was made): first states, right and wrong reviews at several
+  delays, intervals at the three targets, the fuzz range.
+- Unit tests for every rule of 14.3–14.5 and for the backup check; the e2e test follows (a review is one
+  exercise; mastered at 21 days).
