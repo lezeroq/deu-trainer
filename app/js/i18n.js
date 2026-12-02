@@ -291,6 +291,9 @@ export const STR = {
     "peek.none": "«{word}» нет в ваших наборах",
     "peek.others": "Другие слова с этой формой",
     "peek.off": "набор или группа выключены",
+    // the article exercise (DESIGN 13)
+    "level.art": "Артикль",
+    "debug.try": "Попробовать упражнение",
   },
   en: {
     "app.title": "Deutsch Trainer",
@@ -563,6 +566,9 @@ export const STR = {
     "peek.none": "“{word}” is not in your sets",
     "peek.others": "Other words with this form",
     "peek.off": "set or group switched off",
+    // the article exercise (DESIGN 13)
+    "level.art": "Article",
+    "debug.try": "Try an exercise",
   },
 };
 

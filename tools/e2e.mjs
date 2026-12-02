@@ -585,6 +585,174 @@ check((await progressOf(sehens.id)).iv === 5, "I know this on the word card does
 check((await text(".wcard")).includes("освоено"), "the card shows it learned");
 await click('[data-act="close-word"]');
 
+/* ---------------- the article exercise (DESIGN 13) ---------------- */
+
+// Under ?debug the word page of a noun opens the exercise for that word as a one-off run ("try"): one exercise,
+// nothing stored or counted, back to the word page.
+{
+  const searchWords = async (term) => {
+    await click('[data-act="go"][data-tab="words"]');
+    if (await page.$('[data-act="close-word"]')) await click('[data-act="close-word"]');
+    await page.$eval("#word-search", (el) => (el.value = ""));
+    await page.type("#word-search", term);
+  };
+  const openWordPage = async (w) => {
+    await searchWords(w.w);
+    await page.waitForSelector(`[data-act="open-word"][data-id="${w.id}"]`, { timeout: 3000 });
+    await click(`[data-act="open-word"][data-id="${w.id}"]`);
+    await page.waitForSelector(".wcard");
+  };
+  // progress and the day's counts, in memory and as stored (active time is counted on any key press: left out)
+  const stored = () =>
+    page.evaluate(() => {
+      const counts = (days) => JSON.stringify(days, (k, v) => (k === "ms" ? undefined : v));
+      return {
+        learn: JSON.stringify(window.da1.state.learn),
+        days: counts(window.da1.state.days),
+        savedLearn: localStorage.getItem("da1:v2:learn"),
+        savedDays: counts(JSON.parse(localStorage.getItem("da1:v2:days") || "{}")),
+      };
+    });
+  const openArt = async (w) => {
+    await openWordPage(w);
+    await click(`[data-act="debug-try"][data-id="${w.id}"][data-ex="art"]`);
+    await page.waitForSelector('.exercise[data-screen="art"]');
+  };
+  const backOnWordPage = async (w, what) => {
+    await page.waitForSelector(".wcard");
+    check(
+      !(await page.$(".exercise")) && (await text(".wcard .wde")).includes(w.w),
+      `article exercise: ${what} goes back to the word page`,
+    );
+  };
+  const tisch = byAnswer("Tisch");
+  const mail = words.find((w) => w.a?.length === 2 && w.set === defaultSet.id);
+  check(!!tisch && !!mail, `test nouns: Tisch and ${mail?.a.join("/")} ${mail?.w} (two articles)`);
+
+  // right answer: nothing in the stored progress or the statistics changes
+  await page.waitForFunction(() => !document.querySelector("#toast.show"), { timeout: 8000 }); // the undo before
+  await openArt(tisch);
+  const before = await stored();
+  check((await text(".badge.lv")) === "Артикль", "article exercise: the badge reads Артикль, no level");
+  check(!(await page.$(".know-btn")), "article exercise: no I-know-this button");
+  check(
+    (await page.$$eval(".art-pick .art", (b) => b.map((x) => x.textContent))).join() === "der,die,das",
+    "article exercise: der, die, das in that order",
+  );
+  check(
+    (await text(".art-word .gap")) === "" && (await text(".art-word .art-noun")) === "Tisch",
+    "article exercise: the noun with an empty gap before it",
+  );
+  check((await text(".exercise .gloss")) === tisch.ru, "article exercise: the gloss under the noun");
+  check(!(await page.$('[data-act="check"], .actionbar .btn.primary')), "article exercise: no check button");
+  await shot("art-tisch");
+  await noOverflow("article exercise");
+  await click('[data-act="art-answer"][data-a="der"]');
+  await page.waitForSelector(".sheet.good");
+  check(
+    (await text(".art-word .gap")) === "der" && !!(await page.$('.art-pick .art.ok[data-a="der"]')),
+    "article exercise, right: the article in the gap and its button green",
+  );
+  check((await text(".sheet .wde")) === "der Tisch", "article exercise, right: the sheet shows the whole word");
+  check(!(await page.$(".sheet .compare")), "article exercise, right: no comparison");
+  check(JSON.stringify(await stored()) === JSON.stringify(before), "article exercise (try): nothing stored changes");
+  await shot("art-right");
+  await click("#fb-next");
+  await backOnWordPage(tisch, "next after the answer");
+
+  // wrong answer: the tapped article against the right one
+  await click(`[data-act="debug-try"][data-id="${tisch.id}"]`);
+  await page.waitForSelector('.exercise[data-screen="art"]');
+  await click('[data-act="art-answer"][data-a="das"]');
+  await page.waitForSelector(".sheet.bad");
+  check(
+    (await text(".sheet .compare .yours")) === "das Tisch" &&
+      (await text(".sheet .compare dd:last-of-type")) === "der Tisch",
+    "article exercise, wrong: das Tisch against der Tisch",
+  );
+  check(
+    !!(await page.$('.art-pick .art.bad[data-a="das"]')) && !!(await page.$('.art-pick .art.ok[data-a="der"]')),
+    "article exercise, wrong: the pick red, the right one green",
+  );
+  check(JSON.stringify(await stored()) === JSON.stringify(before), "article exercise (try): a mistake stores nothing");
+  await shot("art-wrong");
+  await click('[data-act="close-run"]');
+  await backOnWordPage(tisch, "closing");
+
+  // keyboard: 1 2 3 are der die das
+  await click(`[data-act="debug-try"][data-id="${tisch.id}"]`);
+  await page.waitForSelector('.exercise[data-screen="art"]');
+  await page.keyboard.press("1");
+  await page.waitForSelector(".sheet.good");
+  check(true, "article exercise: key 1 answers der");
+  await page.keyboard.press("Enter");
+  await backOnWordPage(tisch, "Enter on the sheet");
+
+  // a noun with two articles: either is right, the sheet shows both
+  await openArt(mail);
+  await click(`[data-act="art-answer"][data-a="${mail.a[1]}"]`);
+  await page.waitForSelector(".sheet.good");
+  check(
+    (await text(".sheet .wde")) === `${mail.a.join("/")} ${mail.w}`,
+    `two articles: ${mail.a[1]} is right, the sheet shows ${mail.a.join("/")}`,
+  );
+  check(
+    (await page.$$eval(".art-pick .art.ok", (b) => b.length)) === 2,
+    "two articles: both buttons green after the answer",
+  );
+  await shot("art-two-right");
+  await click("#fb-next");
+  await click(`[data-act="debug-try"][data-id="${mail.id}"]`);
+  await page.waitForSelector('.exercise[data-screen="art"]');
+  const third = ["der", "die", "das"].find((a) => !mail.a.includes(a));
+  await click(`[data-act="art-answer"][data-a="${third}"]`);
+  await page.waitForSelector(".sheet.bad");
+  check(
+    (await text(".sheet .compare dd:last-of-type")) === `${mail.a.join("/")} ${mail.w}`,
+    `two articles: ${third} is wrong, the right answer shows both`,
+  );
+  await shot("art-two-wrong");
+  await click("#fb-next");
+
+  // a long noun; "?" counts as wrong
+  await openArt(sehens);
+  await shot("art-long");
+  await noOverflow("article exercise, Sehenswürdigkeit");
+  await click('[data-act="dont-know"]');
+  await page.waitForSelector(".sheet.bad");
+  check((await text(".sheet .fb")).includes("Ничего"), "article exercise: ? counts as wrong");
+  await shot("art-long-unknown");
+  await noOverflow("article exercise sheet, Sehenswürdigkeit");
+  await click("#fb-next");
+
+  // a word without an article has no such button
+  const verb = words.find((w) => w.pos === "verb" && w.set === defaultSet.id);
+  await openWordPage(verb);
+  check(!(await page.$('[data-act="debug-try"]')), "no article exercise on the page of a verb");
+
+  // dark
+  await click('[data-act="go"][data-tab="settings"]');
+  await click('[data-act="set-theme"][data-v="dark"]');
+  await openArt(sehens);
+  await shot("dark-art-long");
+  await click('[data-act="art-answer"][data-a="das"]');
+  await page.waitForSelector(".sheet.bad");
+  await shot("dark-art-wrong");
+  await click('[data-act="close-run"]');
+  await openArt(mail);
+  await click(`[data-act="art-answer"][data-a="${mail.a[0]}"]`);
+  await page.waitForSelector(".sheet.good");
+  await shot("dark-art-two-right");
+  await click("#fb-next");
+  check(JSON.stringify(await stored()) === JSON.stringify(before), "article exercises (try): still nothing stored");
+  await click('[data-act="go"][data-tab="settings"]');
+  await click('[data-act="set-theme"][data-v="system"]');
+  // leave the word list as the test found it
+  await searchWords("sehens");
+  await sleep(400);
+  await click('[data-act="go"][data-tab="learn"]');
+}
+
 /* ---------------- statistics ---------------- */
 
 await page.evaluate(() => window.da1.fakeHistory());

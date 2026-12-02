@@ -668,6 +668,32 @@ test("display of nouns: article, plural, two articles; articles asked on levels 
   assert.ok(X.articleRight(W("Joghurt", { a: ["der", "das"] }), "das"));
 });
 
+test("article exercise (DESIGN 13): nouns with an article only; either of two articles is right", () => {
+  const tisch = W("Tisch", { a: ["der"], pl: "Tische" });
+  const mail = W("Mail", { a: ["die", "das"] });
+  assert.ok(X.hasArticleExercise(tisch));
+  assert.equal(X.hasArticleExercise(W("Schweiz")), false, "no article known");
+  assert.equal(X.hasArticleExercise({ ...tisch, pos: "verb" }), false, "not a noun");
+  assert.equal(X.hasArticleExercise({ ...tisch, a: undefined }), false, "no article field");
+  assert.equal(X.hasArticleExercise(null), false);
+
+  assert.deepEqual(X.buildArticleExercise(tisch), { noun: "Tisch", options: ["der", "die", "das"], right: ["der"] });
+  assert.deepEqual(X.buildArticleExercise(mail).right, ["die", "das"], "right ones in button order");
+  assert.equal(X.buildArticleExercise(W("Schweiz")), null);
+
+  assert.deepEqual(X.judgeArticle(tisch, "der"), { ok: true, given: "der Tisch", right: "der Tisch" });
+  assert.deepEqual(X.judgeArticle(tisch, "das"), { ok: false, given: "das Tisch", right: "der Tisch" });
+  assert.deepEqual(
+    ["der", "die", "das"].map((a) => X.judgeArticle(mail, a).ok),
+    [false, true, true],
+    "two articles: either is right",
+  );
+  assert.equal(X.judgeArticle(mail, "der").right, "die/das Mail", "the right answer shows both");
+  assert.deepEqual(X.judgeArticle(tisch, null), { ok: false, given: null, right: "der Tisch" }, "don't know");
+  // the article question of levels 3, 4 and 5a is not asked on the article exercise itself
+  assert.equal(X.asksArticle(tisch, X.ART, true), false);
+});
+
 /* ---------------- statistics ---------------- */
 
 test("time counts only between interactions at most 60 s apart", () => {

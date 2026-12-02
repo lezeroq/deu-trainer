@@ -100,6 +100,9 @@ each; a regular verb skips them), and level 5: the form typed into an example se
 times. A sitting is passed when every person asked is right; three mistakes on one of these levels move the word
 one level back. A review of such a verb is one sentence (DESIGN section 11.2).
 
+The article exercise (`art`, DESIGN section 13) asks only der / die / das of a noun; for a noun with two articles
+either is right. It is no level and no part of the learning path: its answer never changes a word's progress.
+
 ## Deviations from the design
 
 - **Gradual waking of reviews (new constant `REVIEW_ROOM = 15`).** In the design every resting word re-enters

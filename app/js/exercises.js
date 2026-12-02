@@ -265,3 +265,24 @@ export const asksArticle = (word, ex, setting) =>
   !!setting && word.pos === "noun" && !!word.a && word.a.length > 0 && ["3", "4", "5a"].includes(ex);
 
 export const articleRight = (word, picked) => word.a.includes(picked);
+
+/* ---------------- the article exercise (DESIGN 13) ---------------- */
+
+// Exercise id of the article exercise: the noun without its article, the three articles to tap.
+export const ART = "art";
+
+// Which words get it: a noun with at least one article. Nothing else decides it.
+export const hasArticleExercise = (word) => !!word && word.pos === "noun" && Array.isArray(word.a) && word.a.length > 0;
+
+// The exercise for a word: the noun as shown after the gap, the buttons in their fixed order, the right ones.
+export function buildArticleExercise(word) {
+  if (!hasArticleExercise(word)) return null;
+  return { noun: word.w, options: ARTICLES.slice(), right: ARTICLES.filter((a) => word.a.includes(a)) };
+}
+
+// A tapped article: right when it is one of the noun's (two articles: either). `picked` null is "don't know".
+// Returns { ok, given: what to show as the answer ("das Tisch"), right: the whole word ("der Tisch") }.
+export function judgeArticle(word, picked) {
+  const ok = !!picked && articleRight(word, picked);
+  return { ok, given: picked ? `${picked} ${word.w}` : null, right: withArticle(word) };
+}

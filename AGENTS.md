@@ -25,7 +25,7 @@ The lead reviews every result before it goes live and sends it back to the same 
 | Path                                                    | What it is                                                                                                           |
 | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | `app/js/engine.js`                                      | Learning rules (DESIGN 6, 11.2): word state, the two paths (`TRACKS`), sittings, next exercise, RANDOM. Pure         |
-| `app/js/exercises.js`                                   | Building exercises (choice, vowels, tiles, gap) and judging typed answers. Pure                                      |
+| `app/js/exercises.js`                                   | Building exercises (choice, vowels, tiles, gap, the article exercise `art`) and judging answers. Pure                |
 | `app/js/forms.js`                                       | Verbs with forms (DESIGN 11): table of forms and the regular pattern, step-8 sentences, tapped-word lookup. Pure     |
 | `app/js/stats.js`                                       | Per-day statistics, streaks, calendar grid. Pure                                                                     |
 | `app/js/sets.js`                                        | Word sets (DESIGN 10): set file check, learning order, what changed, links. Pure                                     |
@@ -86,6 +86,10 @@ make format     # black, isort, eslint --fix, prettier
 - Levels (DESIGN 5): the learner only ever sees levels 0–5 with letters for optional ones (5a, a verb's 1a and
   4a), counted in six buckets. Show a word's level only through `engine.levelOf(track, s)`; never print the
   internal step `s` or a counter (right sentences, mistakes) on a learner's screen.
+- The article exercise (DESIGN 13, exercise id `art`, `exercises.hasArticleExercise`) is no level: its badge is
+  "Артикль", and its answer never reaches `engine.js` or `learn`. It runs through the normal exercise screen:
+  `buildExercise(id, "art")` builds it, `finish()` takes the answer. `startOne(id, ex, mode)` in `app.js` opens one
+  exercise of one word; mode `"try"` (?debug, the word page of a noun) stores and counts nothing and goes back.
 - Engine, exercises and stats stay pure (no DOM, storage or clock); randomness comes in as `rng`. When you
   change a learning rule, change its unit test, run `make simulate` against the targets of DESIGN 9 and note
   any deviation in the README.

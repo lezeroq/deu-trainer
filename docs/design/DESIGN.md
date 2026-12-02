@@ -786,6 +786,20 @@ An exercise that asks nothing but the article of a noun. Exercise id `art`.
   page of a noun has a button that opens the exercise for that word, so the e2e test reaches it without the
   drills: a right and a wrong answer, a noun with two articles, a long noun ("Sehenswürdigkeit"), light and dark.
 
+### 13.1 As built
+
+- `exercises.js`: `ART = "art"`, `hasArticleExercise(word)`, `buildArticleExercise(word)` (`{ noun, options,
+  right }`), `judgeArticle(word, picked)` (`{ ok, given, right }`). In `app.js` the exercise goes through the
+  normal pipeline: `buildExercise(id, "art")`, the screen `art` of `viewExercise`, `finish()`, the feedback sheet.
+  `startOne(id, ex, mode)` opens one exercise of one word; a drill can build its exercises the same way.
+- The screen has no instruction line and no "Уже знаю" button (the exercise asks the article, not the word). After
+  the answer the gap shows the right article (both for a noun with two), the right buttons turn green and a wrong
+  pick red. The comparison on the sheet shows the noun with the tapped article against the whole word ("das Tisch"
+  / "der Tisch"). Keys 1, 2 and 3 tap der, die and das.
+- Under `?debug` the word page of a noun has a "Попробовать упражнение" section with the button "Артикль". It opens
+  a run of mode `"try"`: one exercise whose answer changes nothing in `learn` or the day's counts; "Дальше" and
+  closing return to the word page.
+
 ## 14. Review schedule: rests that grow with every right review (owner's decision, 2026-12-02)
 
 Until now a learned word rested 1 to 5 days and a review asked two exercises. A simulated year (A1, 150

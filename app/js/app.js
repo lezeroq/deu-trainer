@@ -298,6 +298,16 @@ function startRun(mode) {
   render(true);
 }
 
+// One exercise of one word, outside the learning flow: `level` is an exercise id ("art", DESIGN 13). Mode "try"
+// (?debug, the word page) is a one-off run: its answer changes nothing stored, "next" and closing go back.
+function startOne(id, level, mode = "try") {
+  if (!BY_ID.has(id)) return;
+  ui.run = { mode, ex: null, fb: null, done: false, relearned: 0 };
+  ui.hints = new Set();
+  ui.run.ex = buildExercise(id, level);
+  render(true);
+}
+
 function advance() {
   const r = ui.run;
   r.fb = null;
@@ -346,7 +356,7 @@ function buildExercise(id, level) {
       ex.sentence = { idx: i, parts };
       ex.target = parts.find((p) => p.mark).mark;
     }
-  }
+  } else if (level === X.ART) ex.art = X.buildArticleExercise(word); // DESIGN 13: { noun, options, right }
   if (ex.screen === "5a") ex.target = word.w;
   ex.askArticle = X.asksArticle(word, ex.screen, S.settings.articles);
   return ex;
@@ -402,7 +412,9 @@ function finish(correct, extra = {}) {
   }
   const ctx = engineCtx();
   let res;
-  if (r.mode === "random") {
+  if (r.mode === "try") {
+    res = {}; // a one-off run: nothing in learn or the day's statistics
+  } else if (r.mode === "random") {
     res = E.randomAnswer(S.learn, ex.id, correct, ctx);
     if (res.relearn) r.relearned++;
     ST.countAnswer(S.days, today(), correct, {});
@@ -410,7 +422,7 @@ function finish(correct, extra = {}) {
     res = E.answer(S.learn, ex.id, ex.level, correct, ctx);
     ST.countAnswer(S.days, today(), correct, res);
   }
-  save("learn", "days");
+  if (r.mode !== "try") save("learn", "days");
   if (ex.level === "0" && r.mode === "learn") {
     advance();
     render(true);
@@ -740,6 +752,8 @@ function viewDone() {
 }
 
 function badge(ex) {
+  // the article exercise has no level and no "I know this" (it asks the article, not the word)
+  if (ex.screen === X.ART) return `<div class="ex-badges"><span class="badge lv">${esc(t("level.art"))}</span></div>`;
   const random = ui.run.mode === "random";
   const lv = ex.level === "5" && ex.screen === "5a" ? "5a" : ex.level;
   // a forms word counts steps 0–8 (DESIGN 11.2); its exercise is named as for other words
@@ -949,6 +963,21 @@ function viewExercise() {
         </form>`;
       break;
     }
+    case X.ART: {
+      // DESIGN 13: "___ Tisch", the gloss, der / die / das; a tap is the answer. Answered: the right article(s)
+      // in the gap, the right buttons green, a wrong pick red.
+      const a = ex.art;
+      body = `<p class="art-word${lenClass(a.noun)}" lang="de"><span class="gap">${fb ? esc(a.right.join("/")) : "&nbsp;"}</span> <span class="art-noun">${esc(a.noun)}</span></p>
+        <p class="gloss${w.ru.length > 34 ? " long" : ""}">${esc(w.ru)}</p>
+        <div class="articles art-pick" role="group" aria-label="${esc(t("ex.article"))}">${a.options
+          .map((o) => {
+            const cls = !fb ? "" : a.right.includes(o) ? " ok" : ex.article === o ? " bad" : " dim";
+            return `<button type="button" class="art${cls}" data-act="art-answer" data-a="${o}" lang="de"${fb ? ' aria-disabled="true"' : ""}>${o}</button>`;
+          })
+          .join("")}</div>`;
+      bar = dontKnow;
+      break;
+    }
   }
   return `${runTop()}${badge(ex)}<div class="exercise${fb ? " answered" : ""}" data-level="${ex.level}" data-screen="${ex.screen}" data-id="${esc(ex.id)}">${body}</div>
     ${bar && !fb ? `<div class="actionbar">${bar}</div>` : ""}
@@ -964,7 +993,11 @@ function feedbackHTML() {
   const head = fb.correct
     ? `<p class="fb good">${ICONS.check}<b>${esc(t("fb.right"))}</b></p>`
     : `<p class="fb bad">${ICONS.cross}<b>${esc(t(fb.unknown ? "fb.unknown" : "fb.wrong"))}</b></p>`;
-  const right = ["5", "fs"].includes(ex.screen) ? ex.target : ex.askArticle ? X.withArticle(w) : w.w;
+  const right = ["5", "fs"].includes(ex.screen)
+    ? ex.target
+    : ex.askArticle || ex.screen === X.ART
+      ? X.withArticle(w)
+      : w.w;
   const compare =
     !fb.correct && fb.given
       ? `<dl class="compare"><dt>${esc(t("fb.yours"))}</dt><dd class="yours" lang="de">${esc(fb.given)}</dd><dt>${esc(t("fb.correct"))}</dt><dd lang="de">${esc(right)}</dd></dl>`
@@ -1271,6 +1304,11 @@ function viewWordCard(w) {
         )
         .join("")}</div></section>`
     : "";
+  // ?debug: the article exercise of a noun as a one-off run (DESIGN 13)
+  const tryArt =
+    DEBUG && X.hasArticleExercise(w)
+      ? `<section class="group debug"><h2>${esc(t("debug.try"))}</h2><div class="row-btns"><button type="button" class="btn small" data-act="debug-try" data-id="${esc(w.id)}" data-ex="${X.ART}">${esc(t("level.art"))}</button></div></section>`
+      : "";
   return `<div class="subhead"><button type="button" class="back" data-act="close-word">${ICONS.left}<span>${esc(t("back"))}</span></button></div>
     <section class="card wcard">${wordHead(w, true, true)}<p class="gloss">${esc(w.ru)}</p>
       ${tableOf(w)}
@@ -1297,7 +1335,7 @@ function viewWordCard(w) {
             .join("")}</ul>`
         : `<p class="empty">${esc(t("card.noExamples"))}</p>`
     }
-    ${debug}`;
+    ${debug}${tryArt}`;
 }
 
 /* ---------------- view: statistics ---------------- */
@@ -1895,6 +1933,7 @@ const A = {
     render(true);
   },
   next: () => {
+    if (ui.run?.mode === "try") return A["close-run"](); // a one-off run ends after its one exercise
     advance();
     render(true);
     autoPlay();
@@ -1913,6 +1952,14 @@ const A = {
     sitAnswer(o.ok, o.text);
   },
   "sit-next": () => sitNext(),
+  // the article exercise (DESIGN 13): the tap is the answer
+  "art-answer": (el) => {
+    const ex = ui.run?.ex;
+    if (!ex || ex.screen !== X.ART || ui.run.fb) return;
+    ex.article = el.dataset.a;
+    const j = X.judgeArticle(ex.word, ex.article);
+    finish(j.ok, { given: j.given });
+  },
   tap: (el) => {
     const word = el.dataset.t;
     const ids = F.lookupWord(LOOKUP, word, {
@@ -2173,6 +2220,7 @@ const A = {
     toast(`${el.dataset.id} → ${t("level.badge", { n: E.levelOf(trackOf(el.dataset.id), +el.dataset.s).label })}`);
     render();
   },
+  "debug-try": (el) => startOne(el.dataset.id, el.dataset.ex),
   "debug-day": () => debugApi.shiftDays(1),
   "debug-rest": () => debugApi.restAll(),
   "debug-history": () => debugApi.fakeHistory(),
@@ -2279,6 +2327,8 @@ document.addEventListener("keydown", (e) => {
     finish(true);
   } else if (/^[12]$/.test(e.key) && r.ex?.screen === "1" && !r.fb && !e.target.matches("input")) {
     $(`[data-act="choose"][data-i="${+e.key - 1}"]`)?.click();
+  } else if (/^[123]$/.test(e.key) && r.ex?.screen === X.ART && !r.fb && !e.target.matches("input")) {
+    $(`[data-act="art-answer"][data-a="${X.ARTICLES[+e.key - 1]}"]`)?.click(); // der / die / das
   }
 });
 
