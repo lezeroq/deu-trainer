@@ -100,6 +100,15 @@ each; a regular verb skips them), and level 5: the form typed into an example se
 times. A sitting is passed when every person asked is right; three mistakes on one of these levels move the word
 one level back. A review of such a verb is one sentence (DESIGN section 11.2).
 
+Drills ("Тренировка", DESIGN section 12) practise one topic over learned words, outside the schedule. They show
+up on the home screen once a topic has 5 items, and on the done-for-today screen. Two topics: articles (every
+learned noun with an article, asked with the article exercise) and verb forms (every person of every learned
+verb with forms, typed as on level 4a, an irregular person three times as often). A miss comes back after 3–6
+other items until it is right; an item missed last time comes four times as often, one never asked twice. A
+right answer is confirmed in place and the drill moves on by itself; a wrong one opens the feedback sheet. Drill
+answers count in the day's statistics like RANDOM's but change nothing in learning; each item keeps its own record
+(`drills` in the backup). The rules are in `app/js/drills.js`.
+
 The article exercise (`art`, DESIGN section 13) asks only der / die / das of a noun; for a noun with two articles
 either is right. It is no level and no part of the learning path: its answer never changes a word's progress.
 

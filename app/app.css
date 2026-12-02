@@ -2103,3 +2103,24 @@ mark.fi {
   font-size: 13px;
   overflow-wrap: anywhere;
 }
+
+/* drills (DESIGN 12.5): a right answer is confirmed in place, and a tap anywhere moves on */
+.answer.ok {
+  border-color: var(--ok);
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.fprompt .gap.ok {
+  border-bottom-color: var(--ok);
+  color: var(--ok);
+}
+.drill-tap {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+}
+/* the close button stays above it: closing during the pause closes the run */
+#view:has(.drill-tap) .focus-top [data-act="close-run"] {
+  position: relative;
+  z-index: 31;
+}

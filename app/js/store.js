@@ -4,6 +4,7 @@
 //   settings   { lang, sets, articles, autoplay, theme, groupsOff? }
 //   learn      { tick, last, progress }: the engine state (engine.js), keyed by "<set id>:<word id>"
 //   days       statistics per day (stats.js)
+//   drills     the records of the drills (drills.js, DESIGN 12.4): topic id -> item key -> { n, w, d, x }
 // IndexedDB (database "deu-trainer", store "sets"): the sets the owner added, { id, file, source, added, updated }.
 import { LANGS } from "./i18n.js";
 import { checkSet, ID_RE, isUid } from "./sets.js";
@@ -44,6 +45,7 @@ export const S = {
   settings: Object.assign({}, DEFAULT_SETTINGS, read("settings", {})),
   learn: Object.assign(emptyLearn(), read("learn", {})),
   days: read("days", {}),
+  drills: read("drills", null) || {},
 };
 
 // The first start (DESIGN 10.6), by content: no progress at all and no choice stored for any of the default
@@ -73,6 +75,7 @@ export function exportData(addedSets = [], now = new Date()) {
     settings: S.settings,
     learn: S.learn,
     days: S.days,
+    ...(Object.keys(S.drills).length ? { drills: S.drills } : {}), // optional (DESIGN 12.4)
     sets: addedSets.map((r) => ({ id: r.id, file: r.file, source: r.source })),
   };
 }
@@ -80,25 +83,30 @@ export function exportData(addedSets = [], now = new Date()) {
 // Replaces settings, progress and statistics with a backup that passed checkBackup(). The added sets of a
 // backup are stored by the caller (IndexedDB is async). A backup written under another app name holds progress
 // from before the published version and is converted once (legacy.js); a backup of this app is taken as it is.
+// The records of the drills come only with a backup of this app; one without them clears them.
 export function applyBackup(obj) {
   S.settings = Object.assign({}, DEFAULT_SETTINGS, obj.settings);
   S.learn = obj.app === APP_ID ? obj.learn : convertLegacy(obj.learn).learn;
   S.days = obj.days;
-  save("settings", "learn", "days");
+  S.drills = (obj.app === APP_ID && obj.drills) || {};
+  save("settings", "learn", "days", "drills");
 }
 
 export function resetProgress() {
   S.learn = emptyLearn();
   S.days = {};
-  save("learn", "days");
+  S.drills = {};
+  save("learn", "days", "drills");
 }
 
 /* ---------------- strict check of a backup ---------------- */
 
-const TOP_KEYS = ["app", "format", "exported", "settings", "learn", "days", "sets"];
+const TOP_KEYS = ["app", "format", "exported", "settings", "learn", "days", "drills", "sets"];
 const SETTING_KEYS = [...Object.keys(DEFAULT_SETTINGS), "groupsOff"];
 const WORD_KEYS = ["s", "f", "at", "p", "iv", "due", "clean", "n", "w", "t"];
 const DAY_KEYS = ["ms", "ex", "ok", "new", "learned", "reviewed"];
+const DRILL_KEYS = ["n", "w", "d", "x"];
+const TOPIC_RE = /^[a-z0-9-]+$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const THEMES = ["system", "light", "dark"];
 
@@ -134,6 +142,26 @@ export function wordOk(e) {
     isTime(e.t)
   );
 }
+
+// A record of a drill (DESIGN 12.4): written on an answer, so at least one; x = 1 only after a wrong answer.
+function drillRecordOk(r) {
+  return (
+    isObj(r) &&
+    sameKeys(r, DRILL_KEYS) &&
+    isCount(r.n) &&
+    r.n >= 1 &&
+    isCount(r.w) &&
+    r.w <= r.n &&
+    typeof r.d === "string" &&
+    DAY.test(r.d) &&
+    (r.x === 0 || (r.x === 1 && r.w >= 1))
+  );
+}
+// The key of an item: a progress key, for some topics plus "|" and a part of the word (forms: the slot).
+const drillKeyOk = (key) => {
+  const [uid, part, more] = key.split("|");
+  return isUid(uid) && more === undefined && (part === undefined || TOPIC_RE.test(part));
+};
 
 function sourceOk(s) {
   if (!isObj(s)) return false;
@@ -206,6 +234,21 @@ export function checkBackup(obj, builtinSets) {
       else if (!isObj(d) || !sameKeys(d, DAY_KEYS) || !DAY_KEYS.every((k) => isCount(d[k])) || d.ok > d.ex)
         bad(`day ${day} is malformed`);
     }
+
+  // optional; any topic id, as a backup may come from a version that knows more topics
+  if ("drills" in obj) {
+    if (!isObj(obj.drills)) bad("drills is not an object");
+    else
+      for (const [topic, recs] of Object.entries(obj.drills)) {
+        if (!TOPIC_RE.test(topic)) bad(`drills: bad topic ${topic}`);
+        else if (!isObj(recs)) bad(`drills ${topic} is not an object`);
+        else
+          for (const [key, r] of Object.entries(recs)) {
+            if (!drillKeyOk(key)) bad(`drills ${topic}: bad item ${key}`);
+            else if (!drillRecordOk(r)) bad(`drills ${topic} ${key} is malformed`);
+          }
+      }
+  }
 
   if (!Array.isArray(obj.sets)) bad("sets is not a list");
   else {

@@ -27,6 +27,7 @@ The lead reviews every result before it goes live and sends it back to the same 
 | `app/js/engine.js`                                      | Learning rules (DESIGN 6, 11.2): word state, the two paths (`TRACKS`), sittings, next exercise, RANDOM. Pure         |
 | `app/js/exercises.js`                                   | Building exercises (choice, vowels, tiles, gap, the article exercise `art`) and judging answers. Pure                |
 | `app/js/forms.js`                                       | Verbs with forms (DESIGN 11): table of forms and the regular pattern, step-8 sentences, tapped-word lookup. Pure     |
+| `app/js/drills.js`                                      | Drills by topic (DESIGN 12): the topic registry, items of a topic, what is asked next, the record update. Pure       |
 | `app/js/stats.js`                                       | Per-day statistics, streaks, calendar grid. Pure                                                                     |
 | `app/js/sets.js`                                        | Word sets (DESIGN 10): set file check, learning order, what changed, links. Pure                                     |
 | `app/js/legacy.js`                                      | One-off conversion of progress from before publication (DESIGN 10.2): built-in verbs, the 60 moved words. Pure       |
@@ -83,22 +84,29 @@ make format     # black, isort, eslint --fix, prettier
   follows exactly the rules of DESIGN 6. A forms word keeps the stored shape: `s` goes up to 7 and `p` counts the
   right answers of step 7. The e2e test reaches every step with `da1.setLevel(id, step, p)` and repeats a
   sitting with `da1.again(id)`.
+- Drills (DESIGN 12): a topic is one entry of `TOPICS` in `drills.js` (`id`, `items(words, progress)`,
+  `exercise(item)`) plus its name `drill.<id>` in `i18n.js`; no other code names a topic id. Topics: `articles`
+  (learned nouns with an article, exercise `art`) and `forms` (every slot of a learned verb with `conj`, `ft`). The drill run (mode
+  `"drill"` in `app.js`) builds whatever exercise `exercise(item)` names with `buildExercise(id, ex, item)`, and
+  its answers go through `finish()` / `sitAnswer()` to `drillAnswer()`: the item's record (`drills`, a fourth
+  stored part, optional in the backup) and the day's statistics, never `learn` (no tick, no `n`/`w`, no queue).
 - Levels (DESIGN 5): the learner only ever sees levels 0–5 with letters for optional ones (5a, a verb's 1a and
   4a), counted in six buckets. Show a word's level only through `engine.levelOf(track, s)`; never print the
   internal step `s` or a counter (right sentences, mistakes) on a learner's screen.
 - The article exercise (DESIGN 13, exercise id `art`, `exercises.hasArticleExercise`) is no level: its badge is
-  "Артикль", and its answer never reaches `engine.js` or `learn`. It runs through the normal exercise screen:
-  `buildExercise(id, "art")` builds it, `finish()` takes the answer. `startOne(id, ex, mode)` in `app.js` opens one
-  exercise of one word; mode `"try"` (?debug, the word page of a noun) stores and counts nothing and goes back.
-- Engine, exercises and stats stay pure (no DOM, storage or clock); randomness comes in as `rng`. When you
-  change a learning rule, change its unit test, run `make simulate` against the targets of DESIGN 9 and note
+  "Артикль" (in a drill the topic's name), and its answer never reaches `engine.js` or `learn`. It runs through
+  the normal exercise screen: `buildExercise(id, "art")` builds it, `finish()` takes the answer. It is the
+  exercise of the drills' `articles` topic. `startOne(id, ex, mode)` in `app.js` opens one exercise of one word;
+  mode `"try"` (?debug, the word page of a noun) stores and counts nothing and goes back.
+- Engine, exercises, drills and stats stay pure (no DOM, storage or clock); randomness comes in as `rng`. When
+  you change a learning rule, change its unit test, run `make simulate` against the targets of DESIGN 9 and note
   any deviation in the README.
 - No texts that explain the interface (legends, how-to hints, notes on what a screen does): the owner does not
   want them. Facts about a word or a set are fine.
 - Interface text lives only in `app/js/i18n.js`, for every language in `LANGS`; the unit tests check keys,
   placeholders and plural forms.
-- The progress shape (`learn`, `days`, `settings`) and the backup (format 2) are checked strictly on import
-  (`checkBackup` in `store.js`); a change needs an update of the check and its test.
+- The progress shape (`learn`, `days`, `settings`, `drills`) and the backup (format 2) are checked strictly on
+  import (`checkBackup` in `store.js`); a change needs an update of the check and its test.
 - Phone first: check `make e2e` screenshots (390×844, light and dark) after visual changes, with long words
   such as "Sehenswürdigkeit", "Auf Wiederhören", "siebenundzwanzigst".
 - Python: black and isort (line length 120), pyright, standard library only. JS/CSS/HTML/JSON/Markdown:

@@ -291,6 +291,11 @@ export const STR = {
     "peek.none": "«{word}» нет в ваших наборах",
     "peek.others": "Другие слова с этой формой",
     "peek.off": "набор или группа выключены",
+    // drills (DESIGN 12): the screen, the name of each topic ("drill.<topic id>"), items last answered wrong
+    "drills.title": "Тренировка",
+    "drill.articles": "Артикли",
+    "drill.forms": "Формы глаголов",
+    "drills.missed": "с ошибкой: {n}",
     // the article exercise (DESIGN 13)
     "level.art": "Артикль",
     "debug.try": "Попробовать упражнение",
@@ -566,6 +571,11 @@ export const STR = {
     "peek.none": "“{word}” is not in your sets",
     "peek.others": "Other words with this form",
     "peek.off": "set or group switched off",
+    // drills (DESIGN 12): the screen, the name of each topic ("drill.<topic id>"), items last answered wrong
+    "drills.title": "Drills",
+    "drill.articles": "Articles",
+    "drill.forms": "Verb forms",
+    "drills.missed": "missed: {n}",
     // the article exercise (DESIGN 13)
     "level.art": "Article",
     "debug.try": "Try an exercise",

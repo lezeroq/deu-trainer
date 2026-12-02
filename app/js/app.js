@@ -21,12 +21,14 @@ import * as E from "./engine.js";
 import * as X from "./exercises.js";
 import * as F from "./forms.js";
 import * as ST from "./stats.js";
+import * as D from "./drills.js";
 import { LEGACY_MARK, convertLegacy } from "./legacy.js";
 import { VERSION } from "./version.js";
 
 const RANDOM_MIN = 10; // learned words needed before RANDOM appears on the home screen
 const DAY_GOAL = 100; // exercises that fill the thin progress line of the day
 const LIST_PAGE = 300; // words rendered at once in the word list
+const DRILL_PAUSE = 700; // a drill moves on by itself this long after a right answer (DESIGN 12.5)
 
 const ICON = (d) =>
   `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -56,6 +58,7 @@ const ICONS = {
     '<path d="M9.5 18h5M10.5 21h3"/><path d="M12 3a6 6 0 0 0-3.7 10.7c.7.6 1.2 1.4 1.2 2.3h5c0-.9.5-1.7 1.2-2.3A6 6 0 0 0 12 3Z"/>',
   ),
   moon: ICON('<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/>'),
+  drill: ICON('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="0.8"/>'),
 };
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -228,7 +231,7 @@ const verbParts = (w) => [...new Set(verbForms(w).flatMap((f) => f.split(" ")))]
 
 const ui = {
   tab: "learn",
-  run: null, // { mode: "learn" | "random", ex, fb, done, relearned }
+  run: null, // { mode: "learn" | "random" | "drill", ex, fb, done, relearned, drill: { topic, items, run, item } }
   peek: null, // { word, ids }: the card sheet of a word tapped in an example (DESIGN 11.4)
   wordId: null,
   hints: new Set(), // example sentences whose translation is open ("id:index"); reset with every exercise
@@ -312,6 +315,7 @@ function advance() {
   const r = ui.run;
   r.fb = null;
   ui.hints = new Set();
+  if (r.mode === "drill") return drillAdvance(r);
   const ctx = engineCtx();
   const pick = r.mode === "random" ? E.randomNext(S.learn, ctx) : E.next(S.learn, ctx);
   save("learn");
@@ -324,7 +328,8 @@ function advance() {
   r.ex = buildExercise(pick.id, pick.ex);
 }
 
-function buildExercise(id, level) {
+// `item`: the item of a drill (drills.js), which says what to ask (forms: one slot).
+function buildExercise(id, level, item = null) {
   const word = BY_ID.get(id);
   const e = S.learn.progress[id];
   const ex = { id, level, screen: level, word, article: null, retried: false, note: null };
@@ -332,7 +337,7 @@ function buildExercise(id, level) {
   ex.step = e ? e.s : 0;
   if (level === "fc" || level === "ft") {
     // a sitting: every irregular person once, in random order (DESIGN 11.2)
-    ex.sit = { slots: shuffle(word.irr), i: 0, results: [], shown: false };
+    ex.sit = { slots: item?.slot ? [item.slot] : shuffle(word.irr), i: 0, results: [], shown: false };
     prepSlot(ex);
   } else if (level === "fs") buildFormGap(ex, e);
   if (level === "1") {
@@ -406,6 +411,7 @@ function finish(correct, extra = {}) {
   const r = ui.run,
     ex = r.ex;
   if (!ex || r.fb) return;
+  if (r.mode === "drill") return drillAnswer(correct, extra);
   if (ui.undo) {
     ui.undo = null; // undo is offered until the next answer
     hideToast();
@@ -443,6 +449,8 @@ function sitAnswer(correct, given = null) {
     ex = r.ex,
     sit = ex?.sit;
   if (!sit || r.fb || sit.shown) return;
+  if (r.mode === "drill")
+    return drillAnswer(correct, { given, unknown: given === null, wrongForm: ex.verdict === "form" });
   if (ui.undo) {
     ui.undo = null;
     hideToast();
@@ -484,10 +492,65 @@ function sitNext() {
   if (S.settings.autoplay) speak(ex.word.w);
 }
 
+/* ---------------- drills (DESIGN 12) ---------------- */
+
+const enabledWords = () => ORDER.map((id) => BY_ID.get(id));
+// The topics with their items over the enabled words: [{ topic, items }].
+const drillTopics = () => D.topicItems(enabledWords(), S.learn.progress);
+let drillTimer = null;
+
+// The home and done screens offer the drills once a topic has enough items; the line names those topics.
+function drillsButton() {
+  const open = drillTopics().filter((x) => x.items.length >= D.DRILL_MIN);
+  if (!open.length) return "";
+  const names = open.map((x) => t("drill." + x.topic.id)).join(" · ");
+  return `<button type="button" class="btn big" data-act="go" data-tab="drills">${ICONS.drill}<span>${esc(t("drills.title"))}</span><small>${esc(names)}</small></button>`;
+}
+
+function startDrill(topicId) {
+  const topic = D.topicById(topicId);
+  const items = topic ? topic.items(enabledWords(), S.learn.progress) : [];
+  if (items.length < D.DRILL_MIN) return;
+  ui.run = { mode: "drill", ex: null, fb: null, done: false, relearned: 0, drill: { topic, items, run: D.newRun() } };
+  advance();
+  render(true);
+}
+
+// The next item (12.2), shown by the exercise its topic names, built as in learning.
+function drillAdvance(r) {
+  clearTimeout(drillTimer);
+  const d = r.drill;
+  d.item = D.nextItem(d.items, S.drills[d.topic.id] || {}, d.run, Math.random);
+  r.ex = d.item ? buildExercise(d.item.id, d.topic.exercise(d.item), d.item) : null;
+  if (!r.ex) ui.run = null;
+}
+
+// An answer in a drill (12.3): the item's record and the day's statistics as in RANDOM; the learning state stays
+// as it is. Right: confirmed in place (no sheet), the next exercise after DRILL_PAUSE or on a tap; wrong: the
+// feedback sheet, which waits for "next".
+function drillAnswer(correct, extra = {}) {
+  const r = ui.run,
+    ex = r.ex,
+    d = r.drill;
+  D.record(S.drills, d.topic.id, d.item.key, correct, today());
+  D.noteAnswer(d.run, d.item, correct, Math.random);
+  ST.countAnswer(S.days, today(), correct, {});
+  save("drills", "days");
+  r.fb = { correct, res: {}, quiet: correct, given: extra.given ?? null, unknown: !!extra.unknown };
+  r.fb.wrongForm = !!extra.wrongForm;
+  render();
+  if (S.settings.autoplay) speak(ex.sit ? ex.target : X.withArticle(ex.word));
+  if (correct)
+    drillTimer = setTimeout(() => {
+      if (ui.run === r && r.fb?.quiet) A.next();
+    }, DRILL_PAUSE);
+}
+
 // Keeps the keyboard up between typed questions: the answer field (or the first empty gap) gets the focus.
 function focusAnswer() {
   const ex = ui.run?.ex;
-  if (!ex || ui.run.fb || !["5", "5a", "ft", "fs"].includes(ex.screen)) return;
+  // a drill's right answer keeps it too: the next exercise follows in a moment
+  if (!ex || (ui.run.fb && !ui.run.fb.quiet) || !["5", "5a", "ft", "fs"].includes(ex.screen)) return;
   const fields = [...document.querySelectorAll("#view .gap-in, #answer")];
   (fields.find((f) => !f.value && !f.readOnly) || fields[0])?.focus({ preventScroll: true });
 }
@@ -691,6 +754,7 @@ function viewHome() {
     learnedAll >= RANDOM_MIN || (done && learnedAll > 0)
       ? `<button type="button" class="btn big" data-act="start" data-mode="random">${ICONS.shuffle}<span>${esc(t("home.random"))}</span><small>${esc(t("home.random.sub"))}</small></button>`
       : `<p class="note center">${esc(t("home.random.locked"))}</p>`;
+  const drills = drillsButton();
   return `
     <section class="kpis">
       <div><b>${esc(fmtDuration(d.ms))}</b><span>${esc(t("kpi.time"))}</span></div>
@@ -699,6 +763,7 @@ function viewHome() {
     </section>
     ${main}
     ${random}
+    ${drills}
     ${enabledSets()
       .map((set) => {
         const c = setCounts(set);
@@ -745,6 +810,7 @@ function viewDone() {
     </section>
     <div class="stack">
       ${learned ? `<p class="note">${esc(t("done.random"))}</p><button type="button" class="btn primary big" data-act="start" data-mode="random">${ICONS.shuffle}<span>${esc(t("home.random"))}</span></button>` : ""}
+      ${drillsButton()}
       ${more ? `<p class="note">${esc(t("done.set", { title: setTitle(more.set), words: tn("words", more.n) }))}</p><button type="button" class="btn" data-act="set-on" data-set="${esc(more.set.id)}">${esc(t("done.set.on", { title: setTitle(more.set) }))}</button>` : ""}
       <button type="button" class="btn" data-act="open-sets">${esc(t("home.sets"))}</button>
       <button type="button" class="btn" data-act="close-run">${esc(t("done.home"))}</button>
@@ -752,6 +818,9 @@ function viewDone() {
 }
 
 function badge(ex) {
+  // a drill: the topic's name, whatever its exercise (also before the article exercise's own badge)
+  if (ui.run.mode === "drill")
+    return `<div class="ex-badges"><span class="badge lv new">${esc(t("drill." + ui.run.drill.topic.id))}</span></div>`;
   // the article exercise has no level and no "I know this" (it asks the article, not the word)
   if (ex.screen === X.ART) return `<div class="ex-badges"><span class="badge lv">${esc(t("level.art"))}</span></div>`;
   const random = ui.run.mode === "random";
@@ -780,7 +849,8 @@ function sitBar(ex) {
 // "du ___ (sein)": the person, the gap, the infinitive.
 function slotPrompt(ex) {
   const shown = ex.sit?.shown || ui.run.fb;
-  return `<p class="fprompt" lang="de"><span class="fpron">${esc(F.SLOT_LABEL[ex.slot])}</span> <span class="gap">${shown && ex.screen === "fc" ? esc(ex.target) : "&nbsp;"}</span> <span class="finf">(${esc(ex.word.w)})</span></p>`;
+  const fill = shown && (ex.screen === "fc" || ui.run.mode === "drill"); // a drill shows the form after an answer
+  return `<p class="fprompt" lang="de"><span class="fpron">${esc(F.SLOT_LABEL[ex.slot])}</span> <span class="gap${ui.run.fb?.quiet ? " ok" : ""}">${fill ? esc(ex.target) : "&nbsp;"}</span> <span class="finf">(${esc(ex.word.w)})</span></p>`;
 }
 
 function prompt(ex, title) {
@@ -928,17 +998,19 @@ function viewExercise() {
     }
     case "ft": {
       const sit = ex.sit;
-      const lock = sit.shown;
-      body = `${prompt(ex, t("ex.forms.type"))}${sitBar(ex)}
+      const drilled = r.mode === "drill" && !!fb; // a drill's answer: right in place, wrong under the sheet
+      const ok = drilled && fb.correct;
+      const lock = sit.shown || drilled;
+      body = `${prompt(ex, t("ex.forms.type"))}${r.mode === "drill" ? "" : sitBar(ex)}
         <form class="typed" data-form="slot" autocomplete="off">
           ${slotPrompt(ex)}
-          <input id="answer" class="answer${lock ? " bad" : ""}" type="text" lang="de" value="${esc(lock ? (ex.typed ?? "") : "")}" aria-label="${esc(t("ex.forms.input"))}" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="${lock ? "next" : "done"}"${lock ? " readonly" : ""}>
-          ${lock ? `<p class="fcorr" role="status"><span>${esc(t("fb.correct"))}</span> <b lang="de">${esc(ex.target)}</b></p>` : ""}
+          <input id="answer" class="answer${ok ? " ok" : lock ? " bad" : ""}" type="text" lang="de" value="${esc(lock ? (ex.typed ?? "") : "")}" aria-label="${esc(t("ex.forms.input"))}" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="${lock ? "next" : "done"}"${lock ? " readonly" : ""}>
+          ${sit.shown ? `<p class="fcorr" role="status"><span>${esc(t("fb.correct"))}</span> <b lang="de">${esc(ex.target)}</b></p>` : ""}
           ${ex.note ? `<p class="fb-note warn" role="status">${esc(ex.note)}</p>` : ""}
           <div class="row-btns typed-btns">${
-            lock
+            sit.shown
               ? `<button type="submit" class="btn primary">${esc(t("next"))}</button>`
-              : `${dontKnow}<button type="submit" class="btn primary">${esc(t("check"))}</button>`
+              : `${dontKnow}<button type="submit" class="btn primary"${drilled ? " disabled" : ""}>${esc(t("check"))}</button>`
           }</div>
         </form>`;
       break;
@@ -981,7 +1053,7 @@ function viewExercise() {
   }
   return `${runTop()}${badge(ex)}<div class="exercise${fb ? " answered" : ""}" data-level="${ex.level}" data-screen="${ex.screen}" data-id="${esc(ex.id)}">${body}</div>
     ${bar && !fb ? `<div class="actionbar">${bar}</div>` : ""}
-    ${fb ? feedbackHTML() : ""}`;
+    ${fb && !fb.quiet ? feedbackHTML() : ""}${fb?.quiet ? `<div class="drill-tap" data-act="next" aria-hidden="true"></div>` : ""}`;
 }
 
 function feedbackHTML() {
@@ -993,7 +1065,7 @@ function feedbackHTML() {
   const head = fb.correct
     ? `<p class="fb good">${ICONS.check}<b>${esc(t("fb.right"))}</b></p>`
     : `<p class="fb bad">${ICONS.cross}<b>${esc(t(fb.unknown ? "fb.unknown" : "fb.wrong"))}</b></p>`;
-  const right = ["5", "fs"].includes(ex.screen)
+  const right = ["5", "fs", "ft"].includes(ex.screen)
     ? ex.target
     : ex.askArticle || ex.screen === X.ART
       ? X.withArticle(w)
@@ -1015,7 +1087,7 @@ function feedbackHTML() {
     ${head}${compare}
     ${wordHead(w, false)}
     <p class="gloss small">${esc(w.ru)}</p>
-    ${ex.screen === "fs" && !fb.correct ? formsTableHTML(w, null, ex.slot) : ""}
+    ${["fs", "ft"].includes(ex.screen) && !fb.correct ? formsTableHTML(w, null, ex.slot) : ""}
     ${sentence ? sentenceBlock(w.id, sentIdx, sentenceHTML(sentence, w.id), "example") : ""}
     ${notes.map((n) => `<p class="fb-note">${esc(n)}</p>`).join("")}
     <button type="button" class="btn primary wide" id="fb-next" data-act="next">${esc(t("next"))}</button>
@@ -1338,6 +1410,21 @@ function viewWordCard(w) {
     ${debug}${tryArt}`;
 }
 
+/* ---------------- view: drills (DESIGN 12.5) ---------------- */
+
+// One large button per topic: its name, the words it covers, the items last answered wrong; too few: disabled.
+function viewDrills() {
+  const topics = drillTopics()
+    .map(({ topic, items }) => {
+      const s = D.summary(items, S.drills[topic.id]);
+      const sub = [tn("words", s.words)].concat(s.missed ? [t("drills.missed", { n: s.missed })] : []).join(" · ");
+      return `<button type="button" class="btn big drill-topic" data-act="drill" data-topic="${esc(topic.id)}"${s.open ? "" : " disabled"}><span>${esc(t("drill." + topic.id))}</span><small>${esc(sub)}</small></button>`;
+    })
+    .join("");
+  return `<div class="subhead"><button type="button" class="back" data-act="go" data-tab="learn">${ICONS.left}<span>${esc(t("back"))}</span></button></div>
+    <div class="stack drills">${topics}</div>`;
+}
+
 /* ---------------- view: statistics ---------------- */
 
 function stackBar(c, legend = true) {
@@ -1632,7 +1719,7 @@ function tabbarHTML() {
   return ["learn", "words", "stats", "settings"]
     .map(
       (k) =>
-        `<button type="button" data-act="go" data-tab="${k}"${(ui.tab === k || (k === "settings" && ui.tab === "sets")) && !ui.run ? ' aria-current="page"' : ""}>${ICONS[k]}<span>${esc(t("tab." + k))}</span></button>`,
+        `<button type="button" data-act="go" data-tab="${k}"${(ui.tab === k || (k === "settings" && ui.tab === "sets") || (k === "learn" && ui.tab === "drills")) && !ui.run ? ' aria-current="page"' : ""}>${ICONS[k]}<span>${esc(t("tab." + k))}</span></button>`,
     )
     .join("");
 }
@@ -1645,7 +1732,7 @@ function render(toTop) {
   document.body.classList.toggle("focus", focus);
   $("#topbar").innerHTML = focus
     ? ""
-    : `<h1 class="tb-title">${esc(t(ui.tab === "sets" ? "sets.title" : "tab." + ui.tab))}</h1>`;
+    : `<h1 class="tb-title">${esc(t(ui.tab === "sets" ? "sets.title" : ui.tab === "drills" ? "drills.title" : "tab." + ui.tab))}</h1>`;
   $("#tabbar").innerHTML = focus ? "" : tabbarHTML();
   let view;
   if (ui.run) view = ui.run.done ? viewDone() : viewExercise();
@@ -1653,6 +1740,7 @@ function render(toTop) {
   else if (ui.tab === "stats") view = viewStats();
   else if (ui.tab === "settings") view = viewSettings();
   else if (ui.tab === "sets") view = viewSets();
+  else if (ui.tab === "drills") view = viewDrills();
   else view = viewHome();
   $("#view").innerHTML = view;
   const modal = $("#modal");
@@ -1670,7 +1758,7 @@ function render(toTop) {
 
 function route() {
   const tab = location.hash.replace("#", "");
-  ui.tab = ["learn", "words", "stats", "settings", "sets"].includes(tab) ? tab : "learn";
+  ui.tab = ["learn", "words", "stats", "settings", "sets", "drills"].includes(tab) ? tab : "learn";
   ui.confirm = null;
   ui.sets.confirm = null;
   if (ui.tab !== "sets") ui.sets.msg = null;
@@ -1939,6 +2027,7 @@ const A = {
     autoPlay();
   },
   "card-next": () => finish(true),
+  drill: (el) => startDrill(el.dataset.topic),
   "dont-know": () => {
     const ex = ui.run?.ex;
     if (ex?.sit) sitAnswer(false);

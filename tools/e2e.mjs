@@ -538,6 +538,7 @@ await click("#fb-next");
 await page.waitForSelector(".done-screen");
 check(true, "done screen when every word rests");
 await shot("done");
+check(!!(await page.$('.done-screen ~ .stack [data-tab="drills"]')), "the done screen offers the drills");
 await click('.done-screen ~ .stack [data-act="start"][data-mode="random"]');
 ex = await current();
 // RANDOM asks a verb with forms its sentence (DESIGN 11.2), any other word level 5 or 5a; the built-in sets have
@@ -557,6 +558,236 @@ await click('[data-act="close-run"]');
 await page.waitForSelector(".kpis");
 await shot("home-after", true);
 check((await text(".qrows")).includes("Отдыхают"), "queue summary on the home screen");
+
+/* ---------------- drills: practice by topic (DESIGN 12) ---------------- */
+
+// Every word of the default set is learned (restAll above), its verbs with forms among them: the forms topic is
+// open. A drill counts in the day's statistics and keeps the learning state as it is.
+{
+  const td = await page.evaluate(() => window.da1.today());
+  const dayOf = () => page.evaluate((d) => ({ ...window.da1.state.days[d] }), td);
+  const learnNow = () => page.evaluate(() => JSON.stringify(window.da1.state.learn));
+  const recordOf = (key) => page.evaluate((k) => window.da1.state.drills.forms?.[k] ?? null, key);
+  const keyOf = (cur) => `${cur.id}|${cur.slot}`;
+  const learnBefore = await learnNow();
+  const dayBefore = await dayOf();
+  check((await text('[data-act="go"][data-tab="drills"]')).includes("Формы глаголов"), "home: the drills button");
+  await click('[data-act="go"][data-tab="drills"]');
+  await page.waitForSelector('.drill-topic[data-topic="forms"]');
+  check(
+    !(await page.$eval('.drill-topic[data-topic="forms"]', (b) => b.disabled)) &&
+      /\d+ (слов|слова|слово)/.test(await text('.drill-topic[data-topic="forms"]')),
+    "the Drills screen: the forms topic with the number of its words",
+  );
+  await shot("drills");
+  await click('.drill-topic[data-topic="forms"]');
+  let cur = await current();
+  check(
+    cur.level === "ft" && cur.sit.slots.length === 1 && cur.sit.slots[0] === cur.slot,
+    `a drill of forms asks one person, typed (${cur.id} ${cur.slot})`,
+  );
+  check((await text(".badge.lv")) === "Формы глаголов", "the badge is the topic's name, without a level");
+  check(!(await page.$(".know-btn")) && !(await page.$(".sitbar")), "no “I know this”, no row of persons");
+  await shot("drill-forms");
+  await noOverflow("drill");
+
+  // right: confirmed in place, the next exercise by itself
+  await page.type("#answer", cur.target);
+  await page.keyboard.press("Enter");
+  await page.waitForSelector("#answer.ok");
+  check(
+    !(await page.$(".sheet")) && (await text(".fprompt .gap.ok")) === cur.target,
+    "a right answer: no sheet, the form shown in place",
+  );
+  await page.screenshot({ path: `${OUT}/${String(++n).padStart(2, "0")}-drill-right.png` });
+  check((await recordOf(keyOf(cur)))?.x === 0, "the item's record: answered right");
+  await page.waitForFunction(() => !document.querySelector(".drill-tap"), { timeout: 2000 });
+  const second = await current();
+  check(second.id !== cur.id, `the next exercise came by itself, another verb (${second.id} ${second.slot})`);
+
+  // right again, and a tap moves on at once
+  await page.type("#answer", second.target);
+  await page.keyboard.press("Enter");
+  await page.waitForSelector(".drill-tap");
+  await page.$eval(".drill-tap", (el) => el.click());
+  check(!(await page.$(".drill-tap")) && (await current()).id !== second.id, "a tap moves on at once");
+
+  // wrong: the sheet with the right form against the given one and the table, the person marked
+  cur = await current();
+  await page.type("#answer", "xyzt");
+  await page.keyboard.press("Enter");
+  await page.waitForSelector(".sheet.bad");
+  check(
+    (await text(".sheet .compare .yours")) === "xyzt" && (await text(".sheet .compare dd:last-of-type")) === cur.target,
+    "a wrong answer: the sheet shows the given form against the right one",
+  );
+  check(!!(await page.$(".sheet .ftable tr.need")), "the sheet has the table of forms with the person marked");
+  await shot("drill-wrong");
+  check((await recordOf(keyOf(cur)))?.x === 1, "the item's record: answered wrong");
+  await click("#fb-next");
+  // "?" counts as wrong
+  const unknown = await current();
+  await click('[data-act="dont-know"]');
+  await page.waitForSelector(".sheet.bad");
+  check((await recordOf(keyOf(unknown)))?.w === 1, "“?” is a wrong answer");
+  await click("#fb-next");
+
+  const dayAfter = await dayOf();
+  check(
+    dayAfter.ex === dayBefore.ex + 4 && dayAfter.ok === dayBefore.ok + 2,
+    "the day counts four exercises, two right",
+  );
+  check((await learnNow()) === learnBefore, "the learning state is unchanged by the drill");
+  check(
+    await page.evaluate(() => localStorage.getItem("da1:v2:drills") === JSON.stringify(window.da1.state.drills)),
+    "the records are stored at once",
+  );
+  await click('[data-act="close-run"]');
+  await page.waitForSelector('.drill-topic[data-topic="forms"]');
+  check(
+    (await text('.drill-topic[data-topic="forms"]')).includes("с ошибкой: 2"),
+    "closing the run returns to the Drills screen, which counts the items answered wrong",
+  );
+  await shot("drills-missed");
+
+  // dark
+  await click('[data-act="go"][data-tab="settings"]');
+  await click('[data-act="set-theme"][data-v="dark"]');
+  await page.evaluate(() => (location.hash = "drills"));
+  await page.waitForSelector(".drill-topic");
+  await shot("dark-drills");
+  await click('.drill-topic[data-topic="forms"]');
+  cur = await current();
+  await shot("dark-drill-forms");
+  await page.type("#answer", cur.target);
+  await page.keyboard.press("Enter");
+  await page.waitForSelector("#answer.ok");
+  await page.screenshot({ path: `${OUT}/${String(++n).padStart(2, "0")}-dark-drill-right.png` });
+  await page.waitForFunction(() => !document.querySelector(".drill-tap"), { timeout: 2000 });
+  await click('[data-act="dont-know"]');
+  await page.waitForSelector(".sheet.bad");
+  await shot("dark-drill-wrong");
+  await click("#fb-next");
+  await click('[data-act="close-run"]');
+  await click('[data-act="go"][data-tab="settings"]');
+  await click('[data-act="set-theme"][data-v="system"]');
+  await click('[data-act="go"][data-tab="learn"]');
+}
+
+// A topic with fewer than DRILL_MIN items: shown disabled with its count, and no drills button on the home screen.
+{
+  const p = await freshProfile("drills, too few");
+  const verb = firstWords.find((w) => w.conj && Object.keys(w.conj).length < 5);
+  await p.evaluate((id) => {
+    window.da1.setLevel(id, 7);
+    Object.assign(window.da1.state.learn.progress[id], { iv: 1, n: 6 });
+    location.hash = "drills";
+  }, verb.id);
+  await p.waitForSelector('.drill-topic[data-topic="forms"]');
+  const topic = await p.$eval('.drill-topic[data-topic="forms"]', (b) => ({ off: b.disabled, text: b.textContent }));
+  check(topic.off && topic.text.includes("1 слово"), `too few items: the topic is disabled with its count (${verb.w})`);
+  await p.screenshot({ path: `${OUT}/${String(++n).padStart(2, "0")}-drills-disabled.png` });
+  await p.evaluate(() => (location.hash = "learn"));
+  await p.waitForSelector(".kpis");
+  check(!(await p.$('[data-tab="drills"]')), "too few items: no drills button on the home screen");
+  await p.close();
+}
+
+// The articles topic: every learned noun with an article, asked with the article exercise (DESIGN 13).
+{
+  const learnNow = () => page.evaluate(() => JSON.stringify(window.da1.state.learn));
+  const recordOf = (key) => page.evaluate((k) => window.da1.state.drills.articles?.[k] ?? null, key);
+  const learnBefore = await learnNow();
+  await page.evaluate(() => (location.hash = "drills"));
+  await page.waitForSelector('.drill-topic[data-topic="articles"]');
+  check(
+    (await page.$$eval(".drill-topic", (bs) => bs.map((b) => b.dataset.topic))).join() === "articles,forms",
+    "the Drills screen: articles, then verb forms",
+  );
+  const nouns = firstWords.filter((w) => w.pos === "noun" && w.a?.length).length;
+  check(
+    !(await page.$eval('.drill-topic[data-topic="articles"]', (b) => b.disabled)) &&
+      (await text('.drill-topic[data-topic="articles"]')).includes(String(nouns)),
+    `the articles topic with the number of its nouns (${nouns})`,
+  );
+  await shot("drills-both");
+  await click('.drill-topic[data-topic="articles"]');
+  let cur = await current();
+  check(cur.screen === "art" && !!cur.art, `an articles drill asks the article exercise (${cur.id})`);
+  check((await text(".badge.lv")) === "Артикли", "the badge is the topic's name, not “Артикль”");
+  check(!(await page.$(".know-btn")) && !(await page.$(".sitbar")), "articles drill: no “I know this”, no persons");
+  await shot("drill-articles");
+  await noOverflow("articles drill");
+
+  // right: the answered state stays visible, no sheet, the next noun by itself
+  await click(`[data-act="art-answer"][data-a="${cur.art.right[0]}"]`);
+  check(
+    !(await page.$(".sheet")) &&
+      !!(await page.$(".drill-tap")) &&
+      (await text(".art-word .gap")) === cur.art.right.join("/") &&
+      !!(await page.$(`.art-pick .art.ok[data-a="${cur.art.right[0]}"]`)),
+    "articles drill, right: the article in the gap, its button green, no sheet",
+  );
+  await page.screenshot({ path: `${OUT}/${String(++n).padStart(2, "0")}-drill-articles-right.png` });
+  check((await recordOf(cur.id))?.x === 0, "articles drill: the record of the noun, answered right");
+  await page.waitForFunction(() => !document.querySelector(".drill-tap"), { timeout: 2000 });
+  const next = await current();
+  check(next.screen === "art" && next.id !== cur.id, `articles drill: the next noun came by itself (${next.id})`);
+
+  // wrong: the sheet, the tapped article against the whole word
+  cur = next;
+  const wrongPick = ["der", "die", "das"].find((a) => !cur.art.right.includes(a));
+  await click(`[data-act="art-answer"][data-a="${wrongPick}"]`);
+  await page.waitForSelector(".sheet.bad");
+  check(
+    (await text(".sheet .compare .yours")).startsWith(wrongPick + " ") &&
+      !!(await page.$(`.art-pick .art.bad[data-a="${wrongPick}"]`)),
+    "articles drill, wrong: the sheet with the tapped article, the pick red",
+  );
+  await shot("drill-articles-wrong");
+  check((await recordOf(cur.id))?.x === 1, "articles drill: the record of the noun, answered wrong");
+  await click("#fb-next");
+  // "?" is wrong too
+  cur = await current();
+  await click('[data-act="dont-know"]');
+  await page.waitForSelector(".sheet.bad");
+  check((await recordOf(cur.id))?.w === 1, "articles drill: “?” is a wrong answer");
+  await click("#fb-next");
+
+  // the close button during the pause after a right answer closes the run (a real tap, through the overlay)
+  cur = await current();
+  await click(`[data-act="art-answer"][data-a="${cur.art.right[0]}"]`);
+  await page.waitForSelector(".drill-tap");
+  await page.click('.focus-top [data-act="close-run"]');
+  await sleep(900);
+  check(
+    !(await page.evaluate(() => window.da1.current())) && !!(await page.$('.drill-topic[data-topic="articles"]')),
+    "the close button during the pause closes the run: back on the Drills screen",
+  );
+  check((await learnNow()) === learnBefore, "articles drill: the learning state is unchanged");
+
+  // dark
+  await click('[data-act="go"][data-tab="settings"]');
+  await click('[data-act="set-theme"][data-v="dark"]');
+  await page.evaluate(() => (location.hash = "drills"));
+  await page.waitForSelector('.drill-topic[data-topic="articles"]');
+  await shot("dark-drills-both");
+  await click('.drill-topic[data-topic="articles"]');
+  cur = await current();
+  await shot("dark-drill-articles");
+  await click(`[data-act="art-answer"][data-a="${cur.art.right[0]}"]`);
+  await page.screenshot({ path: `${OUT}/${String(++n).padStart(2, "0")}-dark-drill-articles-right.png` });
+  await page.waitForFunction(() => !document.querySelector(".drill-tap"), { timeout: 2000 });
+  cur = await current();
+  await click(`[data-act="art-answer"][data-a="${["der", "die", "das"].find((a) => !cur.art.right.includes(a))}"]`);
+  await page.waitForSelector(".sheet.bad");
+  await shot("dark-drill-articles-wrong");
+  await click("#fb-next");
+  await click('[data-act="close-run"]');
+  await click('[data-act="go"][data-tab="settings"]');
+  await click('[data-act="set-theme"][data-v="system"]');
+  await click('[data-act="go"][data-tab="learn"]');
+}
 
 /* ---------------- words ---------------- */
 

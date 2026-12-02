@@ -2132,3 +2132,329 @@ test("words without forms behave exactly as before when a track is given", () =>
   };
   assert.deepEqual(run(true), run(false));
 });
+
+/* ---------------- drills: practice by topic (DESIGN 12) ---------------- */
+
+const D = await import("../app/js/drills.js");
+// The verbs of tools/fixtures/forms-set.json as the app builds its words, and a learned state for some of them.
+const drillWords = () =>
+  formsSet().words.map((x) => ({ id: `verben-test:${x.id}`, w: x.w, a: x.a ?? [], conj: x.conj ?? null }));
+const learnedAs = (iv, extra = {}) => word(E.REVIEW, { iv, n: 6, ...extra });
+const formsTopic = () => D.topicById("forms");
+const deepFreeze = (o) => {
+  if (o && typeof o === "object") for (const v of Object.values(Object.freeze(o))) deepFreeze(v);
+  return o;
+};
+
+test("drills: every topic of the registry has an id, items, an exercise and a name in every language", () => {
+  const seen = new Set();
+  for (const tp of D.TOPICS) {
+    assert.match(tp.id, /^[a-z0-9-]+$/);
+    assert.ok(!seen.has(tp.id), `${tp.id} once`);
+    seen.add(tp.id);
+    assert.equal(typeof tp.items, "function");
+    assert.equal(typeof tp.exercise, "function");
+    for (const lang of Object.keys(LANGS))
+      assert.equal(typeof STR[lang]["drill." + tp.id], "string", `${lang} ${tp.id}`);
+    assert.equal(D.topicById(tp.id), tp);
+  }
+  assert.deepEqual(
+    D.TOPICS.map((tp) => tp.id),
+    ["articles", "forms"],
+    "articles first, as in the table of DESIGN 12.1",
+  );
+  assert.equal(D.topicById("nope"), null);
+});
+
+test("drills, articles: a learned noun with an article, either of two; others left out; the article exercise", () => {
+  const noun = (id, w, a, extra = {}) => ({ id: `kurs:${id}`, w, a, pos: "noun", conj: null, ...extra });
+  const words = [
+    noun("tisch", "Tisch", ["der"]),
+    noun("joghurt", "Joghurt", ["der", "das"]), // two articles: one item, either is right
+    noun("eltern", "Eltern", []), // a noun without an article (a plural only)
+    noun("see", "See", ["der"]), // not learned
+    noun("haus", "Haus", ["das"]), // on its first way through the levels
+    { id: "kurs:gut", w: "gut", a: [], pos: "adj", conj: null },
+    ...drillWords(), // verbs
+  ];
+  const progress = {
+    "kurs:tisch": learnedAs(1),
+    "kurs:joghurt": learnedAs(3, { due: E.addDays(TODAY, 3) }), // resting: still learned
+    "kurs:eltern": learnedAs(2),
+    "kurs:haus": word(2),
+    "kurs:gut": learnedAs(1),
+    "verben-test:sein": learnedAs(1),
+  };
+  const topic = D.topicById("articles");
+  const items = topic.items(words, progress);
+  assert.deepEqual(items, [
+    { key: "kurs:tisch", id: "kurs:tisch", weight: 1 },
+    { key: "kurs:joghurt", id: "kurs:joghurt", weight: 1 },
+  ]);
+  assert.ok(items.every((it) => X.hasArticleExercise(words.find((w) => w.id === it.id))));
+  for (const it of items) assert.equal(topic.exercise(it), X.ART);
+  assert.deepEqual(
+    D.topicItems(words, progress).map((x) => [x.topic.id, x.items.length]),
+    [
+      ["articles", 2],
+      ["forms", 5],
+    ],
+  );
+});
+
+test("drills, forms: every slot of a learned verb, regular ones too; an irregular slot weighs three times", () => {
+  const words = drillWords();
+  const progress = {
+    "verben-test:sein": learnedAs(1),
+    "verben-test:arbeiten": learnedAs(2, { due: E.addDays(TODAY, 2) }), // resting: still learned
+    "verben-test:fahren": learnedAs(5),
+    "verben-test:haben": word(3), // on its first way through the levels: not learned
+    "verben-test:lesen": word(E.FORMS_REVIEW, { iv: 0 }), // at its sentence, never learned
+  };
+  const items = formsTopic().items(words, progress);
+  assert.deepEqual(
+    [...new Set(items.map((it) => it.id))],
+    ["verben-test:sein", "verben-test:arbeiten", "verben-test:fahren"],
+  );
+  assert.equal(items.length, 15, "five slots each");
+  const of = (id) => Object.fromEntries(items.filter((it) => it.id === id).map((it) => [it.slot, it.weight]));
+  assert.deepEqual(of("verben-test:sein"), { ich: 3, du: 3, er: 3, wir: 3, ihr: 3 });
+  assert.deepEqual(of("verben-test:arbeiten"), { ich: 1, du: 1, er: 1, wir: 1, ihr: 1 });
+  assert.deepEqual(of("verben-test:fahren"), { ich: 1, du: 3, er: 3, wir: 1, ihr: 1 });
+  for (const it of items) {
+    assert.equal(it.key, `${it.id}|${it.slot}`);
+    assert.equal(formsTopic().exercise(it), "ft", "forms typing of that person, as level 4a");
+  }
+  // only the words passed (the enabled ones); a word without conj is no verb of this topic
+  const fewer = formsTopic().items(words.slice(1), progress);
+  assert.ok(!fewer.some((it) => it.id === "verben-test:sein"));
+  const noun = { id: "a1-core:w0007", w: "Tisch", a: ["der"], conj: null };
+  assert.deepEqual(formsTopic().items([noun], { [noun.id]: learnedAs(3) }), []);
+});
+
+test("drills: a topic opens with DRILL_MIN items; the screen counts words and items last answered wrong", () => {
+  const items = formsTopic().items(drillWords(), { "verben-test:sein": learnedAs(1) });
+  const recs = {
+    "verben-test:sein|du": { n: 2, w: 1, d: TODAY, x: 1 },
+    "verben-test:sein|er": { n: 1, w: 1, d: TODAY, x: 0 },
+  };
+  assert.deepEqual(D.summary(items, recs), { items: 5, words: 1, missed: 1, open: true });
+  assert.equal(D.DRILL_MIN, 5);
+  assert.deepEqual(D.summary(items.slice(0, 4)), { items: 4, words: 1, missed: 0, open: false });
+  assert.ok(
+    D.topicItems(drillWords(), {}).every((x) => x.items.length === 0),
+    "nothing learned: no items",
+  );
+});
+
+test("drills rule 2: weight 1, ×4 after a wrong last answer, ×2 when never asked, ×3 for an irregular slot", () => {
+  const it = { key: "k", id: "a", weight: 1 };
+  const irr = { key: "i", id: "a", weight: 3 };
+  assert.equal(D.weightOf(it, { n: 3, w: 0, d: TODAY, x: 0 }), 1);
+  assert.equal(D.weightOf(it, { n: 3, w: 1, d: TODAY, x: 1 }), 4);
+  assert.equal(D.weightOf(it, undefined), 2);
+  assert.equal(D.weightOf(irr, { n: 1, w: 0, d: TODAY, x: 0 }), 3);
+  assert.equal(D.weightOf(irr, { n: 1, w: 1, d: TODAY, x: 1 }), 12);
+  assert.equal(D.weightOf(irr, undefined), 6);
+  assert.equal(D.weightOf({ key: "k", id: "a" }, undefined), 2, "no weight of the topic: 1");
+  // drawn by weight: over many first picks of a run the shares follow 1 : 3 : 4 : 2
+  const items = [
+    { key: "a", id: "a", weight: 1 },
+    { key: "b", id: "b", weight: 3 },
+    { key: "c", id: "c", weight: 1 },
+    { key: "d", id: "d", weight: 1 },
+  ];
+  const recs = {
+    a: { n: 2, w: 0, d: TODAY, x: 0 },
+    b: { n: 2, w: 0, d: TODAY, x: 0 },
+    c: { n: 2, w: 1, d: TODAY, x: 1 },
+  };
+  const rng = E.seeded(5);
+  const count = { a: 0, b: 0, c: 0, d: 0 };
+  const N = 20000;
+  for (let i = 0; i < N; i++) count[D.nextItem(items, recs, D.newRun(), rng).key]++;
+  for (const [k, w] of Object.entries({ a: 1, b: 3, c: 4, d: 2 }))
+    assert.ok(Math.abs(count[k] / N - w / 10) < 0.015, `${k}: ${count[k] / N} near ${w / 10}`);
+});
+
+test("drills rule 3: never the item just shown, in forms not the same verb twice, unless nothing else is left", () => {
+  const progress = {
+    "verben-test:sein": learnedAs(1),
+    "verben-test:fahren": learnedAs(1),
+    "verben-test:lesen": learnedAs(1),
+  };
+  const items = formsTopic().items(drillWords(), progress);
+  const rng = E.seeded(11);
+  const run = D.newRun();
+  let prev = null;
+  for (let i = 0; i < 500; i++) {
+    const it = D.nextItem(items, {}, run, rng);
+    if (prev) assert.notEqual(it.id, prev.id, "another verb");
+    D.noteAnswer(run, it, rng() < 0.7, rng);
+    prev = it;
+  }
+  // one verb only: another slot of it; one item only: that item again
+  const one = formsTopic().items(drillWords(), { "verben-test:sein": learnedAs(1) });
+  const r1 = D.newRun();
+  let p1 = null;
+  for (let i = 0; i < 200; i++) {
+    const it = D.nextItem(one, {}, r1, rng);
+    if (p1) assert.notEqual(it.key, p1.key, "another slot of the same verb");
+    D.noteAnswer(r1, it, rng() < 0.7, rng);
+    p1 = it;
+  }
+  const single = [one[0]];
+  const r2 = D.newRun();
+  D.noteAnswer(r2, single[0], true, rng);
+  assert.equal(D.nextItem(single, {}, r2, rng), single[0]);
+  assert.equal(D.nextItem([], {}, D.newRun(), rng), null);
+});
+
+test("drills rule 1: an item answered wrong comes back after 3 to 6 other items, until it is answered right", () => {
+  const items = Array.from({ length: 12 }, (_, i) => ({ key: `s:w${i}|du`, id: `s:w${i}`, weight: 1 }));
+  const gaps = new Set();
+  for (let seed = 1; seed <= 40; seed++) {
+    const rng = E.seeded(seed);
+    const run = D.newRun();
+    const first = D.nextItem(items, {}, run, rng);
+    let misses = 3; // the item is answered wrong three times, then right
+    D.noteAnswer(run, first, false, rng);
+    let since = 0;
+    for (let i = 0; i < 60 && misses > 0; i++) {
+      const it = D.nextItem(items, {}, run, rng);
+      if (it.key !== first.key) {
+        D.noteAnswer(run, it, true, rng);
+        since++;
+        continue;
+      }
+      assert.ok(since >= 3 && since <= 6, `back after ${since} other items`);
+      gaps.add(since);
+      misses--;
+      D.noteAnswer(run, it, misses === 0, rng);
+      since = 0;
+    }
+    assert.equal(misses, 0, "it came back until it was answered right");
+    assert.deepEqual(run.back, []);
+  }
+  assert.deepEqual([...gaps].sort(), [3, 4, 5, 6], "every gap from 3 to 6 occurs");
+});
+
+test("drills rule 1: two items answered wrong come back in turn, the earlier one first", () => {
+  const items = Array.from({ length: 10 }, (_, i) => ({ key: `s:w${i}`, id: `s:w${i}`, weight: 1 }));
+  const rng = E.seeded(3);
+  const run = { pos: 5, last: { key: items[5].key, id: items[5].id }, back: [] };
+  run.back = [
+    { key: items[1].key, at: 4 },
+    { key: items[0].key, at: 3 },
+  ];
+  assert.equal(D.nextItem(items, {}, run, rng), items[0]);
+  D.noteAnswer(run, items[0], true, rng);
+  assert.equal(D.nextItem(items, {}, run, rng), items[1]);
+  // a due item of the verb just shown waits one turn (rule 3)
+  const blocked = { pos: 5, last: { key: "s:w9|ich", id: items[0].id }, back: [{ key: items[0].key, at: 2 }] };
+  assert.notEqual(D.nextItem(items, {}, blocked, rng), items[0]);
+});
+
+test("drills: an answer updates the item's record { n, w, d, x }", () => {
+  const drills = {};
+  assert.deepEqual(D.record(drills, "forms", "s:sein|du", false, TODAY), { n: 1, w: 1, d: TODAY, x: 1 });
+  assert.deepEqual(D.record(drills, "forms", "s:sein|du", true, "2026-03-28"), {
+    n: 2,
+    w: 1,
+    d: "2026-03-28",
+    x: 0,
+  });
+  D.record(drills, "articles", "s:tisch", true, TODAY);
+  assert.deepEqual(drills, {
+    forms: { "s:sein|du": { n: 2, w: 1, d: "2026-03-28", x: 0 } },
+    articles: { "s:tisch": { n: 1, w: 0, d: TODAY, x: 0 } },
+  });
+  assert.deepEqual(Object.keys(drills.forms["s:sein|du"]), ["n", "w", "d", "x"]);
+});
+
+test("drills leave the learning state as it is: items, choice and records never write to learn", () => {
+  const progress = {
+    "verben-test:sein": learnedAs(1),
+    "verben-test:fahren": learnedAs(2),
+    "verben-test:haben": word(3),
+  };
+  const learn = deepFreeze({ tick: 40, last: "verben-test:haben", progress });
+  const words = deepFreeze(drillWords());
+  const before = JSON.stringify(learn);
+  const drills = {};
+  const rng = E.seeded(8);
+  const run = D.newRun();
+  const items = formsTopic().items(words, learn.progress); // a frozen state: any write would throw
+  for (let i = 0; i < 200; i++) {
+    const it = D.nextItem(items, drills.forms || {}, run, rng);
+    const ok = rng() < 0.7;
+    D.record(drills, "forms", it.key, ok, TODAY);
+    D.noteAnswer(run, it, ok, rng);
+  }
+  assert.equal(JSON.stringify(learn), before);
+  assert.ok(Object.keys(drills.forms).length > 0);
+});
+
+test("checkBackup: drills are optional, any topic id, every record checked strictly (DESIGN 12.4)", () => {
+  const withDrills = () => {
+    const b = backup();
+    b.drills = {
+      articles: { "a1-core:w0007": { n: 4, w: 1, d: "2026-12-02", x: 0 } },
+      forms: { "kurs-herbst:sein|du": { n: 2, w: 2, d: "2026-12-02", x: 1 } },
+      "plural-2": {}, // a topic of a later version
+    };
+    return b;
+  };
+  assert.deepEqual(checkBackup(withDrills(), BUILTIN), []);
+  assert.deepEqual(checkBackup(backup(), BUILTIN), [], "a backup without drills");
+  const rec = (b) => b.drills.forms["kurs-herbst:sein|du"];
+  const breakers = {
+    "drills as a list": (b) => (b.drills = []),
+    "a topic id with capitals": (b) => (b.drills.Forms = {}),
+    "an empty topic id": (b) => (b.drills[""] = {}),
+    "a topic that is no object": (b) => (b.drills.forms = 3),
+    "a bare word id": (b) => (b.drills.forms.w0007 = rec(b)),
+    "a bad set id": (b) => (b.drills.forms["Kurs:x|du"] = rec(b)),
+    "two parts after the word": (b) => (b.drills.forms["kurs:x|du|er"] = rec(b)),
+    "a bad part": (b) => (b.drills.forms["kurs:x|Du"] = rec(b)),
+    "a missing field": (b) => delete rec(b).d,
+    "an extra field": (b) => (rec(b).t = 1),
+    "no answer": (b) => Object.assign(rec(b), { n: 0, w: 0, x: 0 }),
+    "more wrong than answers": (b) => (rec(b).w = 3),
+    "x other than 0 or 1": (b) => (rec(b).x = 2),
+    "x = 1 without a wrong answer": (b) => Object.assign(b.drills.articles["a1-core:w0007"], { w: 0, x: 1 }),
+    "a bad day": (b) => (rec(b).d = "today"),
+    "n as text": (b) => (rec(b).n = "2"),
+  };
+  for (const [name, breakIt] of Object.entries(breakers)) {
+    const b = withDrills();
+    breakIt(b);
+    assert.notDeepEqual(checkBackup(b, BUILTIN), [], name);
+  }
+});
+
+test("drills in storage: saved apart, exported when there are any, imported, cleared by a reset", async () => {
+  const drills = { forms: { "verben-test:sein|du": { n: 1, w: 1, d: TODAY, x: 1 } } };
+  const { mem } = fakeStorage({ "da1:v2:drills": JSON.stringify(drills) });
+  try {
+    const store = await loadStore();
+    assert.deepEqual(store.S.drills, drills);
+    const exp = JSON.parse(JSON.stringify(store.exportData([], new Date(0))));
+    assert.deepEqual(exp.drills, drills);
+    assert.deepEqual(store.checkBackup(exp, BUILT.builtinSets), []);
+    store.resetProgress();
+    assert.deepEqual(store.S.drills, {});
+    assert.equal(mem.get("da1:v2:drills"), "{}");
+    assert.ok(!("drills" in store.exportData([], new Date(0))), "none: the backup has no drills key");
+    store.applyBackup(exp);
+    assert.deepEqual(store.S.drills, drills);
+    assert.equal(mem.get("da1:v2:drills"), JSON.stringify(drills));
+    store.applyBackup(learnerBackup());
+    assert.deepEqual(store.S.drills, {}, "a backup without drills has none");
+    store.applyBackup(exp);
+    store.applyBackup({ ...legacyBackup(), drills });
+    assert.deepEqual(store.S.drills, {}, "a backup under another app name (legacy conversion) has none");
+  } finally {
+    delete globalThis.localStorage;
+  }
+});

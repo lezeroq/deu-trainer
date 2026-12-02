@@ -766,6 +766,28 @@ backup under another app name (legacy conversion) has none.
   and a wrong one (sheet) in the `forms` topic, the disabled topic, light and dark at 390×844.
 - The `articles` topic is entered into the registry once the exercise of section 13 exists.
 
+### 12.7 As built (where the implementation fills in)
+
+- **Topics,** in this order on the Drills screen: `articles` (a learned word with `exercises.hasArticleExercise`,
+  key = its progress key, exercise `art`; a noun with two articles is one item, either article right) and `forms`
+  (every slot of a learned verb with `conj`, exercise `ft`).
+- **Items** carry `key`, `id` (the word) and `weight` (the topic's own factor; forms: 3 for a slot marked by 11.3,
+  `forms.irregularSlots`, so a vowel-change verb's `er` counts even when 4a does not ask it). The app builds the
+  exercise with the item (`buildExercise(id, exercise(item), item)`); forms typing is a sitting of the one slot.
+  In a drill the badge is the topic's name, also for the article exercise (not "Артикль").
+- **12.2:** rule 3 is applied to every topic as "not the same word twice in a row" (for `articles` an item is a
+  word, so it is the same rule). Items waiting to come back are left out of the draw until their turn; a due item
+  of the verb just shown waits one more item; two due at once come earliest first.
+- **12.4:** the export writes `drills` only when there are records, so a backup without drills exports unchanged.
+  The check wants `n >= 1` (a record is written by an answer), `w <= n`, `x = 1` only with `w >= 1`, and an item
+  key `<progress key>` or `<progress key>|<part>`, the part of lower-case letters, digits and hyphens.
+- **12.5:** the run's day line (exercises, words learned) stays as in learning. After a right answer the screen
+  stays in its answered state (forms: the field and the gap green, the buttons disabled; articles: the article in
+  the gap, its button green), and a tap anywhere (or Enter) moves on before the 0.7 s, except on the close button,
+  which closes the run. Typing keeps the keyboard up. After a wrong answer the field keeps the given form in red
+  (articles: the pick red) under the sheet. The home and done-screen button carries the names of the open topics
+  as its second line.
+
 ## 13. The article exercise (owner's request, 2026-12-02)
 
 An exercise that asks nothing but the article of a noun. Exercise id `art`.
