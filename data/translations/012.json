@@ -46,7 +46,7 @@
   "Ich nehme die [[Tasche]] mit.": "Я беру сумку с собой."
  },
  "w0235": {
-  "[[Wie geht's dir]]?": "Как у тебя дела?",
+  "[[Wie geht's dir]]?": "Как дела?",
   "[[Wie geht's dir]] heute?": "Как у тебя дела сегодня?",
   "[[Wie geht's dir]] in Berlin?": "Как у тебя дела в Берлине?",
   "[[Wie geht's dir]] im Urlaub?": "Как у тебя дела в отпуске?",
@@ -422,7 +422,6 @@
   "Die Kinder möchten im Sommer [[etwas gern machen]].": "Летом дети хотели бы заняться чем-нибудь приятным."
  },
  "w0783": {
-  "[[Herzlich]] willkommen!": "Добро пожаловать!",
   "Wir danken [[herzlich]].": "Мы сердечно благодарим.",
   "Sie lacht [[herzlich]].": "Она сердечно смеётся.",
   "[[Herzlich]] willkommen in Berlin.": "Добро пожаловать в Берлин.",
@@ -441,7 +440,8 @@
   "Sie danken uns [[herzlich]] für die Hilfe.": "Они сердечно благодарят нас за помощь.",
   "Er hat mich [[herzlich]] eingeladen.": "Он сердечно пригласил меня.",
   "[[Herzlich]] willkommen bei uns.": "Добро пожаловать к нам.",
-  "Wir laden euch [[herzlich]] ein.": "Мы сердечно приглашаем вас."
+  "Wir laden euch [[herzlich]] ein.": "Мы сердечно приглашаем вас.",
+  "Ich grüße dich [[herzlich]].": "Сердечно тебя приветствую."
  },
  "w0422": {
   "Ein [[Liter]] Milch, bitte.": "Литр молока, пожалуйста.",
