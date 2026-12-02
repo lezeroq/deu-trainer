@@ -7,7 +7,8 @@ repo=$(mktemp -d)
 trap 'rm -rf "$repo"' EXIT
 cd "$repo"
 git init -q
-g() { git -c user.name=test -c user.email=test@example.com "$@"; }
+# The throw-away commits must not depend on the machine's git settings (a global commit.gpgsign would ask for a key).
+g() { git -c user.name=test -c user.email=test@example.com -c commit.gpgsign=false "$@"; }
 commit() {
   for f in "$@"; do
     mkdir -p "$(dirname "$f")"
