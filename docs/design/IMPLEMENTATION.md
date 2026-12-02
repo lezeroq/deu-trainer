@@ -49,6 +49,19 @@ repeats the word only when it is the only active word.
   Sets screen shows "loading…" for them.
 - Deleting an added set also forgets its switches (`settings.sets` and `settings.groupsOff`).
 
+## Swiping a word in the word list
+
+DESIGN 7 leaves these open:
+
+- The open button is 96 px wide. A swipe starts after 10 px sideways, and only while the move is more sideways
+  than up or down. Letting go acts past half the row's width, leaves the row open past 96 px and closes it below
+  that. The finger's speed does not count.
+- Only the tap on the open row is swallowed (it closes the row). A tap anywhere else closes the row and also does
+  what it does there, for example opens another word.
+- The undo of "Учить заново" puts back the word's entry as it was. If the reset also cleared the word shown
+  last, the undo makes it the word shown last again, unless another word has been shown since.
+- The toast of "Учить заново" names the word, like the toast of "Уже знаю", because a swipe can hit the wrong row.
+
 ## Simulation results
 
 All runs use `tools/simulate.mjs` on the real engine and the real word list. `--forget 0.7` makes the virtual

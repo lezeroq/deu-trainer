@@ -908,8 +908,17 @@ check(
 );
 await shot("word-card", true);
 await noOverflow("word card");
+const sehensBefore = JSON.stringify(await progressOf(sehens.id));
 await click('[data-act="relearn"]');
 check((await text(".wcard")).includes("новое"), "learn again makes the word new");
+await page.waitForSelector('#toast.show [data-act="undo-reset"]');
+check((await text("#toast")).includes("снова новое"), "learn again: a toast with an undo");
+await click('#toast [data-act="undo-reset"]');
+check(
+  JSON.stringify(await progressOf(sehens.id)) === sehensBefore && !(await text(".wcard")).includes("новое"),
+  "learn again: the undo puts the word back exactly as it was",
+);
+await click('[data-act="relearn"]');
 check((await text('[data-act="know"]')) === "Уже знаю", "the word page's button has the exercise button's name");
 await click('[data-act="know"]');
 const sehensKnown = await progressOf(sehens.id);
@@ -930,6 +939,250 @@ await click('[data-act="open-word"]');
 await page.waitForSelector(".wcard");
 check((await text(".wcard")).includes("освоено"), "a rest of 21 days: mastered");
 await click('[data-act="close-word"]');
+
+/* ---------------- swiping a row of the word list (DESIGN 7) ---------------- */
+
+// Real touch input (Chrome's own gesture handling): a sideways move swipes the row, an upward one scrolls.
+{
+  const row = (id) => `.wrow[data-id="${id}"]`;
+  const offset = (id) => page.$eval(row(id), (el) => el.style.transform);
+  const has = async (sel) => !!(await page.$(sel));
+  const scrollY = () => page.evaluate(() => window.scrollY);
+  const setFilter = async (f) => {
+    await click(`[data-act="word-filter"][data-f="${f}"]`);
+    await page.waitForSelector(".wrow");
+  };
+  const setSearch = async (term) => {
+    await page.$eval(
+      "#word-search",
+      (el, v) => {
+        el.value = v;
+        el.dispatchEvent(new Event("input", { bubbles: true }));
+      },
+      term,
+    );
+    await sleep(300);
+  };
+  // the id of the first row below the middle of the screen
+  const rowAtMiddle = () =>
+    page.evaluate(
+      () =>
+        [...document.querySelectorAll(".wrow")].find((el) => el.getBoundingClientRect().top >= innerHeight / 2).dataset
+          .id,
+    );
+  // a touch from one side of the row by dx (and dy); without `end` the finger stays down
+  const swipeRow = async (id, dx, { dy = 0, end = true } = {}) => {
+    const b = await (await page.$(row(id))).boundingBox();
+    const x0 = dx < 0 ? b.x + b.width - 30 : b.x + 30,
+      y0 = b.y + b.height / 2;
+    await page.touchscreen.touchStart(x0, y0);
+    for (let i = 1; i <= 12; i++) await page.touchscreen.touchMove(x0 + (dx * i) / 12, y0 + (dy * i) / 12);
+    if (end) {
+      await page.touchscreen.touchEnd();
+      await sleep(350);
+    }
+  };
+  const tapOn = async (sel, dx = 0) => {
+    const b = await (await page.$(sel)).boundingBox();
+    await page.touchscreen.tap(b.x + b.width / 2 + dx, b.y + b.height / 2);
+    await sleep(350);
+  };
+  const noSideScroll = async (where) =>
+    check(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      `swipe: no sideways scroll of the page (${where})`,
+    );
+  const count = () => text("#word-list .note");
+
+  // every word has been started by now: 30 of them are made new for this part and put back after it
+  const madeNew = await page.evaluate(() => {
+    const learn = window.da1.state.learn;
+    const ids = window.da1
+      .order()
+      .filter((id) => learn.progress[id])
+      .slice(-30);
+    const saved = Object.fromEntries(ids.map((id) => [id, learn.progress[id]]));
+    for (const id of ids) delete learn.progress[id];
+    localStorage.setItem("da1:v2:learn", JSON.stringify(learn));
+    return saved;
+  });
+  await page.waitForFunction(() => !document.querySelector("#toast.show"), { timeout: 8000 }); // the card toast is gone
+  await click('[data-act="go"][data-tab="words"]');
+  await setSearch("");
+  await setFilter("new");
+  check((await page.$$(".wrow")).length === 30, "swipe: 30 new words in the list");
+  await page.evaluate(() => window.scrollTo(0, 600));
+  await sleep(200);
+  const y0 = await scrollY();
+  const fresh = await rowAtMiddle();
+  const countBefore = await count();
+
+  // a short swipe left: the row stays open with "Уже знаю" in view
+  await swipeRow(fresh, -130);
+  check((await offset(fresh)) === "translateX(-96px)", "swipe: a short swipe left leaves the row open");
+  const knowBtn = `.wrows li:has(> ${row(fresh)}) .wact.know`;
+  check(
+    (await text(knowBtn)) === "Уже знаю" &&
+      (await page.$eval(knowBtn, (el) => Math.round(el.getBoundingClientRect().width))) === 96,
+    "swipe: the green Уже знаю button is in view at the right edge",
+  );
+  check(!(await has(".wcard")) && (await scrollY()) === y0, "swipe: the word does not open, the list stays put");
+  await noSideScroll("open row");
+  await shot("words-swipe-know");
+  // a tap on the button marks the word learned; the row leaves the "new" list, the list keeps its place
+  await tapOn(knowBtn);
+  const knownEntry = await progressOf(fresh);
+  check(knownEntry?.iv >= 1, "swipe: a tap on Уже знаю marks the word learned");
+  await page.waitForSelector('#toast.show [data-act="undo-known"]');
+  check(
+    !(await has(row(fresh))) && (await count()) !== countBefore,
+    "swipe: the word leaves the list of new words (the filter no longer matches)",
+  );
+  check(
+    (await scrollY()) === y0 &&
+      (await page.$eval('[data-act="word-filter"][data-f="new"]', (el) => el.ariaPressed)) === "true",
+    "swipe: the list keeps its scroll position and filter",
+  );
+  await click('#toast [data-act="undo-known"]');
+  check(
+    (await progressOf(fresh)) === null && (await has(row(fresh))) && (await count()) === countBefore,
+    "swipe: undo makes the word new again, back in the list",
+  );
+  check((await scrollY()) === y0, "swipe: undo keeps the scroll position");
+
+  // a new word does not move to the right
+  await swipeRow(fresh, 150);
+  check(
+    (await offset(fresh)) === "" && !(await has(".wact.reset")) && (await progressOf(fresh)) === null,
+    "swipe: a new word cannot be swiped right",
+  );
+  // a move more up than sideways scrolls the list and swipes nothing
+  await swipeRow(fresh, -40, { dy: -160 });
+  check(
+    (await offset(fresh)) === "" &&
+      !(await has(".wrows li.swiped")) &&
+      !(await has(".wcard")) &&
+      (await progressOf(fresh)) === null,
+    "swipe: a move more up than sideways swipes nothing",
+  );
+  check((await scrollY()) > y0, "swipe: … and scrolls the list as before");
+  // a scroll of the list closes an open row
+  const other = await rowAtMiddle();
+  await swipeRow(other, -130);
+  check((await offset(other)) === "translateX(-96px)", "swipe: open again");
+  await page.evaluate(() => window.scrollBy(0, 120));
+  await sleep(350);
+  check((await offset(other)) === "", "swipe: a scroll of the list closes the open row");
+  // a tap on the open row closes it and does not open the word
+  const tapped = await rowAtMiddle();
+  await swipeRow(tapped, -130);
+  await tapOn(row(tapped), -60);
+  check(
+    (await offset(tapped)) === "" && !(await has(".wcard")),
+    "swipe: a tap on the open row closes it, the word does not open",
+  );
+  // a swipe of another row closes the open one
+  await swipeRow(tapped, -130);
+  const next = await page.$eval(`.wrows li:has(> ${row(tapped)}) + li .wrow`, (el) => el.dataset.id);
+  await swipeRow(next, -130);
+  check(
+    (await offset(tapped)) === "" && (await offset(next)) === "translateX(-96px)",
+    "swipe: a swipe of another row closes the open one",
+  );
+  // a tap on a closed row opens the word as before
+  const y1 = await scrollY();
+  await tapOn(row(tapped));
+  check((await has(".wcard")) && (await text(".wcard .wde")).length > 0, "swipe: a tap on a closed row opens the word");
+  await click('[data-act="close-word"]');
+  check((await scrollY()) === y1, "swipe: back from the word, the list is where it was");
+  // with the mouse: a drag opens the row, and the click after the drag does not open the word
+  {
+    const b = await (await page.$(row(tapped))).boundingBox();
+    const y = b.y + b.height / 2;
+    await page.mouse.move(b.x + b.width - 30, y);
+    await page.mouse.down();
+    for (let i = 1; i <= 10; i++) await page.mouse.move(b.x + b.width - 30 - 13 * i, y);
+    await page.mouse.up();
+    await sleep(350);
+    check(
+      (await offset(tapped)) === "translateX(-96px)" && !(await has(".wcard")),
+      "swipe: a mouse drag opens the row and does not open the word",
+    );
+    await page.mouse.click(b.x + 60, y);
+    await sleep(350);
+    check((await offset(tapped)) === "" && !(await has(".wcard")), "swipe: a click on the open row closes it");
+  }
+
+  // a long swipe right on a learned word: the red button fills the row, letting go makes the word new at once
+  await setFilter("learned");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await sleep(200);
+  const learnedIds = await page.$$eval(".wrow", (els) => els.map((el) => el.dataset.id));
+  const learned = learnedIds.find((id) => id !== sehens.id);
+  check(!!learned, "swipe: a learned word to swipe right");
+  const learnedBefore = JSON.stringify(await progressOf(learned));
+  const learnedCount = await count();
+  await swipeRow(learned, 140);
+  check((await offset(learned)) === "translateX(96px)", "swipe: a short swipe right leaves the row open");
+  const resetBtn = `.wrows li:has(> ${row(learned)}) .wact.reset`;
+  check((await text(resetBtn)) === "Учить заново", "swipe: the red Учить заново button is at the left edge");
+  await shot("words-swipe-reset");
+  await swipeRow(learned, 300 - 96, { end: false }); // from the open row on: past half the row
+  check(await has(`${resetBtn}.full`), "swipe: past half the row the button fills it");
+  await shot("words-swipe-full");
+  await page.touchscreen.touchEnd();
+  await sleep(450);
+  check((await progressOf(learned)) === null, "swipe: letting go there makes the word new at once");
+  await page.waitForSelector('#toast.show [data-act="undo-reset"]');
+  check(
+    !(await has(row(learned))) && (await count()) !== learnedCount,
+    "swipe: the word leaves the list of learned words",
+  );
+  await click('#toast [data-act="undo-reset"]');
+  check(
+    JSON.stringify(await progressOf(learned)) === learnedBefore && (await has(row(learned))),
+    "swipe: undo puts the word back exactly as it was",
+  );
+  // letting go before half the row snaps back to the open row
+  await swipeRow(learned, 170);
+  check(
+    (await offset(learned)) === "translateX(96px)" && (await progressOf(learned)) !== null,
+    "swipe: short of half: open",
+  );
+  await tapOn("#word-list .note");
+  check((await offset(learned)) === "", "swipe: a tap elsewhere closes the row");
+
+  // the 30 words made new are put back
+  await page.evaluate((saved) => {
+    const learn = window.da1.state.learn;
+    for (const [id, e] of Object.entries(saved)) learn.progress[id] ??= e;
+    localStorage.setItem("da1:v2:learn", JSON.stringify(learn));
+  }, madeNew);
+
+  // dark theme, a long word
+  await click('[data-act="go"][data-tab="settings"]');
+  await click('[data-act="set-theme"][data-v="dark"]');
+  await click('[data-act="go"][data-tab="words"]');
+  await setFilter("all");
+  await setSearch("sehens");
+  await swipeRow(sehens.id, 130);
+  check((await offset(sehens.id)) === "translateX(96px)", "swipe (dark): the long word's row is open");
+  await noSideScroll("dark, long word");
+  await shot("dark-words-swipe-reset");
+  await setSearch("");
+  const darkRow = await rowAtMiddle();
+  const darkBefore = JSON.stringify(await progressOf(darkRow));
+  await swipeRow(darkRow, -130);
+  check((await offset(darkRow)) === "translateX(-96px)", "swipe (dark): open with Уже знаю");
+  await shot("dark-words-swipe-know");
+  await click('[data-act="go"][data-tab="settings"]');
+  await click('[data-act="set-theme"][data-v="system"]');
+  await click('[data-act="go"][data-tab="words"]');
+  check(
+    JSON.stringify(await progressOf(darkRow)) === darkBefore && (await offset(darkRow)) === "",
+    "swipe: leaving the tab with an open row does nothing to the word, the row comes back closed",
+  );
+}
 
 /* ---------------- the article exercise (DESIGN 13) ---------------- */
 

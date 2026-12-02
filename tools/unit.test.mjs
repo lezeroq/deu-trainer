@@ -553,6 +553,34 @@ test("'learn again' makes the word new", () => {
   assert.deepEqual([st.progress.a, st.last], [undefined, null]);
 });
 
+test("undo of 'learn again' restores the entry exactly and the word shown last", () => {
+  const before = word(5, { iv: 3, due: E.addDays(TODAY, 2), p: 1, n: 9, w: 2, ...memory(ago(3)) });
+  const st = { tick: 7, last: "a", progress: { a: structuredClone(before), b: word(1) } };
+  const saved = E.resetWord(st, "a");
+  assert.deepEqual([st.progress.a, st.last], [undefined, null]);
+  st.progress.b.n = 4; // other words change meanwhile and keep their change
+  E.restoreWord(st, "a", saved);
+  assert.deepEqual(st.progress.a, before);
+  assert.equal(st.last, "a");
+  assert.equal(st.progress.b.n, 4);
+  // the restored entry is a copy: changing it leaves the saved one (a second undo) as it was
+  st.progress.a.n = 99;
+  assert.equal(saved.prev.n, 9);
+  // not the word shown last: it stays as it is; another word shown since: that one stays last
+  const st2 = { tick: 0, last: "b", progress: { a: word(2), b: word(1) } };
+  E.restoreWord(st2, "a", E.resetWord(st2, "a"));
+  assert.deepEqual([st2.progress.a, st2.last], [word(2), "b"]);
+  const st3 = { tick: 0, last: "a", progress: { a: word(2) } };
+  const s3 = E.resetWord(st3, "a");
+  st3.last = "c";
+  E.restoreWord(st3, "a", s3);
+  assert.equal(st3.last, "c");
+  // a word without progress: nothing to put back
+  const st4 = { tick: 0, last: null, progress: {} };
+  E.restoreWord(st4, "x", E.resetWord(st4, "x"));
+  assert.deepEqual(st4.progress, {});
+});
+
 test("queueSummary counts new, by step, due, resting and mastered words of the enabled sets", () => {
   const order = ids(8);
   const st = { tick: 0, last: null, progress: {} };

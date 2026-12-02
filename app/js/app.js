@@ -44,6 +44,7 @@ const ICONS = {
   left: ICON('<path d="m15 5-7 7 7 7"/>'),
   right: ICON('<path d="m9 5 7 7-7 7"/>'),
   check: ICON('<path d="m5 12.5 4.5 4.5L19 7.5"/>'),
+  again: ICON('<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3L4.5 9"/><path d="M4.5 4.5V9H9"/>'),
   cross: ICON('<path d="M7 7l10 10M17 7 7 17"/>'),
   speaker: ICON(
     '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',
@@ -238,7 +239,9 @@ const ui = {
   peek: null, // { word, ids }: the card sheet of a word tapped in an example (DESIGN 11.4)
   wordId: null,
   hints: new Set(), // example sentences whose translation is open ("id:index"); reset with every exercise
-  undo: null, // { id, day, prev, counted }: the last "I know this", until the next answer
+  // the last "I know this" { kind: "known", id, day, prev, counted, added } or "Learn again" { kind: "reset", id,
+  // saved }, until the next answer
+  undo: null,
   words: { filter: "all", term: "", limit: LIST_PAGE },
   confirm: null,
   calSel: null,
@@ -1341,6 +1344,7 @@ function viewWords() {
 function renderWordList() {
   const el = $("#word-list");
   if (!el) return;
+  swipe.p = swipe.open = null;
   const term = ui.words.term.trim();
   const hits = ORDER.map((id) => BY_ID.get(id)).filter((w) => wordMatches(w, term, ui.words.filter));
   const shown = hits.slice(0, ui.words.limit);
@@ -1357,6 +1361,171 @@ function renderWordList() {
       ${hits.length > shown.length ? `<button type="button" class="btn wide" data-act="words-more">${esc(t("words.more"))}</button>` : ""}`
     : `<p class="empty">${esc(t("words.empty"))}</p>`;
 }
+
+/* ---------------- word list: swiping a row (DESIGN 7) ---------------- */
+
+// Swipe left: "Уже знаю" at the right edge; swipe right (a word with progress only): "Учить заново" at the left.
+// Past SWIPE_BTN the row stays open (stage one); past half its width the button fills it and letting go acts
+// (stage two). A swipe starts only when the pointer moves more sideways than up or down; rows have
+// touch-action: pan-y, so the browser keeps scrolling the list.
+const SWIPE_BTN = 96; // width of the button of an open row
+const SWIPE_START = 10; // sideways move before a swipe starts
+const SWIPE_ANIM = 200; // the snap of a row (app.css .wrows li.snap)
+const swipe = {
+  p: null, // the pointer followed: { id, li, x, y, base, dx, on, w, reset }
+  open: null, // a row left open: { li, dx, y }
+  quietUntil: 0, // a click on a row until then is the end of a swipe, not a tap (it does not open the word)
+};
+const reduceMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function swipeButtons(li, reset) {
+  if (li.querySelector(".wact")) return;
+  const id = li.querySelector(".wrow").dataset.id;
+  const b = (side, act, icon, label) =>
+    `<button type="button" class="wact ${side}" data-act="${act}" data-id="${esc(id)}" tabindex="-1"><span class="wact-in">${icon}<span>${esc(label)}</span></span></button>`;
+  li.insertAdjacentHTML(
+    "afterbegin",
+    b("know", "swipe-know", ICONS.check, t("ex.know")) +
+      (reset ? b("reset", "swipe-reset", ICONS.again, t("card.reset")) : ""),
+  );
+}
+
+// Puts a row at offset dx: negative shows "Уже знаю", positive "Учить заново"; `snap` animates it.
+function swipeTo(li, dx, snap) {
+  const w = li.offsetWidth;
+  li.classList.toggle("snap", snap);
+  li.classList.toggle("swiped", dx !== 0);
+  li.querySelector(".wrow").style.transform = dx ? `translateX(${dx}px)` : "";
+  for (const [b, d] of [
+    [li.querySelector(".wact.know"), -dx],
+    [li.querySelector(".wact.reset"), dx],
+  ]) {
+    if (!b) continue;
+    const shown = Math.max(0, d);
+    b.style.width = `${shown}px`;
+    b.style.setProperty("--fade", String(Math.min(1, shown / SWIPE_BTN)));
+    b.classList.toggle("full", shown > w / 2);
+    b.tabIndex = shown >= SWIPE_BTN ? 0 : -1;
+  }
+}
+
+// A row snaps back closed; its buttons go once they are out of view.
+function snapShut(li) {
+  if (!li.isConnected) return;
+  swipeTo(li, 0, true);
+  setTimeout(() => {
+    if (swipe.open?.li !== li && swipe.p?.li !== li) li.querySelectorAll(".wact").forEach((b) => b.remove());
+  }, SWIPE_ANIM + 50);
+}
+
+function closeSwipe() {
+  const o = swipe.open;
+  swipe.open = null;
+  if (o) snapShut(o.li);
+}
+
+// The action of a row's button; a full swipe first slides the row out of view.
+function swipeAct(li, side, full) {
+  if (!li?.isConnected) return;
+  const id = li.querySelector(".wrow").dataset.id;
+  swipe.open = null;
+  const act = () => {
+    if (side === "know") markWordLearned(id);
+    else if (S.learn.progress[id]) relearnWord(id);
+    refreshView();
+  };
+  if (!full || reduceMotion()) return act();
+  swipeTo(li, (side === "know" ? -1 : 1) * li.offsetWidth, true);
+  setTimeout(act, SWIPE_ANIM);
+}
+
+document.addEventListener("pointerdown", (e) => {
+  if (swipe.open && !swipe.open.li.isConnected) swipe.open = null;
+  const row = e.target.closest?.(".wrows .wrow");
+  const li = row?.parentElement;
+  const o = swipe.open;
+  // anything but the open row and its button closes it
+  if (o && li !== o.li && !(o.li.contains(e.target) && e.target.closest(".wact"))) closeSwipe();
+  if (!row || !e.isPrimary || e.button !== 0 || swipe.p?.on) return;
+  swipe.p = { id: e.pointerId, li, x: e.clientX, y: e.clientY, base: o?.li === li ? o.dx : 0, dx: 0, on: false };
+});
+
+document.addEventListener("pointermove", (e) => {
+  const p = swipe.p;
+  if (!p || e.pointerId !== p.id) return;
+  const dx = e.clientX - p.x,
+    dy = e.clientY - p.y;
+  if (!p.on) {
+    if (Math.abs(dy) > SWIPE_START && Math.abs(dy) >= Math.abs(dx)) {
+      swipe.p = null; // a scroll of the list
+      return;
+    }
+    if (Math.abs(dx) <= SWIPE_START || Math.abs(dx) <= Math.abs(dy)) return;
+    p.on = true;
+    p.w = p.li.offsetWidth;
+    p.reset = !!S.learn.progress[p.li.querySelector(".wrow").dataset.id];
+    swipeButtons(p.li, p.reset);
+    try {
+      p.li.querySelector(".wrow").setPointerCapture(e.pointerId);
+    } catch {
+      /* a pointer the browser does not track (synthetic events) */
+    }
+  }
+  e.preventDefault();
+  let off = Math.max(-p.w, Math.min(p.w, p.base + dx));
+  if (!p.reset) off = Math.min(0, off); // a new word does not move to the right
+  p.dx = off;
+  swipeTo(p.li, off, false);
+});
+
+function swipeEnd(e) {
+  const p = swipe.p;
+  if (!p || e.pointerId !== p.id) return;
+  swipe.p = null;
+  const cancel = e.type === "pointercancel";
+  if (!p.on) {
+    // a tap on the open row closes it and does not open the word
+    if (!cancel && swipe.open?.li === p.li) {
+      closeSwipe();
+      swipe.quietUntil = performance.now() + 700;
+    }
+    return;
+  }
+  if (e.pointerType === "mouse") swipe.quietUntil = performance.now() + 700; // the click that follows the drag
+  const a = Math.abs(p.dx);
+  if (!cancel && a > p.w / 2) return swipeAct(p.li, p.dx < 0 ? "know" : "reset", true);
+  if (a >= SWIPE_BTN) {
+    const dx = Math.sign(p.dx) * SWIPE_BTN;
+    swipeTo(p.li, dx, true);
+    swipe.open = { li: p.li, dx, y: window.scrollY };
+  } else {
+    if (swipe.open?.li === p.li) swipe.open = null;
+    snapShut(p.li);
+  }
+}
+document.addEventListener("pointerup", swipeEnd);
+document.addEventListener("pointercancel", swipeEnd);
+
+// The click that ends a swipe, or the tap that closes an open row, does not open the word.
+document.addEventListener(
+  "click",
+  (e) => {
+    if (performance.now() > swipe.quietUntil || !e.target.closest?.(".wrows .wrow")) return;
+    swipe.quietUntil = 0;
+    e.preventDefault();
+    e.stopPropagation();
+  },
+  true,
+);
+
+// A scroll of the list closes an open row.
+window.addEventListener(
+  "scroll",
+  () => {
+    if (swipe.open && !swipe.p?.on && Math.abs(window.scrollY - swipe.open.y) > 4) closeSwipe();
+  },
+  { passive: true },
+);
 
 // Frequency bar of a word (the built-in sets have a frequency; an added set may not).
 const freqBar = (w, wide = false) =>
@@ -1802,9 +1971,24 @@ function markWordLearned(id) {
   const res = E.markLearned(S.learn, id, day, trackOf(id), engineCtx());
   if (res.counted) ST.countMarked(S.days, day, 1);
   save("learn", "days");
-  ui.undo = { id, day, prev: res.prev, counted: res.counted, added: res.added };
+  ui.undo = { kind: "known", id, day, prev: res.prev, counted: res.counted, added: res.added };
   const days = tn("days", S.learn.progress[id].iv);
   toast(t("known.toast", { word: X.withArticle(BY_ID.get(id)), days }), { label: t("undo"), act: "undo-known" });
+}
+
+// "Learn again" (the word card and a swipe in the word list): the word is new, with an undo in the toast.
+function relearnWord(id) {
+  ui.undo = { kind: "reset", id, saved: E.resetWord(S.learn, id) };
+  save("learn");
+  toast(t("card.reset.toast", { word: X.withArticle(BY_ID.get(id)) }), { label: t("undo"), act: "undo-reset" });
+}
+
+// After a word changed: the word list keeps its scroll position, search, filter and length; another view renders.
+function refreshView() {
+  if (ui.run || ui.tab !== "words" || ui.wordId || !$("#word-list")) return render();
+  const y = window.scrollY;
+  renderWordList();
+  window.scrollTo(0, y);
 }
 
 /* ---------------- word sets: switching, adding, updating, deleting ---------------- */
@@ -2223,6 +2407,8 @@ const A = {
     markWordLearned(el.dataset.id);
     render();
   },
+  "swipe-know": (el) => swipeAct(el.closest("li"), "know", false),
+  "swipe-reset": (el) => swipeAct(el.closest("li"), "reset", false),
   "know-now": () => {
     const r = ui.run;
     if (!r?.ex || r.fb) return;
@@ -2233,7 +2419,7 @@ const A = {
   },
   "undo-known": () => {
     const u = ui.undo;
-    if (!u) return;
+    if (u?.kind !== "known") return;
     // the word that took its place goes again, unless it is the exercise on the screen
     E.undoWord(S.learn, u.id, u.prev, u.added, ui.run?.ex?.id === u.added);
     if (u.counted) ST.countMarked(S.days, u.day, -1);
@@ -2243,13 +2429,20 @@ const A = {
     if (ui.run?.done) advance();
     const input = $("#answer");
     if (input) renderKeepInput(input.value);
-    else render();
+    else refreshView();
   },
   relearn: (el) => {
-    E.resetWord(S.learn, el.dataset.id);
-    save("learn");
-    toast(t("card.reset.toast"));
+    relearnWord(el.dataset.id);
     render();
+  },
+  "undo-reset": () => {
+    const u = ui.undo;
+    if (u?.kind !== "reset") return;
+    E.restoreWord(S.learn, u.id, u.saved);
+    save("learn");
+    ui.undo = null;
+    hideToast();
+    refreshView();
   },
   cal: (el) => {
     ui.calSel = el.dataset.day;

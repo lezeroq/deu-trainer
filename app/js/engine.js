@@ -516,10 +516,20 @@ export function undoWord(st, id, prev, added = null, keep = false) {
   if (added && !keep && st.progress[added]?.n === 0) delete st.progress[added];
 }
 
-// "Learn again": the word becomes new.
+// "Learn again": the word becomes new. Returns what restoreWord() needs to put it back (undo).
 export function resetWord(st, id) {
+  const e = st.progress[id];
+  const saved = { prev: e ? JSON.parse(JSON.stringify(e)) : null, last: st.last === id };
   delete st.progress[id];
-  if (st.last === id) st.last = null;
+  if (saved.last) st.last = null;
+  return saved;
+}
+
+// Undo of resetWord(): the word's entry exactly as it was, and the word shown last again if the reset cleared it
+// and no other word has been shown since.
+export function restoreWord(st, id, saved) {
+  if (saved.prev) st.progress[id] = JSON.parse(JSON.stringify(saved.prev));
+  if (saved.last && st.last === null) st.last = id;
 }
 
 // Debug: put a word at a step (0..5, a forms word 0..7) and make it the next exercise. The word shown last is
