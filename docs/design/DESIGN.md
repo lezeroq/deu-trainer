@@ -450,13 +450,14 @@ Settings gets a **Sets** screen (one tap from Settings and from Home's "done" ca
   recognised by its id: it gets Resync, which fetches the preset link and makes it the set's source;
 - at the bottom: "Add from file", "Add from link" (one URL field), and a link to the format description.
 
-**First start** (owner's request, 2026-12-02). On a device where the app has stored neither settings nor
-progress (`store.FIRST_START`), no set is on and a window over the home screen offers the default built-in set:
-a title, the set's name with its word count, "Switch on", and a close button. Switching on saves the setting and
-loads the set as at any start. Closing saves the settings with the set off, so the window does not come back;
-the sets are then under Settings → Sets. Nothing is saved before the choice. A fresh device that imports a
-backup takes its sets from the backup (the window closes). A device with stored settings or progress never sees
-the window.
+**First start** (owner's request, 2026-12-02). A device on which the app has no progress at all and no choice
+stored for the default built-in set (no entry for it in `settings.sets`; `store.isFirstStart`) gets a window over
+the home screen, and no set is on until it is answered: a title, the set's name with its word count, "Switch on",
+and a close button. Switching on stores the set as on and loads it as at any start. Closing stores it as off, so
+the window does not come back; the sets are then under Settings → Sets. The start is told by content, not by
+which keys are stored: progress saved while the window is open (the app going to the background) or another
+setting (language, theme) does not end it, and the window comes again. A fresh device that imports a backup takes
+its sets and progress from the backup (the window closes). A device with progress never sees the window.
 
 **Network.** The app fetches only what the learner starts: Add and Resync of a set from a link, the preset link
 included (`raw.githubusercontent.com`). The service worker never caches another origin and never answers a

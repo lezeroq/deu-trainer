@@ -40,15 +40,19 @@ function write(key, value) {
 export const DEFAULT_SETTINGS = { lang: "ru", sets: {}, articles: true, autoplay: false, theme: "system" };
 const emptyLearn = () => ({ tick: 0, last: null, progress: {} });
 
-// A device on which the app has stored neither settings nor progress: the first start (DESIGN 10.6). Read once,
-// before anything is saved.
-export const FIRST_START = read("settings", null) === null && read("learn", null) === null;
-
 export const S = {
   settings: Object.assign({}, DEFAULT_SETTINGS, read("settings", {})),
   learn: Object.assign(emptyLearn(), read("learn", {})),
   days: read("days", {}),
 };
+
+// The first start (DESIGN 10.6), by content: no progress at all and no choice stored for any of the default
+// built-in sets (`defaultIds`) in settings.sets. Saving the progress while the window is open (the app going to
+// the background) or other settings (language, theme) does not end it; answering the window stores the choice.
+export function isFirstStart(defaultIds) {
+  const sets = S.settings.sets || {};
+  return Object.keys(S.learn.progress || {}).length === 0 && defaultIds.every((id) => !(id in sets));
+}
 
 export function save(...keys) {
   for (const k of keys) write(k, S[k]);

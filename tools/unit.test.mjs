@@ -1110,17 +1110,23 @@ test("stored progress loads unchanged, is not rewritten, saves and imports in th
   }
 });
 
-test("first start: a device without stored settings and progress, and only that one (DESIGN 10.6)", async () => {
+test("first start by content: no progress and no stored choice for the default sets (DESIGN 10.6)", async () => {
+  const settings = (o) => ({ "da1:v2:settings": JSON.stringify(o) });
+  const learn = (progress) => ({ "da1:v2:learn": JSON.stringify({ tick: 0, last: null, progress }) });
   const cases = [
-    [{}, true],
-    [{ "da1:v2:settings": JSON.stringify({ lang: "en" }) }, false],
-    [{ "da1:v2:learn": JSON.stringify({ tick: 3, last: null, progress: {} }) }, false],
-    [{ "da1:v1:learn": "{}" }, true],
+    ["nothing stored", {}, true],
+    ["progress saved while the window was open (app in the background)", learn({}), true],
+    ["only the language changed", settings({ lang: "en" }), true],
+    ["a choice for another set only", settings({ sets: { "a1-extra": true } }), true],
+    ["the window closed: A1 off", settings({ sets: { "a1-core": false } }), false],
+    ["the window answered: A1 on", settings({ sets: { "a1-core": true } }), false],
+    ["progress", learn({ "a1-core:w0001": word(1) }), false],
+    ["progress of an added set", learn({ "kurs:wohnung": word(1) }), false],
   ];
-  for (const [stored, want] of cases) {
+  for (const [what, stored, want] of cases) {
     fakeStorage(stored);
     try {
-      assert.equal((await loadStore()).FIRST_START, want, JSON.stringify(Object.keys(stored)));
+      assert.equal((await loadStore()).isFirstStart(["a1-core"]), want, what);
     } finally {
       delete globalThis.localStorage;
     }

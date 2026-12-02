@@ -14,7 +14,7 @@ import {
   deleteAddedSet,
   hasMark,
   setMark,
-  FIRST_START,
+  isFirstStart,
 } from "./store.js";
 import * as SE from "./sets.js";
 import * as E from "./engine.js";
@@ -2517,10 +2517,11 @@ async function boot() {
       problems: res.set ? null : res.problems,
     });
   }
-  // First start (DESIGN 10.6): no set is on until the learner switches the default set on in the window. Nothing
-  // is saved before that choice, so a device that closes the app first gets the window again.
-  if (FIRST_START && SETS.some((e) => e.builtin && e.default)) {
-    for (const e of SETS) if (e.builtin && e.default) S.settings.sets = { ...S.settings.sets, [e.id]: false };
+  // First start (DESIGN 10.6): no set is on until the learner switches the default set on in the window. The
+  // choice is stored only when the window is answered, so a device that leaves the app first gets it again.
+  const defaults = SETS.filter((e) => e.builtin && e.default).map((e) => e.id);
+  if (defaults.length && isFirstStart(defaults)) {
+    for (const id of defaults) S.settings.sets = { ...S.settings.sets, [id]: false };
     ui.welcome = true;
   }
   // The enabled built-in sets load now, the others after the first screen.

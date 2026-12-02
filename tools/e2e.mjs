@@ -1729,6 +1729,29 @@ const storageOf = (p) => p.evaluate(() => ({ ...localStorage }));
   await q.close();
 }
 
+// The app goes to the background while the first-start window is open (it saves the progress then): the window
+// is still there at the next start, and A1 stays off until it is answered (DESIGN 10.6).
+{
+  const p = await freshProfile("first start, hidden", {}, { welcome: "keep" });
+  check(!!(await p.$("#modal .welcome")), "fresh device, hidden: the first-start window");
+  await p.evaluate(() => {
+    Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  const stored = await storageOf(p);
+  check(
+    stored["da1:v2:learn"] !== undefined && stored["da1:v2:settings"] === undefined,
+    "fresh device, hidden: the progress was saved, the settings not",
+  );
+  await p.reload({ waitUntil: "networkidle0" });
+  await p.waitForSelector(".kpis");
+  check(
+    !!(await p.$("#modal .welcome")) && (await p.evaluate(() => window.da1.sets().every((x) => !x.on))),
+    "fresh device, hidden, reloaded: the window is still there, A1 off",
+  );
+  await p.close();
+}
+
 // The first-start window can be closed without switching anything on; it does not come back (DESIGN 10.6).
 {
   const p = await freshProfile("first start, closed", {}, { welcome: "keep" });
