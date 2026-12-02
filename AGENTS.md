@@ -107,8 +107,8 @@ make format     # black, isort, eslint --fix, prettier
   renumbered or reused. A word's `set` decides its built-in set; moving a word to another set changes its
   progress key (`<set id>:<word id>`), so a change of the split needs a converter for existing backups. After a
   change of a noun's plural or a verb's `conj`, run `python3 tools/content_forms.py`.
-- `make deploy` publishes to Cloudflare (Worker `deu-trainer`, route `<host>/deu-trainer*`); a push to `main` deploys
-  through `.github/workflows/deploy.yml`. Do not change `wrangler.jsonc`, `tools/deploy/` or the workflow without the
-  lead.
+- `make deploy` publishes to the Cloudflare Worker `deu-trainer`; a push to `main` deploys through
+  `.github/workflows/deploy.yml`. The route `<host>/deu-trainer*` is made once by hand in the dashboard, and
+  deploys never touch routes. Do not change `wrangler.jsonc`, `tools/deploy/` or the workflow without the lead.
 - `build/deploy/` is what gets uploaded; never put secrets in the repo; every push to `main` goes live.
 - Never commit `build/` or `dist/`.

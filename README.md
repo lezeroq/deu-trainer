@@ -55,9 +55,9 @@ make deploy-dry-run  # build into build/deploy/site/ and run wrangler deploy --d
 make deploy     # build and upload to Cloudflare (needs the settings and the token)
 ```
 
-The deploy settings come from the environment (`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`,
-`CLOUDFLARE_ZONE_ID`, `DEPLOY_HOST`) or from an env file outside the repository (`tools/deploy/deploy.sh`); a push
-to `main` deploys through `.github/workflows/deploy.yml`.
+The deploy settings come from the environment (`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `DEPLOY_HOST`) or
+from an env file outside the repository (`tools/deploy/deploy.sh`); a push to `main` deploys through
+`.github/workflows/deploy.yml`. The route `<host>/deu-trainer*` is made once by hand in the Cloudflare dashboard.
 
 The build works with whatever content exists: `data/glosses.json`, `data/forms.json`, `data/conj.json`,
 `data/examples/*.json` and `data/translations/*.json` may be missing, partial or half-written; a word then ships
