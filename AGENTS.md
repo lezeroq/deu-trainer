@@ -44,6 +44,9 @@ The lead reviews every result before it goes live and sends it back to the same 
 | `data/forms.json`, `data/adjectives.json`               | Forms of every word; written by `tools/content_forms.py` from `words.json` and `conj.json`                           |
 | `data/examples/`, `data/translations/`                  | Example sentences and their Russian translations (`docs/design/CONTENT.md`)                                          |
 | `tools/validate_words.py`, `tools/validate_examples.py` | The gates for the word list and the content (`make validate`, part of `make check`)                                  |
+| `wrangler.jsonc`                                        | The Cloudflare Worker `deu-trainer` (static assets only); a template that `tools/deploy/deploy.sh` fills in          |
+| `tools/deploy/`                                         | `deploy.sh` and the pinned wrangler (`package.json`, `package-lock.json`) used by `make deploy` and the workflow     |
+| `.github/workflows/deploy.yml`                          | Check, build and deploy on every push to `main`; only its deploy job gets the token                                  |
 
 ## Commands
 
@@ -56,6 +59,8 @@ make e2e        # screenshots in build/e2e/ (CHROME=/path/to/chrome if not /usr/
 make e2e-run WEB=<dir>   # the same against a build in <dir>/deu-trainer, without building (no deploy)
 make check-sets # the app's set check on sets/*.json
 make validate   # word list, glosses, forms, conj, sentences and translations (part of make check)
+make deploy-dry-run  # build into build/deploy/site/ + wrangler deploy --dry-run (no token needed)
+make deploy     # build + upload; needs the settings and the token from the environment or an env file outside the repo
 make simulate   # ARGS="--per-day 150 --acc 0.9 --days 200"
 make format     # black, isort, eslint --fix, prettier
 ```
@@ -101,4 +106,8 @@ make format     # black, isort, eslint --fix, prettier
   renumbered or reused. A word's `set` decides its built-in set; moving a word to another set changes its
   progress key (`<set id>:<word id>`), so a change of the split needs a converter for existing backups. After a
   change of a noun's plural or a verb's `conj`, run `python3 tools/content_forms.py`.
+- `make deploy` publishes to Cloudflare (Worker `deu-trainer`, route `<host>/deu-trainer*`); a push to `main` deploys
+  through `.github/workflows/deploy.yml`. Do not change `wrangler.jsonc`, `tools/deploy/` or the workflow without the
+  lead.
+- `build/deploy/` is what gets uploaded; never put secrets in the repo; every push to `main` goes live.
 - Never commit `build/` or `dist/`.
