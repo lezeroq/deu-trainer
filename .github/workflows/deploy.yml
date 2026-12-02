@@ -1,11 +1,12 @@
 # Check, build and deploy to Cloudflare on every push to main; a manual run on main does the same. A manual run on
 # another branch only checks and builds. No pull_request trigger of any kind: nothing from a fork runs here.
 #
-# Only the deploy job sees CLOUDFLARE_API_TOKEN: it is an environment secret of `production`, which accepts main
-# only, and only its last step gets it. That step runs the pinned wrangler of tools/deploy/package-lock.json on
-# files built by the build job, which had no secrets. Settings are variables of the environment:
-# CLOUDFLARE_ACCOUNT_ID and DEPLOY_HOST (tools/deploy/deploy.sh). Deploys never touch routes: the route is
-# created once by hand in the Cloudflare dashboard, so the token needs no zone permission.
+# Only the deploy job sees CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID: they are environment secrets of
+# `production`, which accepts main only, and only its last step gets them. That step runs the pinned wrangler of
+# tools/deploy/package-lock.json on files built by the build job, which had no secrets. The account id is no
+# credential; it is a secret so that logs show it masked. DEPLOY_HOST is a variable of the environment
+# (tools/deploy/deploy.sh). Deploys never touch routes: the route is created once by hand in the Cloudflare
+# dashboard, so the token needs no zone permission.
 #
 # A push that changes only the owner's lessons (sets/, data/lessons/) is checked but not built or deployed: the
 # app fetches that set from GitHub (Resync). The `changes` job decides (tools/deploy/needs-deploy.sh).
@@ -107,6 +108,6 @@ jobs:
       - name: Upload to Cloudflare
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
         run: make deploy-upload
