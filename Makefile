@@ -7,7 +7,7 @@ PORT ?= 8789
 # the build the e2e test runs against: `make e2e-run WEB=<dir>` after `python3 tools/build_app.py <dir>/deu-trainer`
 WEB ?= dist
 PYFILES := tools/build_app.py tools/test_build_app.py tools/build_lessons.py tools/validate_lessons.py \
-	tools/validate_words.py
+	tools/validate_words.py tools/fsrs_vectors.py
 
 .DEFAULT_GOAL := app
 .PHONY: app setup lint format test validate simulate check check-sets serve e2e e2e-run icons clean help

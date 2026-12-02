@@ -1,14 +1,14 @@
 // Everything the app remembers lives on this device.
 // localStorage, under the prefix "da1:v2:" (data of earlier versions, under "da1:v1:", is left alone and not
 // read):
-//   settings   { lang, sets, articles, autoplay, theme, groupsOff? }
+//   settings   { lang, sets, articles, autoplay, theme, groupsOff?, retention? }
 //   learn      { tick, last, progress }: the engine state (engine.js), keyed by "<set id>:<word id>"
 //   days       statistics per day (stats.js)
 //   drills     the records of the drills (drills.js, DESIGN 12.4): topic id -> item key -> { n, w, d, x }
 // IndexedDB (database "deu-trainer", store "sets"): the sets the owner added, { id, file, source, added, updated }.
 import { LANGS } from "./i18n.js";
 import { checkSet, ID_RE, isUid } from "./sets.js";
-import { FORMS_REVIEW } from "./engine.js";
+import { FORMS_REVIEW, MAX_IV, TARGETS } from "./engine.js";
 import { convertLegacy } from "./legacy.js";
 
 const NS = "da1:v2:";
@@ -38,6 +38,8 @@ function write(key, value) {
 // sets: set id -> on/off chosen by the user; a set without an entry uses its default (built-in sets: "default"
 // of data/sets/index.json; added sets: on). groupsOff (absent until a group is switched off):
 // { "<set id>:<group id>": true }, so a group that appears later in a set is on.
+// retention (absent until the learner chooses one): the target of the review schedule (DESIGN 14.1), one of
+// engine TARGETS; absent means engine TARGET.
 export const DEFAULT_SETTINGS = { lang: "ru", sets: {}, articles: true, autoplay: false, theme: "system" };
 const emptyLearn = () => ({ tick: 0, last: null, progress: {} });
 
@@ -102,7 +104,7 @@ export function resetProgress() {
 /* ---------------- strict check of a backup ---------------- */
 
 const TOP_KEYS = ["app", "format", "exported", "settings", "learn", "days", "drills", "sets"];
-const SETTING_KEYS = [...Object.keys(DEFAULT_SETTINGS), "groupsOff"];
+const SETTING_KEYS = [...Object.keys(DEFAULT_SETTINGS), "groupsOff", "retention"];
 const WORD_KEYS = ["s", "f", "at", "p", "iv", "due", "clean", "n", "w", "t"];
 const DAY_KEYS = ["ms", "ex", "ok", "new", "learned", "reviewed"];
 const DRILL_KEYS = ["n", "w", "d", "x"];
@@ -123,17 +125,26 @@ const unknownKeys = (obj, allowed) => Object.keys(obj).filter((k) => !allowed.in
 // Which path a word follows is in its set, which may not be present, so the check takes the wider range. Step 8
 // is the last step of the version before the shorter path of DESIGN 11.2: such a backup still loads, and the
 // engine places the word on its path (engine.fit).
+// The memory state of DESIGN 14.2 (st, df, lr) is optional: a backup made before it has none, and the engine
+// gives a learned word one when it is first read (engine.fitMemory). iv is 0..MAX_IV (1..5 before).
 const MAX_STEP = FORMS_REVIEW + 1;
 const MAX_P = 10;
+const MEMORY_KEYS = ["st", "df", "lr"];
+const memoryOk = (e) =>
+  (!("st" in e) || (Number.isFinite(e.st) && e.st > 0)) &&
+  (!("df" in e) || (Number.isFinite(e.df) && e.df >= 1 && e.df <= 10)) &&
+  (!("lr" in e) || (typeof e.lr === "string" && DAY.test(e.lr)));
 export function wordOk(e) {
   return (
     isObj(e) &&
-    sameKeys(e, WORD_KEYS) &&
+    WORD_KEYS.every((k) => k in e) &&
+    unknownKeys(e, [...WORD_KEYS, ...MEMORY_KEYS]).length === 0 &&
+    memoryOk(e) &&
     between(e.s, 0, MAX_STEP) &&
     isCount(e.f) &&
     Number.isInteger(e.at) &&
     between(e.p, 0, MAX_P) &&
-    between(e.iv, 0, 5) &&
+    between(e.iv, 0, MAX_IV) &&
     (e.due === null || (typeof e.due === "string" && DAY.test(e.due))) &&
     typeof e.clean === "boolean" &&
     isCount(e.n) &&
@@ -195,6 +206,7 @@ export function checkBackup(obj, builtinSets) {
     if ("lang" in s && !Object.hasOwn(LANGS, s.lang)) bad(`unknown language ${s.lang}`);
     if ("theme" in s && !THEMES.includes(s.theme)) bad(`unknown theme ${s.theme}`);
     for (const k of ["articles", "autoplay"]) if (k in s && typeof s[k] !== "boolean") bad(`${k} is not true/false`);
+    if ("retention" in s && !TARGETS.includes(s.retention)) bad(`unknown retention ${s.retention}`);
     if ("sets" in s) {
       if (!isObj(s.sets)) bad("sets is not an object");
       else

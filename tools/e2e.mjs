@@ -277,11 +277,15 @@ check(
   `a young word marked as known: the next new word takes its place (${replacement})`,
 );
 check((await current()).id === replacement[0] && (await current()).level === "0", "… and its card comes next");
-check(after.iv === 5 && after.s === 5 && after.due > day, "I know this: learned with a 5-day rest");
+check(
+  after.iv >= 2 && after.iv <= 4 && after.s === 5 && after.due > day && after.st === 8.2956 && after.lr === day,
+  `I know this: learned with first("easy") and its rest of 3 days, spread (${after.iv})`,
+);
 check((await learnedToday()) === dayBefore.learned + 1, "counted as a learned word of the day");
 check((await page.evaluate((d) => window.da1.state.days[d].ex, day)) === dayBefore.ex, "not counted as an exercise");
 check((await current()).id !== known, "the session moves straight on");
 await page.waitForSelector('#toast.show [data-act="undo-known"]');
+check((await text("#toast")).includes(`вернётся через ${after.iv} дн`), "the toast says the real rest");
 await shot("level0-know-toast");
 await click('#toast [data-act="undo-known"]');
 check(
@@ -511,8 +515,41 @@ await click('[data-act="article"][data-a="die"]');
 await page.$eval("#answer", (el) => (el.value = "STRASSE"));
 await page.keyboard.press("Enter");
 await page.waitForSelector(".sheet.good");
-check((await text(".sheet")).includes("вернётся"), "both review exercises done: the word rests");
+check((await text(".sheet")).includes("вернётся через 1 день"), "both exercises of the first time done: rests 1 day");
+const strasseLearned = await progressOf(strasse.id);
+check(strasseLearned.iv === 1 && strasseLearned.st === 2.3065, 'learned for the first time: first("good")');
 await shot("level5a-right");
+await click("#fb-next");
+
+/* ---------------- a review of a learned word: one exercise (DESIGN 14.3) ---------------- */
+
+await click('[data-act="close-run"]');
+const reviewDay = await page.evaluate(() => window.da1.today());
+// woken today after a rest of 8 days with stability 19.83: one right answer, then it rests 19 days, spread 16–22
+await page.evaluate((id) => {
+  const d = new Date(window.da1.today() + "T12:00:00Z");
+  d.setUTCDate(d.getUTCDate() - 8);
+  const lr = d.toISOString().slice(0, 10);
+  const e = window.da1.state.learn.progress[id];
+  Object.assign(e, { s: 5, p: 0, f: 0, clean: true, iv: 8, due: null, st: 19.83, df: 2.12, lr });
+  window.da1.again(id);
+}, strasse.id);
+await click('[data-act="start"][data-mode="learn"]');
+ex = await current();
+check(ex.id === strasse.id && ["5", "5a"].includes(ex.level), `the review asks one of 5 and 5a (${ex.level})`);
+if (ex.level === "5a") {
+  await click('[data-act="article"][data-a="die"]');
+  await page.type("#answer", "Straße");
+} else await page.type("#answer", ex.target);
+await page.keyboard.press("Enter");
+await page.waitForSelector(".sheet.good");
+const reviewed = await progressOf(strasse.id);
+check(
+  reviewed.due !== null && reviewed.iv >= 16 && reviewed.iv <= 22 && reviewed.lr === reviewDay,
+  `one right answer: the review is done, the word rests ${reviewed.iv} days`,
+);
+check((await text(".sheet")).includes(`вернётся через ${reviewed.iv} д`), "the sheet says the real rest");
+await shot("review-right");
 await click("#fb-next");
 
 /* ---------------- "don't know" ---------------- */
@@ -571,6 +608,14 @@ check((await text(".qrows")).includes("Отдыхают"), "queue summary on the
   const keyOf = (cur) => `${cur.id}|${cur.slot}`;
   const learnBefore = await learnNow();
   const dayBefore = await dayOf();
+  // the learned words carry the memory of the review schedule, which a drill must leave as it is (DESIGN 14.9)
+  check(
+    await page.evaluate(() => {
+      const learned = Object.values(window.da1.state.learn.progress).filter((e) => e.iv >= 1);
+      return learned.length > 100 && learned.every((e) => e.st > 0 && e.df >= 1 && typeof e.lr === "string");
+    }),
+    "the learned words have st, df and lr before the drill",
+  );
   check((await text('[data-act="go"][data-tab="drills"]')).includes("Формы глаголов"), "home: the drills button");
   await click('[data-act="go"][data-tab="drills"]');
   await page.waitForSelector('.drill-topic[data-topic="forms"]');
@@ -637,7 +682,7 @@ check((await text(".qrows")).includes("Отдыхают"), "queue summary on the
     dayAfter.ex === dayBefore.ex + 4 && dayAfter.ok === dayBefore.ok + 2,
     "the day counts four exercises, two right",
   );
-  check((await learnNow()) === learnBefore, "the learning state is unchanged by the drill");
+  check((await learnNow()) === learnBefore, "the learning state, st, df and lr included, is unchanged by the drill");
   check(
     await page.evaluate(() => localStorage.getItem("da1:v2:drills") === JSON.stringify(window.da1.state.drills)),
     "the records are stored at once",
@@ -678,14 +723,25 @@ check((await text(".qrows")).includes("Отдыхают"), "queue summary on the
 {
   const p = await freshProfile("drills, too few");
   const verb = firstWords.find((w) => w.conj && Object.keys(w.conj).length < 5);
-  await p.evaluate((id) => {
-    window.da1.setLevel(id, 7);
-    Object.assign(window.da1.state.learn.progress[id], { iv: 1, n: 6 });
-    location.hash = "drills";
-  }, verb.id);
+  // a verb that dropped out of its review stage keeps its memory (DESIGN 14.3) but is not learned: no items
+  const dropped = firstWords.find((w) => w.conj && Object.keys(w.conj).length === 5);
+  await p.evaluate(
+    (id, out) => {
+      window.da1.setLevel(id, 7);
+      Object.assign(window.da1.state.learn.progress[id], { iv: 1, n: 6 });
+      window.da1.setLevel(out, 6);
+      Object.assign(window.da1.state.learn.progress[out], { iv: 0, n: 20, w: 3, st: 9.4, df: 4.2, lr: "2026-01-05" });
+      location.hash = "drills";
+    },
+    verb.id,
+    dropped.id,
+  );
   await p.waitForSelector('.drill-topic[data-topic="forms"]');
   const topic = await p.$eval('.drill-topic[data-topic="forms"]', (b) => ({ off: b.disabled, text: b.textContent }));
-  check(topic.off && topic.text.includes("1 слово"), `too few items: the topic is disabled with its count (${verb.w})`);
+  check(
+    topic.off && topic.text.includes("1 слово"),
+    `too few items: the topic is disabled with its count (${verb.w}; ${dropped.w}, dropped out, not counted)`,
+  );
   await p.screenshot({ path: `${OUT}/${String(++n).padStart(2, "0")}-drills-disabled.png` });
   await p.evaluate(() => (location.hash = "learn"));
   await p.waitForSelector(".kpis");
@@ -764,7 +820,7 @@ check((await text(".qrows")).includes("Отдыхают"), "queue summary on the
     !(await page.evaluate(() => window.da1.current())) && !!(await page.$('.drill-topic[data-topic="articles"]')),
     "the close button during the pause closes the run: back on the Drills screen",
   );
-  check((await learnNow()) === learnBefore, "articles drill: the learning state is unchanged");
+  check((await learnNow()) === learnBefore, "articles drill: the learning state, st, df and lr included, is unchanged");
 
   // dark
   await click('[data-act="go"][data-tab="settings"]');
@@ -812,8 +868,23 @@ await noOverflow("word card");
 await click('[data-act="relearn"]');
 check((await text(".wcard")).includes("новое"), "learn again makes the word new");
 await click('[data-act="know"]');
-check((await progressOf(sehens.id)).iv === 5, "I know this on the word card does the same");
-check((await text(".wcard")).includes("освоено"), "the card shows it learned");
+const sehensKnown = await progressOf(sehens.id);
+check(
+  sehensKnown.iv >= 2 && sehensKnown.iv <= 4 && sehensKnown.st === 8.2956,
+  "I know this on the word card does the same",
+);
+check((await text(".wcard")).includes("выучено · отдыхает до"), "the card shows it learned, resting until its day");
+// mastered from a rest of three weeks (DESIGN 14.4)
+await page.evaluate((id) => {
+  const d = new Date(window.da1.today() + "T12:00:00Z");
+  d.setUTCDate(d.getUTCDate() + 21);
+  Object.assign(window.da1.state.learn.progress[id], { iv: 21, due: d.toISOString().slice(0, 10) });
+  localStorage.setItem("da1:v2:learn", JSON.stringify(window.da1.state.learn)); // stored as the app stores it
+}, sehens.id);
+await click('[data-act="close-word"]');
+await click('[data-act="open-word"]');
+await page.waitForSelector(".wcard");
+check((await text(".wcard")).includes("освоено"), "a rest of 21 days: mastered");
 await click('[data-act="close-word"]');
 
 /* ---------------- the article exercise (DESIGN 13) ---------------- */
@@ -1020,6 +1091,15 @@ const upload = async (file) => {
 };
 await click('[data-act="go"][data-tab="settings"]');
 await shot("settings");
+// the target of the review schedule and its attribution (DESIGN 14.1, 14.8)
+check((await text(".about")).includes("FSRS") && (await text(".about")).includes("py-fsrs"), "About: the schedule");
+const targetOn = () => page.$$eval('[data-act="set-retention"]', (els) => els.map((el) => el.ariaPressed).join(" "));
+check((await targetOn()) === "true false false", "target 95 % by default, three to choose");
+await click('[data-act="set-retention"][data-v="0.9"]');
+check((await page.evaluate(() => window.da1.state.settings.retention)) === 0.9, "target 90 % stored");
+check((await targetOn()) === "false false true", "… and shown");
+await shot("settings-target", true);
+await click('[data-act="set-retention"][data-v="0.95"]');
 await click('[data-act="go"][data-tab="sets"]');
 await page.waitForSelector('[data-set-block="a1-core"]');
 check((await text(".tb-title")) === "Наборы слов", "Settings opens the Sets screen");

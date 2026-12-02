@@ -24,7 +24,8 @@ The lead reviews every result before it goes live and sends it back to the same 
 
 | Path                                                    | What it is                                                                                                           |
 | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `app/js/engine.js`                                      | Learning rules (DESIGN 6, 11.2): word state, the two paths (`TRACKS`), sittings, next exercise, RANDOM. Pure         |
+| `app/js/engine.js`                                      | Learning rules (DESIGN 6, 11.2, 14): word state, the two paths (`TRACKS`), sittings, next exercise, RANDOM. Pure     |
+| `app/js/fsrs.js`                                        | The review schedule's memory model (DESIGN 14.1): a port of the FSRS 6 formulas of py-fsrs (MIT). Pure               |
 | `app/js/exercises.js`                                   | Building exercises (choice, vowels, tiles, gap, the article exercise `art`) and judging answers. Pure                |
 | `app/js/forms.js`                                       | Verbs with forms (DESIGN 11): table of forms and the regular pattern, step-8 sentences, tapped-word lookup. Pure     |
 | `app/js/drills.js`                                      | Drills by topic (DESIGN 12): the topic registry, items of a topic, what is asked next, the record update. Pure       |
@@ -41,7 +42,8 @@ The lead reviews every result before it goes live and sends it back to the same 
 | `tools/simulate.mjs`                                    | Virtual learner against the engine and the built sets (`make simulate`)                                              |
 | `tools/e2e.mjs`                                         | Headless Chrome run through every screen, light and dark, with its own test server (`make e2e`)                      |
 | `tools/render_icons.mjs`                                | PNG icons from `app/icons/icon.svg` and `assets/icon-square.svg` (`make icons`)                                      |
-| `tools/fixtures/`                                       | Stored progress, a synthetic learner backup (format 2), a sample set, a set of verbs with forms                      |
+| `tools/fsrs_vectors.py`                                 | Test vectors of the reference FSRS (py-fsrs) for `fsrs.js`; needs the package, so not part of `make check`           |
+| `tools/fixtures/`                                       | Stored progress, a synthetic learner backup (format 2), a sample set, a set of verbs with forms, FSRS vectors        |
 | `sets/`                                                 | The owner's own set files (`docs/SET_FORMAT.md`), served at `/deu-trainer/sets/`                                     |
 | `data/words.json`                                       | The word list: hand-maintained source data (ids, word, pos, `set`, article, plural, frequency, rank)                 |
 | `data/glosses.json`, `data/conj.json`                   | Russian gloss of every word; present tense of the built-in verbs                                                     |
@@ -65,7 +67,7 @@ make check-sets # the app's set check on sets/*.json
 make validate   # word list, glosses, forms, conj, sentences and translations (part of make check)
 make deploy-dry-run  # build into build/deploy/site/ + wrangler deploy --dry-run (no token needed)
 make deploy     # build + upload; needs the settings and the token from the environment or an env file outside the repo
-make simulate   # ARGS="--per-day 150 --acc 0.9 --days 200"
+make simulate   # ARGS="--per-day 150 --acc 0.9 --days 365 --seed 1 [--forget 0.7] [--target 0.95]"
 make format     # black, isort, eslint --fix, prettier
 ```
 
@@ -93,14 +95,21 @@ make format     # black, isort, eslint --fix, prettier
 - Levels (DESIGN 5): the learner only ever sees levels 0–5 with letters for optional ones (5a, a verb's 1a and
   4a), counted in six buckets. Show a word's level only through `engine.levelOf(track, s)`; never print the
   internal step `s` or a counter (right sentences, mistakes) on a learner's screen.
+- The review schedule (DESIGN 14): `fsrs.js` holds only the formulas of the reference (py-fsrs, FSRS 6, default
+  parameters) and is tested against `tools/fixtures/fsrs-vectors.json`, which `tools/fsrs_vectors.py` makes from
+  the reference package (its header has the command; run it only when the port changes). The engine owns what
+  the app adds: the target from the context (`settings.retention`, absent = 0.95), `MAX_IV = 180`,
+  `MATURE_IV = 21` (mastered: count words by `wordStatus`, never by `iv` directly), the state of 14.2 (`st`,
+  `df`, `lr`, optional in backups) and the conversion of older progress (`fitMemory`). A drill answer never
+  touches `st`, `df` or `lr`.
 - The article exercise (DESIGN 13, exercise id `art`, `exercises.hasArticleExercise`) is no level: its badge is
   "Артикль" (in a drill the topic's name), and its answer never reaches `engine.js` or `learn`. It runs through
   the normal exercise screen: `buildExercise(id, "art")` builds it, `finish()` takes the answer. It is the
   exercise of the drills' `articles` topic. `startOne(id, ex, mode)` in `app.js` opens one exercise of one word;
   mode `"try"` (?debug, the word page of a noun) stores and counts nothing and goes back.
 - Engine, exercises, drills and stats stay pure (no DOM, storage or clock); randomness comes in as `rng`. When
-  you change a learning rule, change its unit test, run `make simulate` against the targets of DESIGN 9 and note
-  any deviation in the README.
+  you change a learning rule, change its unit test, run `make simulate` against the targets of DESIGN 9 and 14.7
+  and note any deviation in the README.
 - No texts that explain the interface (legends, how-to hints, notes on what a screen does): the owner does not
   want them. Facts about a word or a set are fine.
 - Interface text lives only in `app/js/i18n.js`, for every language in `LANGS`; the unit tests check keys,

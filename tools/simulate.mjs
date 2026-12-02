@@ -10,10 +10,15 @@
 //   --acc-forms   per forms exercise fc,ft,fs (forms choice, forms typing: each question; form in a sentence)
 //   --sets        the enabled built-in sets (default: the sets that are on by default); their order comes from
 //                 the order numbers of their groups
+//   --target      the target of the review schedule (DESIGN 14.1): 0.95 (default), 0.93 or 0.9
+//   --forget      memory of the learner (DESIGN 14.7): the first answer of a review is right with the chance of
+//                 recall of the model for the days since the last review, with a true stability of the model's
+//                 times this factor (1 by default; 0.7: a learner who forgets faster than the parameters assume)
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import * as E from "../app/js/engine.js";
+import * as FS from "../app/js/fsrs.js";
 import * as SE from "../app/js/sets.js";
 import * as F from "../app/js/forms.js";
 
@@ -34,7 +39,7 @@ if (args.help) {
       .readFileSync(new URL(import.meta.url))
       .toString()
       .split("\n")
-      .slice(0, 14)
+      .slice(0, 16)
       .join("\n"),
   );
   process.exit(0);
@@ -42,6 +47,8 @@ if (args.help) {
 const PER_DAY = +(args["per-day"] || 150);
 const DAYS = +(args.days || 200);
 const SEED = +(args.seed || 1);
+const TARGET = +(args.target || E.TARGET);
+const FORGET = +(args.forget || 1);
 const LEVELS = ["0", "1", "2", "3", "4", "5", "5a"];
 const acc = Object.fromEntries(
   LEVELS.map((l, i) => {
@@ -112,11 +119,23 @@ let goalDay = null;
 const daily = [];
 const everLearned = new Set();
 const dueOf = new Map(); // id -> the day its review was due (set when a review stage completes)
-const lateness = []; // days between a review's due day and the day it was shown
+const lateness = []; // { d: day index, late: days between a review's due day and the day it was shown }
 let stalledDays = 0;
+let reviewsAsked = 0, // the first answer of a review of a learned word (DESIGN 14.3)
+  reviewsRight = 0;
 
 const activeCount = () => order.filter((id) => E.isActive(st.progress[id])).length;
-const ctxOf = (day) => ({ order, today: day, rng, track });
+const ctxOf = (day) => ({ order, today: day, rng, track, target: TARGET });
+// Whether the learner answers right: a review's first answer (a learned word, not yet graded in this waking) by
+// the memory of DESIGN 14.7, every other answer by the accuracy of its level.
+function answers(id, ex, day) {
+  const e = st.progress[id];
+  if (!(e.iv >= 1 && e.clean && E.hasMemory(e))) return learner() < acc[ex];
+  const right = learner() < FS.recall(E.daysBetween(e.lr, day), e.st * FORGET);
+  reviewsAsked++;
+  if (right) reviewsRight++;
+  return right;
+}
 // A sitting of a forms word: every slot once (each question an exercise), the third mistake of the step ends it.
 // Returns { done: exercises used, res } like engine.answer().
 function sitting(id, ex, day, left) {
@@ -168,7 +187,7 @@ for (let d = 0; d < DAYS; d++) {
       fresh++;
     }
     if (exercisesOf.has(id)) exercisesOf.set(id, exercisesOf.get(id) + 1);
-    if (["5", "5a", "fs"].includes(ex)) reviews++;
+    if (st.progress[id].iv >= 1) reviews++; // an exercise of a learned word: a review or its repeat after a mistake
     if (ex === "fs") {
       sentences++;
       // distance between two sentences of one verb while it is learned (not in a review)
@@ -178,7 +197,7 @@ for (let d = 0; d < DAYS; d++) {
       }
     }
     if (dueOf.has(id)) {
-      lateness.push(E.daysBetween(dueOf.get(id), day));
+      lateness.push({ d: d + 1, late: E.daysBetween(dueOf.get(id), day) });
       dueOf.delete(id);
     }
     let res;
@@ -189,7 +208,7 @@ for (let d = 0; d < DAYS; d++) {
       exIdx += r.done - 1;
       if (newLeft && !isNew) longestNoNew = Math.max(longestNoNew, (runNoNew += r.done - 1));
       if (exercisesOf.has(id)) exercisesOf.set(id, exercisesOf.get(id) + r.done - 1);
-    } else res = E.answer(st, id, ex, learner() < acc[ex], ctxOf(day));
+    } else res = E.answer(st, id, ex, answers(id, ex, day), ctxOf(day));
     if (res.completed) {
       dueOf.set(id, st.progress[id].due);
       everLearned.add(id);
@@ -283,11 +302,46 @@ if (formsWords.length) {
       .join("  ")}`,
   );
 }
-console.log(
-  `reviews shown after their day: mean ${f1(avg(lateness))} days late, median ${pct(lateness, 0.5)}, p90 ${pct(lateness, 0.9)}, on time ${f1((100 * lateness.filter((x) => x <= 0).length) / Math.max(1, lateness.length))} %`,
-);
+// The review schedule (DESIGN 14.7): reviews a day, how many were right, how late they came, the rests at the end.
+{
+  const lateLine = (rows, label) => {
+    const late = rows.map((r) => r.late);
+    return `${label}: ${late.length} reviews, on their day ${f1((100 * late.filter((x) => x <= 0).length) / Math.max(1, late.length))} %, late by mean ${f1(avg(late))} days, p90 ${pct(late, 0.9)}, max ${late.length ? Math.max(...late) : "–"}`;
+  };
+  const revAvg = (from, to = DAYS) => f1(avg(daily.slice(from, to).map((r) => r.reviews)));
+  console.log("");
+  console.log(
+    `review schedule: target ${TARGET}, forget ${FORGET}; REVIEW_ROOM ${E.REVIEW_ROOM}, MAX_IV ${E.MAX_IV}, mastered at ${E.MATURE_IV} days`,
+  );
+  console.log(
+    `reviews answered right at the first answer: ${f1((100 * reviewsRight) / Math.max(1, reviewsAsked))} % of ${reviewsAsked}`,
+  );
+  const months = [];
+  for (let m = 0; m * 30 < DAYS; m++) months.push(`${m + 1}: ${revAvg(m * 30, Math.min(DAYS, m * 30 + 30))}`);
+  console.log(`reviews a day (exercises of learned words) by month of 30 days: ${months.join("  ")}`);
+  console.log(
+    `reviews a day on average: month 1 ${revAvg(0, 30)}, after day 90 ${revAvg(90)}, after day 180 ${revAvg(180)}`,
+  );
+  console.log(lateLine(lateness, "reviews shown, all"));
+  if (goalDay !== null)
+    console.log(
+      lateLine(
+        lateness.filter((r) => r.d > goalDay),
+        `  after day ${goalDay}`,
+      ),
+    );
+  const last = daily.at(-1);
+  console.log(`at the end: ${last.due} reviews waiting past their day, ${last.resting} words resting`);
+  const BUCKETS = [1, 3, 7, 14, 21, 45, 90, E.MAX_IV + 1];
+  const learned = order.map((id) => st.progress[id]).filter(E.isLearned);
+  const byRest = BUCKETS.slice(0, -1).map((lo, i) => {
+    const hi = BUCKETS[i + 1] - 1;
+    return `${lo}–${hi}: ${learned.filter((e) => e.iv >= lo && e.iv <= hi).length}`;
+  });
+  console.log(`learned words by their rest in days at the end: ${byRest.join("  ")}`);
+}
 if (!args.quiet) {
-  console.log("\nday  done  new  rev(5/5a)  learned  active  due-waiting  resting  learned-total  new-left");
+  console.log("\nday  done  new    reviews  learned  active  due-waiting  resting  learned-total  new-left");
   for (const r of daily) {
     if (r.day <= 10 || r.day % 10 === 0 || r.day === goalDay)
       console.log(

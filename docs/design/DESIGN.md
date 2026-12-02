@@ -964,3 +964,45 @@ A drill answer does not touch `st`, `df` or `lr` in this version (12.3).
   delays, intervals at the three targets, the fuzz range.
 - Unit tests for every rule of 14.3–14.5 and for the backup check; the e2e test follows (a review is one
   exercise; mastered at 21 days).
+
+### 14.11 As built (where the implementation fills in or differs)
+
+- **`fsrs.js`** is a port of py-fsrs 6.3.4 (`fsrs/scheduler.py`): `W`, `recall`, `interval(S, target, max)`,
+  `first(grade)`, `review({ S, D }, t, right | grade)`, `fuzzRange(days, max)`, `fuzz(days, rng, max)`; intervals
+  and fuzz bounds are rounded as Python does (halves to even), a fuzzed rest is `floor(rng · (hi − lo + 1) + lo)`
+  as in 6.3.4. `tools/fixtures/fsrs-vectors.json` holds the reference's numbers (first states, recall, reviews of
+  every grade at delays of 1–400 days, intervals at 0.95/0.93/0.90 with maxima 36500 and 180, review chains, fuzz);
+  `tools/fsrs_vectors.py` makes it. The port matches it to 1e-14. The tables of 14.1 and 14.5 (stability) come out
+  of it unchanged.
+- **Stored state:** `st` and `df` to 4 decimals. `settings.retention` is absent until the learner picks a target
+  (absent = 0.95), so settings and backups from before stay byte for byte as they were.
+- **Same-day reviews:** a review with `lr` today (a RANDOM mistake on the day of a review, say) uses the long-term
+  formulas with `t = 0`: a wrong one still cuts `S`, a right one leaves it.
+- **Waking** sets `clean = true`; a word learned for the first time does not use `clean` (only `w = 0`). A wrong
+  answer is a review of the model only at the review stage of a word with `iv >= 1` that is still `clean`; after a
+  drop (`iv = 0`) the relearning is part of the same waking and changes nothing until the word completes the stage
+  again, rests `interval(S)` days and counts as `"later"`.
+- **RANDOM:** a mistake keeps `iv` (the days of the last rest, 14.2) instead of `max(1, iv − 1)` (6.4); the next
+  rest comes from `S`. The word is back at its review stage with `clean = false`, so its next right answer rests it.
+- **14.5:** the conversion runs in `engine.fit` (every read of a word by the engine; `today` when the word has no
+  `due` and no last answer) and in `wake` before `due` is cleared. Its `df` follows the right reviews assumed:
+  2.12, 2.11, 2.10, 2.10, 2.09 for old `iv` 1–5 (5.11 … 5.07 with wrong answers). An old "5 days" word gets `st`
+  43.09 and rests 24 days after its next right review on its day (`t = 5`).
+- **Queue (14.6):** `REVIEW_ROOM` 15 → 8, `MAX_ACTIVE` stays 31. With 15 the 150-a-day learner learned every A1 word
+  once after 86–88 days (target 85); 9–10 still miss (86–88), 8 meets every target, 7 too (66–75 days, 92–97 % of
+  reviews on their day once all are learned). `MAX_ACTIVE` 35 or 40 does not help (86–89 days).
+- **Drills (14.9):** a drill takes "learned" as `iv >= 1` (`engine.isLearned`): a word that dropped out of its
+  review stage (`iv = 0`, memory kept) leaves the drills until it completes the stage again.
+- **Simulation (14.7):** a review is an exercise of a learned word (`iv >= 1`), its repeats after a mistake
+  included; only its first answer is drawn from the memory, the repeats from the level's accuracy. A1, 90 %, target
+  0.95, 365 days, seeds 1–3, `REVIEW_ROOM` 8:
+  - 150 a day: every word learned once after 75, 82, 83 days; reviews a day after day 180: 21.6, 20.8, 22.3; on
+    their day once all are learned: 97.5, 99.0, 100 %; first answers right 93–94 %.
+  - 450 a day: 24, 23, 23 days; reviews a day in month 1: 133.3, 133.5, 135.2, after day 90: 21.7, 21.1, 22.9; on
+    their day from day 1: 99.9, 100, 100 %.
+  - `--forget 0.7`: 150 a day 70, 72, 70 days, after day 180 38.9, 34.2, 33.6 a day, 91.6–93.3 % on their day;
+    450 a day 24 days, month 1 143.9–146.5, after day 90 33.2–35.5, 99.7–99.8 % on their day; first answers right
+    90–92 %.
+- **Screens:** Settings → Exercises: "Цель повторений" with 95 % / 93 % / 90 %; About: one line naming FSRS 6 and
+  py-fsrs (MIT, © 2022 Open Spaced Repetition). The toast of "Уже знаю" and the feedback after a completed review
+  give the real rest; the word card's note no longer promises 5 days.

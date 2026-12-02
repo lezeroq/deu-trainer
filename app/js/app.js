@@ -122,8 +122,15 @@ const trackOf = (id) => {
   return !F.isFormsWord(w) ? "word" : w.irr.length ? "forms" : "formsRegular";
 };
 const isForms = (id) => trackOf(id) !== "word";
-// The engine's context for the learning flow.
-const engineCtx = () => ({ order: ORDER, today: today(), rng: Math.random, now: now(), track: trackOf });
+// The engine's context for the learning flow; target: the learner's target of the review schedule (DESIGN 14.1).
+const engineCtx = () => ({
+  order: ORDER,
+  today: today(),
+  rng: Math.random,
+  now: now(),
+  track: trackOf,
+  target: S.settings.retention,
+});
 
 // Rebuilds the word tables from the loaded sets (after a set was loaded, added, updated or deleted).
 function rebuild() {
@@ -724,7 +731,7 @@ function statusText(e, track = "word") {
   const td = today();
   if (!e) return t("status.new");
   if (E.isResting(e, td))
-    return `${t(e.iv >= E.MAX_IV ? "status.mastered" : "status.learned")} · ${t("status.resting", { date: fmtDay(e.due, { day: "numeric", month: "long" }) })}`;
+    return `${t(E.wordStatus(e) === "mastered" ? "status.mastered" : "status.learned")} · ${t("status.resting", { date: fmtDay(e.due, { day: "numeric", month: "long" }) })}`;
   const level = levelFor(e, track).label;
   if (e.iv >= 1 && e.s >= E.reviewOf(track)) return `${t("status.learned")} · ${t("status.learning", { level })}`;
   return t("status.learning", { level });
@@ -1533,7 +1540,7 @@ function viewStats() {
 /* ---------------- view: settings ---------------- */
 
 function viewSettings() {
-  const s = S.settings;
+  const s = { retention: E.TARGET, ...S.settings };
   const seg = (act, key, values, label) =>
     `<div class="seg" role="group">${values
       .map(
@@ -1560,6 +1567,12 @@ function viewSettings() {
     <section class="group"><h2>${esc(t("set.learning"))}</h2>
       ${switchRow("set-articles", t("set.articles"), t("set.articles.note"), s.articles)}
       ${switchRow("set-autoplay", t("set.autoplay"), germanVoice ? t("set.autoplay.note") : t("set.autoplay.none"), s.autoplay && !!germanVoice, !germanVoice)}
+      <p class="label">${esc(t("set.retention"))}</p>
+      ${seg(
+        "set-retention",
+        "retention",
+        E.TARGETS.map((v) => [v, t("set.retention.v", { n: Math.round(v * 100) })]),
+      )}
     </section>
     <section class="group"><h2>${esc(t("set.language"))}</h2>${seg(
       "set-lang",
@@ -1585,6 +1598,7 @@ function viewSettings() {
     <section class="group about"><h2>${esc(t("about.title"))}</h2>
       <p class="note">${esc(t("about.source"))}</p>
       <p class="note">${esc(t("about.licence"))}</p>
+      <p class="note">${esc(t("about.schedule"))}</p>
       <p class="note">${esc(t("about.privacy"))}</p>
       <p class="note mono">${esc(t("about.version", { v: VERSION }))}</p>
     </section>`;
@@ -1794,7 +1808,8 @@ function markWordLearned(id) {
   if (res.counted) ST.countMarked(S.days, day, 1);
   save("learn", "days");
   ui.undo = { id, day, prev: res.prev, counted: res.counted, added: res.added };
-  toast(t("known.toast", { word: X.withArticle(BY_ID.get(id)) }), { label: t("undo"), act: "undo-known" });
+  const days = tn("days", S.learn.progress[id].iv);
+  toast(t("known.toast", { word: X.withArticle(BY_ID.get(id)), days }), { label: t("undo"), act: "undo-known" });
 }
 
 /* ---------------- word sets: switching, adding, updating, deleting ---------------- */
@@ -2260,6 +2275,11 @@ const A = {
     save("settings");
     render();
   },
+  "set-retention": (el) => {
+    S.settings.retention = +el.dataset.v;
+    save("settings");
+    render();
+  },
   "ask-reset": () => {
     ui.confirm = ui.confirm === "reset" ? null : "reset";
     render();
@@ -2476,11 +2496,14 @@ const debugApi = {
     }
     render();
   },
-  // Every enabled word learned and resting until tomorrow: the next start is "done".
+  // Every enabled word learned today and resting until tomorrow, with the memory state of a word learned without
+  // a wrong answer (DESIGN 14.2, through engine.fitMemory): the next start is "done".
   restAll() {
     const tomorrow = E.addDays(today(), 1);
-    for (const id of ORDER)
-      S.learn.progress[id] = { ...E.fresh(0), s: E.reviewOf(trackOf(id)), iv: 1, due: tomorrow, n: 7, t: now() };
+    for (const id of ORDER) {
+      const e = { ...E.fresh(0), s: E.reviewOf(trackOf(id)), iv: 1, due: tomorrow, n: 7, t: now() };
+      S.learn.progress[id] = E.fitMemory(e, today());
+    }
     save("learn");
     render();
   },

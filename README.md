@@ -12,8 +12,8 @@ Russian speakers. No backend and no account: all progress stays on the device. S
 - Every word has a Russian translation and example sentences with Russian translations; nouns come with article,
   plural and feminine form.
 - Seven exercise levels: card, choice of two, vowels, letter tiles, letter tiles with extra letters, the word in
-  a sentence gap, and recall from the gloss. Then day-based reviews of up to 5 days, a RANDOM mode, statistics
-  with a GitHub-style calendar.
+  a sentence gap, and recall from the gloss. Then reviews at rests that grow with every right review (FSRS, up to
+  180 days), a RANDOM mode, statistics with a GitHub-style calendar.
 - Verbs with forms: every built-in verb (and any word with its present tense in the set file, `conj`) shows a
   table of its forms (endings set apart, irregular spellings highlighted) and gets exercises on its irregular
   forms, ending with the form typed into an example sentence (DESIGN section 11).
@@ -48,6 +48,9 @@ Russian speakers. No backend and no account: all progress stays on the device. S
   "Artsiom Kaval, https://github.com/lezeroq/deu-trainer".
 - The frequency values derive from wordfreq, whose data is CC BY-SA 4.0 (wordfreq by Robyn Speer and
   contributors, https://github.com/rspeer/wordfreq); share-alike applies to them as to the rest of the content.
+- The review schedule (`app/js/fsrs.js`) is a port of the formulas of FSRS 6 from py-fsrs,
+  https://github.com/open-spaced-repetition/py-fsrs, Copyright (c) 2022 Open Spaced Repetition, MIT License; the
+  licence's full copyright and permission notice is in the header of `app/js/fsrs.js`.
 
 ## Build and run
 
@@ -89,10 +92,20 @@ without what is missing (a word without a gloss shows its German word).
 ## How learning works
 
 Every word climbs levels 0–4 (one exercise each, back after 8–14 exercises), then the review stage: the gap
-sentence (5) and recall (5a). Both passed: the word rests 1 day, and each clean review adds a day, up to 5.
-Two wrong answers at a level move it one level down. "Уже знаю" on any exercise (or "я это знаю" on the word card) marks a word learned at once with a
-5-day rest, with an undo in the toast. New words arrive ten at a time, most frequent first,
-whenever the young part of the queue runs low. The rules are in `app/js/engine.js` and DESIGN section 6.
+sentence (5) and recall (5a). Both passed: the word is learned. Two wrong answers at a level move it one level
+down. New words arrive ten at a time, most frequent first, whenever the young part of the queue runs low. The
+rules are in `app/js/engine.js` and DESIGN section 6.
+
+The rests between reviews follow FSRS 6 with its default parameters (`app/js/fsrs.js`, DESIGN section 14): a
+learned word has a stability (`st`, the days after which the chance to recall it is 90 %) and a difficulty
+(`df`), and it rests until that chance falls to the target, 95 % by default (93 % and 90 % in Settings). A
+review is one exercise, 5 or 5a (a verb: one sentence). Right: the stability grows, more when the review came
+late; wrong: it shrinks, the word stays in the queue until it is right and then rests the shorter rest. Rests at
+95 % when every review is right: 1, 3, 8, 19, 43, 89, 175 days; 1, 2, 4, 8, 16, 30, 53 after a word that had
+wrong answers while it was learned; 3, 9, 23, 54, 117, 180 after "Уже знаю" (or "я это знаю" on the word card,
+with an undo in the toast). Rests of 3 days and more are spread by a day or more, the longest rest is 180 days,
+and a word resting 21 days or more counts as mastered. Progress from before keeps its days and gets its state
+when first read (DESIGN 14.5).
 
 A verb with forms has levels 0–4 for the infinitive (card with the table, choice, vowels, letters, typed), then
 1a and 4a for the forms that differ from the regular pattern (chosen and typed, one sitting over those persons
@@ -114,7 +127,35 @@ either is right. It is no level and no part of the learning path: its answer nev
 
 ## Deviations from the design
 
-- **Gradual waking of reviews (new constant `REVIEW_ROOM = 15`).** In the design every resting word re-enters
+- **The review schedule (DESIGN 14)**, where the implementation fills in or differs:
+  - `REVIEW_ROOM` 15 → 8 (DESIGN 14.6 left it to the simulation). With 15 the learner of 150 exercises a day
+    learned every A1 word once after 86–88 days (target: 85): the reviews, all on their day, took up to half of
+    a day's exercises in months 2–3. With 8 reviews wait a little while new words are left and the target is met;
+    9 and 10 still miss it (86–88 days), 7 gives 66–75 days with 92–97 % of the reviews on their day after that.
+    `MAX_ACTIVE` stays 31 (35 and 40 do not help: 86–89 days).
+  - Simulation (`tools/simulate.mjs`, A1 only, 90 % right on the levels, target 0.95, 365 days, seeds 1–3):
+
+    | Learner                              | Every word learned once | Reviews a day                                        | Reviews on their day                     |
+    | ------------------------------------ | ----------------------- | ---------------------------------------------------- | ---------------------------------------- |
+    | 150 a day (target)                   | 75, 82, 83 days (≤ 85)  | after day 180: 21.6, 20.8, 22.3 (< 30)               | after all are learned: 97.5–100 % (90 %) |
+    | 450 a day (target)                   | 24, 23, 23 days (≤ 25)  | month 1: 133–135 (< 150); after day 90: 21–23 (< 40) | from day 1: 99.9–100 % (90 %)            |
+    | 150 a day, `--forget 0.7` (reported) | 70, 72, 70 days         | after day 180: 38.9, 34.2, 33.6                      | after all are learned: 91.6–93.3 %       |
+    | 450 a day, `--forget 0.7` (reported) | 24, 24, 24 days         | month 1: 144–147; after day 90: 33–36                | from day 1: 99.7–99.8 %                  |
+
+    Reviews answered right at the first answer: 93–95 % (`--forget 0.7`: 90–92 %). Before (the day ladder of
+    1–5 days) the 150-a-day learner learned every word after 69–71 days but its reviews came 8.8 days late on
+    average and 0.2 % on their day. The other targets of DESIGN 9 hold (7.8 exercises to the first rest, queue
+    median 28–29, max 36–40); a word repeats within 5 exercises 0–3 times a year with a queue of 6+ words (the
+    day ladder: 0 at 150 a day, 16–20 at 450), when every queued word is still waiting for its gap.
+
+  - `st` and `df` are stored to 4 decimals. A review with `lr` on the same day uses the long-term formulas with
+    0 days (the same-day formula is not ported): a right one leaves the stability as it is.
+  - RANDOM: a wrong answer keeps `iv` (the days of the last rest; DESIGN 6.4 lowered it by one), since the
+    next rest comes from the stability.
+  - The 14.5 conversion runs in `engine.fit` (every read of a word by the engine) and when a word wakes, before
+    its due day is cleared. Its `df` follows the right reviews it assumes: 2.12 → 2.09 and 5.11 → 5.07 for an
+    old "5 days" word.
+- **Gradual waking of reviews (new constant `REVIEW_ROOM`, now 8).** In the design every resting word re-enters
   the queue on its day, all at once and ahead of everything else. In the simulation at 150 exercises a day this
   stalls learning after about 360 words: the reviews of every learned word every ≤ 5 days need more than the
   whole daily budget, the queue grew to 180 words and no new word arrived for 80+ days. Now due words wake,
@@ -154,10 +195,11 @@ either is right. It is no level and no part of the learning path: its answer nev
     words of added sets move: the built-in sets had no verbs with forms then.
   - Built-in verbs with forms (2026-12-02): A1 has 161 of them (128 regular, 22 vowel-change, 11 others). Stored
     progress of a built-in verb from before is converted once ("Updating" above, DESIGN 10.2). Simulation (150
-    a day, 90 %, A1 only, seeds 1–3): forms words median 7 exercises to their first rest (p90 10), ordinary
-    words 7.7–7.8; form-in-a-sentence exercises median 4 % of a day (max 9–12 %); the active queue median 31, p90
-    35, max 40; every A1 word learned once after 69–71 days, against 66–67 days for the same 938 words without
-    verb forms (62–63 for the 878 words of the earlier core set).
+    a day, 90 %, A1 only, seeds 1–3, with the day ladder of 1–5 days before DESIGN 14): forms words median 7
+    exercises to their first rest (p90 10), ordinary words 7.7–7.8; form-in-a-sentence exercises median 4 % of a
+    day (max 9–12 %); the active queue median 31, p90 35, max 40; every A1 word learned once after 69–71 days,
+    against 66–67 days for the same 938 words without verb forms (62–63 for the 878 words of the earlier core
+    set).
   - Which sentence step 7 shows is computed from the stored counters, not remembered: the person moves on with
     every right answer, so the reviews of a verb walk through its persons, a person's sentences come round
     in turn, a mistake brings the next sentence of the same person, and never the sentence shown just before
@@ -168,7 +210,7 @@ either is right. It is no level and no part of the learning path: its answer nev
     synonyms, follows the same rule; there is one such retry per exercise.
   - The third mistake of a sitting step ends the sitting at once (one step back); the rest is not asked.
   - Three mistakes in a review of a forms word: one step back and learned again from there, as a word that
-    drops out of its review stage starts again at one day.
+    drops out of its review stage (it keeps its stability and difficulty, DESIGN 14.3).
   - Stored progress of the time of ten sentences (`p` 1–9 at step 7) is fitted to one when read, not marked
     learned: its next right sentence learns it.
   - Step 4 (the infinitive typed, "as exercise 5a") keeps 5a's retry for "right word, wrong form"; in the forms

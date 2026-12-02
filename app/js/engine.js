@@ -1,24 +1,30 @@
-// The learning engine (docs/design/DESIGN.md, section 6): which word comes next and what an answer does to it.
+// The learning engine (docs/design/DESIGN.md, sections 6 and 14): which word comes next and what an answer does
+// to it.
 // Pure logic: no DOM, no storage, no clock. Randomness comes from the `rng` passed in (Math.random in the app,
 // a seeded generator in tests and in tools/simulate.mjs), "today" is a "YYYY-MM-DD" string.
 //
 // Engine state:  { tick, last, progress }
 //   tick      global exercise counter, +1 for every answered exercise
 //   last      id of the word answered last (never shown twice in a row if anything else can be shown)
-//   progress  id -> word state (see fresh() below and DESIGN 6.1)
-// Context:       { order, today, rng, track }
+//   progress  id -> word state (see fresh() below and DESIGN 6.1); a learned word also has st, df, lr (14.2)
+// Context:       { order, today, rng, track, target }
 //   order     ids of the enabled courses in learning order (rank); words outside it are ignored
 //   track     id -> "word" | "forms" | "formsRegular": the path a word follows (TRACKS below); absent: "word"
+//   target    the chance of recall at which a rest ends (DESIGN 14.1, one of TARGETS); absent: TARGET
+import * as FS from "./fsrs.js";
 
 // Tuned with tools/simulate.mjs against the targets of DESIGN section 9.
 export const LOW_WATER = 5; // introduce new words when fewer young words (steps 0–2) than this are active
 export const MAX_ACTIVE = 31; // never introduce new words while this many words are active
-export const REVIEW_ROOM = 15; // due words wake only while fewer review-stage words than this are active
+export const REVIEW_ROOM = 8; // due words wake only while fewer review-stage words than this are active (14.7)
 export const BATCH = 10; // new words introduced at once
 export const GAP_OK = [8, 14]; // exercises until a word comes back after a correct answer
 export const GAP_BAD = [20, 30]; // ... after a wrong answer
 export const DROP_AFTER = 2; // wrong answers at one step that move a word one level down
-export const MAX_IV = 5; // longest rest in days
+export const MAX_IV = 180; // longest rest in days (DESIGN 14.1)
+export const MATURE_IV = 21; // a word resting this many days or more is mastered (DESIGN 14.4)
+export const TARGET = 0.95; // the chance of recall at which a rest ends, by default (DESIGN 14.1)
+export const TARGETS = [0.95, 0.93, 0.9]; // the targets the learner can choose
 export const REVIEW = 5; // the review stage (exercises 5 and 5a)
 export const BIT_GAP = 1; // review stage: exercise 5 passed
 export const BIT_RECALL = 2; // review stage: exercise 5a passed
@@ -95,13 +101,49 @@ export const formsNeed = () => FORMS_NEED;
 
 // A stored state read on another path (a set gained or lost `conj`, a verb's forms changed): a step beyond the
 // path's last step is its last step, a step the path does not have is the one before it, and review bits or
-// counts that mean nothing there are cleared. Changes `e`.
-export function fit(e, track = "word") {
+// counts that mean nothing there are cleared. A learned word without a memory state gets one (fitMemory).
+// Changes `e`.
+export function fit(e, track = "word", today = null) {
   const T = TRACKS[track] || TRACKS.word;
   if (e.s > T.review) Object.assign(e, { s: T.review, p: 0 });
   if (!T.steps.includes(e.s)) Object.assign(e, { s: Math.max(...T.steps.filter((x) => x < e.s)), f: 0 });
   if (track === "word" && e.p > (BIT_GAP | BIT_RECALL)) e.p = 0;
   if (isFormsTrack(track) && e.p > FORMS_NEED) e.p = FORMS_NEED;
+  return fitMemory(e, today);
+}
+
+/* ---------------- the memory of a word (DESIGN 14) ---------------- */
+
+// A learned word has a stability `st`, a difficulty `df` and the day `lr` of the answer that last set them.
+export const hasMemory = (e) => !!e && e.st > 0 && e.df >= 1 && typeof e.lr === "string";
+const memOf = (e) => ({ S: e.st, D: e.df });
+const r4 = (x) => Math.round(x * 1e4) / 1e4;
+const targetOf = (ctx) => (TARGETS.includes(ctx?.target) ? ctx.target : TARGET);
+function remember(e, mem, day) {
+  Object.assign(e, { st: r4(mem.S), df: r4(mem.D), lr: day });
+}
+// A review of a word with a memory state: right or wrong, the days since `lr` enter the formula.
+function reviewMemory(e, right, today) {
+  const t = today && e.lr ? daysBetween(e.lr, today) : 0;
+  remember(e, FS.review(memOf(e), t, right), today || e.lr);
+}
+// The word rests until recall falls to the target; a rest of 3 days or more is spread (fuzz) when `rng` is given.
+function rest(e, today, ctx) {
+  const days = FS.interval(e.st, targetOf(ctx), MAX_IV);
+  e.iv = ctx?.rng ? FS.fuzz(days, ctx.rng, MAX_IV) : days;
+  e.due = addDays(today, e.iv);
+}
+// The state a learned word without one gets when it is first read (DESIGN 14.5), as if its old rests of
+// 1, 2, … iv − 1 days had been right reviews of this model after its first learning ("good" without a wrong
+// answer, else "hard"). lr: the start of its current rest (due − iv), else the day of its last answer, else
+// `today`; without any of them the word is left as it is. Changes `e`.
+export function fitMemory(e, today = null) {
+  if (!e || !(e.iv >= 1) || hasMemory(e)) return e;
+  const lr = e.due ? addDays(e.due, -e.iv) : e.t > 0 ? dayKey(new Date(e.t)) : today;
+  if (!lr) return e;
+  let mem = FS.first(e.w === 0 ? "good" : "hard");
+  for (let t = 1; t < e.iv; t++) mem = FS.review(mem, t, true);
+  remember(e, mem, lr);
   return e;
 }
 
@@ -190,7 +232,10 @@ export function wake(st, today, order = Object.keys(st.progress), track = null) 
         : pos.get(a) - pos.get(b),
   );
   const woken = due.slice(0, room);
-  for (const id of woken) Object.assign(st.progress[id], { due: null, s: last(id), p: 0, at: 0, clean: true, f: 0 });
+  for (const id of woken) {
+    fitMemory(st.progress[id], today); // before `due` goes: an old word's last review is due − iv (DESIGN 14.5)
+    Object.assign(st.progress[id], { due: null, s: last(id), p: 0, at: 0, clean: true, f: 0 });
+  }
   return woken.length;
 }
 
@@ -276,7 +321,7 @@ export function next(st, { order, today, rng, track = null }) {
   const others = active.filter((id) => id !== st.last);
   const pick = (id) => {
     const tr = trackOf({ track }, id);
-    return { id, ex: exerciseFor(fit(st.progress[id], tr), rng, tr), introduced };
+    return { id, ex: exerciseFor(fit(st.progress[id], tr, today), rng, tr), introduced };
   };
 
   // 2. The earliest eligible word, never the one just shown.
@@ -298,16 +343,20 @@ export function next(st, { order, today, rng, track = null }) {
   return { done: true, introduced };
 }
 
-// Applies an answer (DESIGN 6.2; 11.2 for forms words). `ex` is the exercise that was shown ("0".."5a", "fs").
-// Returns what happened, for the statistics: { isNew, entered, completed: null | "first" | "later", dropped }.
-// A sitting step of a forms word answered here counts as a sitting of one question.
+// Applies an answer (DESIGN 6.2; 11.2 for forms words; 14.3 at the review stage). `ex` is the exercise that was
+// shown ("0".."5a", "fs"). Returns what happened, for the statistics: { isNew, entered, completed: null | "first"
+// | "later", dropped }. A sitting step of a forms word answered here counts as a sitting of one question.
+// Review stage: a word learned for the first time needs 5 and 5a (a forms word one sentence) and gets
+// first("good"), or first("hard") after any wrong answer; a learned word (iv >= 1) is reviewed with one exercise.
+// The first answer of a waking (clean) is the model's review; after a wrong one the word stays in the queue until
+// an answer is right. A word that dropped out keeps its memory: completing the stage again is a later review.
 export function answer(st, id, ex, correct, ctx) {
   const tr = trackOf(ctx, id);
   const T = TRACKS[tr];
   const { today, rng } = ctx;
   let e = st.progress[id];
   if (!e) e = st.progress[id] = fresh(st.tick);
-  fit(e, tr);
+  fit(e, tr, today);
   if (T.sittings.includes(e.s)) {
     const out = answerSlot(st, id, correct, ctx);
     return out.dropped ? out : { ...out, ...endSitting(st, id, correct, ctx) };
@@ -328,11 +377,12 @@ export function answer(st, id, ex, correct, ctx) {
       const forms = isFormsTrack(tr);
       if (forms) e.p = Math.min(FORMS_NEED, e.p + 1);
       else e.p |= ex === "5a" ? BIT_RECALL : BIT_GAP;
-      const done = forms ? e.p >= formsNeed(e) : e.p === (BIT_GAP | BIT_RECALL);
+      const done = forms ? e.p >= formsNeed(e) : e.iv >= 1 ? e.p !== 0 : e.p === (BIT_GAP | BIT_RECALL);
       if (done) {
-        out.completed = e.iv === 0 ? "first" : "later";
-        e.iv = e.clean ? Math.min(MAX_IV, e.iv + 1) : Math.max(1, e.iv);
-        e.due = addDays(today, e.iv);
+        out.completed = e.iv === 0 && !hasMemory(e) ? "first" : "later";
+        if (!hasMemory(e)) remember(e, FS.first(e.w === 0 ? "good" : "hard"), today);
+        else if (e.iv >= 1 && e.clean) reviewMemory(e, true, today);
+        rest(e, today, ctx);
         e.p = 0;
         e.f = 0;
         e.clean = true;
@@ -341,6 +391,7 @@ export function answer(st, id, ex, correct, ctx) {
       }
     }
   } else {
+    if (e.s === T.review && e.iv >= 1 && e.clean && hasMemory(e)) reviewMemory(e, false, today);
     e.w += 1;
     e.f += 1;
     e.clean = false;
@@ -376,7 +427,7 @@ export function answerSlot(st, id, correct, ctx) {
   const tr = trackOf(ctx, id);
   let e = st.progress[id];
   if (!e) e = st.progress[id] = fresh(st.tick);
-  fit(e, tr);
+  fit(e, tr, ctx.today);
   const out = count(st, id, e, ctx);
   if (correct) return out;
   e.w += 1;
@@ -396,7 +447,7 @@ export function answerSlot(st, id, correct, ctx) {
 // Returns { passed, entered } (entered: the word reached its last step).
 export function endSitting(st, id, allRight, ctx) {
   const tr = trackOf(ctx, id);
-  const e = fit(st.progress[id], tr);
+  const e = fit(st.progress[id], tr, ctx.today);
   const out = { passed: !!allRight, entered: false };
   if (!allRight) {
     e.at = st.tick + randInt(ctx.rng, ...GAP_BAD);
@@ -429,14 +480,17 @@ export function randomNext(st, { order, rng, track = null }) {
   return { id, ex: isFormsTrack(trackOf({ track }, id)) ? "fs" : ex };
 }
 
-// A correct answer changes nothing in the schedule; a wrong one sends the word back to the review stage.
-export function randomAnswer(st, id, correct, { rng, now = 0, track = null }) {
-  const e = st.progress[id];
+// A correct answer changes nothing in the schedule; a wrong one is a wrong review of the model (DESIGN 14.3) and
+// sends the word back to the review stage, graded for this waking (clean = false): its next right answer rests
+// it. `iv` keeps the days of the last rest.
+export function randomAnswer(st, id, correct, { rng, now = 0, track = null, today = null }) {
+  const e = fitMemory(st.progress[id], today);
   st.tick += 1;
   st.last = id;
   e.n += 1;
   e.t = now;
   if (correct) return { relearn: false };
+  if (hasMemory(e)) reviewMemory(e, false, today);
   e.w += 1;
   Object.assign(e, {
     s: reviewOf(trackOf({ track }, id)),
@@ -444,7 +498,6 @@ export function randomAnswer(st, id, correct, { rng, now = 0, track = null }) {
     p: 0,
     f: 0,
     clean: false,
-    iv: Math.max(1, e.iv - 1),
     at: st.tick + randInt(rng, ...GAP_BAD),
   });
   return { relearn: true };
@@ -452,11 +505,12 @@ export function randomAnswer(st, id, correct, { rng, now = 0, track = null }) {
 
 /* ---------------- "I know this" and other word actions ---------------- */
 
-// "I know this" (exercise screens and the word card): the word is learned at once, without an answer, as if
-// it had completed the review stage with the longest interval. No exercise is counted (tick, n, w unchanged).
+// "I know this" (exercise screens and the word card): the word is learned at once, without an answer, with the
+// memory state first("easy") and its rest (DESIGN 14.3). No exercise is counted (tick, n, w unchanged).
 // A young word of the queue (introduced, steps 0–2, never learned) marked as known gives its place to the next
 // new word in learning order at once, at step 0 and due now, when new words are left and the queue has room by
 // the rule of next() (DESIGN 6.2). `ctx` ({ order, track }) is needed for that; without it no word replaces.
+// `ctx.rng` spreads the rest (fuzz) and `ctx.target` sets it, as for any rest.
 // Returns { prev, counted, added }: the previous entry (null if the word was new) for undoWord(), whether it
 // counts as a newly learned word in the statistics (not if it was already learned), and the id of the word
 // introduced in its place (or null).
@@ -464,7 +518,9 @@ export function markLearned(st, id, today, track = "word", ctx = null) {
   const old = st.progress[id];
   const prev = old ? { ...old } : null;
   const e = old || fresh(st.tick);
-  Object.assign(e, { s: reviewOf(track), p: 0, f: 0, clean: true, iv: MAX_IV, due: addDays(today, MAX_IV) });
+  Object.assign(e, { s: reviewOf(track), p: 0, f: 0, clean: true });
+  remember(e, FS.first("easy"), today);
+  rest(e, today, ctx);
   st.progress[id] = e;
   let added = null;
   const young = !!prev && isActive(prev) && prev.s <= 2 && prev.iv === 0;
@@ -504,10 +560,10 @@ export function placeAt(st, id, s) {
 
 /* ---------------- summaries ---------------- */
 
-// Word state for lists and statistics: new | learning | learned | mastered (resting or reviewing).
+// Word state for lists and statistics: new | learning | learned | mastered (a rest of MATURE_IV days or more).
 export function wordStatus(e) {
   if (!e) return "new";
-  if (e.iv >= MAX_IV) return "mastered";
+  if (e.iv >= MATURE_IV) return "mastered";
   if (e.iv >= 1) return "learned";
   return "learning";
 }
@@ -524,7 +580,7 @@ export function queueSummary(st, order, today, track = null) {
       continue;
     }
     if (e.iv >= 1) r.learned++;
-    if (e.iv >= MAX_IV) r.mastered++;
+    if (wordStatus(e) === "mastered") r.mastered++;
     if (e.due && e.due > today) {
       r.resting++;
       if (e.due <= tomorrow) r.tomorrow++;
