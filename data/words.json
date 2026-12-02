@@ -5734,8 +5734,8 @@
   "pos": "noun",
   "set": "a1-extra",
   "articles": [
-   "das",
-   "die"
+   "die",
+   "das"
   ],
   "plural": "Colas",
   "feminine": null,
@@ -7396,8 +7396,8 @@
   "pos": "noun",
   "set": "a1-extra",
   "articles": [
-   "der",
-   "die"
+   "die",
+   "der"
   ],
   "plural": "Paprikas",
   "feminine": null,
@@ -8086,7 +8086,6 @@
   "pos": "noun",
   "set": "a1-extra",
   "articles": [
-   "der",
    "das"
   ],
   "plural": "Currys",
@@ -11426,7 +11425,7 @@
   "articles": [
    "der"
   ],
-  "plural": "Balkons/Balkone",
+  "plural": "Balkone/Balkons",
   "feminine": null,
   "zipf": 4.19,
   "freq": 0.559,
@@ -12440,8 +12439,7 @@
   "pos": "noun",
   "set": "a1-core",
   "articles": [
-   "der",
-   "das"
+   "der"
   ],
   "plural": "Laptops",
   "feminine": null,
@@ -13827,8 +13825,7 @@
   "pos": "noun",
   "set": "a1-extra",
   "articles": [
-   "der",
-   "das"
+   "der"
   ],
   "plural": "Blogs",
   "feminine": null,
@@ -14011,7 +14008,6 @@
   "pos": "noun",
   "set": "a1-extra",
   "articles": [
-   "der",
    "das"
   ],
   "plural": "Logins",
@@ -14289,8 +14285,8 @@
   "pos": "noun",
   "set": "a1-core",
   "articles": [
-   "das",
-   "die"
+   "die",
+   "das"
   ],
   "plural": "Mails",
   "feminine": null,
@@ -14572,7 +14568,6 @@
   "pos": "noun",
   "set": "a1-extra",
   "articles": [
-   "der",
    "das"
   ],
   "plural": "Silvester",
@@ -16289,8 +16284,7 @@
   "pos": "noun",
   "set": "a1-extra",
   "articles": [
-   "der",
-   "das"
+   "der"
   ],
   "plural": "Downloads",
   "feminine": null,
@@ -18966,8 +18960,7 @@
   "pos": "noun",
   "set": "a1-extra",
   "articles": [
-   "das",
-   "der"
+   "das"
   ],
   "plural": "Sandwiches",
   "feminine": null,
@@ -20150,8 +20143,7 @@
   "pos": "noun",
   "set": "a1-extra",
   "articles": [
-   "der",
-   "das"
+   "der"
   ],
   "plural": "Reise-Blogs",
   "feminine": null,
@@ -22249,8 +22241,7 @@
   "pos": "noun",
   "set": "a1-extra",
   "articles": [
-   "der",
-   "das"
+   "der"
   ],
   "plural": "Newsletter",
   "feminine": null,
@@ -24664,8 +24655,7 @@
   "pos": "noun",
   "set": "a1-extra",
   "articles": [
-   "der",
-   "das"
+   "der"
   ],
   "plural": "Modeblogs",
   "feminine": null,
