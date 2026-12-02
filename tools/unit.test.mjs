@@ -15,6 +15,7 @@ import * as X from "../app/js/exercises.js";
 import * as ST from "../app/js/stats.js";
 import * as SE from "../app/js/sets.js";
 import * as F from "../app/js/forms.js";
+import * as L from "../app/js/legacy.js";
 import { checkBackup, DEFAULT_SETTINGS } from "../app/js/store.js";
 import { loadBuiltinSets } from "./builtin_sets.mjs";
 import { LANGS, STR, setLang, t, tn } from "../app/js/i18n.js";
@@ -1179,6 +1180,88 @@ test("a backup made under the app's earlier name imports; one without an app nam
     for (const app of [undefined, 7, "", "Not An Id"])
       assert.ok(store.checkBackup({ ...learnerBackup(), app }, BUILT.builtinSets).length > 0, `app ${app}`);
     assert.equal(store.exportData([], new Date(0)).app, store.APP_ID, "an export carries the current name");
+  } finally {
+    delete globalThis.localStorage;
+  }
+});
+
+/* ---------------- progress from before the published version (legacy.js) ---------------- */
+
+// tools/fixtures/backup-legacy.json: synthetic progress of the version before built-in verbs had forms and before
+// 60 words moved from a1-extra to a1-core, exported under another app name.
+const legacyBackup = () => readFixture("backup-legacy.json");
+const formsReview = (e) => ({ ...e, s: E.FORMS_REVIEW, p: 0, f: 0 });
+function expectedLegacy() {
+  const p = legacyBackup().learn.progress;
+  return {
+    "a1-core:w0003": formsReview(p["a1-core:w0003"]),
+    "a1-core:w0026": formsReview(p["a1-core:w0026"]),
+    "a1-core:w0023": p["a1-core:w0023"],
+    "a1-core:w0002": p["a1-core:w0002"],
+    "a1-core:w1544": p["a1-extra:w1544"],
+    "a1-core:w0451": p["a1-extra:w0451"],
+    "a1-core:w0764": formsReview(p["a1-extra:w0764"]),
+    "a1-extra:w0975": formsReview(p["a1-extra:w0975"]),
+    "a1-extra:w1292": p["a1-extra:w1292"],
+  };
+}
+
+test("legacy A: a built-in verb at step 5 (learned or in review) moves to the review step of its forms path", () => {
+  const { learn } = L.convertLegacy(legacyBackup().learn);
+  const want = expectedLegacy();
+  for (const k of ["a1-core:w0003", "a1-core:w0026", "a1-extra:w0975", "a1-core:w0764"])
+    assert.deepEqual(learn.progress[k], want[k], k);
+  const sein = learn.progress["a1-core:w0003"];
+  assert.equal(E.formsNeed(sein), 1, "a learned verb needs one right sentence at its review");
+  assert.equal(E.formsNeed(learn.progress["a1-core:w0026"]), E.FORMS_NEED, "an unlearned one ten");
+  assert.deepEqual(learn.progress["a1-core:w0023"], want["a1-core:w0023"], "steps 0–4 stay");
+  assert.deepEqual(learn.progress["a1-core:w0002"], want["a1-core:w0002"], "a word without forms stays");
+});
+
+test("legacy B: progress of a word moved to a1-core follows it; the further state wins; last follows", () => {
+  const { learn, changed } = L.convertLegacy(legacyBackup().learn);
+  assert.deepEqual(learn.progress, expectedLegacy());
+  assert.equal(learn.last, "a1-core:w1544");
+  assert.equal(learn.tick, 400);
+  assert.ok(changed > 0);
+  assert.equal(L.convertLegacy(learn).changed, 0, "converting twice changes nothing");
+  for (const id of L.MOVED_TO_CORE) assert.equal(BUILT.lookup.get(id), "a1-core", `${id} is in a1-core`);
+  for (const id of L.FORMS_VERBS) {
+    const set = BUILT.sets.find((s) => s.id === BUILT.lookup.get(id));
+    assert.ok(set.words.find((w) => w.id === id).conj, `${id} is a built-in verb with forms`);
+  }
+  assert.equal(L.MOVED_TO_CORE.size, 60);
+});
+
+test("legacy: a backup under another app name is converted on import (A and B)", async () => {
+  const { mem } = fakeStorage({});
+  try {
+    const store = await loadStore();
+    const fx = legacyBackup();
+    assert.deepEqual(store.checkBackup(fx, BUILT.builtinSets), []);
+    store.applyBackup(fx);
+    const learn = JSON.parse(mem.get("da1:v2:learn"));
+    assert.deepEqual(learn.progress, expectedLegacy());
+    assert.equal(learn.last, "a1-core:w1544");
+    assert.equal(mem.get("da1:v2:days"), JSON.stringify(fx.days));
+  } finally {
+    delete globalThis.localStorage;
+  }
+});
+
+test("legacy: a backup exported by this version passes through unchanged", async () => {
+  const { mem } = fakeStorage({});
+  try {
+    const store = await loadStore();
+    store.applyBackup(legacyBackup());
+    const exported = JSON.parse(JSON.stringify(store.exportData([], new Date(0))));
+    assert.equal(exported.app, store.APP_ID);
+    store.resetProgress();
+    store.applyBackup(exported);
+    assert.equal(mem.get("da1:v2:learn"), JSON.stringify(exported.learn), "the second import changes nothing");
+    const fx = learnerBackup();
+    store.applyBackup(fx);
+    assert.equal(mem.get("da1:v2:learn"), JSON.stringify(fx.learn));
   } finally {
     delete globalThis.localStorage;
   }

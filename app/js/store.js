@@ -8,6 +8,7 @@
 import { LANGS } from "./i18n.js";
 import { checkSet, ID_RE, isUid } from "./sets.js";
 import { FORMS_NEED, FORMS_REVIEW } from "./engine.js";
+import { convertLegacy } from "./legacy.js";
 
 const NS = "da1:v2:";
 export const APP_ID = "deu-trainer";
@@ -68,10 +69,11 @@ export function exportData(addedSets = [], now = new Date()) {
 }
 
 // Replaces settings, progress and statistics with a backup that passed checkBackup(). The added sets of a
-// backup are stored by the caller (IndexedDB is async).
+// backup are stored by the caller (IndexedDB is async). A backup written under another app name holds progress
+// from before the published version and is converted once (legacy.js); a backup of this app is taken as it is.
 export function applyBackup(obj) {
   S.settings = Object.assign({}, DEFAULT_SETTINGS, obj.settings);
-  S.learn = obj.learn;
+  S.learn = obj.app === APP_ID ? obj.learn : convertLegacy(obj.learn).learn;
   S.days = obj.days;
   save("settings", "learn", "days");
 }

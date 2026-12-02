@@ -1605,7 +1605,7 @@ const storageOf = (p) => p.evaluate(() => ({ ...localStorage }));
   check(Object.keys(learn.progress).length === 60, "backup import: 60 words");
   check(
     Object.entries(fx.learn.progress).every(([key, e]) => JSON.stringify(learn.progress[key]) === JSON.stringify(e)),
-    "backup import: every word with the same state",
+    "backup import: a backup of this version passes unchanged, every word with the same state",
   );
   check(learn.tick === fx.learn.tick && learn.last === fx.learn.last, "backup import: tick and last");
   check(
@@ -1618,6 +1618,76 @@ const storageOf = (p) => p.evaluate(() => ({ ...localStorage }));
   await p.screenshot({ path: `${OUT}/${String(++n).padStart(2, "0")}-imported-progress.png` });
   await nextIsSensible(p, "backup import");
   await p.close();
+}
+
+// Progress from before the published version (tools/fixtures/backup-legacy.json, under another app name):
+// converted once (app/js/legacy.js), A: a built-in verb at step 5 moves to the review step of its forms path (7),
+// B: progress of a word moved from a1-extra to a1-core follows it. Once stored on a device (at boot), once imported.
+{
+  const fx = JSON.parse(fs.readFileSync(new URL("fixtures/backup-legacy.json", import.meta.url)));
+  const p0 = fx.learn.progress;
+  const review = (e) => ({ ...e, s: 7, p: 0, f: 0 });
+  const want = {
+    "a1-core:w0003": review(p0["a1-core:w0003"]),
+    "a1-core:w0026": review(p0["a1-core:w0026"]),
+    "a1-core:w0023": p0["a1-core:w0023"],
+    "a1-core:w0002": p0["a1-core:w0002"],
+    "a1-core:w1544": p0["a1-extra:w1544"],
+    "a1-core:w0451": p0["a1-extra:w0451"],
+    "a1-core:w0764": review(p0["a1-extra:w0764"]),
+    "a1-extra:w0975": review(p0["a1-extra:w0975"]),
+    "a1-extra:w1292": p0["a1-extra:w1292"],
+  };
+  const sameProgress = (got) =>
+    Object.keys(got).length === Object.keys(want).length &&
+    Object.entries(want).every(([k, e]) => JSON.stringify(got[k]) === JSON.stringify(e));
+  const verbsA = ["a1-core:w0003", "a1-core:w0026", "a1-extra:w0975"];
+
+  const stored = {
+    "da1:v2:learn": JSON.stringify(fx.learn),
+    "da1:v2:days": JSON.stringify(fx.days),
+    "da1:v2:settings": JSON.stringify(fx.settings),
+  };
+  const p = await freshProfile("legacy progress at boot", stored);
+  const after = await storageOf(p);
+  const learn = JSON.parse(after["da1:v2:learn"]);
+  check(
+    verbsA.every((k) => JSON.stringify(learn.progress[k]) === JSON.stringify(want[k])),
+    "legacy at boot (A): built-in verbs at step 5 are at the review step of their forms path",
+  );
+  check(
+    sameProgress(learn.progress) && learn.last === "a1-core:w1544",
+    "legacy at boot (B): moved words under a1-core, the further state kept, last moved",
+  );
+  check(after["da1:v2:mark:builtinForms1"] !== undefined, "legacy at boot: the device remembers it");
+  await p.reload({ waitUntil: "networkidle0" });
+  const again = JSON.parse((await storageOf(p))["da1:v2:learn"]);
+  check(
+    again.progress["a1-core:w0003"]?.s === 7 && !("a1-extra:w1544" in again.progress),
+    "legacy at boot: after a reload the converted progress stays",
+  );
+  await nextIsSensible(p, "legacy at boot");
+  await p.close();
+
+  const q = await freshProfile("legacy backup import");
+  await q.$eval('[data-act="go"][data-tab="settings"]', (el) => el.click());
+  await q.waitForSelector("#import-file");
+  await (await q.$("#import-file")).uploadFile("tools/fixtures/backup-legacy.json");
+  await sleep(800);
+  check((await q.$eval("#toast", (el) => el.textContent)).includes("загружен"), "legacy import: accepted");
+  const imported = JSON.parse((await storageOf(q))["da1:v2:learn"]);
+  check(
+    verbsA.every((k) => JSON.stringify(imported.progress[k]) === JSON.stringify(want[k])),
+    "legacy import (A): built-in verbs at step 5 are at the review step of their forms path",
+  );
+  check(
+    sameProgress(imported.progress) && imported.last === "a1-core:w1544",
+    "legacy import (B): moved words under a1-core, the further state kept, last moved",
+  );
+  await q.$eval('[data-act="go"][data-tab="learn"]', (el) => el.click());
+  await q.waitForSelector(".kpis");
+  await nextIsSensible(q, "legacy import");
+  await q.close();
 }
 
 await browser.close();

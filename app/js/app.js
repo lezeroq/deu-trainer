@@ -20,6 +20,7 @@ import * as E from "./engine.js";
 import * as X from "./exercises.js";
 import * as F from "./forms.js";
 import * as ST from "./stats.js";
+import { LEGACY_MARK, convertLegacy } from "./legacy.js";
 import { VERSION } from "./version.js";
 
 const RANDOM_MIN = 10; // learned words needed before RANDOM appears on the home screen
@@ -2375,6 +2376,18 @@ function setTranslations(data) {
 // Verbs in progress from the version before the shorter path of DESIGN 11.2 (steps 0–8, an early forms choice):
 // once per device their steps move to the same exercise on the new path (engine.migrateFormsStep). Only words of
 // added sets: the built-in sets had no verbs with forms in that version, so their progress is never moved.
+// Progress stored before the published version (built-in verbs without forms, the old split of the built-in
+// sets): converted once per device (legacy.js). A device without progress only gets the mark.
+function convertLegacyProgress() {
+  if (hasMark(LEGACY_MARK)) return;
+  const { learn, changed } = convertLegacy(S.learn);
+  if (changed) {
+    S.learn = learn;
+    save("learn");
+  }
+  setMark(LEGACY_MARK);
+}
+
 const FORMS_PATH_MARK = "formsPath2";
 const isBuiltinWord = (id) => SETS.some((e) => e.builtin && id.startsWith(e.id + ":"));
 function migrateFormsPath() {
@@ -2426,6 +2439,7 @@ async function boot() {
   } catch {
     return failed();
   }
+  convertLegacyProgress();
   rebuild();
   migrateFormsPath();
   if ("speechSynthesis" in window) {

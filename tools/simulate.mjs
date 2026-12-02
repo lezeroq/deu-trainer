@@ -263,9 +263,15 @@ console.log(
   `repeats within 5 exercises: ${repeats} with a queue of 6+ words (target 0), ${repeatsSmallQueue} with a smaller queue; back to back: ${backToBack}`,
 );
 console.log(
-  `active queue while new words are left: min ${Math.min(...activeSizes)}, p10 ${pct(activeSizes, 0.1)}, median ${pct(activeSizes, 0.5)}, p90 ${pct(activeSizes, 0.9)}, max ${Math.max(...activeSizes)}  (target 15–40)`,
+  `active queue while new words are left: min ${Math.min(...activeSizes)}, p10 ${pct(activeSizes, 0.1)}, median ${pct(activeSizes, 0.5)}, p90 ${pct(activeSizes, 0.9)}, max ${Math.max(...activeSizes)}  (target 15–40; up to 66 with verbs in their sentence stage)`,
 );
 console.log(`days until every ${enabled[0]} word is learned once: ${goalDay ?? `not within ${DAYS} days`}`);
+{
+  const shares = daily.slice(0, goalDay ?? DAYS).map((r) => (100 * r.sentences) / Math.max(1, r.done));
+  console.log(
+    `share of form-in-a-sentence exercises per day until then: median ${Math.round(pct(shares, 0.5))} %, p90 ${Math.round(pct(shares, 0.9))} %, max ${Math.round(Math.max(...shares))} %`,
+  );
+}
 if (formsWords.length) {
   console.log(
     `sentences of a verb being learned: median ${pct(sentenceGaps, 0.5)}, p90 ${pct(sentenceGaps, 0.9)} exercises apart`,

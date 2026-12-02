@@ -27,6 +27,7 @@ The lead reviews every result before it goes live and sends it back to the same 
 | `app/js/forms.js`                                       | Verbs with forms (DESIGN 11): table of forms and the regular pattern, step-8 sentences, tapped-word lookup. Pure     |
 | `app/js/stats.js`                                       | Per-day statistics, streaks, calendar grid. Pure                                                                     |
 | `app/js/sets.js`                                        | Word sets (DESIGN 10): set file check, learning order, what changed, links. Pure                                     |
+| `app/js/legacy.js`                                      | One-off conversion of progress from before publication (DESIGN 10.2): built-in verbs, the 60 moved words. Pure       |
 | `app/js/store.js`                                       | `localStorage` under `da1:v2:`, added sets in IndexedDB, export, import with a strict check                          |
 | `app/js/i18n.js`                                        | Every interface string, Russian and English                                                                          |
 | `app/js/app.js`                                         | UI, routing, Sets screen, time tracking, speech, service worker, `?debug` helpers                                    |

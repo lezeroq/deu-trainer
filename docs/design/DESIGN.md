@@ -296,7 +296,8 @@ The page shows:
   exercises, the longest run without a new word, queue size over time, days until the Core course is learned
   at 150 exercises a day. Targets: with 90 % accuracy a word needs 8–10 exercises to its first rest; no word
   repeats within 5 exercises unless the queue has fewer than 6 words; the active queue stays within 15–40
-  words while new words are left.
+  words while new words are left and no verb is in its sentence stage; verbs in their sentence stage may add up
+  to `SENTENCE_ROOM`, so the queue's bound is `MAX_ACTIVE + SENTENCE_ROOM` = 66 (6.3).
 - `tools/e2e.mjs` (puppeteer-core with the installed Chrome, as in the other project): clicks through one
   exercise of every level, the done screen, RANDOM, the word list, the statistics page with a fake history,
   in light and dark; screenshots into `build/e2e/`. A `?debug` query adds a way to jump a word to a level and
@@ -372,6 +373,16 @@ owner's progress moved over once as a backup, converted by a one-off script (eac
 set>:<id>`; the script was removed after use). The built-in word ids (`w0001` …) stay as they are. A later
 breaking change needs such a one-off converter for the owner's backup, nothing more. The backup's `app` field is
 written as `deu-trainer` but only its shape is checked, so backups made under the app's earlier name import.
+
+**As published (2026-12-02): a one-off conversion** (`app/js/legacy.js`) of progress from before the built-in
+verbs had forms and before 60 words moved from `a1-extra` to `a1-core`: (A) a built-in verb stored at step 5
+(learned, or in its review stage on the path of an ordinary word) moves to the review step of the forms path,
+`FORMS_REVIEW`, with `p = 0` and `f = 0` (`iv` and `due` stay: a learned verb needs one right sentence at its
+next review, an unlearned one ten); (B) progress under `a1-extra:<id>` of a moved word moves to `a1-core:<id>`
+(when both exist the one further along stays: interval, then step, then answers), and so does `learn.last`. It
+runs once per device on stored progress (a marker `da1:v2:mark:builtinForms1`; a device without progress only
+gets the marker) and on the import of a backup whose `app` is not `deu-trainer`; a backup written by this
+version is imported as it is.
 
 ### 10.3 Where sets live
 

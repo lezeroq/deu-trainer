@@ -63,6 +63,16 @@ The build works with whatever content exists: `data/glosses.json`, `data/forms.j
 `data/examples/*.json` and `data/translations/*.json` may be missing, partial or half-written; a word then ships
 without what is missing (a word without a gloss shows its German word).
 
+## Updating from the version before publication
+
+- Progress moves with a backup: export it in the old app (Settings → save progress) and load it in the new one.
+  The import converts it once: built-in verbs that were learned or in their review stage continue on the review
+  step of their new forms path, and the progress of the 60 words that moved from A1+ to A1 moves with them.
+  Progress already stored on a device is converted the same way the first time the new version opens there.
+- Added sets are kept in the browser under the new app's own database, so they do not appear by themselves in
+  a new copy of the app (a new address or the renamed one); the backup carries them: export in the old app,
+  import in the new one.
+
 ## How learning works
 
 Every word climbs levels 0–4 (one exercise each, back after 8–14 exercises), then the review stage: the gap
@@ -122,11 +132,12 @@ one level back. A review of such a verb is one sentence (DESIGN section 11.2).
     device to the step of the same exercise (old 2 and 3 → 2, 4 → 3, … 8 → 7; a regular verb at old 6–7 → 4);
     a marker `da1:v2:mark:formsPath2`, outside the progress and the backups, makes it happen only once. Only
     words of added sets move: the built-in sets had no verbs with forms then.
-  - Built-in verbs with forms (2026-12-02): A1 has 161 of them (128 regular, 22 vowel-change, 11 others). A stored
-    state of a built-in verb from before (word path) is fitted to the verb's path as above. Simulation (150 a day,
-    90 %, seed 1, A1 only): forms words median 17 exercises to their first rest (p90 21), ordinary words 7.8; the
-    active queue median 38, p90 42, max 50 (target 15–40; the sentence-stage allowance lets it pass 40); longest
-    run without a new word 176 exercises; every A1 word learned once after 85 days.
+  - Built-in verbs with forms (2026-12-02): A1 has 161 of them (128 regular, 22 vowel-change, 11 others). Stored
+    progress of a built-in verb from before is converted once ("Updating" above, DESIGN 10.2). Simulation (150
+    a day, 90 %, A1 only, seeds 1–3): forms words median 17 exercises to their first rest (p90 20–21), ordinary
+    words 7.8; form-in-a-sentence exercises median 16–17 % of a day (max 26–29 %); the active queue median 38, p90
+    42, max 50–51 (within the design's bound of 66); every A1 word learned once after 84–85 days, against 66–67
+    days for the same 938 words without verb forms (62–63 for the 878 words of the earlier core set).
   - Which sentence step 7 shows is computed from the stored counters, not remembered: the person moves on with
     every right answer (any five right answers in a row cover all five persons), a person's sentences come round
     in turn, a mistake brings the next sentence of the same person, and never the sentence shown just before
