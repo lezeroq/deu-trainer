@@ -1457,6 +1457,7 @@ function viewSettings() {
     ${debug}
     <section class="group about"><h2>${esc(t("about.title"))}</h2>
       <p class="note">${esc(t("about.source"))}</p>
+      <p class="note">${esc(t("about.licence"))}</p>
       <p class="note">${esc(t("about.privacy"))}</p>
       <p class="note mono">${esc(t("about.version", { v: VERSION }))}</p>
     </section>`;
@@ -2247,7 +2248,7 @@ const debugApi = {
     if (!ui.run) render();
   },
   // The word comes next, its state otherwise as it is (mistakes, right answers): a sitting or level 5 again. The
-  // word shown last is forgotten, so the turn-taking after a sentence (DESIGN 6.3) does not hold it back.
+  // word shown last is forgotten, so the rule "never the word just shown" does not hold it back.
   again(id) {
     const e = S.learn.progress[id];
     e.at = Math.min(0, ...Object.values(S.learn.progress).map((x) => x.at)) - 1;

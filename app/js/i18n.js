@@ -11,7 +11,7 @@ export const LANGS = {
 
 export const STR = {
   ru: {
-    "app.title": "Deutsch A1",
+    "app.title": "Deutsch Trainer",
     "tab.learn": "Учить",
     "tab.words": "Слова",
     "tab.stats": "Статистика",
@@ -161,7 +161,9 @@ export const STR = {
     "reset.toast": "Прогресс сброшен",
     "about.title": "О приложении",
     "about.source":
-      "Около 2000 немецких слов уровня A1 с переводами на русский и примерами, написанными для этого приложения. Частотность слов — по данным wordfreq (CC BY-SA 4.0).",
+      "Deutsch Trainer: около 2000 немецких слов уровня A1 с переводами на русский и примерами, написанными для этого приложения. Частотность слов — по данным wordfreq (CC BY-SA 4.0).",
+    "about.licence":
+      "Код — MIT, слова с переводами и примерами — CC BY-SA 4.0. Автор: Artsiom Kaval, https://github.com/lezeroq/deu-trainer",
     "about.privacy": "Без рекламы, аналитики и cookies. Приложение работает офлайн, данные не покидают устройство.",
     "about.version": "Версия {v}",
     "update.text": "Есть новая версия",
@@ -289,7 +291,7 @@ export const STR = {
     "peek.off": "набор или группа выключены",
   },
   en: {
-    "app.title": "Deutsch A1",
+    "app.title": "Deutsch Trainer",
     "tab.learn": "Learn",
     "tab.words": "Words",
     "tab.stats": "Statistics",
@@ -439,7 +441,9 @@ export const STR = {
     "reset.toast": "Progress reset",
     "about.title": "About",
     "about.source":
-      "About 2,000 German words of level A1 with Russian translations and example sentences written for this app. Word frequencies from wordfreq (CC BY-SA 4.0).",
+      "Deutsch Trainer: about 2,000 German words of level A1 with Russian translations and example sentences written for this app. Word frequencies from wordfreq (CC BY-SA 4.0).",
+    "about.licence":
+      "Code: MIT; the words with their translations and examples: CC BY-SA 4.0. By Artsiom Kaval, https://github.com/lezeroq/deu-trainer",
     "about.privacy": "No ads, analytics or cookies. The app works offline and no data leaves the device.",
     "about.version": "Version {v}",
     "update.text": "A new version is available",

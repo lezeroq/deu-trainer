@@ -1,7 +1,8 @@
-# deu-trainer
+# Deutsch Trainer
 
-An offline phone app (PWA) for learning German A1 vocabulary, for Russian speakers. No backend and no account:
-all progress stays on the device. Served at `https://artsiomkaval.com/deu-trainer/`.
+Deutsch Trainer (repository `deu-trainer`) is an offline phone app (PWA) for learning German A1 vocabulary, for
+Russian speakers. No backend and no account: all progress stays on the device. Served at
+`https://artsiomkaval.com/deu-trainer/`.
 
 - 1,973 words in two built-in sets: **A1**, 938 words (on by default), and **A1+**, 1,035 more words (off by
   default).
@@ -37,6 +38,16 @@ all progress stays on the device. Served at `https://artsiomkaval.com/deu-traine
   repository. wordfreq's data is licensed under CC BY-SA 4.0 (wordfreq by Robyn Speer and contributors,
   https://github.com/rspeer/wordfreq); the frequency numbers in `data/words.json` and the frequency bars of the
   app are derived from it.
+
+## Licence
+
+- Code (everything that is not content, below): MIT, see `LICENSE`.
+- Content: everything under `data/` and `sets/` and the data files the build makes from them (the word sets in
+  `dist/deu-trainer/data/`): CC BY-SA 4.0, see `LICENSE-DATA`. The bare list of German words may be reused
+  freely; the translations, example sentences and their translations need the credit line
+  "Artsiom Kaval, https://github.com/lezeroq/deu-trainer".
+- The frequency values derive from wordfreq, whose data is CC BY-SA 4.0 (wordfreq by Robyn Speer and
+  contributors, https://github.com/rspeer/wordfreq); share-alike applies to them as to the rest of the content.
 
 ## Build and run
 

@@ -1094,8 +1094,8 @@ check(pr.s === 7 && pr.p === 0, "step 6 passed: step 7, no right answers yet");
 check((await text(".sheet")).includes("формы в предложениях"), "the sheet says what comes next");
 await click("#fb-next");
 
-// step 7: the form in a sentence, two gaps for a separable verb; ten right answers make it learned
-ex = await exerciseFor(V("aufstehen"), 7, 9);
+// step 7: the form in a sentence, two gaps for a separable verb; one right answer makes it learned
+ex = await exerciseFor(V("aufstehen"), 7);
 check(ex?.level === "fs" && ex.targets?.length === 2, `step 7: two gaps (${ex?.targets?.join(" … ") ?? ex?.level})`);
 check((await page.$$(".exercise .gap-in")).length === 2, "two fields in the sentence");
 check(
@@ -1112,7 +1112,7 @@ await page.type(".gap-in[data-i='1']", ex.targets[1]);
 await page.keyboard.press("Enter");
 await page.waitForSelector(".sheet.good");
 pr = await progressOf(V("aufstehen"));
-check(pr.iv === 1 && pr.due > day && pr.p === 0, "the tenth right answer: learned, rests until tomorrow");
+check(pr.iv === 1 && pr.due > day && pr.p === 0, "one right answer: learned, rests until tomorrow");
 check((await text(".sheet")).includes("вернётся"), "the sheet says when it comes back");
 await shot("forms-gap2-right");
 await click(".sheet .tw");
@@ -1121,7 +1121,7 @@ check(true, "after the answer every word of the sentence is tappable");
 await click('.peek-top [data-act="peek-close"]');
 await click("#fb-next");
 
-// step 7 rotation: each right answer asks the next person with another sentence
+// step 7 rotation: each right answer (here: each review) asks the next person with another sentence
 ex = await exerciseFor(V("sein"), 7);
 check((await text(".badge.lv")) === "Уровень 5 · Форма в предложении", "the sentences are level 5");
 const slotsAsked = [],
@@ -1152,13 +1152,13 @@ for (let i = 0; i < 5; i++) {
     check(!(await page.$(".sheet .ftable")), "a right sentence: no table of forms on the sheet");
     await shot("forms-gap1-right");
   }
-  ex = await again(V("sein"));
+  ex = await exerciseFor(V("sein"), 7);
 }
 check(
   new Set(slotsAsked).size === 5 && new Set(sentencesAsked).size === 5,
   `five right answers: five persons, five sentences (${slotsAsked.join(" ")})`,
 );
-check((await progressOf(V("sein"))).p === 5, "five right answers counted");
+check((await progressOf(V("sein"))).iv >= 1, "each right sentence learned it");
 await shot("forms-gap1");
 // a wrong answer keeps the count; another form of the verb is wrong too; the next time another sentence
 const asked = ex.sentence.idx;
@@ -1168,7 +1168,7 @@ await page.keyboard.press("Enter");
 await page.waitForSelector(".sheet.bad");
 check((await text(".sheet")).includes("форма того же глагола"), "step 7: another form is wrong, with a note");
 pr = await progressOf(V("sein"));
-check(pr.p === 5 && pr.f === 1 && pr.s === 7, "a wrong answer does not take away right ones");
+check(pr.p === 0 && pr.f === 1 && pr.s === 7, "a wrong answer: still at step 7, one mistake");
 check(!/\d+ из 10/.test(await text(".sheet")), "the count of right sentences is hidden");
 // a wrong sentence: the whole table of forms on the sheet, the row of the person asked marked
 const neededRow = () =>

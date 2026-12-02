@@ -1,4 +1,4 @@
-# deu-trainer: notes for agents
+# Deutsch Trainer (deu-trainer): notes for agents
 
 An offline phone app (PWA) for learning German A1 vocabulary, for Russian speakers. `docs/design/DESIGN.md` is the specification; read it before changing
 behaviour. Sister project: `~/workspace/lebenindeutschland` (same stack, build and conventions).

@@ -7,7 +7,7 @@
 // IndexedDB (database "deu-trainer", store "sets"): the sets the owner added, { id, file, source, added, updated }.
 import { LANGS } from "./i18n.js";
 import { checkSet, ID_RE, isUid } from "./sets.js";
-import { FORMS_NEED, FORMS_REVIEW } from "./engine.js";
+import { FORMS_REVIEW } from "./engine.js";
 import { convertLegacy } from "./legacy.js";
 
 const NS = "da1:v2:";
@@ -102,11 +102,13 @@ const sameKeys = (obj, keys) => Object.keys(obj).length === keys.length && keys.
 const unknownKeys = (obj, allowed) => Object.keys(obj).filter((k) => !allowed.includes(k));
 
 // A word's state (engine.js). The ranges cover both paths of DESIGN 11.2: a word without forms has steps 0..5
-// and review bits 0..3 in p; a forms word has steps 0..7 and, at step 7, counts right answers in p (0..10).
+// and review bits 0..3 in p; a forms word has steps 0..7 and, at step 7, counts right answers in p (0..1; up to
+// 10 in backups of the time when ten right sentences were needed: engine.fit brings such a count down).
 // Which path a word follows is in its set, which may not be present, so the check takes the wider range. Step 8
 // is the last step of the version before the shorter path of DESIGN 11.2: such a backup still loads, and the
 // engine places the word on its path (engine.fit).
 const MAX_STEP = FORMS_REVIEW + 1;
+const MAX_P = 10;
 export function wordOk(e) {
   return (
     isObj(e) &&
@@ -114,7 +116,7 @@ export function wordOk(e) {
     between(e.s, 0, MAX_STEP) &&
     isCount(e.f) &&
     Number.isInteger(e.at) &&
-    between(e.p, 0, FORMS_NEED) &&
+    between(e.p, 0, MAX_P) &&
     between(e.iv, 0, 5) &&
     (e.due === null || (typeof e.due === "string" && DAY.test(e.due))) &&
     typeof e.clean === "boolean" &&

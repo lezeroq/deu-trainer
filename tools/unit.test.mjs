@@ -1213,7 +1213,7 @@ test("legacy A: a built-in verb at step 5 (learned or in review) moves to the re
     assert.deepEqual(learn.progress[k], want[k], k);
   const sein = learn.progress["a1-core:w0003"];
   assert.equal(E.formsNeed(sein), 1, "a learned verb needs one right sentence at its review");
-  assert.equal(E.formsNeed(learn.progress["a1-core:w0026"]), E.FORMS_NEED, "an unlearned one ten");
+  assert.equal(E.formsNeed(learn.progress["a1-core:w0026"]), E.FORMS_NEED, "an unlearned one too");
   assert.deepEqual(learn.progress["a1-core:w0023"], want["a1-core:w0023"], "steps 0–4 stay");
   assert.deepEqual(learn.progress["a1-core:w0002"], want["a1-core:w0002"], "a word without forms stays");
 });
@@ -1818,7 +1818,7 @@ test("a verb without irregular forms: from step 4 straight to the sentences, and
   assert.equal(E.exerciseFor(st.progress.r1, E.seeded(1), "formsRegular"), "fs");
   for (let i = 0; i < 3; i++) E.answer(st, "r1", "fs", false, FCTX());
   assert.equal(st.progress.r1.s, 4, "three wrong sentences: back to step 4");
-  // the right answers to learn it: 4 (steps 1–4, the card is no answer) + 10 sentences, and the card
+  // the right answers to learn it: 4 (steps 1–4, the card is no answer) + 1 sentence, and the card
   const st2 = { tick: 0, last: null, progress: {} };
   let rights = 0;
   for (let i = 0; i < 30 && !st2.progress.r2?.iv; i++) {
@@ -1827,14 +1827,14 @@ test("a verb without irregular forms: from step 4 straight to the sentences, and
     rights++;
     if (res.completed) break;
   }
-  assert.equal(rights, 15, "a regular verb: 15 right answers (card included)");
+  assert.equal(rights, 6, "a regular verb: 6 right answers (card included)");
   // fit: a stored step the path does not have falls back to the one before
   const x = word(6, { f: 2 });
   E.fit(x, "formsRegular");
   assert.deepEqual([x.s, x.f], [4, 0]);
 });
 
-test("right answers until a verb is learned: regular 15, fahren 17 (a → ä: du only), sein 25", () => {
+test("right answers until a verb is learned: regular 6, fahren 8 (a → ä: du only), sein 16", () => {
   const ws = Object.fromEntries(formsSet().words.map((w) => [w.id, w]));
   const rightsToLearn = (w) => {
     const irr = F.drillSlots(w);
@@ -1858,7 +1858,7 @@ test("right answers until a verb is learned: regular 15, fahren 17 (a → ä: du
   };
   assert.deepEqual(
     ["arbeiten", "aufstehen", "fahren", "sein"].map((id) => rightsToLearn(ws[id])),
-    [15, 15, 17, 25],
+    [6, 6, 8, 16],
   );
 });
 
@@ -1890,32 +1890,34 @@ test("forms sitting: the irregular persons once; all right passes the step, mist
   // passing step 6 enters step 7 with the right answers kept and a clean slate
   const st2 = { tick: 0, last: null, progress: { v1: word(6, { p: 4, clean: false }) } };
   r = E.endSitting(st2, "v1", true, FCTX());
-  assert.deepEqual([r.entered, st2.progress.v1.s, st2.progress.v1.p, st2.progress.v1.clean], [true, 7, 4, true]);
+  assert.deepEqual([r.entered, st2.progress.v1.s, st2.progress.v1.p, st2.progress.v1.clean], [true, 7, 1, true]);
   // answer() on a sitting step is a sitting of one question
   const st3 = { tick: 0, last: null, progress: { v1: word(6) } };
   r = E.answer(st3, "v1", "ft", true, FCTX());
   assert.deepEqual([r.entered, st3.progress.v1.s, st3.tick], [true, 7, 1]);
 });
 
-test("forms step 7: ten right answers make the word learned; wrong ones keep the count; three send it to step 6", () => {
+test("forms step 7: one right answer makes the word learned; wrong ones before it; three send it to step 6", () => {
+  assert.equal(E.FORMS_NEED, 1);
   const st = { tick: 0, last: null, progress: { v1: word(7) } };
   const e = () => st.progress.v1;
-  for (let i = 1; i < E.FORMS_NEED; i++) {
-    const r = E.answer(st, "v1", "fs", true, FCTX());
-    assert.equal(r.completed, null);
-    assert.equal(e().p, i);
-  }
   E.answer(st, "v1", "fs", false, FCTX());
   E.answer(st, "v1", "fs", false, FCTX());
-  assert.deepEqual([e().s, e().p, e().f, e().clean], [7, 9, 2, false], "two wrong: still at step 7, count kept");
+  assert.deepEqual([e().s, e().p, e().f, e().clean], [7, 0, 2, false], "two wrong: still at step 7");
   const r = E.answer(st, "v1", "fs", true, FCTX());
   assert.equal(r.completed, "first");
   assert.deepEqual([e().iv, e().due, e().p, e().f, e().s], [1, E.addDays(TODAY, 1), 0, 0, 7]);
+  // stored progress of the time of ten sentences (p 1–9 at step 7): fitted, not learned at load, learned by the
+  // next right answer
+  const old = { tick: 0, last: null, progress: { v1: word(7, { p: 6 }) } };
+  E.fit(old.progress.v1, "forms");
+  assert.deepEqual([old.progress.v1.p, old.progress.v1.iv, old.progress.v1.due], [1, 0, null], "not learned at load");
+  assert.equal(E.answer(old, "v1", "fs", true, FCTX()).completed, "first");
   // three wrong answers: back to step 6, the right answers kept
   const st2 = { tick: 0, last: null, progress: { v1: word(7, { p: 6 }) } };
   for (let i = 0; i < 2; i++) assert.equal(E.answer(st2, "v1", "fs", false, FCTX()).dropped, false);
   const d = E.answer(st2, "v1", "fs", false, FCTX());
-  assert.deepEqual([d.dropped, st2.progress.v1.s, st2.progress.v1.p, st2.progress.v1.f], [true, 6, 6, 0]);
+  assert.deepEqual([d.dropped, st2.progress.v1.s, st2.progress.v1.p, st2.progress.v1.f], [true, 6, 1, 0]);
 });
 
 test("forms word reviews: one sentence; a clean one adds a day, mistakes keep the interval, three relearn", () => {
@@ -1940,7 +1942,7 @@ test("forms word reviews: one sentence; a clean one adds a day, mistakes keep th
   E.answer(st, "v1", "fs", false, FCTX());
   r = E.answer(st, "v1", "fs", true, FCTX());
   assert.deepEqual([r.completed, st.progress.v1.iv], ["later", 3]);
-  // three mistakes in a review: back to step 6, learned again from the start (ten right answers)
+  // three mistakes in a review: back to step 6, learned again from the start (one right sentence)
   st.progress.v1 = word(7, { iv: 3 });
   for (let i = 0; i < 3; i++) r = E.answer(st, "v1", "fs", false, FCTX());
   assert.deepEqual([r.dropped, st.progress.v1.s, st.progress.v1.iv], [true, 6, 0]);
@@ -1951,6 +1953,12 @@ test("forms word: RANDOM asks a form in a sentence; a mistake sends it back to s
   const st = { tick: 9, last: null, progress: { v1: word(7, { iv: 3, due: "2099-01-01" }) } };
   const pick = E.randomNext(st, { order: ["v1"], rng: E.seeded(2), track: FCTX().track });
   assert.deepEqual(pick, { id: "v1", ex: "fs" });
+  const regular = { tick: 9, last: null, progress: { r1: word(7, { iv: 2, due: "2099-01-01" }) } };
+  assert.deepEqual(
+    E.randomNext(regular, { order: ["r1"], rng: E.seeded(2), track: () => "formsRegular" }),
+    { id: "r1", ex: "fs" },
+    "a regular verb too",
+  );
   E.randomAnswer(st, "v1", false, { rng: E.seeded(1), track: FCTX().track });
   assert.deepEqual([st.progress.v1.s, st.progress.v1.iv, st.progress.v1.due, st.progress.v1.p], [7, 2, null, 0]);
   const st2 = { tick: 0, last: null, progress: {} };
@@ -1987,7 +1995,7 @@ test("tracks: forms words in the six level buckets of the queue summary; a state
   assert.deepEqual([x.s, x.p], [5, 0]);
   const y = word(5, { p: 3 });
   E.fit(y, "forms");
-  assert.deepEqual([y.s, y.p], [5, 3]);
+  assert.deepEqual([y.s, y.p], [5, 1], "a count above FORMS_NEED is brought down");
 });
 
 test("verbs in progress from the path before (steps 0–8) move once to the same exercise on the new path", () => {
@@ -2008,37 +2016,20 @@ test("verbs in progress from the path before (steps 0–8) move once to the same
     "a regular verb has no sittings: back to typing the infinitive",
   );
   const e = moved(8, "forms", { p: 6, iv: 2, due: "2026-03-29" });
-  assert.deepEqual([e.s, e.p, e.f, e.iv, e.due], [7, 6, 0, 2, "2026-03-29"], "right answers and rest kept");
+  assert.deepEqual([e.s, e.p, e.f, e.iv, e.due], [7, 1, 0, 2, "2026-03-29"], "rest kept, right answers fitted");
   assert.equal(E.migrateFormsStep(word(3), "word"), false, "words without forms are left alone");
 });
 
-test("verbs in their sentence stage take no place in the queue limit; new words keep coming (DESIGN 6.3)", () => {
-  const order = [...Array.from({ length: E.MAX_ACTIVE }, (_, i) => `v${i}`), ...ids(10)];
+test("verbs at their sentence count in the queue limit like every other word (DESIGN 6.3)", () => {
+  assert.equal(E.SENTENCE_ROOM, undefined, "no allowance for a sentence stage");
+  const order = [...Array.from({ length: E.MAX_ACTIVE }, (_, i) => "v" + i), ...ids(10)];
   const ctx = { order, ...FCTX() };
-  const state = (s, extra = {}) => ({
+  const st = {
     tick: 100,
     last: null,
-    progress: Object.fromEntries(order.slice(0, E.MAX_ACTIVE).map((id, i) => [id, word(s, { at: 200 + i, ...extra })])),
-  });
-  // MAX_ACTIVE verbs at their sentences, none young: a new batch comes
-  let st = state(7);
-  let pick = E.next(st, ctx);
-  assert.equal(pick.introduced.length, E.BATCH, "sentence-stage verbs leave room");
-  // the same verbs a step earlier (forms typing) fill the queue: nothing new
-  st = state(6);
-  pick = E.next(st, ctx);
-  assert.equal(pick.introduced.length, 0, "verbs at other steps count");
-  // learned verbs in a review count as other reviews do
-  st = state(7, { iv: 2 });
-  assert.equal(E.next(st, ctx).introduced.length, 0, "reviews count");
-  // beyond SENTENCE_ROOM sentence-stage verbs count again
-  const many = Array.from({ length: E.SENTENCE_ROOM + E.MAX_ACTIVE }, (_, i) => `v${i}`);
-  const st2 = {
-    tick: 100,
-    last: null,
-    progress: Object.fromEntries(many.map((id, i) => [id, word(7, { at: 200 + i })])),
+    progress: Object.fromEntries(order.slice(0, E.MAX_ACTIVE).map((id, i) => [id, word(7, { at: 200 + i })])),
   };
-  assert.equal(E.next(st2, { order: [...many, ...ids(10)], ...FCTX() }).introduced.length, 0, "the cap");
+  assert.equal(E.next(st, ctx).introduced.length, 0, "a full queue of verbs at their sentence: nothing new");
 });
 
 test("debug placeAt: the word placed comes next, also right after a sentence of another verb", () => {
@@ -2051,16 +2042,13 @@ test("debug placeAt: the word placed comes next, also right after a sentence of 
   assert.equal(E.next(st, { order: ["v1", "v2", "w0001"], ...FCTX() }).id, "v2");
 });
 
-test("after a sentence of a verb comes another kind of exercise when one is due", () => {
+test("after a sentence of a verb the earliest due word comes, another sentence too", () => {
   const st = {
     tick: 50,
     last: "v1",
     progress: { v1: word(7, { at: 60 }), v2: word(7, { at: 10 }), w0001: word(3, { at: 20 }) },
   };
-  const ctx = { order: ["v1", "v2", "w0001"], ...FCTX() };
-  assert.equal(E.next(st, ctx).id, "w0001", "the earlier sentence of v2 waits for its turn");
-  st.last = "w0001";
-  assert.equal(E.next(st, ctx).id, "v2", "after another exercise the sentence comes");
+  assert.equal(E.next(st, { order: ["v1", "v2", "w0001"], ...FCTX() }).id, "v2");
 });
 
 test("words without forms behave exactly as before when a track is given", () => {

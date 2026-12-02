@@ -235,7 +235,7 @@ console.log(
   `sets: ${enabled.join(" + ")} (${order.length} words, ${formsWords.length} with forms), goal = ${enabled[0]} (${goal.size} words)`,
 );
 console.log(
-  `engine: LOW_WATER ${E.LOW_WATER}, MAX_ACTIVE ${E.MAX_ACTIVE}, SENTENCE_ROOM ${E.SENTENCE_ROOM}, BATCH ${E.BATCH}, GAP_OK ${E.GAP_OK.join("..")}, GAP_BAD ${E.GAP_BAD.join("..")}`,
+  `engine: LOW_WATER ${E.LOW_WATER}, MAX_ACTIVE ${E.MAX_ACTIVE}, BATCH ${E.BATCH}, GAP_OK ${E.GAP_OK.join("..")}, GAP_BAD ${E.GAP_BAD.join("..")}`,
 );
 console.log("");
 console.log(

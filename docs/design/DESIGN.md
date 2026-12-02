@@ -1,4 +1,4 @@
-# deu-trainer: design
+# Deutsch Trainer (deu-trainer): design
 
 An offline phone app (PWA) for learning German A1 vocabulary (Russian speakers). One user, no backend, progress on the device. Sister project of
 `~/workspace/lebenindeutschland`: same stack, same build and repo conventions (read its `AGENTS.md`).
