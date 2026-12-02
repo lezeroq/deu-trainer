@@ -680,3 +680,103 @@ missing word itself cannot be tapped, the others can.
   without counts; after a sentence nothing counts the right answers. The `?debug` level buttons of the word page
   set internal steps and are labelled with levels. Typing screens keep the field near the top and scroll it just
   above an on-screen keyboard (visual viewport).
+
+## 12. Drills: practice by topic (owner's request, 2026-12-02)
+
+Learning (section 6) decides what comes next. A drill is the learner's own choice of one topic: only exercises of
+that topic, only over words already learned. It teaches no new words and is no part of the schedule.
+
+### 12.1 Topics
+
+| Topic id   | Shown as                      | An item                                         | Exercise                                                    |
+| ---------- | ----------------------------- | ----------------------------------------------- | ----------------------------------------------------------- |
+| `articles` | "Артикли" / "Articles"        | a learned noun with an article (`a`)            | the article exercise (section 13)                           |
+| `forms`    | "Формы глаголов" / "Verb forms" | one person (slot) of a learned verb with `conj` | forms typing of that person, "du \_\_\_ (sein)", as level 4a |
+
+- **Learned** is `iv >= 1` (`engine.isLearned`), among the words of the enabled sets and groups. A resting word
+  counts; a word on its first way through the levels does not.
+- The `forms` topic asks every slot the verb has, regular ones too: the topic is the present tense as a whole.
+  An irregular slot (11.3) is three times as likely to be asked as a regular one.
+- A topic is one entry of a registry in `app/js/drills.js` (pure): its id, `items(words, progress)` (what can be
+  asked) and `exercise(item)` (which exercise shows it). A new topic is one entry, plus its exercise if none
+  fits. No other code names a topic id; the names shown are in `i18n.js`.
+
+### 12.2 What is asked next
+
+A drill is endless and can be left at any time. Each item has a record `{ n, w, d, x }`: answers, wrong answers,
+the day of the last answer, `x = 1` when the last answer was wrong.
+
+1. An item answered wrong comes back after 3 to 6 other items, again and again until it is answered right.
+2. Otherwise an item is drawn at random by weight: 1, times 4 if its last answer in an earlier run was wrong
+   (`x`), times 2 if it was never asked (`n = 0`), times 3 for an irregular slot of the `forms` topic.
+3. Never the item just shown, and in `forms` not the same verb twice in a row, unless nothing else is left.
+
+### 12.3 What an answer does
+
+- Nothing in the learning state: `learn` is not touched (no `tick`, no `n`/`w` of the word, no interval, no
+  return to the queue). A missed article does not send the noun's spelling back to be learned. Whether a miss
+  should bring the item back on a schedule of its own is left to the change of the review schedule.
+- The item's record is updated and stored at once.
+- The day's statistics count it as RANDOM's answers are counted: an exercise, a right answer if it was one, and
+  the time spent.
+
+### 12.4 Storage
+
+`drills` is a fourth stored part next to `settings`, `learn` and `days` (`da1:v2:drills`), and an optional key
+of the backup (format 2 stays; a backup without it loads as before):
+
+```jsonc
+{
+  "articles": { "a1-core:w0007": { "n": 4, "w": 1, "d": "2026-12-02", "x": 0 } },
+  "forms": { "artsiom-a1-lessons:sein|du": { "n": 2, "w": 0, "d": "2026-12-02", "x": 0 } },
+}
+```
+
+The key of an item is the word's progress key, plus `|` and the slot for `forms`. The backup check accepts any
+topic id of lower-case letters, digits and hyphens (a backup may know more topics) and checks every record
+strictly. Records of words that are not loaded are kept, as progress is. "Reset progress" clears `drills`; a
+backup under another app name (legacy conversion) has none.
+
+### 12.5 Screens
+
+- **Home:** a "Тренировка" / "Drills" button under RANDOM, shown once any topic has at least `DRILL_MIN = 5`
+  items. The done-for-today screen offers it next to RANDOM.
+- **Drills:** the list of topics, one large button each: the name, the number of words it covers, and the number
+  of items whose last answer was wrong when there are any. A topic with fewer than `DRILL_MIN` items is shown
+  disabled with its count.
+- **A drill run:** the exercise screen with the topic's name as the badge (no level). No "Уже знаю" button; "?"
+  counts as a wrong answer. After a **right** answer there is no feedback sheet: the answer is confirmed in
+  place (the picked article or the typed form turns to the right-answer colour and the whole word is shown) and
+  the next exercise comes by itself after 0.7 s; a tap moves on at once. After a **wrong** answer the usual
+  feedback sheet opens (the right answer against the given one, the word, the gloss, for a verb its table of
+  forms with the asked person marked as after a wrong sentence) and waits for "Дальше". Closing the run returns
+  to the Drills screen.
+- No texts that explain the screen (owner's rule).
+
+### 12.6 Engineering
+
+- `app/js/drills.js`: the registry, the items of a topic, the choice of 12.2 (with `rng` passed in), the record
+  update. Pure; unit tests for each rule with a seeded generator, and for the backup check of `drills`.
+- e2e: Drills from the home screen with a learned state (`?debug` helpers), a right answer (moves on by itself)
+  and a wrong one (sheet) in the `forms` topic, the disabled topic, light and dark at 390×844.
+- The `articles` topic is entered into the registry once the exercise of section 13 exists.
+
+## 13. The article exercise (owner's request, 2026-12-02)
+
+An exercise that asks nothing but the article of a noun. Exercise id `art`.
+
+- **For which words:** a noun with at least one article in `a`. Nothing else decides it.
+- **Screen:** the noun without its article, large, with a gap before it ("\_\_\_ Tisch"); under it the gloss (it
+  tells apart nouns written the same, der See and die See); the three buttons der, die, das in that order,
+  large enough for a thumb. A tap on a button is the answer; there is no "Проверить". "?" counts as wrong.
+- **Right** when the tapped article is one of `a` (`exercises.articleRight`). A noun with two articles: either
+  is right, and the feedback shows both.
+- **After the answer** the feedback sheet of every exercise: right or wrong, the tapped article against the
+  right one after a mistake, the whole word with article and plural, the gloss, one example, the speaker button.
+  With auto-play on, the word is spoken with its article.
+- **Where it is used:** the `articles` topic of the drills (section 12). In learning nothing changes: levels 3,
+  4 and 5a keep their article question (section 2).
+- **Engineering:** the pure part in `exercises.js` (which words, building the exercise, judging), the screen in
+  `app.js`, texts in `i18n.js`. Outside a drill the badge reads "Артикль" / "Article". Under `?debug` the word
+  page of a noun has a button that opens the exercise for that word, so the e2e test reaches it without the
+  drills: a right and a wrong answer, a noun with two articles, a long noun ("Sehenswürdigkeit"), light and dark.

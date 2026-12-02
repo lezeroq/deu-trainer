@@ -58,7 +58,7 @@ linting and the end-to-end test.
 make setup      # once: npm ci + uv sync (linters, formatters, e2e driver)
 make            # build dist/deu-trainer/ from app/ and data/
 make serve      # http://127.0.0.1:8789/deu-trainer/   (add ?debug for the test helpers)
-make check      # lint (black, isort, pyright, eslint, prettier), unit tests, data validators, public-text check
+make check      # lint (black, isort, pyright, eslint, prettier), unit tests, data validators
 make e2e        # click through every screen in headless Chrome; screenshots in build/e2e/
 make simulate   # play a virtual learner against the engine and print the queue numbers
 make check-sets # check your own sets in sets/ with the app's set check

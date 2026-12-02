@@ -57,7 +57,7 @@ The lead reviews every result before it goes live and sends it back to the same 
 make setup      # once: npm ci + uv sync
 make            # build dist/deu-trainer/
 make serve      # http://127.0.0.1:8789/deu-trainer/  (?debug: jump words to levels, shift the clock)
-make check      # lint, unit tests, data validators, public-text check; run before every commit
+make check      # lint, unit tests, data validators; run before every commit
 make e2e        # screenshots in build/e2e/ (CHROME=/path/to/chrome if not /usr/bin/google-chrome)
 make e2e-run WEB=<dir>   # the same against a build in <dir>/deu-trainer, without building (no deploy)
 make check-sets # the app's set check on sets/*.json
