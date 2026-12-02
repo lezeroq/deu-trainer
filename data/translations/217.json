@@ -10,7 +10,7 @@
   "Du [[reservierst]] immer zu spät.": "Ты всегда бронируешь слишком поздно.",
   "Wann [[reserviert]] ihr das Hotel?": "Когда вы бронируете отель?",
   "Ihr [[reserviert]] einen Tisch für sechs Personen.": "Вы бронируете столик на шесть человек.",
-  "[[Reserviert]] ihr auch ein Taxi?": "Вы и такси тоже бронируете?",
+  "[[Reserviert]] ihr auch ein Zimmer?": "Вы и номер тоже бронируете?",
   "Wo [[reserviert]] ihr die Plätze?": "Где вы бронируете места?",
   "Warum [[reserviert]] ihr nicht im Internet?": "Почему вы не бронируете через интернет?",
   "Ihr [[reserviert]] zu spät.": "Вы бронируете слишком поздно."
@@ -73,7 +73,7 @@
   "Ich [[komme]] heute nicht [[vorbei]].": "Сегодня я не зайду.",
   "Wann [[komme]] ich bei dir [[vorbei]]?": "Когда мне зайти к тебе?",
   "Ich [[komme]] am Wochenende [[vorbei]].": "Я зайду в выходные.",
-  "Ich [[komme]] am Bahnhof [[vorbei]].": "Я прохожу мимо вокзала.",
+  "Ich [[komme]] nach der Arbeit [[vorbei]].": "Я зайду после работы.",
   "[[Kommst]] du heute [[vorbei]]?": "Ты сегодня зайдёшь?",
   "Du [[kommst]] doch am Abend [[vorbei]]?": "Ты же зайдёшь вечером?",
   "[[Kommst]] du am Sonntag [[vorbei]]?": "Ты зайдёшь в воскресенье?",
@@ -82,7 +82,7 @@
   "Warum [[kommst]] du nicht [[vorbei]]?": "Почему ты не заходишь?",
   "Mein Nachbar [[kommt]] gleich [[vorbei]].": "Мой сосед сейчас зайдёт.",
   "Er [[kommt]] heute Abend [[vorbei]].": "Он зайдёт сегодня вечером.",
-  "Wann [[kommt]] der Bus [[vorbei]]?": "Когда мимо проедет автобус?",
+  "Wann [[kommt]] der Arzt [[vorbei]]?": "Когда зайдёт врач?",
   "Meine Freundin [[kommt]] morgen [[vorbei]].": "Моя подруга завтра зайдёт.",
   "Der Chef [[kommt]] am Nachmittag [[vorbei]].": "Начальник зайдёт после обеда.",
   "Sie [[kommt]] nie [[vorbei]].": "Она никогда не заходит.",
@@ -117,7 +117,7 @@
   "Ihr [[kommt]] doch [[mit]]?": "Вы же пойдёте с нами?",
   "Warum [[kommt]] ihr nicht [[mit]]?": "Почему вы не идёте с нами?",
   "[[Kommt]] ihr ins Kino [[mit]]?": "Вы пойдёте с нами в кино?",
-  "Ihr [[kommt]] gern [[mit]]!": "Вы же с удовольствием пойдёте с нами!"
+  "Ihr [[kommt]] morgen [[mit]]!": "Завтра вы идёте с нами!"
  },
  "w0818": {
   "Ich [[komme]] nicht [[rein]].": "Я не могу войти.",
@@ -163,7 +163,7 @@
   "Du [[kommst]] doch morgen [[wieder]]?": "Ты же завтра придёшь снова?",
   "[[Kommst]] du um fünf Uhr [[wieder]]?": "Ты вернёшься в пять часов?",
   "Warum [[kommst]] du nicht [[wieder]]?": "Почему ты не приходишь снова?",
-  "Du [[kommst]] nie [[wieder]].": "Ты никогда не возвращаешься.",
+  "Du [[kommst]] nie [[wieder]].": "Ты больше никогда не придёшь.",
   "Er [[kommt]] bald [[wieder]].": "Он скоро вернётся.",
   "Meine Mutter [[kommt]] am Abend [[wieder]].": "Моя мама вернётся вечером.",
   "Wann [[kommt]] der Chef [[wieder]]?": "Когда вернётся начальник?",
@@ -180,7 +180,7 @@
   "Wann [[kommt]] ihr [[wieder]]?": "Когда вы вернётесь?",
   "Ihr [[kommt]] doch bald [[wieder]]?": "Вы же скоро придёте снова?",
   "[[Kommt]] ihr heute Abend [[wieder]]?": "Вы вернётесь сегодня вечером?",
-  "Ihr [[kommt]] nie [[wieder]]!": "Вы никогда не возвращаетесь!",
+  "Ihr [[kommt]] nie [[wieder]]!": "Вы больше никогда не придёте!",
   "Warum [[kommt]] ihr nicht [[wieder]]?": "Почему вы не приходите снова?"
  },
  "w0399": {

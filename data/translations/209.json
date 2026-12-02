@@ -15,7 +15,7 @@
   "Er [[leitet]] eine Schule.": "Он руководит школой.",
   "Herr Weber [[leitet]] die Firma.": "Господин Вебер руководит фирмой.",
   "Meine Mutter [[leitet]] ein Hotel.": "Моя мама управляет отелем.",
-  "Sabine [[leitet]] das Team.": "Сабине руководит командой.",
+  "Sabine [[leitet]] das Team.": "Сабина руководит командой.",
   "Wer [[leitet]] den Kurs?": "Кто ведёт курс?",
   "Der Chef [[leitet]] die Gruppe nicht gut.": "Начальник плохо руководит группой.",
   "Wir [[leiten]] das Team zusammen.": "Мы вместе руководим командой.",
@@ -104,7 +104,7 @@
   "Die Angebote [[klingen]] interessant.": "Предложения звучат интересно."
  },
  "w1043": {
-  "Ich [[heirate]] nicht gern.": "Я не люблю жениться.",
+  "Ich [[heirate]] bald.": "Я скоро женюсь.",
   "Ich [[heirate]] dich!": "Я выхожу за тебя замуж!",
   "Ich [[heirate]] im Herbst in Wien.": "Осенью я женюсь в Вене.",
   "Ich [[heirate]] nie.": "Я никогда не женюсь.",
@@ -130,13 +130,13 @@
   "Wann [[wanderst]] du?": "Когда ты идёшь в поход?",
   "Du [[wanderst]] viel.": "Ты много ходишь в походы.",
   "[[Wanderst]] du am Samstag?": "Ты в субботу идёшь в поход?",
-  "Du [[wanderst]] sehr schnell.": "Ты ходишь очень быстро.",
+  "Du [[wanderst]] sehr schnell.": "Ты очень быстро идёшь в походе.",
   "Mein Vater [[wandert]] gern.": "Мой отец любит ходить в походы.",
   "Wer [[wandert]] mit?": "Кто идёт в поход?",
   "Wo [[wandert]] ihr?": "Где вы ходите в походы?",
   "Wann [[wandert]] ihr?": "Когда вы идёте в поход?",
   "[[Wandert]] ihr im Winter?": "Вы ходите в походы зимой?",
-  "Ihr [[wandert]] zu schnell.": "Вы идёте слишком быстро.",
+  "Ihr [[wandert]] zu schnell.": "Вы слишком быстро идёте в походе.",
   "[[Wandert]] ihr heute bis zum See?": "Вы сегодня идёте пешком до озера?"
  },
  "w0588": {
@@ -212,7 +212,7 @@
   "Die Kinder [[stören]] mich nicht.": "Дети мне не мешают.",
   "Die Autos [[stören]] uns nachts.": "Машины мешают нам ночью.",
   "Wir [[stören]] nicht lange.": "Мы не будем долго мешать.",
-  "[[Stört]] ihr Papa?": "Вы мешаете папе?",
+  "[[Stört]] ihr Anna?": "Вы мешаете Анне?",
   "Ihr [[stört]] mich nicht.": "Вы мне не мешаете.",
   "Ihr [[stört]] die Nachbarn.": "Вы мешаете соседям.",
   "Warum [[stört]] ihr den Kurs?": "Почему вы мешаете занятию?",
@@ -294,7 +294,7 @@
   "Wie [[funktionieren]] die Computer?": "Как работают компьютеры?",
   "Die Autos [[funktionieren]] gut.": "Машины хорошо работают.",
   "Die Uhren [[funktionieren]] nicht mehr.": "Часы больше не работают.",
-  "Wir [[funktionieren]] ohne Kaffee nicht.": "Без кофе мы не функционируем.",
+  "Die Lampen [[funktionieren]] nicht mehr.": "Лампы больше не работают.",
   "Wie [[funktionieren]] die Fernseher hier?": "Как здесь работают телевизоры?"
  }
 }

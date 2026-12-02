@@ -2,20 +2,20 @@
  "w0936": {
   "Heute [[grille]] ich Würste.": "Сегодня я жарю сосиски на гриле.",
   "Ich [[grille]] nicht gern Fisch.": "Я не люблю жарить рыбу на гриле.",
-  "Ich [[grille]] heute Abend für alle.": "Сегодня вечером я жарю гриль на всех.",
-  "[[Grillst]] du gern Gemüse?": "Ты любишь овощи на гриле?",
+  "Ich [[grille]] heute Abend für alle.": "Сегодня вечером я жарю на гриле для всех.",
+  "[[Grillst]] du gern Gemüse?": "Ты любишь жарить овощи на гриле?",
   "Was [[grillst]] du heute Abend?": "Что ты жаришь на гриле сегодня вечером?",
   "Du [[grillst]] sehr gut.": "Ты очень хорошо готовишь на гриле.",
-  "Wo [[grillst]] du am Samstag?": "Где ты будешь жарить гриль в субботу?",
+  "Wo [[grillst]] du am Samstag?": "Где ты будешь жарить на гриле в субботу?",
   "[[Grillst]] du auch Würste?": "Ты жаришь и сосиски?",
-  "Warum [[grillst]] du nicht im Garten?": "Почему ты не жаришь гриль в саду?",
-  "Mein Bruder [[grillt]] jeden Samstag.": "Мой брат жарит гриль каждую субботу.",
-  "Der Chef [[grillt]] heute für alle.": "Шеф сегодня жарит гриль для всех.",
+  "Warum [[grillst]] du nicht im Garten?": "Почему ты не жаришь на гриле в саду?",
+  "Mein Bruder [[grillt]] jeden Samstag.": "Мой брат каждую субботу жарит на гриле.",
+  "Der Chef [[grillt]] heute für alle.": "Шеф сегодня жарит на гриле для всех.",
   "Was [[grillt]] ihr heute?": "Что вы сегодня жарите на гриле?",
-  "Wo [[grillt]] ihr im Sommer?": "Где вы жарите гриль летом?",
+  "Wo [[grillt]] ihr im Sommer?": "Где вы жарите на гриле летом?",
   "Ihr [[grillt]] sehr gut.": "Вы очень хорошо готовите на гриле.",
   "[[Grillt]] ihr auch Gemüse?": "Вы и овощи жарите на гриле?",
-  "Warum [[grillt]] ihr nicht im Garten?": "Почему вы не жарите гриль в саду?"
+  "Warum [[grillt]] ihr nicht im Garten?": "Почему вы не жарите на гриле в саду?"
  },
  "w0940": {
   "Ich [[rieche]] Kaffee in der Küche.": "Я чувствую запах кофе на кухне.",
@@ -112,7 +112,7 @@
   "Am Wochenende [[klettere]] ich in den Bergen.": "По выходным я лазаю по горам.",
   "Ich [[klettere]] nicht gern.": "Я не люблю лазить.",
   "Ich [[klettere]] jeden Samstag mit Paul.": "Я каждую субботу хожу лазить с Паулем.",
-  "Warum [[klettere]] ich auf das Dach?": "Почему я лезу на крышу?",
+  "Ich [[klettere]] heute auf den Berg.": "Сегодня я лезу на гору.",
   "Ich [[klettere]] schon seit einem Jahr.": "Я занимаюсь скалолазанием уже год.",
   "[[Kletterst]] du gern?": "Ты любишь лазить?",
   "Du [[kletterst]] sehr gut.": "Ты очень хорошо лазаешь.",
@@ -140,7 +140,7 @@
   "Ihr [[klettert]] sehr gut.": "Вы очень хорошо лазаете."
  },
  "w1451": {
-  "Ich [[ergänze]] die Nummer im Formular.": "Я дописываю номер в формуляре.",
+  "Ich [[ergänze]] die Nummer im Formular.": "Я дописываю номер в бланке.",
   "Du [[ergänzt]] die Nummer.": "Ты дописываешь номер.",
   "Was [[ergänzt]] du hier?": "Что ты здесь дополняешь?",
   "Wann [[ergänzt]] du die Antwort?": "Когда ты дополнишь ответ?",
@@ -148,7 +148,7 @@
   "Du [[ergänzt]] den Text richtig.": "Ты правильно дополняешь текст.",
   "Wie [[ergänzt]] ihr den Text?": "Как вы дополняете текст?",
   "[[Ergänzt]] ihr die Nummer?": "Вы дописываете номер?",
-  "Ihr [[ergänzt]] die Aufgabe.": "Вы дополняете задание.",
+  "Ihr [[ergänzt]] die Antwort.": "Вы дополняете ответ.",
   "Wann [[ergänzt]] ihr die Namen?": "Когда вы допишете имена?"
  },
  "w0509": {

@@ -41,7 +41,7 @@
   "Wir [[haben]] drei Zimmer.": "У нас три комнаты.",
   "Die Kinder [[haben]] heute keine Schule.": "У детей сегодня нет школы.",
   "[[Habt]] ihr heute Abend Zeit?": "У вас сегодня вечером есть время?",
-  "Was [[habt]] ihr heute vor?": "Какие у вас планы на сегодня?",
+  "[[Habt]] ihr heute Hunger?": "Вы сегодня голодны?",
   "Ihr [[habt]] ein schönes Haus.": "У вас красивый дом.",
   "Wann [[habt]] ihr Pause?": "Когда у вас перерыв?",
   "Ihr [[habt]] viel Arbeit.": "У вас много работы."
@@ -109,7 +109,7 @@
   "Das Kind [[sieht]] einen Hund.": "Ребёнок видит собаку.",
   "Man [[sieht]] hier nichts.": "Здесь ничего не видно.",
   "Wir [[sehen]] das Meer.": "Мы видим море.",
-  "Wann [[sehen]] wir den Film?": "Когда мы смотрим фильм?",
+  "Wann [[sehen]] wir den Film?": "Когда мы будем смотреть фильм?",
   "[[Seht]] ihr den Berg dort?": "Вы видите вон ту гору?",
   "Was [[seht]] ihr da?": "Что вы там видите?",
   "Wen [[seht]] ihr dort?": "Кого вы там видите?",
@@ -229,7 +229,7 @@
   "Du [[gibst]] mir den Schlüssel.": "Ты даёшь мне ключ.",
   "[[Gibst]] du mir bitte das Buch?": "Ты дашь мне, пожалуйста, книгу?",
   "Was [[gibst]] du ihm?": "Что ты ему даёшь?",
-  "[[Gibst]] du ihr die Blumen?": "Ты даришь ей цветы?",
+  "[[Gibst]] du ihr die Blumen?": "Ты даёшь ей цветы?",
   "Du [[gibst]] dem Hund Wasser.": "Ты даёшь собаке воду.",
   "Wir [[geben]] dem Kind Wasser.": "Мы даём ребёнку воду.",
   "Wir [[geben]] Anna das Buch.": "Мы даём Анне книгу.",
@@ -237,7 +237,7 @@
   "[[Gebt]] ihr mir das Geld?": "Вы дадите мне деньги?",
   "Ihr [[gebt]] ihm die Hand.": "Вы пожимаете ему руку.",
   "Wann [[gebt]] ihr uns Bescheid?": "Когда вы дадите нам знать?",
-  "Ihr [[gebt]] ein Fest?": "Вы устраиваете праздник?"
+  "[[Gebt]] ihr Anna das Buch?": "Вы даёте Анне книгу?"
  },
  "w0381": {
   "Ich [[finde]] die Idee gut.": "Я считаю эту идею хорошей.",
@@ -275,7 +275,7 @@
  "w0764": {
   "Ich [[meine]] Anna.": "Я имею в виду Анну.",
   "Ich [[meine]] den Mann dort.": "Я имею в виду вон того мужчину.",
-  "Ich [[meine]] das nicht so.": "Я не это имел в виду.",
+  "Ich [[meine]] das nicht so.": "Я не это имею в виду.",
   "Ich [[meine]] dich nicht.": "Я не тебя имею в виду.",
   "Was [[meinst]] du dazu?": "Что ты об этом думаешь?",
   "[[Meinst]] du den Mann dort?": "Ты имеешь в виду вон того мужчину?",
@@ -298,7 +298,7 @@
   "[[Meint]] ihr, er kommt?": "Как думаете, он придёт?"
  },
  "w0946": {
-  "Du [[sollst]] das nicht essen.": "Тебе нельзя это есть.",
+  "Du [[sollst]] das nicht essen.": "Тебе не следует это есть.",
   "[[Sollst]] du heute arbeiten?": "Тебе сегодня нужно работать?",
   "Was [[sollst]] du kaufen?": "Что тебе нужно купить?",
   "Wann [[sollst]] du kommen?": "Когда тебе нужно прийти?",

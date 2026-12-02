@@ -57,7 +57,7 @@
   "Wann [[schalten]] wir den Drucker [[ein]]?": "Когда мы включим принтер?",
   "Die Kinder [[schalten]] den Computer [[ein]].": "Дети включают компьютер.",
   "Sie [[schalten]] die Kaffeemaschine [[ein]].": "Они включают кофемашину.",
-  "Wir [[schalten]] das Handy nicht [[ein]].": "Мы не включаем телефоны.",
+  "Wir [[schalten]] das Handy nicht [[ein]].": "Мы не включаем телефон.",
   "[[Schaltet]] ihr den Fernseher [[ein]]?": "Вы включите телевизор?",
   "Ihr [[schaltet]] den Herd [[ein]].": "Вы включаете плиту.",
   "Warum [[schaltet]] ihr die Lampe [[ein]]?": "Почему вы включаете лампу?",
@@ -217,7 +217,7 @@
   "Ihr [[gratuliert]] dem Paar zur Hochzeit.": "Вы поздравляете пару со свадьбой.",
   "Wem [[gratuliert]] ihr?": "Кого вы поздравляете?",
   "[[Gratuliert]] ihr Tim zum Geburtstag?": "Вы поздравляете Тима с днём рождения?",
-  "Wann [[gratuliert]] ihr Lena zum Job?": "Когда вы поздравите Лену с новой работой?"
+  "Wann [[gratuliert]] ihr Lena zum Geburtstag?": "Когда вы поздравите Лену с днём рождения?"
  },
  "w0759": {
   "Ich [[räume]] das Badezimmer [[auf]].": "Я убираю ванную.",
@@ -241,10 +241,10 @@
  "w0999": {
   "Ich [[registriere]] mich online.": "Я регистрируюсь онлайн.",
   "Ich [[registriere]] mich für den Kurs.": "Я регистрируюсь на курс.",
-  "Ich [[registriere]] mich hier mit meiner E-Mail-Adresse.": "Я регистрируюсь здесь по своему электронному адресу.",
+  "Ich [[registriere]] mich hier mit meiner E-Mail-Adresse.": "Я регистрируюсь здесь со своим адресом электронной почты.",
   "Wo [[registriere]] ich mich?": "Где мне зарегистрироваться?",
   "Ich [[registriere]] mich nicht gern im Internet.": "Я не люблю регистрироваться в интернете.",
-  "Ich [[registriere]] mich für den Newsletter.": "Я подписываюсь на рассылку.",
+  "Ich [[registriere]] mich für den Newsletter.": "Я регистрируюсь на получение рассылки.",
   "[[Registrierst]] du dich auch?": "Ты тоже регистрируешься?",
   "Du [[registrierst]] dich für den Workshop.": "Ты регистрируешься на воркшоп.",
   "Wann [[registrierst]] du dich für das Festival?": "Когда ты регистрируешься на фестиваль?",
@@ -252,7 +252,7 @@
   "Du [[registrierst]] dich an der Rezeption.": "Ты регистрируешься на ресепшене.",
   "Du [[registrierst]] dich mit deinem Namen.": "Ты регистрируешься под своим именем.",
   "Er [[registriert]] sich online.": "Он регистрируется онлайн.",
-  "Mein Sohn [[registriert]] sich für den Tanzkurs.": "Мой сын записывается на танцы.",
+  "Mein Sohn [[registriert]] sich für den Tanzkurs.": "Мой сын регистрируется на танцевальный курс.",
   "Sie [[registriert]] sich im Hotel.": "Она регистрируется в отеле.",
   "Die Rezeption [[registriert]] den Gast.": "Ресепшен регистрирует гостя.",
   "Man [[registriert]] sich hier schnell.": "Здесь быстро регистрируются.",
@@ -268,7 +268,7 @@
   "Wo [[registriert]] ihr euch?": "Где вы регистрируетесь?",
   "Warum [[registriert]] ihr euch nicht?": "Почему вы не регистрируетесь?",
   "[[Registriert]] ihr euch bitte hier?": "Зарегистрируйтесь, пожалуйста, здесь.",
-  "Ihr [[registriert]] euch für den Yoga-Kurs.": "Вы записываетесь на курс йоги."
+  "Ihr [[registriert]] euch für den Yoga-Kurs.": "Вы регистрируетесь на курс йоги."
  },
  "w1797": {
   "Ich [[steige]] in Frankfurt [[um]].": "Я пересаживаюсь во Франкфурте.",
@@ -277,7 +277,7 @@
   "Du [[steigst]] nicht in Bremen [[um]].": "Ты не пересаживаешься в Бремене.",
   "Wann [[steigst]] du [[um]]?": "Когда ты пересаживаешься?",
   "Du [[steigst]] mit dem Koffer [[um]].": "Ты пересаживаешься с чемоданом.",
-  "[[Steigst]] du hier in den ICE [[um]]?": "Ты пересаживаешься здесь на ИЦЕ?",
+  "[[Steigst]] du hier in den ICE [[um]]?": "Ты пересаживаешься здесь на ICE?",
   "Mein Vater [[steigt]] am Hauptbahnhof [[um]].": "Мой отец пересаживается на главном вокзале.",
   "Man [[steigt]] hier in den Regionalzug [[um]].": "Здесь пересаживаются на региональный поезд.",
   "Tom [[steigt]] in Paris [[um]].": "Том пересаживается в Париже.",
