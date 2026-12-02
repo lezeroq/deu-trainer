@@ -259,6 +259,15 @@ The bottom tab bar has four tabs: **Учить**, **Слова**, **Статис
 | **Статистика**          | Section 8                                                                                                                                                                                                                                                                          |
 | **Настройки** (Settings) | The enabled sets with a button to the Sets screen (10.6); the ask-for-articles switch; the auto-play sound switch; the review target (14.1); the interface language; the theme (system, light or dark); export, import and reset of progress; About (what the app contains, licences, version) |
 
+**Swiping a word in "Слова"** (owner's request, 2026-12-02). A row of the list can be swiped, as mail is archived or deleted on an iPhone, in two stages:
+
+- **Swipe left** shows a green "Уже знаю" button at the right edge of the row. **Swipe right** shows a red "Учить заново" button at the left edge. Only a word with progress has "Учить заново"; a new word does not move to the right.
+- **Stage one.** A short swipe, past the width of the button, leaves the row open with the button in view. A tap on the button does the action. A tap anywhere else, a scroll of the list, or a swipe of another row closes it; the tap on the open row itself does not open the word.
+- **Stage two.** A long swipe, past half the row's width, makes the button fill the row; letting go there does the action at once. Letting go before that snaps back to stage one or to closed.
+- **The actions** are those of the word's card: "Уже знаю" marks the word learned (6.2), "Учить заново" makes it new again. Both show a toast with "Отменить", which puts the word back as it was (for "Учить заново" too, so a swipe by mistake loses nothing).
+- After the action the row shows the new dots, or leaves the list if the filter no longer matches it. The list keeps its scroll position, search and filter.
+- A swipe starts only when the finger moves more sideways than up or down, so scrolling the list works as before. A tap on a closed row opens the word as before. The card stays the way to do both actions without a swipe.
+
 Design:
 
 - The app is phone first, 360–430 px wide, for one-hand use. Tap targets are at least 48 px.
