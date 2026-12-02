@@ -4,7 +4,8 @@
 # Only the deploy job sees CLOUDFLARE_API_TOKEN: it is an environment secret of `production`, which accepts main
 # only, and only its last step gets it. That step runs the pinned wrangler of tools/deploy/package-lock.json on
 # files built by the build job, which had no secrets. Settings are variables of the environment:
-# CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_ZONE_ID, DEPLOY_HOST (tools/deploy/deploy.sh).
+# CLOUDFLARE_ACCOUNT_ID and DEPLOY_HOST (tools/deploy/deploy.sh). Deploys never touch routes: the route is
+# created once by hand in the Cloudflare dashboard, so the token needs no zone permission.
 name: deploy
 
 on:
@@ -77,6 +78,5 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_ZONE_ID: ${{ vars.CLOUDFLARE_ZONE_ID }}
           DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
         run: make deploy-upload

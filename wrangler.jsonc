@@ -1,15 +1,16 @@
 // The Cloudflare Worker that serves the app: static files only, no script. This file is a template:
-// tools/deploy/deploy.sh fills in the ${...} values from the environment and writes build/deploy/wrangler.jsonc,
-// which is what wrangler reads (`make deploy`). Running wrangler on this file directly fails on purpose.
+// tools/deploy/deploy.sh fills in ${CLOUDFLARE_ACCOUNT_ID} from the environment and writes
+// build/deploy/wrangler.jsonc, which is what wrangler reads (`make deploy`). Running wrangler on this file directly
+// fails on purpose.
+//
+// No `routes` here, on purpose: the route `<host>/deu-trainer*` is created once by hand in the dashboard, and
+// deploys never touch it, so the deploy token needs no zone permission. deploy.sh refuses a config with routes.
 {
   "$schema": "./tools/deploy/node_modules/wrangler/config-schema.json",
   "name": "deu-trainer",
   "compatibility_date": "2026-12-01",
   "account_id": "${CLOUDFLARE_ACCOUNT_ID}",
-  // The path is the app's own (the manifest's scope); the host and zone belong to whoever deploys it.
-  // `deu-trainer*` matches /deu-trainer, /deu-trainer/ and everything below (and /deu-trainerX, which 404s).
-  // zone_id instead of zone_name: wrangler then needs no Zone Read permission to look the zone up.
-  "routes": [{ "pattern": "${DEPLOY_HOST}/deu-trainer*", "zone_id": "${CLOUDFLARE_ZONE_ID}" }],
+  // Must stay false: without routes, wrangler would turn workers.dev on. deploy.sh checks both lines.
   "workers_dev": false,
   "preview_urls": false,
   "send_metrics": false,

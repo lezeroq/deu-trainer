@@ -6,16 +6,18 @@
 #
 # Settings, from the environment or else from $DEPLOY_ENV_FILE (KEY=VALUE lines, mode 600, outside the repo):
 #   CLOUDFLARE_API_TOKEN   the API token (not needed for --dry-run)
-#   CLOUDFLARE_ACCOUNT_ID  32 hex digits
-#   CLOUDFLARE_ZONE_ID     32 hex digits, the zone that DEPLOY_HOST belongs to
-#   DEPLOY_HOST            the hostname the app is served on, e.g. example.com
-# They fill in the ${...} placeholders of wrangler.jsonc; the rendered copy is build/deploy/wrangler.jsonc.
-# --dry-run uses dummy values for missing settings and never passes the token to wrangler.
+#   CLOUDFLARE_ACCOUNT_ID  32 hex digits; fills in ${CLOUDFLARE_ACCOUNT_ID} of wrangler.jsonc
+#   DEPLOY_HOST            the hostname the app is served on, e.g. example.com; only printed
+# The rendered config is build/deploy/wrangler.jsonc. --dry-run uses dummy values for missing settings and never
+# passes the token to wrangler.
+#
+# Routes are not deployed: the route is created once by hand in the dashboard, so the token needs no zone
+# permission. A config with a `routes` or `route` key is refused.
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 readonly OUT=build/deploy SITE=build/deploy/site WRANGLER=tools/deploy/node_modules/.bin/wrangler
-readonly KEYS=(CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_ZONE_ID DEPLOY_HOST)
+readonly KEYS=(CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID DEPLOY_HOST)
 
 die() {
   echo "deploy: $*" >&2
@@ -40,6 +42,7 @@ load_env_file() {
     [[ $line =~ ^[[:space:]]*(#|$) ]] && continue
     [[ $line =~ ^[[:space:]]*(export[[:space:]]+)?([A-Z_]+)=(.*)$ ]] || die "$file: cannot read a line (KEY=VALUE expected)"
     key=${BASH_REMATCH[2]} value=${BASH_REMATCH[3]}
+    [[ $key != CLOUDFLARE_ZONE_ID ]] || die "$file: CLOUDFLARE_ZONE_ID is no longer used (routes are managed by hand); remove the line"
     [[ " ${KEYS[*]} " == *" $key "* ]] || die "$file: unknown setting $key"
     [[ $value =~ ^\"(.*)\"$ || $value =~ ^\'(.*)\'$ ]] && value=${BASH_REMATCH[1]}
     if [[ -z ${!key-} ]]; then
@@ -56,7 +59,6 @@ fi
 
 if ((dry_run)); then
   : "${CLOUDFLARE_ACCOUNT_ID:=00000000000000000000000000000000}"
-  : "${CLOUDFLARE_ZONE_ID:=00000000000000000000000000000000}"
   : "${DEPLOY_HOST:=example.com}"
 else
   for key in "${KEYS[@]}"; do
@@ -64,7 +66,6 @@ else
   done
 fi
 [[ $CLOUDFLARE_ACCOUNT_ID =~ ^[0-9a-f]{32}$ ]] || die "CLOUDFLARE_ACCOUNT_ID must be 32 hex digits"
-[[ $CLOUDFLARE_ZONE_ID =~ ^[0-9a-f]{32}$ ]] || die "CLOUDFLARE_ZONE_ID must be 32 hex digits"
 [[ $DEPLOY_HOST =~ ^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$ ]] || die "DEPLOY_HOST must be a lowercase hostname"
 
 # Only the app goes up: the site holds exactly one directory, the app's path, with an index.html.
@@ -75,13 +76,15 @@ entries=("$SITE"/*)
 [[ -x $WRANGLER ]] || die "$WRANGLER missing; run: make deploy-tools"
 
 config=$(<wrangler.jsonc)
-for key in CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_ZONE_ID DEPLOY_HOST; do
-  config=${config//"\${$key}"/${!key}}
-done
+# Without routes in the config wrangler would enable workers.dev, and with them it would need zone permissions.
+[[ ! $config =~ \"routes?\"[[:space:]]*: ]] ||
+  die "wrangler.jsonc has a routes key; routes are managed by hand in the dashboard, remove it"
+[[ $config =~ \"workers_dev\":[[:space:]]*false ]] || die "wrangler.jsonc must say \"workers_dev\": false"
+[[ $config =~ \"preview_urls\":[[:space:]]*false ]] || die "wrangler.jsonc must say \"preview_urls\": false"
+config=${config//"\${CLOUDFLARE_ACCOUNT_ID}"/$CLOUDFLARE_ACCOUNT_ID}
 config=${config//'"./tools/deploy/'/'"../../tools/deploy/'}
 placeholder='\$\{[A-Z_]+\}'
 [[ ! $config =~ $placeholder ]] || die "wrangler.jsonc has a placeholder this script does not fill in: ${BASH_REMATCH[0]}"
-[[ $config == *"/$DEPLOY_PATH*\""* ]] || die "the route in wrangler.jsonc does not end in /$DEPLOY_PATH*"
 printf '%s\n' "$config" >"$OUT/wrangler.jsonc"
 
 # The version message names the commit, so `wrangler versions list` shows what is live.
@@ -91,7 +94,7 @@ where=${GITHUB_ACTIONS:+"GitHub run $GITHUB_RUN_ID"}
 message="$commit from ${where:-a local run}"
 
 export WRANGLER_SEND_METRICS=false WRANGLER_SEND_ERROR_REPORTS=false
-echo "deploy: $DEPLOY_PATH to https://$DEPLOY_HOST/$DEPLOY_PATH/ ($message)"
+echo "deploy: $DEPLOY_PATH for https://$DEPLOY_HOST/$DEPLOY_PATH/ (route set by hand; $message)"
 if ((dry_run)); then
   env -u CLOUDFLARE_API_TOKEN "$WRANGLER" deploy --config "$OUT/wrangler.jsonc" --message "$message" --dry-run
 else
