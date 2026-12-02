@@ -143,8 +143,9 @@ Details:
 - Every example sentence with a translation (level 0 card, level 5 gap, feedback sheet, word card) has a
   light-bulb button that shows the Russian translation under it and hides it again. It is a hint: it never
   counts as an answer or changes the schedule, it is closed at the start of every exercise.
-- Every exercise screen (levels 0–5a, next to "Дальше" on the card) has an "Уже знаю" button; the word card in
-  "Слова" has the same action ("я это знаю"). It marks the word learned at once (6.2), moves straight on to the
+- Every exercise screen of a word, the card (level 0) included, has the "Уже знаю" button in the same place: top
+  right, next to the level badge, until the exercise is answered. The card's bottom bar has only "Дальше". The
+  word card in "Слова" has the same action under the same name, "Уже знаю". It marks the word learned at once (6.2), moves straight on to the
   next exercise and shows a toast with "Отменить", which restores the word and the day's counters.
 
 ## 6. Learning rules
