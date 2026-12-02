@@ -75,7 +75,8 @@ The order of `words` is the learning order inside a group.
 
 A word with `conj` gets a longer path: the table of its forms on the card, exercises on the forms that differ
 from the regular pattern (choose, then type each one; a regular verb has none), and at the end the form typed
-into example sentences, ten times right, over all persons.
+into an example sentence: one right answer learns the word, and its reviews bring one sentence each, a
+different person every time.
 
 ```json
 {

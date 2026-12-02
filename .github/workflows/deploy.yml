@@ -6,6 +6,9 @@
 # files built by the build job, which had no secrets. Settings are variables of the environment:
 # CLOUDFLARE_ACCOUNT_ID and DEPLOY_HOST (tools/deploy/deploy.sh). Deploys never touch routes: the route is
 # created once by hand in the Cloudflare dashboard, so the token needs no zone permission.
+#
+# A push that changes only the owner's lessons (sets/, data/lessons/) is checked but not built or deployed: the
+# app fetches that set from GitHub (Resync). The `changes` job decides (tools/deploy/needs-deploy.sh).
 name: deploy
 
 on:
@@ -17,6 +20,31 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      deploy: ${{ steps.decide.outputs.deploy }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Deploy needed? (not for a push of the lessons alone)
+        id: decide
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          if [ "$EVENT" = push ]; then
+            tools/deploy/needs-deploy.sh "$BEFORE" "$AFTER" >> "$GITHUB_OUTPUT"
+          else
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          fi
+
   check:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -33,6 +61,8 @@ jobs:
       - run: make check
 
   build:
+    needs: changes
+    if: needs.changes.outputs.deploy == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -51,8 +81,8 @@ jobs:
           retention-days: 1
 
   deploy:
-    needs: [check, build]
-    if: github.ref == 'refs/heads/main'
+    needs: [changes, check, build]
+    if: github.ref == 'refs/heads/main' && needs.changes.outputs.deploy == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment:

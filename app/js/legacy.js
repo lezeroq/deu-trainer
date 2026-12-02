@@ -3,8 +3,8 @@
 // A. The built-in verbs got their present tense (`conj`) and with it the path of a verb with forms (DESIGN 11.2).
 //    On the path of an ordinary word step 5 is the review stage; on the forms path it is level 1a, or a step a
 //    regular verb does not have. A built-in verb stored at step 5 (learned, or in its review stage) moves to the
-//    review step of the forms path, FORMS_REVIEW, with p = 0 and f = 0; iv and due stay, so a learned verb needs one
-//    right sentence at its next review and an unlearned one ten. Steps 0–4 mean the same on both paths.
+//    review step of the forms path, FORMS_REVIEW, with p = 0 and f = 0; iv and due stay, so one right sentence
+//    passes a learned verb's next review or learns an unlearned one. Steps 0–4 mean the same on both paths.
 // B. 60 words moved from the set a1-extra to a1-core: their progress under "a1-extra:<id>" moves to
 //    "a1-core:<id>" (when both exist the one further along stays), and so does learn.last.
 //

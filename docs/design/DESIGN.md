@@ -112,7 +112,7 @@ statistics). A level that is an optional extra of a path carries a letter: 5a (r
 every word), and for verbs with forms 1a (forms choice, a choice like level 1) and 4a (forms typing, typing like
 level 4), section 11.2. Anything that groups or counts words by level has exactly six buckets, 0–5; a lettered
 level counts in the bucket of the main level the word has last passed on its path (a verb at 1a or 4a is in 4, a
-word at 5a in 5). Counters needed to move on (the right sentences out of ten, the mistakes on a level, the
+word at 5a in 5). Counters needed to move on (the mistakes on a level, the
 persons passed) are never shown as numbers. Internally a word has a step `s`, its index on its path (6.1); one
 pure function, `levelOf(track, s)` in `engine.js`, turns it into `{ label, bucket }`, and every screen uses it.
 
@@ -193,7 +193,7 @@ The global exercise counter `tick` grows by one with every answered exercise and
   answer.
   A young word of the queue (introduced, steps 0–2, never learned) marked so gives its place to the next new
   word in learning order at once (owner's request, 2026-11-30): it comes in at step 0, due now, when new words
-  are left and the queue has room by the rule of 6.3 (`MAX_ACTIVE` with the sentence-stage allowance). A word at
+  are left and the queue has room by the rule of 6.3 (`MAX_ACTIVE`). A word at
   step 3 or higher, a learned or resting word, or one never introduced (marked from the word list) is not
   replaced. Undo puts the word back as it was and takes the replacement out again, unless it has been answered
   or is the exercise on the screen. The replacement counts as a new word of the day when it is first answered.
@@ -212,12 +212,10 @@ The global exercise counter `tick` grows by one with every answered exercise and
    short; waiting would stall the session).
 5. If there are no active words: the session is **done for today** (6.4).
 
-**Verbs in their sentence stage** (owner's request, 2026-11-30; section 11.2). A forms word at level 5 that is
-not learned yet (its ten sentences) takes no place in `MAX_ACTIVE` or `REVIEW_ROOM`, up to `SENTENCE_ROOM = 35`
-such words (those beyond count again, so the queue stays below `MAX_ACTIVE + SENTENCE_ROOM`). And after one of
-its sentences comes another kind of exercise when one is due, else a new batch when there is room (rule 2): the
-sentences are spread between new cards and the low levels instead of filling whole days. Learned verbs in a
-review count as any review. Without forms words nothing of this applies.
+**Verbs in their sentence stage** (2026-11-30, removed 2026-12-02). While a verb needed ten right sentences
+at level 5, such verbs took no place in `MAX_ACTIVE` and `REVIEW_ROOM` (up to `SENTENCE_ROOM = 35` of them) and
+took turns with other exercises. With one right sentence (11.2) level 5 of a verb is one exercise like the review
+stage of any word, so the allowance and the turn-taking are gone: a verb counts in the queue as every word does.
 
 This gives the intended start: ten new cards, ten more new cards, then the first ten come back one level up
 mixed with the rest, and a new ten joins whenever the young part of the queue runs low. The numbers
@@ -296,8 +294,7 @@ The page shows:
   exercises, the longest run without a new word, queue size over time, days until the Core course is learned
   at 150 exercises a day. Targets: with 90 % accuracy a word needs 8–10 exercises to its first rest; no word
   repeats within 5 exercises unless the queue has fewer than 6 words; the active queue stays within 15–40
-  words while new words are left and no verb is in its sentence stage; verbs in their sentence stage may add up
-  to `SENTENCE_ROOM`, so the queue's bound is `MAX_ACTIVE + SENTENCE_ROOM` = 66 (6.3).
+  words while new words are left.
 - `tools/e2e.mjs` (puppeteer-core with the installed Chrome, as in the other project): clicks through one
   exercise of every level, the done screen, RANDOM, the word list, the statistics page with a fake history,
   in light and dark; screenshots into `build/e2e/`. A `?debug` query adds a way to jump a word to a level and
@@ -377,8 +374,8 @@ written as `deu-trainer` but only its shape is checked, so backups made under th
 **As published (2026-12-02): a one-off conversion** (`app/js/legacy.js`) of progress from before the built-in
 verbs had forms and before 60 words moved from `a1-extra` to `a1-core`: (A) a built-in verb stored at step 5
 (learned, or in its review stage on the path of an ordinary word) moves to the review step of the forms path,
-`FORMS_REVIEW`, with `p = 0` and `f = 0` (`iv` and `due` stay: a learned verb needs one right sentence at its
-next review, an unlearned one ten); (B) progress under `a1-extra:<id>` of a moved word moves to `a1-core:<id>`
+`FORMS_REVIEW`, with `p = 0` and `f = 0` (`iv` and `due` stay; one right sentence learns it, or passes its
+next review); (B) progress under `a1-extra:<id>` of a moved word moves to `a1-core:<id>`
 (when both exist the one further along stays: interval, then step, then answers), and so does `learn.last`. It
 runs once per device on stored progress (a marker `da1:v2:mark:builtinForms1`; a device without progress only
 gets the marker) and on the import of a backup whose `app` is not `deu-trainer`; a backup written by this
@@ -442,7 +439,31 @@ Settings gets a **Sets** screen (one tap from Settings and from Home's "done" ca
 - one block per set: title, switch, "42 of 100 learned", source (built-in / file name / link host);
 - under it the groups in order: order number, title, switch, "12 of 50";
 - for added sets: Resync (link sets), Update from file (file sets), Delete;
+- for built-in sets: the address of the set's file next to the app (`data/sets/<id>.json`). A built-in set
+  belongs to the build (precached under its version hash): a new version of it arrives only with a new version
+  of the app, through the update check below; there is no separate refresh;
+- preset sets (`sets.PRESET_SETS`, one entry: the owner's `artsiom-a1-lessons` at
+  `https://raw.githubusercontent.com/lezeroq/deu-trainer/main/sets/artsiom-a1-lessons.json`, the constant
+  `sets.LESSONS_URL`): while the set is not on the device, a block with its id, its link and "Add". Add and
+  Resync use the machinery of a set from a link (IndexedDB, progress under `artsiom-a1-lessons:<word id>`, what
+  changed). A set of that id already on the device from another source (a file, the relative link) is
+  recognised by its id: it gets Resync, which fetches the preset link and makes it the set's source;
 - at the bottom: "Add from file", "Add from link" (one URL field), and a link to the format description.
+
+**First start** (owner's request, 2026-12-02). On a device where the app has stored neither settings nor
+progress (`store.FIRST_START`), no set is on and a window over the home screen offers the default built-in set:
+a title, the set's name with its word count, "Switch on", and a close button. Switching on saves the setting and
+loads the set as at any start. Closing saves the settings with the set off, so the window does not come back;
+the sets are then under Settings → Sets. Nothing is saved before the choice. A fresh device that imports a
+backup takes its sets from the backup (the window closes). A device with stored settings or progress never sees
+the window.
+
+**Network.** The app fetches only what the learner starts: Add and Resync of a set from a link, the preset link
+included (`raw.githubusercontent.com`). The service worker never caches another origin and never answers a
+`no-store` request. There is no Content-Security-Policy. **New versions:** the browser looks for a new service
+worker when the page loads; the app also calls `registration.update()` when it comes back to the foreground
+(`visibilitychange`), at most once an hour, so an installed app that stays open for days still sees the update
+banner.
 
 Home and the statistics show per-set progress as before, counting enabled groups only. The word card shows
 set and group.
@@ -495,14 +516,14 @@ its form differs from the computed regular pattern of 11.3 (`heißt`, `arbeitet`
 | 4        | 4     | Type the infinitive for the Russian word (as exercise 5a)                                  | right             |
 | 5        | 1a    | **Forms choice**, irregular slots only: "du ___ (sein)" with the verb's forms as options    | all of them right |
 | 6        | 4a    | **Forms typing**, irregular slots only: "du ___ (sein)", typed                              | all of them right |
-| 7        | 5     | **Form in a sentence**: an example with the form missing, typed (two fields if separable)  | 10 right answers  |
+| 7        | 5     | **Form in a sentence**: an example with the form missing, typed (two fields if separable)  | 1 right answer    |
 
 The learner sees the level (section 5): "Уровень 1a · Формы", "Уровень 5 · Форма в предложении"; levels 1a
 and 4a count in bucket 4 wherever words are counted by level. The steps below are the internal ones.
 
 - A verb with no irregular slot skips levels 1a and 4a (steps 5 and 6): after level 4 comes level 5. A regular verb is learned in
-  15 right answers, `fahren` (a vowel change, du only) in 17, `einladen` (du and er) in 19, `sein` in 25
-  (5 + 5 + 5 + 10).
+  6 right answers (card included), `fahren` (a vowel change, du only) in 8, `einladen` (du and er) in 10, `sein`
+  in 16 (1 + 4 + 5 + 5 + 1).
 - The slots asked on levels 1a and 4a (`forms.drillSlots`): for a **vowel-change verb** (11.3) only `du`, and
   `er` too when it does not follow from the du form by the regular endings (einladen: lädt from lädst does not;
   nehmen: nimmt from nimmst does); for any other verb every irregular slot (owner's design, 2026-11-30). A word
@@ -514,12 +535,13 @@ and 4a count in bucket 4 wherever words are counted by level. The steps below ar
   again): from step 5 to step 4, from step 6 to step 5. On steps 1–4 the rule stays 2.
 - Options of the forms choice: the distinct forms of the verb (all slots, also when only two are asked), plus
   the infinitive when it is not among them, shuffled; at least 3 options.
-- Step 7 uses all slots, regular and irregular: each time another example. Examples rotate so that none
-  repeats before all were used, and the slots rotate so that ten right answers cover every slot the word has
-  examples for at least once, the rest spread evenly. A wrong answer does not take away right ones; 3 wrong
-  answers send the word back one step (to step 6, or to step 4 for a verb without irregular slots; the count of
-  right answers is kept). After the 10th right answer the word is **learned** and rests as other words do
-  (next day, then 2, 3 … 5 days).
+- Step 7 asks one sentence (owner's decision, 2026-12-02, replacing ten right sentences): one slot among those
+  the word has examples for, regular and irregular. Its first right answer makes the word **learned**; it rests
+  as other words do (next day, then 2, 3 … 5 days), and every review and RANDOM bring one sentence back, so the
+  other forms are practised over time. The slot is not drawn at random but rotated (11.5): it moves on with
+  every right answer the word has ever had, so its reviews walk through the persons; examples rotate so that
+  none repeats before all were used, and never the sentence shown last. 3 wrong answers send the word back one
+  step (to step 6, or to step 4 for a verb without irregular slots).
 - Step 7 does not name the verb: the learner works out from the German sentence which verb is missing and its
   form, as in exercise 5. The light bulb has two stages (owner's correction, 2026-11-26): the first tap shows the
   sentence's Russian translation, the second adds the verb's infinitive (the bare German word, no label, set
@@ -609,8 +631,10 @@ missing word itself cannot be tapped, the others can.
 - **Engine:** the context carries `track(id)`: "word", "forms" (a verb with irregular slots) or "formsRegular"
   (none; steps 0–4 and 7). `answerSlot` (one question of a sitting, an exercise of its own: tick, n, w,
   statistics) and `endSitting` (all right: step passed). The third mistake of a sitting step ends the sitting at
-  once. Three mistakes in a review: one step back and `iv = 0`, so the word needs ten right answers again (as
-  6.2 resets the interval of a word that drops out of its review stage).
+  once. Three mistakes in a review: one step back and `iv = 0`, so the word is learned again from there (as 6.2
+  resets the interval of a word that drops out of its review stage). Stored progress of the time of ten
+  sentences (`p` 1–9 at step 7) is fitted to `FORMS_NEED` = 1 when read but not marked learned: its next right
+  sentence learns it, so its rest starts from a real answer. The backup check still accepts `p` up to 10.
 - **Step 7 rotation** is computed from the stored counters, not remembered: slot = the next one with every
   right answer (right answers = `n - w`, so any run of right answers as long as the number of slots covers every
   slot); within a slot the sentences come round in a fixed shuffled order, a mistake (`f`) moves on to the next
@@ -639,11 +663,12 @@ missing word itself cannot be tapped, the others can.
   the changed vowel (n-i-mmst, l-ä-dst).
 - **Regular verbs** (`forms.isRegularVerb`): the marker of 11.3 instead of the table; their path (levels 0–4,
   then 5) is unchanged.
-- **Queue (6.3):** with the 53 verbs of the owner's set first (150 a day, 90 % right, seeds 1–5) new cards
-  come on every day but at most one, sentences are at most about half of a day's exercises, the queue reaches
-  75 at most, a verb's sentences come about 80 exercises apart and the 53 verbs are learned once after 11–12
-  days (9–11 before). The longest run without a new card is about 180–200 exercises (390–440 before); about 60
-  would need smaller batches for every word (the built-in words alone have 121 with batches of 10).
+- **Queue (6.3):** with one sentence at level 5 verbs need no rule of their own in the queue (the
+  sentence-stage allowance of 2026-11-30 is removed). Simulation, A1 only (938 words, 161 verbs), 150 a day,
+  90 % right, seeds 1–3: a verb needs a median of 7 exercises to its first rest (regular 6, vowel change 8–9,
+  others 12–13), ordinary words 7.7–7.8; level-5 sentences are a median of 4 % of a day's exercises (max
+  9–12 %); the queue median 31, p90 35, max 40; every A1 word learned once after 69–71 days (66–67 for the same
+  words without verb forms).
 - **A wrong sentence** (level 5 of a forms word, also in reviews and RANDOM; "Не знаю" too): the feedback sheet
   shows the verb's whole table of forms under the infinitive and gloss, for every forms word (the one place a
   regular verb's table appears), the same component as elsewhere; the row of the slot the sentence needed has a

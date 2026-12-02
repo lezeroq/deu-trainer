@@ -38,6 +38,7 @@ format:  ## format and auto-fix everything
 test:  ## unit tests: learning engine, exercises, statistics, import check, interface strings, build
 	node --test --test-reporter=spec tools/unit.test.mjs
 	$(PYTHON) tools/test_build_app.py
+	bash tools/deploy/test-needs-deploy.sh
 
 simulate:  ## play a virtual learner against the engine and the real word list (ARGS=--help for options)
 	$(PYTHON) tools/build_app.py >/dev/null

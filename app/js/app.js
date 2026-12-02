@@ -14,6 +14,7 @@ import {
   deleteAddedSet,
   hasMark,
   setMark,
+  FIRST_START,
 } from "./store.js";
 import * as SE from "./sets.js";
 import * as E from "./engine.js";
@@ -239,6 +240,7 @@ const ui = {
   // Sets screen: msg { ok, text, list } after an add / update; confirm { kind: "replace", ... } | { kind:
   // "delete", id }; link: the typed address; busy: a fetch or store is running
   sets: { msg: null, confirm: null, link: "", busy: false },
+  welcome: false, // the first-start window (DESIGN 10.6) is open
 };
 let swReg = null;
 
@@ -1498,9 +1500,11 @@ function setBlock(entry) {
   const problems = entry.problems
     ? `<div class="set-msg bad"><p>${esc(t("sets.bad"))}</p><ul>${entry.problems.map((p) => `<li>${esc(t("setErr." + p.code, p))}</li>`).join("")}</ul></div>`
     : "";
-  let actions = "";
-  if (!entry.builtin) {
-    const url = entry.rec?.source?.kind === "url";
+  let actions;
+  if (entry.builtin) actions = `<p class="set-src">${esc(builtinUrl(entry))}</p>`;
+  else {
+    // a preset set is resynced from its preset link, whatever its source was (sets.PRESET_SETS)
+    const url = entry.rec?.source?.kind === "url" || !!SE.presetUrl(entry.id);
     actions = `<div class="row-btns set-actions">
       ${url ? `<button type="button" class="btn small" data-act="set-resync" data-set="${esc(entry.id)}"${ui.sets.busy ? " disabled" : ""}>${esc(t("sets.resync"))}</button>` : `<button type="button" class="btn small" data-act="set-update-file" data-set="${esc(entry.id)}"${ui.sets.busy ? " disabled" : ""}>${esc(t("sets.update"))}</button>`}
       <button type="button" class="btn small danger-outline" data-act="set-ask-delete" data-set="${esc(entry.id)}">${esc(t("sets.delete"))}</button>
@@ -1509,6 +1513,31 @@ function setBlock(entry) {
       actions += `<div class="confirm" role="alert"><p>${esc(t("sets.confirmDelete", { title: setTitle(entry) }))}</p><div class="stack"><button type="button" class="btn danger-outline" data-act="set-delete" data-keep="1">${esc(t("sets.deleteKeep"))}</button><button type="button" class="btn danger" data-act="set-delete" data-keep="0">${esc(t("sets.deleteAll"))}</button><button type="button" class="btn" data-act="sets-cancel">${esc(t("cancel"))}</button></div></div>`;
   }
   return `<section class="card set-block" data-set-block="${esc(entry.id)}">${head}${problems}${groups}${actions}</section>`;
+}
+
+// The window of the first start (DESIGN 10.6): the default sets with their size, one button, a close button.
+function welcomeHTML() {
+  const sets = SETS.filter((e) => e.builtin && e.default);
+  return `<section class="card welcome" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
+    <button type="button" class="icon-btn welcome-x" data-act="welcome-close" aria-label="${esc(t("close"))}">${ICONS.close}</button>
+    <h2 id="welcome-title">${esc(t("app.title"))}</h2>
+    ${sets.map((e) => `<p class="welcome-set"><b>${esc(setTitle(e))}</b> · ${esc(tn("words", e.count || 0))}</p>`).join("")}
+    <button type="button" class="btn primary" data-act="welcome-on">${esc(t("welcome.on"))}</button>
+  </section>`;
+}
+
+// The address a built-in set is loaded from: its file in the build, next to the app.
+const builtinUrl = (entry) => new URL(`data/sets/${entry.file}`, location.href).href;
+
+// Preset sets (sets.PRESET_SETS) that are not on the device yet: their link and "Add".
+function presetBlocks() {
+  const can = dbAvailable() && !ui.sets.busy;
+  return SE.PRESET_SETS.filter((p) => !setById(p.id))
+    .map(
+      (p) =>
+        `<section class="card set-block" data-preset="${esc(p.id)}"><div class="set-head"><span><b>${esc(p.id)}</b><small class="set-src">${esc(p.url)}</small></span></div><div class="row-btns set-actions"><button type="button" class="btn small primary" data-act="preset-add" data-set="${esc(p.id)}"${can ? "" : " disabled"}>${esc(t("sets.presetAdd"))}</button></div></section>`,
+    )
+    .join("");
 }
 
 function setsMsgHTML() {
@@ -1529,6 +1558,7 @@ function viewSets() {
   return `<div class="subhead"><button type="button" class="back" data-act="go" data-tab="settings">${ICONS.left}<span>${esc(t("back"))}</span></button></div>
     <div id="sets-msg">${setsMsgHTML()}${replace}</div>
     ${SETS.map(setBlock).join("")}
+    ${presetBlocks()}
     <section class="group"><h2>${esc(t("sets.add"))}</h2>
       ${db ? "" : `<p class="note warn-note">${esc(t("sets.noDb"))}</p>`}
       <div class="stack">
@@ -1587,6 +1617,10 @@ function render(toTop) {
   else if (ui.tab === "sets") view = viewSets();
   else view = viewHome();
   $("#view").innerHTML = view;
+  const modal = $("#modal");
+  const welcome = ui.welcome && !ui.run ? welcomeHTML() : "";
+  if (modal.innerHTML !== welcome) modal.innerHTML = welcome;
+  modal.hidden = !welcome;
   if (!ui.run && ui.tab === "words" && !ui.wordId) renderWordList();
   if (!ui.run && ui.tab === "stats") {
     const sc = $("#cal-scroll");
@@ -1833,6 +1867,12 @@ async function importBackup(txt) {
     note = t("set.import.sets", { n: sets.length });
   }
   applyBackup(obj);
+  ui.welcome = false;
+  try {
+    await Promise.all(SETS.filter((e) => e.builtin && setOn(e) && !e.set).map(loadBuiltin));
+  } catch {
+    /* the set loads with the others after the first screen */
+  }
   rebuild();
   toast(note);
   render(true);
@@ -1958,8 +1998,22 @@ const A = {
     $("#set-file").click();
   },
   "set-resync": (el) => {
-    const url = setById(el.dataset.set)?.rec?.source?.url;
+    const url = SE.presetUrl(el.dataset.set) ?? setById(el.dataset.set)?.rec?.source?.url;
     if (url) fetchSet(url, el.dataset.set);
+  },
+  "preset-add": (el) => {
+    const url = SE.presetUrl(el.dataset.set);
+    if (url) fetchSet(url, el.dataset.set);
+  },
+  "welcome-on": async () => {
+    ui.welcome = false;
+    for (const e of SETS.filter((x) => x.builtin && x.default)) await switchSet(e.id, true);
+    render(true);
+  },
+  "welcome-close": () => {
+    ui.welcome = false;
+    save("settings");
+    render(true);
   },
   "set-ask-delete": (el) => {
     const same = ui.sets.confirm?.kind === "delete" && ui.sets.confirm.id === el.dataset.set;
@@ -2256,8 +2310,21 @@ const debugApi = {
     save("learn");
     if (!ui.run) render();
   },
+  // the update checks made on returning to the foreground; `back` (ms) moves the last one into the past
+  updateChecks: (back = 0) => {
+    lastUpdateCheck -= back;
+    return updateChecks;
+  },
   exportData: () => exportData(addedRecords()),
-  sets: () => SETS.map((e) => ({ id: e.id, builtin: e.builtin, loaded: !!e.set, on: setOn(e), problems: e.problems })),
+  sets: () =>
+    SETS.map((e) => ({
+      id: e.id,
+      builtin: e.builtin,
+      loaded: !!e.set,
+      on: setOn(e),
+      problems: e.problems,
+      source: e.rec?.source ?? null,
+    })),
   order: () => ORDER,
   allLoaded: () => allLoaded,
   byId: (id) => BY_ID.get(id) ?? null,
@@ -2353,6 +2420,22 @@ function registerSW() {
     .catch(() => {});
 }
 
+// The browser looks for a new service worker when the page loads; an installed app may stay open for days. So
+// the app also asks when it comes back to the foreground, at most once per UPDATE_EVERY; a new version shows the
+// banner above. This is also how a new version of the built-in sets arrives (they belong to the build).
+const UPDATE_EVERY = 60 * 60 * 1000;
+let lastUpdateCheck = Date.now();
+let updateChecks = 0;
+function checkForUpdate(now = Date.now()) {
+  if (!swReg || now - lastUpdateCheck < UPDATE_EVERY) return;
+  lastUpdateCheck = now;
+  updateChecks++;
+  swReg.update().catch(() => {});
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") checkForUpdate();
+});
+
 /* ---------------- translations of the example sentences (debug) ---------------- */
 
 // Replaces the translations of the example sentences (the e2e test uses made-up ones), keeping what was typed.
@@ -2433,6 +2516,12 @@ async function boot() {
       rec,
       problems: res.set ? null : res.problems,
     });
+  }
+  // First start (DESIGN 10.6): no set is on until the learner switches the default set on in the window. Nothing
+  // is saved before that choice, so a device that closes the app first gets the window again.
+  if (FIRST_START && SETS.some((e) => e.builtin && e.default)) {
+    for (const e of SETS) if (e.builtin && e.default) S.settings.sets = { ...S.settings.sets, [e.id]: false };
+    ui.welcome = true;
   }
   // The enabled built-in sets load now, the others after the first screen.
   try {

@@ -263,7 +263,7 @@ console.log(
   `repeats within 5 exercises: ${repeats} with a queue of 6+ words (target 0), ${repeatsSmallQueue} with a smaller queue; back to back: ${backToBack}`,
 );
 console.log(
-  `active queue while new words are left: min ${Math.min(...activeSizes)}, p10 ${pct(activeSizes, 0.1)}, median ${pct(activeSizes, 0.5)}, p90 ${pct(activeSizes, 0.9)}, max ${Math.max(...activeSizes)}  (target 15–40; up to 66 with verbs in their sentence stage)`,
+  `active queue while new words are left: min ${Math.min(...activeSizes)}, p10 ${pct(activeSizes, 0.1)}, median ${pct(activeSizes, 0.5)}, p90 ${pct(activeSizes, 0.9)}, max ${Math.max(...activeSizes)}  (target 15–40)`,
 );
 console.log(`days until every ${enabled[0]} word is learned once: ${goalDay ?? `not within ${DAYS} days`}`);
 {

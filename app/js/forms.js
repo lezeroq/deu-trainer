@@ -353,7 +353,7 @@ export function formSentences(sentences, conj, seed = 0) {
 
 // Which sentence step 8 shows. `right` counts the word's right answers (it grows by one with every right
 // answer), `mistakes` its wrong answers at the step. The slot moves on with every right answer, so any run of
-// as many right answers as there are slots covers each of them (ten right answers cover up to ten slots); a
+// as many right answers as there are slots covers each of them (the reviews of a verb walk through its persons); a
 // wrong answer asks the same slot again with the next sentence of it. Within a slot the sentences come round
 // in turn, so none repeats before all were used. `avoid`: the sentence shown last (never twice in a row if
 // there is another). Returns { idx, slot } or null when no sentence spells a slot's form.

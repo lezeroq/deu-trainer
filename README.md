@@ -16,7 +16,7 @@ Russian speakers. No backend and no account: all progress stays on the device. S
   with a GitHub-style calendar.
 - Verbs with forms: every built-in verb (and any word with its present tense in the set file, `conj`) shows a
   table of its forms (endings set apart, irregular spellings highlighted) and gets exercises on its irregular
-  forms, ending with the form typed into example sentences ten times (DESIGN section 11).
+  forms, ending with the form typed into an example sentence (DESIGN section 11).
 - Every word of an example sentence can be tapped: a sheet shows that word's card and closes back to where you
   were.
 - A light-bulb hint shows the Russian translation of an example sentence.
@@ -69,6 +69,8 @@ make deploy     # build and upload to Cloudflare (needs the settings and the tok
 The deploy settings come from the environment (`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `DEPLOY_HOST`) or
 from an env file outside the repository (`tools/deploy/deploy.sh`); a push to `main` deploys through
 `.github/workflows/deploy.yml`. The route `<host>/deu-trainer*` is made once by hand in the Cloudflare dashboard.
+A push that changes only `sets/` or `data/lessons/` is checked but not deployed: the app gets the lessons set
+from GitHub with Resync, and the copy under `/deu-trainer/sets/` on the site is only as new as the last deploy.
 
 The build works with whatever content exists: `data/glosses.json`, `data/forms.json`, `data/conj.json`,
 `data/examples/*.json` and `data/translations/*.json` may be missing, partial or half-written; a word then ships
@@ -94,7 +96,7 @@ whenever the young part of the queue runs low. The rules are in `app/js/engine.j
 
 A verb with forms has levels 0–4 for the infinitive (card with the table, choice, vowels, letters, typed), then
 1a and 4a for the forms that differ from the regular pattern (chosen and typed, one sitting over those persons
-each; a regular verb skips them), and level 5: the form typed into an example sentence until it was right ten
+each; a regular verb skips them), and level 5: the form typed into an example sentence until it was right once
 times. A sitting is passed when every person asked is right; three mistakes on one of these levels move the word
 one level back. A review of such a verb is one sentence (DESIGN section 11.2).
 
@@ -106,14 +108,9 @@ one level back. A review of such a verb is one sentence (DESIGN section 11.2).
   whole daily budget, the queue grew to 180 words and no new word arrived for 80+ days. Now due words wake,
   earliest day first, only while fewer than `REVIEW_ROOM` review-stage words are in the queue (and the queue is
   below `MAX_ACTIVE`). Reviews then come late when there are too many of them instead of blocking new words.
-- **Verbs in their sentence stage do not fill the queue (`SENTENCE_ROOM = 35`).** A forms word at level 5 that is
-  not learned yet takes no place in `MAX_ACTIVE` / `REVIEW_ROOM` (up to 35 such words), and after one of its
-  sentences comes another kind of exercise when one is due, or new cards when there is room. With the 53 verbs of
-  `sets/artsiom-a1-lessons.json` first (150 a day, 90 %, seeds 1–5): days without a new card 1–2 → 0–1, the
-  longest run without a new card 383–436 → 176–197 exercises, the largest share of sentences on a day 75–89 % →
-  53–55 %, the queue max 40 → 75 (median 31), a verb's sentences 38 → about 78 exercises apart, all 53 verbs
-  learned once after 9–11 → 11–12 days. Runs of about 60 exercises would need smaller batches for all words (the
-  built-in words alone have runs of 121), which this change leaves alone.
+- **One right sentence at level 5 of a verb** (owner's decision, 2026-12-02, replacing ten). The queue
+  allowance for verbs in their sentence stage (`SENTENCE_ROOM = 35`, 2026-11-30) and their turn-taking are
+  removed with it: level 5 of a verb is now one exercise like the review stage of any word.
 - **`MAX_ACTIVE` 40 → 31.** A batch of 10 is introduced while the queue is below `MAX_ACTIVE`, so 40 let the
   queue reach 49; 31 keeps it within the 15–40 target.
 - **"Never the word just shown"** also applies when it is the only _eligible_ word: another active word is
@@ -145,12 +142,12 @@ one level back. A review of such a verb is one sentence (DESIGN section 11.2).
     words of added sets move: the built-in sets had no verbs with forms then.
   - Built-in verbs with forms (2026-12-02): A1 has 161 of them (128 regular, 22 vowel-change, 11 others). Stored
     progress of a built-in verb from before is converted once ("Updating" above, DESIGN 10.2). Simulation (150
-    a day, 90 %, A1 only, seeds 1–3): forms words median 17 exercises to their first rest (p90 20–21), ordinary
-    words 7.8; form-in-a-sentence exercises median 16–17 % of a day (max 26–29 %); the active queue median 38, p90
-    42, max 50–51 (within the design's bound of 66); every A1 word learned once after 84–85 days, against 66–67
-    days for the same 938 words without verb forms (62–63 for the 878 words of the earlier core set).
+    a day, 90 %, A1 only, seeds 1–3): forms words median 7 exercises to their first rest (p90 10), ordinary
+    words 7.7–7.8; form-in-a-sentence exercises median 4 % of a day (max 9–12 %); the active queue median 31, p90
+    35, max 40; every A1 word learned once after 69–71 days, against 66–67 days for the same 938 words without
+    verb forms (62–63 for the 878 words of the earlier core set).
   - Which sentence step 7 shows is computed from the stored counters, not remembered: the person moves on with
-    every right answer (any five right answers in a row cover all five persons), a person's sentences come round
+    every right answer, so the reviews of a verb walk through its persons, a person's sentences come round
     in turn, a mistake brings the next sentence of the same person, and never the sentence shown just before
     (if a person has only one sentence, the next person comes instead). A sentence whose form two persons
     share (steht: er, ihr) counts for the one with fewer sentences.
@@ -158,8 +155,10 @@ one level back. A review of such a verb is one sentence (DESIGN section 11.2).
     lookup on the first word typed. Exercise 5 of ordinary words, which already had this kind of retry for
     synonyms, follows the same rule; there is one such retry per exercise.
   - The third mistake of a sitting step ends the sitting at once (one step back); the rest is not asked.
-  - Three mistakes in a review of a forms word: one step back and learned again from the start (ten right
-    answers), as a word that drops out of its review stage starts again at one day.
+  - Three mistakes in a review of a forms word: one step back and learned again from there, as a word that
+    drops out of its review stage starts again at one day.
+  - Stored progress of the time of ten sentences (`p` 1–9 at step 7) is fitted to one when read, not marked
+    learned: its next right sentence learns it.
   - Step 4 (the infinitive typed, "as exercise 5a") keeps 5a's retry for "right word, wrong form"; in the forms
     typing and in sentences another form of the verb counts as wrong, with a note.
   - A forms word without any sentence that spells a person's form gets one typed form ("du ___ (sein)") as its

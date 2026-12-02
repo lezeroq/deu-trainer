@@ -1110,6 +1110,35 @@ test("stored progress loads unchanged, is not rewritten, saves and imports in th
   }
 });
 
+test("first start: a device without stored settings and progress, and only that one (DESIGN 10.6)", async () => {
+  const cases = [
+    [{}, true],
+    [{ "da1:v2:settings": JSON.stringify({ lang: "en" }) }, false],
+    [{ "da1:v2:learn": JSON.stringify({ tick: 3, last: null, progress: {} }) }, false],
+    [{ "da1:v1:learn": "{}" }, true],
+  ];
+  for (const [stored, want] of cases) {
+    fakeStorage(stored);
+    try {
+      assert.equal((await loadStore()).FIRST_START, want, JSON.stringify(Object.keys(stored)));
+    } finally {
+      delete globalThis.localStorage;
+    }
+  }
+});
+
+test("preset sets: the owner's lessons set by its fixed link", () => {
+  assert.deepEqual(SE.PRESET_SETS, [{ id: "artsiom-a1-lessons", url: SE.LESSONS_URL }]);
+  assert.equal(
+    SE.LESSONS_URL,
+    "https://raw.githubusercontent.com/lezeroq/deu-trainer/main/sets/artsiom-a1-lessons.json",
+  );
+  assert.equal(SE.presetUrl("artsiom-a1-lessons"), SE.LESSONS_URL);
+  assert.equal(SE.presetUrl("a1-core"), null);
+  const own = JSON.parse(fs.readFileSync(new URL("../sets/artsiom-a1-lessons.json", import.meta.url)));
+  assert.equal(own.id, SE.PRESET_SETS[0].id, "the file at the link is the set of that id");
+});
+
 test("data of earlier versions (prefix da1:v1:) is neither read nor touched", async () => {
   const old = { "da1:v1:learn": '{"tick":3,"last":"w0001","progress":{}}', "da1:v1:settings": '{"lang":"en"}' };
   const { mem, writes } = fakeStorage(old);

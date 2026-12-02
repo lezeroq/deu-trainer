@@ -168,6 +168,24 @@ const levelIs = async (lv) => check((await text(".badge.lv")).includes(lv), `bad
 /* ---------------- first start ---------------- */
 
 await page.goto(BASE + "?debug", { waitUntil: "networkidle0" });
+// a fresh device: the first-start window over a home screen with no set on (DESIGN 10.6)
+await page.waitForSelector("#modal .welcome");
+check(
+  (await text("#modal .welcome")).includes(`${sets.find((x) => x.default).title.ru ?? "A1"}`) &&
+    (await text("#modal .welcome")).includes(String(defaultSet.count)),
+  "first start: the window offers the default set with its word count",
+);
+check(
+  (await page.evaluate(() => window.da1.sets().every((x) => !x.on))) && !!(await page.$("#view .kpis")),
+  "first start: no set is on and the home screen renders behind the window",
+);
+await shot("welcome");
+await click('[data-act="welcome-on"]');
+await page.waitForFunction(() => !document.querySelector("#modal .welcome") && window.da1.order().length > 0);
+check(
+  await page.evaluate(() => window.da1.sets().some((x) => x.builtin && x.on)),
+  "first start: switched on, the default set loads",
+);
 await page.waitForSelector('[data-act="start"]');
 await page.evaluate(() => (globalThis.firstLoad = true));
 await page.waitForFunction(() => navigator.serviceWorker.controller, { timeout: 10000 });
@@ -1229,7 +1247,7 @@ const hintState = () =>
   });
 const hintCases = new Set();
 for (let round = 0; round < 2; round++) {
-  ex = round === 0 ? await exerciseFor(V("zurückfahren"), 7) : await again(V("zurückfahren"));
+  ex = await exerciseFor(V("zurückfahren"), 7);
   let hs = await hintState();
   check(hs.tr !== true && !hs.inf && !hs.used, `sentence ${round + 1}: the hints start closed`);
   const before = JSON.stringify(await progressOf(V("zurückfahren")));
@@ -1430,7 +1448,7 @@ await page.waitForSelector(".sheet.bad .ftable tr.need");
 await shot("dark-forms-gap-wrong");
 await click("#fb-next");
 for (let round = 0; round < 2; round++) {
-  ex = round === 0 ? await exerciseFor("verben-test:zurückfahren", 7) : await again(V("zurückfahren"));
+  ex = await exerciseFor(V("zurückfahren"), 7);
   if (await page.$('.fsent ~ [data-hint="tr"], .sent [data-hint="tr"]')) break;
   await page.type(".gap-in[data-i='0']", ex.targets[0]);
   await page.type(".gap-in[data-i='1']", ex.targets[1]);
@@ -1497,7 +1515,7 @@ const migrated = await page.evaluate(() =>
 check(
   JSON.stringify(migrated) ===
     JSON.stringify([
-      [7, 4, 0, null],
+      [7, 1, 0, null],
       [2, 0, 0, null],
       [4, 0, 0, null],
       [7, 0, 0, "2099-01-01"],
@@ -1531,6 +1549,20 @@ check(
   "added sets survive a reload",
 );
 check(await page.evaluate(async () => !!(await navigator.serviceWorker.ready).active), "service worker active");
+// back in the foreground the app asks for a new version, at most once an hour
+{
+  const fg = () => page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  const checks = (back = 0) => page.evaluate((b) => window.da1.updateChecks(b), back);
+  await page.waitForFunction(() => window.da1.updateChecks() >= 0);
+  const c0 = await checks();
+  await fg();
+  check((await checks()) === c0, "foreground within the hour: no update check");
+  await checks(61 * 60 * 1000);
+  await fg();
+  check((await checks()) === c0 + 1, "foreground after an hour: the app asks for an update");
+  await fg();
+  check((await checks()) === c0 + 1, "… and not again right after");
+}
 await sleep(1000);
 await page.setOfflineMode(true);
 await page.reload({ waitUntil: "domcontentloaded" });
@@ -1543,7 +1575,9 @@ await page.setOfflineMode(false);
 
 // A fresh browser profile; `storage` (raw localStorage entries) is written from a page of the same origin
 // outside the app, so no app code runs in between.
-async function freshProfile(name, storage = {}) {
+// A fresh device (no storage) gets the first-start window, which is answered with "switch on" unless
+// `welcome` is "keep".
+async function freshProfile(name, storage = {}, { welcome = "on" } = {}) {
   const p = await (await browser.createBrowserContext()).newPage();
   await p.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
   p.on("pageerror", (e) => problems.push(`pageerror (${name}): ${e.message}`));
@@ -1554,6 +1588,10 @@ async function freshProfile(name, storage = {}) {
   }, storage);
   await p.goto(BASE + "?debug", { waitUntil: "networkidle0" });
   await p.waitForSelector(".kpis");
+  if (welcome === "on" && (await p.$("#modal .welcome"))) {
+    await p.$eval('[data-act="welcome-on"]', (el) => el.click());
+    await p.waitForFunction(() => document.querySelector("#modal").hidden && window.da1.order().length > 0);
+  }
   return p;
 }
 // The engine's next exercise is a word the app knows, of the enabled sets.
@@ -1573,7 +1611,8 @@ const storageOf = (p) => p.evaluate(() => ({ ...localStorage }));
 // it is and opening the app does not rewrite it.
 {
   const fixture = JSON.parse(fs.readFileSync(new URL("fixtures/progress-v2.json", import.meta.url)));
-  const p = await freshProfile("stored progress", fixture.localStorage);
+  const p = await freshProfile("stored progress", fixture.localStorage, { welcome: "keep" });
+  check(!(await p.$("#modal .welcome")), "a device with progress: no first-start window");
   const stored = await storageOf(p);
   check(
     Object.entries(fixture.localStorage).every(([k, v]) => stored[k] === v),
@@ -1687,6 +1726,95 @@ const storageOf = (p) => p.evaluate(() => ({ ...localStorage }));
   await q.$eval('[data-act="go"][data-tab="learn"]', (el) => el.click());
   await q.waitForSelector(".kpis");
   await nextIsSensible(q, "legacy import");
+  await q.close();
+}
+
+// The first-start window can be closed without switching anything on; it does not come back (DESIGN 10.6).
+{
+  const p = await freshProfile("first start, closed", {}, { welcome: "keep" });
+  check(!!(await p.$("#modal .welcome")), "fresh device: the first-start window");
+  await p.$eval('[data-act="welcome-close"]', (el) => el.click());
+  await p.waitForFunction(() => document.querySelector("#modal").hidden);
+  check(
+    (await p.evaluate(() => window.da1.sets().every((x) => !x.on))) && !!(await p.$("#view .kpis")),
+    "window closed: no set on, the home screen renders",
+  );
+  await p.reload({ waitUntil: "networkidle0" });
+  await p.waitForSelector(".kpis");
+  check(
+    !(await p.$("#modal .welcome")) && (await p.evaluate(() => window.da1.sets().every((x) => !x.on))),
+    "window closed: it does not come back, the sets stay off",
+  );
+  await p.close();
+}
+
+// Sets screen: the address of each built-in set; the preset link of the owner's lessons set, added and resynced
+// with the fetch stubbed (no request leaves the test).
+{
+  const PRESET = "https://raw.githubusercontent.com/lezeroq/deu-trainer/main/sets/artsiom-a1-lessons.json";
+  const lessons = fs.readFileSync(new URL("../sets/artsiom-a1-lessons.json", import.meta.url), "utf8");
+  const stub = (p) =>
+    p.evaluate(
+      (url, txt) => {
+        const real = window.fetch.bind(window);
+        window.presetFetches = 0;
+        window.fetch = (u, o) => {
+          if (String(u) !== url) return real(u, o);
+          window.presetFetches++;
+          return Promise.resolve(new Response(txt, { status: 200, headers: { "Content-Type": "application/json" } }));
+        };
+      },
+      PRESET,
+      lessons,
+    );
+  const lessonsSet = async (p) =>
+    (await p.evaluate(() => window.da1.sets())).find((x) => x.id === "artsiom-a1-lessons");
+  const msg = (p) => p.$eval("#sets-msg", (el) => el.textContent);
+
+  const p = await freshProfile("preset link");
+  await p.evaluate(() => (location.hash = "sets"));
+  await p.waitForSelector('[data-act="preset-add"]');
+  const srcs = await p.$$eval(".set-src", (els) => els.map((el) => el.textContent));
+  check(
+    sets.every((s) => srcs.some((x) => x.endsWith(`/deu-trainer/data/sets/${s.file}`))),
+    `the built-in sets show their address (${srcs.slice(0, 2).join(", ")})`,
+  );
+  check(srcs.includes(PRESET), "the preset set shows its link before it is added");
+  await p.screenshot({ path: `${OUT}/${String(++n).padStart(2, "0")}-sets-preset.png` });
+  await stub(p);
+  await p.$eval('[data-act="preset-add"]', (el) => el.click());
+  await p.waitForFunction(() => window.da1.sets().some((x) => x.id === "artsiom-a1-lessons"), { timeout: 5000 });
+  let set = await lessonsSet(p);
+  check(
+    set.source?.kind === "url" && set.source.url === PRESET && set.on && !(await p.$('[data-act="preset-add"]')),
+    "preset: added from its link, on, the Add button gone",
+  );
+  check((await msg(p)).includes("добавлен"), "preset: the screen says it was added");
+  await p.$eval('[data-set-block="artsiom-a1-lessons"] [data-act="set-resync"]', (el) => el.click());
+  await p.waitForFunction(() => document.querySelector("#sets-msg").textContent.includes("без изменений"));
+  check((await p.evaluate(() => window.presetFetches)) === 2, "preset: Resync fetches the preset link again");
+  await p.close();
+
+  // the same set on the device from another source (the relative link): the preset recognises it by its id
+  const q = await freshProfile("preset over another source");
+  await q.evaluate(() => (location.hash = "sets"));
+  await q.waitForSelector("#set-link");
+  await q.type("#set-link", "sets/artsiom-a1-lessons.json");
+  await q.$eval('[data-form="set-link"]', (f) => f.requestSubmit());
+  await q.waitForFunction(() => window.da1.sets().some((x) => x.id === "artsiom-a1-lessons"), { timeout: 5000 });
+  set = await lessonsSet(q);
+  check(
+    set.source?.url?.endsWith("/deu-trainer/sets/artsiom-a1-lessons.json") && !(await q.$('[data-act="preset-add"]')),
+    "a set of the preset's id from another source: no second Add",
+  );
+  await stub(q);
+  await q.$eval('[data-set-block="artsiom-a1-lessons"] [data-act="set-resync"]', (el) => el.click());
+  await q.waitForFunction(() => document.querySelector("#sets-msg").textContent.includes("без изменений"));
+  set = await lessonsSet(q);
+  check(
+    set.source?.url === PRESET && (await q.evaluate(() => window.presetFetches)) === 1,
+    "Resync of it fetches the preset link and switches its source to it",
+  );
   await q.close();
 }
 

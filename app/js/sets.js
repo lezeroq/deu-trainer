@@ -296,3 +296,9 @@ export function linkLabel(url, origin) {
     return String(url);
   }
 }
+
+// Sets the app offers by a fixed link (DESIGN 10.6): added and resynced like any set from a link, recognised by
+// their id when they are already on the device from another source. The owner may change the branch in the URL.
+export const LESSONS_URL = "https://raw.githubusercontent.com/lezeroq/deu-trainer/main/sets/artsiom-a1-lessons.json";
+export const PRESET_SETS = [{ id: "artsiom-a1-lessons", url: LESSONS_URL }];
+export const presetUrl = (id) => PRESET_SETS.find((p) => p.id === id)?.url ?? null;

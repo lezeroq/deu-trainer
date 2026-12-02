@@ -2024,3 +2024,48 @@ mark.fi {
     opacity: 0;
   }
 }
+
+/* the first-start window (DESIGN 10.6) over the home screen */
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: 24px var(--gutter-r) 24px var(--gutter-l);
+  background: rgb(0 0 0 / 35%);
+}
+.modal[hidden] {
+  display: none;
+}
+.welcome {
+  position: relative;
+  width: min(100%, 420px);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 22px 20px 20px;
+  text-align: center;
+  animation: up 0.18s ease-out;
+}
+.welcome h2 {
+  margin: 0 36px;
+  font-size: 22px;
+}
+.welcome-set {
+  margin: 0;
+  font-size: 18px;
+}
+.welcome-x {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+/* the address a set comes from */
+.set-src {
+  display: block;
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}

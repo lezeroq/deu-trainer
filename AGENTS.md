@@ -3,8 +3,10 @@
 An offline phone app (PWA) for learning German A1 vocabulary, for Russian speakers. `docs/design/DESIGN.md` is the specification; read it before changing
 behaviour. Sister project: `~/workspace/lebenindeutschland` (same stack, build and conventions).
 
-The app is plain HTML, CSS and ES modules: no framework, no bundler, no runtime dependencies, no external
-requests. `make` writes `dist/deu-trainer/`, served at `/deu-trainer/` (the manifest and service worker scope
+The app is plain HTML, CSS and ES modules: no framework, no bundler, no runtime dependencies, and no external
+requests except the ones the learner starts: Add and Resync of a set from a link, including the preset link of
+the owner's lessons set (`sets.LESSONS_URL`, `raw.githubusercontent.com`); the service worker never caches another
+origin. `make` writes `dist/deu-trainer/`, served at `/deu-trainer/` (the manifest and service worker scope
 assume that path); the public copy is `https://artsiomkaval.com/deu-trainer/`.
 
 ## Who does what (owner's rule)
@@ -47,7 +49,7 @@ The lead reviews every result before it goes live and sends it back to the same 
 | `tools/validate_words.py`, `tools/validate_examples.py` | The gates for the word list and the content (`make validate`, part of `make check`)                                  |
 | `wrangler.jsonc`                                        | The Cloudflare Worker `deu-trainer` (static assets only); a template that `tools/deploy/deploy.sh` fills in          |
 | `tools/deploy/`                                         | `deploy.sh` and the pinned wrangler (`package.json`, `package-lock.json`) used by `make deploy` and the workflow     |
-| `.github/workflows/deploy.yml`                          | Check, build and deploy on every push to `main`; only its deploy job gets the token                                  |
+| `.github/workflows/deploy.yml`                          | Check on every push to `main`; build and deploy unless only lessons changed                                          |
 
 ## Commands
 
@@ -110,5 +112,9 @@ make format     # black, isort, eslint --fix, prettier
 - `make deploy` publishes to the Cloudflare Worker `deu-trainer`; a push to `main` deploys through
   `.github/workflows/deploy.yml`. The route `<host>/deu-trainer*` is made once by hand in the dashboard, and
   deploys never touch routes. Do not change `wrangler.jsonc`, `tools/deploy/` or the workflow without the lead.
-- `build/deploy/` is what gets uploaded; never put secrets in the repo; every push to `main` goes live.
+- A push to `main` that changes only `sets/` or `data/lessons/` is checked but not deployed
+  (`tools/deploy/needs-deploy.sh`); the app gets the lessons set from GitHub with Resync, and the copy under
+  `/deu-trainer/sets/` on the site is only as new as the last deploy.
+- `build/deploy/` is what gets uploaded; never put secrets in the repo; every push to `main` that changes more than
+  the lessons goes live.
 - Never commit `build/` or `dist/`.
