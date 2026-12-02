@@ -246,6 +246,8 @@ def main(argv):
     translations = load_translations()
     problems = []
     nsent = 0
+    seen_by_word = {}
+    checked_words = {}
     for p in targets:
         d = everything[p]
         for wid, sents in d.items():
@@ -255,10 +257,8 @@ def main(argv):
                 continue
             lemma = vocab.words[wid]['answer']
             formset = vocab.forms[wid]
-            seen = set()
-            single = 0
-            c = conj.get(wid)
-            per_slot = {k: 0 for k in SLOTS if c and k in c}
+            seen = seen_by_word.setdefault(wid, set())
+            checked_words.setdefault(wid, where)
             for s in sents:
                 nsent += 1
                 if isinstance(s, str):
@@ -298,21 +298,31 @@ def main(argv):
                 hits = unmarked_hits(stream, formset)
                 if hits:
                     problems.append(f'{ctx}: unmarked form of the word: {hits}')
-                if len(marks) == 1:
-                    single += 1
-                if c:
-                    sl = slots_of(c, marks)
-                    if sl:
-                        per_slot[guess_slot(sl, s)] += 1
                 ru = translations.get(wid, {}).get(s)
                 if not isinstance(ru, str) or not CYRILLIC.search(ru) or '[[' in ru:
                     problems.append(f'{ctx}: no Russian translation in data/translations/')
-            if c:
-                few = [f'{k} {v}' for k, v in per_slot.items() if v < MIN_SLOT]
-                if few:
-                    problems.append(f'{where} ({lemma}): fewer than {MIN_SLOT} sentences for slot ' + ', '.join(few))
-            elif single < 5 and ' ... ' not in lemma:  # a split phrase (vom ... bis) always has two marks
-                problems.append(f'{where} ({lemma}): only {single} sentences with exactly one mark (need 5)')
+    # per word, over all example files: enough sentences for the gap exercise, or for every slot of a verb
+    for wid, where in checked_words.items():
+        lemma = vocab.words[wid]['answer']
+        c = conj.get(wid)
+        single = 0
+        per_slot = {k: 0 for k in SLOTS if c and k in c}
+        for d in everything.values():
+            for s in d.get(wid, []):
+                if not isinstance(s, str):
+                    continue
+                _, marks, _, _ = split_marks(s.replace('’', "'"))
+                if len(marks) == 1:
+                    single += 1
+                sl = slots_of(c, marks) if c else []
+                if sl:
+                    per_slot[guess_slot(sl, s)] += 1
+        if c:
+            few = [f'{k} {v}' for k, v in per_slot.items() if v < MIN_SLOT]
+            if few:
+                problems.append(f'{where} ({lemma}): fewer than {MIN_SLOT} sentences for slot ' + ', '.join(few))
+        elif single < 5 and ' ... ' not in lemma:  # a split phrase (vom ... bis) always has two marks
+            problems.append(f'{where} ({lemma}): only {single} sentences with exactly one mark (need 5)')
     for pr in problems:
         print(pr)
     print(f'checked {nsent} sentences in {len(targets)} file(s): {len(problems)} problem(s)')
