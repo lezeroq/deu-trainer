@@ -1,5 +1,7 @@
-# Check, build and deploy to Cloudflare on every push to main; a manual run on main does the same. A manual run on
-# another branch only checks and builds. No pull_request trigger of any kind: nothing from a fork runs here.
+# Check, build and deploy to Cloudflare on every push to main; a manual run on main does the same. A push to a
+# `lezeroq/**` branch, or a manual run on any branch but main, only checks: every job but `check` asks for main
+# (tools/deploy/test_workflow.py holds the workflow to that). No pull_request trigger of any kind: nothing from a
+# fork runs here.
 #
 # Only the deploy job sees CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID: they are environment secrets of
 # `production`, which accepts main only, and only its last step gets them. That step runs the pinned wrangler of
@@ -14,7 +16,7 @@ name: deploy
 
 on:
   push:
-    branches: [main]
+    branches: [main, "lezeroq/**"]
   workflow_dispatch:
 
 permissions:
@@ -22,6 +24,7 @@ permissions:
 
 jobs:
   changes:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -60,10 +63,24 @@ jobs:
         run: pipx install uv==0.13.9
       - run: make setup
       - run: make check
+      - name: Browser test (on a build outside dist/)
+        run: |
+          python3 tools/build_app.py build/ci/deu-trainer
+          CHROME=$(which google-chrome)
+          export CHROME
+          make e2e-run WEB=build/ci
+      - name: Keep the browser test's screenshots
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e
+          path: build/e2e/
+          if-no-files-found: ignore
+          retention-days: 3
 
   build:
     needs: changes
-    if: needs.changes.outputs.deploy == 'true'
+    if: github.ref == 'refs/heads/main' && needs.changes.outputs.deploy == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -73,6 +90,7 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
+      - run: npm ci
       - run: make deploy-build
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

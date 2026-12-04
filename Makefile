@@ -7,7 +7,7 @@ PORT ?= 8789
 # the build the e2e test runs against: `make e2e-run WEB=<dir>` after `python3 tools/build_app.py <dir>/deu-trainer`
 WEB ?= dist
 PYFILES := tools/build_app.py tools/test_build_app.py tools/build_lessons.py tools/validate_lessons.py \
-	tools/validate_words.py tools/fsrs_vectors.py
+	tools/validate_words.py tools/fsrs_vectors.py tools/deploy/test_workflow.py
 
 .DEFAULT_GOAL := app
 .PHONY: app setup lint typecheck format test validate simulate check check-sets serve e2e e2e-run icons clean help
@@ -41,11 +41,12 @@ format:  ## format and auto-fix everything
 	npx prettier --write --log-level warn .
 
 # the .ts tests run through tools/ts-register.mjs: Ubuntu's node cannot strip types (docs/design/IMPLEMENTATION.md)
-test:  ## unit tests: learning engine, exercises, statistics, import check, interface strings, build, lint guards
+test:  ## unit tests: learning engine, exercises, statistics, import check, interface strings, build, lint guards, CI
 	node --test --test-reporter=spec tools/unit.test.mjs
 	node --import ./tools/ts-register.mjs --test --test-reporter=spec tools/lint_guards.test.ts
 	$(PYTHON) tools/test_build_app.py
 	bash tools/deploy/test-needs-deploy.sh
+	$(PYTHON) tools/deploy/test_workflow.py
 
 simulate:  ## play a virtual learner against the engine and the real word list (ARGS=--help for options)
 	$(PYTHON) tools/build_app.py >/dev/null
