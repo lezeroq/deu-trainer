@@ -27,11 +27,11 @@ The lead reviews every result before it goes live and sends it back to the same 
 
 | Path                                                    | What it is                                                                                                       |
 | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `app/js/engine.js`                                      | Learning rules (DESIGN 6, 11.2, 14): word state, the two paths (`TRACKS`), sittings, next exercise, RANDOM. Pure |
+| `src/domain/engine.ts`                                  | Learning rules (DESIGN 6, 11.2, 14): word state, the two paths (`TRACKS`), sittings, next exercise, RANDOM. Pure |
 | `src/domain/fsrs.ts`                                    | The review schedule's memory model (DESIGN 14.1): a port of the FSRS 6 formulas of py-fsrs (MIT). Pure           |
 | `src/domain/exercises.ts`                               | Building exercises (choice, vowels, tiles, gap, the article exercise `art`) and judging answers. Pure            |
 | `src/domain/types.ts`                                   | Types of the stored data (`learn`, `days`, `settings`, `drills`), of a checked set file and of a word            |
-| `app/js/forms.js`                                       | Verbs with forms (DESIGN 11): table of forms and the regular pattern, step-7 sentences, tapped-word lookup. Pure |
+| `src/domain/forms.ts`                                   | Verbs with forms (DESIGN 11): table of forms and the regular pattern, step-7 sentences, tapped-word lookup. Pure |
 | `app/js/drills.js`                                      | Drills by topic (DESIGN 12): the topic registry, items of a topic, what is asked next, the record update. Pure   |
 | `app/js/stats.js`                                       | Per-day statistics, streaks, calendar grid. Pure                                                                 |
 | `app/js/sets.js`                                        | Word sets (DESIGN 10): set file check, learning order, what changed, links. Pure                                 |
@@ -115,7 +115,7 @@ make format     # black, isort, eslint --fix, prettier
   `MATURE_IV = 21` (mastered: count words by `wordStatus`, never by `iv` directly) and the state of 14.2 (`st`,
   `df`, `lr`: a learned word always has them). A drill answer never touches `st`, `df` or `lr`.
 - The article exercise (DESIGN 13, exercise id `art`, `exercises.hasArticleExercise`) is no level: its badge is
-  "Артикль" (in a drill the topic's name), and its answer never reaches `engine.js` or `learn`. It runs through
+  "Артикль" (in a drill the topic's name), and its answer never reaches `engine.ts` or `learn`. It runs through
   the normal exercise screen: `buildExercise(id, "art")` builds it, `finish()` takes the answer. It is the
   exercise of the drills' `articles` topic. `startOne(id, ex, mode)` in `app.js` opens one exercise of one word;
   mode `"try"` (?debug, the word page of a noun) stores and counts nothing and goes back.

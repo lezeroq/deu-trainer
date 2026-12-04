@@ -4,7 +4,7 @@
 //
 // A problem found in a file is { code, ...details }; the app and tools/check_sets.mjs turn it into text with
 // the "setErr.<code>" strings of i18n.js, so this module holds no interface text.
-import { exampleSlots, marksOf, MIN_SLOTS, SLOTS } from "./forms.js";
+import { exampleSlots, marksOf, MIN_SLOTS, SLOTS } from "../../src/domain/forms.ts";
 
 export const FORMAT = 1;
 export const MAX_BYTES = 5 * 1024 * 1024;

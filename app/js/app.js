@@ -1,5 +1,5 @@
-// UI and routing. The learning rules live in engine.js, exercise building in src/domain/exercises.ts, statistics in
-// stats.js, storage in store.js and every interface string in i18n.js.
+// UI and routing. The learning rules live in src/domain/engine.ts, exercise building in src/domain/exercises.ts,
+// statistics in stats.js, storage in store.js and every interface string in i18n.js.
 import { LANGS, t, tn, setLang, getLang, hasKey, fmtDay, fmtDuration } from "./i18n.js";
 import {
   S,
@@ -15,9 +15,9 @@ import {
   isFirstStart,
 } from "./store.js";
 import * as SE from "./sets.js";
-import * as E from "./engine.js";
+import * as E from "../../src/domain/engine.ts";
 import * as X from "../../src/domain/exercises.ts";
-import * as F from "./forms.js";
+import * as F from "../../src/domain/forms.ts";
 import * as ST from "./stats.js";
 import * as D from "./drills.js";
 import { VERSION } from "./version.js";

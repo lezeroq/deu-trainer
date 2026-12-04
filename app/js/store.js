@@ -1,13 +1,13 @@
 // Everything the app remembers lives on this device.
 // localStorage, under the prefix "da1:v2:":
 //   settings   { lang, sets, articles, autoplay, theme, groupsOff?, retention? }
-//   learn      { tick, last, progress }: the engine state (engine.js), keyed by "<set id>:<word id>"
+//   learn      { tick, last, progress }: the engine state (engine.ts), keyed by "<set id>:<word id>"
 //   days       statistics per day (stats.js)
 //   drills     the records of the drills (drills.js, DESIGN 12.4): topic id -> item key -> { n, w, d, x }
 // IndexedDB (database "deu-trainer", store "sets"): the sets the owner added, { id, file, source, added, updated }.
 import { LANGS } from "./i18n.js";
 import { checkSet, ID_RE, isUid } from "./sets.js";
-import { BIT_GAP, BIT_RECALL, FORMS_REVIEW, MAX_IV, TARGETS } from "./engine.js";
+import { BIT_GAP, BIT_RECALL, FORMS_REVIEW, MAX_IV, TARGETS } from "../../src/domain/engine.ts";
 
 const NS = "da1:v2:";
 export const APP_ID = "deu-trainer";
@@ -112,7 +112,7 @@ const between = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
 const sameKeys = (obj, keys) => Object.keys(obj).length === keys.length && keys.every((k) => k in obj);
 const unknownKeys = (obj, allowed) => Object.keys(obj).filter((k) => !allowed.includes(k));
 
-// A word's state (engine.js). The ranges cover both paths of DESIGN 11.2: a word without forms has steps 0..5
+// A word's state (engine.ts). The ranges cover both paths of DESIGN 11.2: a word without forms has steps 0..5
 // and review bits 0..3 in p; a forms word has steps 0..7 and, at step 7, counts right answers in p (0..1).
 // Which path a word follows is in its set, which may not be present, so the check takes the wider range.
 // The memory state of DESIGN 14.2 (st, df, lr) comes as a whole: all three or none, and a learned word (iv >= 1)

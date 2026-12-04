@@ -114,7 +114,7 @@ Anything that groups or counts words by level has exactly six buckets, 0 to 5. A
 
 Counters used to move a word on (the mistakes on a level, the persons passed) are never shown as numbers.
 
-Internally a word has a step `s`, its index on its path (6.1). The pure function `levelOf(track, s)` in `engine.js` turns it into `{ label, bucket }`, and every screen uses it.
+Internally a word has a step `s`, its index on its path (6.1). The pure function `levelOf(track, s)` in `src/domain/engine.ts` turns it into `{ label, bucket }`, and every screen uses it.
 
 ### Rules of each exercise
 
@@ -155,7 +155,7 @@ Internally a word has a step `s`, its index on its path (6.1). The pure function
 
 ## 6. Learning rules
 
-All of this is pure logic in `app/js/engine.js`, with no DOM or storage access. It has unit tests and a simulation (section 9). The constants are at the top of the file.
+All of this is pure logic in `src/domain/engine.ts`, with no DOM or storage access. It has unit tests and a simulation (section 9). The constants are at the top of the file.
 
 The learning rules here decide which word comes next, when it comes back and when it drops a level. How long a learned word rests, when it counts as mastered and what a review asks are in section 14.
 
@@ -300,12 +300,12 @@ The page shows:
 - **Stack.** The same as `lebenindeutschland`: plain HTML, CSS and ES modules, no framework, no bundler and no runtime dependencies. `make` builds `dist/deu-trainer/`. `make serve` serves it at `http://127.0.0.1:8789/deu-trainer/`.
 - **Service worker and manifest.** The service worker is versioned by a hash and shows an update banner. The manifest has icons. The icon is the app's own: not the other app's, and nothing that looks official or uses an institution's branding.
 - **Modules.**
-  - `engine.js` holds the learning rules (section 6). It is pure.
+  - `engine.ts` (`src/domain/`) holds the learning rules (section 6). It is pure.
   - `exercises.ts` (`src/domain/`) builds an exercise from a word (blanks, tiles, distractors) and compares answers. It is pure, with seeded random for tests.
   - `store.js` keeps progress in `localStorage` under the prefix `da1:v2:`, exports and imports it with a strict check, and keeps added sets in IndexedDB.
   - `sets.js` checks set files and handles learning order, changes of a set and links. It is pure.
   - `stats.js`, `i18n.js` and `app.js` (UI and routing).
-  - `fsrs.ts` (`src/domain/`, 14.1), `forms.js` (section 11) and `drills.js` (section 12) are described in their sections.
+  - `fsrs.ts` (`src/domain/`, 14.1), `forms.ts` (`src/domain/`, section 11) and `drills.js` (section 12) are described in their sections.
 - **`tools/unit.test.mjs`** (`node --test`) tests the engine rules of 6.2–6.4 one by one, answer comparison (umlauts, case, forms, synonyms), vowel blanking, tile building, and date arithmetic over month and DST edges.
 - **`tools/simulate.mjs`** plays a virtual learner over many days against the real engine and data. Its parameters are the exercises per day and the accuracy per level. It prints the exercises per learned word, the new words per 100 exercises, the longest run without a new word, the queue size over time, and the days until the default set is learned at 150 exercises a day. Its targets:
   - With 90 % accuracy a word needs 8–10 exercises to its first rest.

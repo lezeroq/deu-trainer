@@ -4,7 +4,7 @@
 // A topic is one entry of TOPICS: { id, items(words, progress), exercise(item) }.
 //   items(words, progress)  what can be asked: [{ key, id, weight, ... }] over the learned words (`iv >= 1`) of
 //                           `words` (the enabled words as the app builds them: { id, w, a, conj, ... }), by
-//                           their state in `progress` (engine.js). key: the item's record key, the word's progress
+//                           their state in `progress` (engine.ts). key: the item's record key, the word's progress
 //                           key ("<set id>:<word id>"), for `forms` plus "|<slot>"; id: the word; weight: the
 //                           topic's own factor in the draw (12.2), 1 when absent. Further fields belong to the
 //                           topic (`slot` for forms) and reach the exercise with the item.
@@ -15,9 +15,9 @@
 //
 // Records, stored per topic and key (store.js, part "drills"): { n, w, d, x }: answers, wrong answers, the day of
 // the last answer, x = 1 when the last answer was wrong.
-import { isLearned, randInt } from "./engine.js";
+import { isLearned, randInt } from "../../src/domain/engine.ts";
 import { ART, hasArticleExercise } from "../../src/domain/exercises.ts";
-import { conjSlots, irregularSlots, isFormsWord } from "./forms.js";
+import { conjSlots, irregularSlots, isFormsWord } from "../../src/domain/forms.ts";
 
 export const DRILL_MIN = 5; // items a topic needs before it can be started
 export const BACK_GAP = [3, 6]; // an item answered wrong comes back after this many other items

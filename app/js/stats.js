@@ -6,7 +6,7 @@
 //   new       new words started
 //   learned   words that completed the review stage for the first time
 //   reviewed  words that completed a later review
-import { addDays, daysBetween } from "./engine.js";
+import { addDays, daysBetween } from "../../src/domain/engine.ts";
 
 export const IDLE_MS = 60_000; // a pause longer than this without interaction is not counted
 export const CAL_WEEKS = 26;

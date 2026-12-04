@@ -1,4 +1,4 @@
-// Unit tests for the app's pure logic: the learning engine (app/js/engine.js, DESIGN 6.2–6.4) rule by rule,
+// Unit tests for the app's pure logic: the learning engine (src/domain/engine.ts, DESIGN 6.2–6.4) rule by rule,
 // exercise building and answer comparison (exercises.ts), statistics (stats.js), word sets (sets.js), the
 // stored progress and the backup check (store.js) and the interface strings (i18n.js).
 // Usage: node --import ./tools/ts-register.mjs --test tools/unit.test.mjs   (or `make test`; builds the app into a temporary
@@ -11,11 +11,11 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import * as E from "../app/js/engine.js";
+import * as E from "../src/domain/engine.ts";
 import * as X from "../src/domain/exercises.ts";
 import * as ST from "../app/js/stats.js";
 import * as SE from "../app/js/sets.js";
-import * as F from "../app/js/forms.js";
+import * as F from "../src/domain/forms.ts";
 import * as FSRS from "../src/domain/fsrs.ts";
 import { checkBackup, DEFAULT_SETTINGS } from "../app/js/store.js";
 import { loadBuiltinSets } from "./builtin_sets.mjs";
