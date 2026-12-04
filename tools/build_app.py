@@ -36,6 +36,7 @@ DATA = ROOT / "data"
 DIST = ROOT / "dist" / "deu-trainer"  # served at /deu-trainer/ (main() takes another one from the command line)
 OWN_SETS = ROOT / "sets"  # the owner's own set files, served next to the app at sets/
 SW_TEMPLATE = "sw.template.js"
+VITE_CONFIG = ROOT / "vite.config.ts"  # builds the pages; its paths are relative to ROOT (Vite runs there)
 # files of app/ copied as they are, at the same paths: linked with `vite-ignore` from the pages or named in the
 # manifest, so their URLs never change
 STATIC = ("icons", "manifest.webmanifest")
@@ -332,14 +333,18 @@ def copy_own_sets() -> list[Path]:
 
 
 def build_vite() -> None:
-    """A fresh DIST with Vite's build of the pages (vite.config.ts); a failed Vite build fails the build."""
+    """A fresh DIST with Vite's build of the pages (VITE_CONFIG). Only the pinned Vite of node_modules/ runs
+    (`npx --no`: never a download). A failed Vite build fails the build and leaves no DIST behind."""
     if DIST.exists():
         shutil.rmtree(DIST)
     npx = shutil.which("npx")
-    if not npx:
-        raise SystemExit("npx not found: the build needs node and `make setup`")
-    res = subprocess.run([npx, "vite", "build", "--outDir", str(DIST)], cwd=ROOT, check=False)
+    if not npx or not (ROOT / "node_modules" / ".bin" / "vite").exists():
+        raise SystemExit("vite not installed (node_modules/.bin/vite): run `make setup` (npm ci) first")
+    cmd = [npx, "--no", "vite", "build", "--config", str(VITE_CONFIG), "--outDir", str(DIST)]
+    res = subprocess.run(cmd, cwd=ROOT, check=False)
     if res.returncode != 0:
+        if DIST.exists():
+            shutil.rmtree(DIST)
         raise SystemExit(f"vite build failed (exit {res.returncode})")
 
 

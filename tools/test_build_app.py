@@ -209,5 +209,31 @@ class Build(unittest.TestCase):
                     self.assertTrue((self.out / ref).is_file(), f"{page}: {ref} is not built")
 
 
+class FailedVite(unittest.TestCase):
+    def test_a_failed_vite_build_fails_the_build_and_leaves_no_output(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            # a Vite config whose page does not exist: Vite itself fails
+            config = Path(tmp) / "broken.config.mjs"
+            config.write_text(
+                "export default { root: %s, build: { rollupOptions: { input: %s } } };\n"
+                % (json.dumps(str(ROOT / "app")), json.dumps(str(Path(tmp) / "missing.html"))),
+                encoding="utf-8",
+            )
+            out = Path(tmp) / "deu-trainer"
+            out.mkdir()
+            (out / "index.html").write_text("an older build")
+            (out / "sw.js").write_text("an older build")
+            saved = (build_app.VITE_CONFIG, build_app.DIST, sys.argv)
+            build_app.VITE_CONFIG, sys.argv = config, ["build_app.py", str(out)]
+            try:
+                with self.assertRaises(SystemExit) as cm:
+                    build_app.main()
+            finally:
+                build_app.VITE_CONFIG, build_app.DIST, sys.argv = saved
+            self.assertIsInstance(cm.exception.code, str, "exits non-zero with a message")
+            self.assertIn("vite build failed", str(cm.exception.code))
+            self.assertFalse(out.exists(), "no output folder is left behind, old or half-written")
+
+
 if __name__ == "__main__":
     unittest.main()
