@@ -39,8 +39,10 @@ format:  ## format and auto-fix everything
 	npx eslint --fix .
 	npx prettier --write --log-level warn .
 
-test:  ## unit tests: learning engine, exercises, statistics, import check, interface strings, build
+# the .ts tests run through tools/ts-register.mjs: Ubuntu's node cannot strip types (docs/design/IMPLEMENTATION.md)
+test:  ## unit tests: learning engine, exercises, statistics, import check, interface strings, build, lint guards
 	node --test --test-reporter=spec tools/unit.test.mjs
+	node --import ./tools/ts-register.mjs --test --test-reporter=spec tools/lint_guards.test.ts
 	$(PYTHON) tools/test_build_app.py
 	bash tools/deploy/test-needs-deploy.sh
 

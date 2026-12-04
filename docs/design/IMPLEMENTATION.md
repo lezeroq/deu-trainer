@@ -121,3 +121,12 @@ The run puts the 53 verbs of `sets/artsiom-a1-lessons.json` before the words of 
 Before the vowel rule, the vowel-change verbs needed a median of 21 to 23 (p90 24 to 26). All 53 verbs are
 learned once after 9 to 11 days. New words pause for up to 350 to 400 exercises. The targets of DESIGN 9 still
 hold: ordinary words need 7.8 exercises, no word repeats within 5, and the queue stays within 10 to 40 words.
+
+## The rewrite's tooling
+
+### `.ts` tests run through a module hook
+
+ARCHITECTURE says Node 22 runs the `.ts` tests with its built-in type stripping. Ubuntu's `nodejs` package is
+built without it (`ERR_NO_TYPESCRIPT`), so `make test` runs them as `node --import ./tools/ts-register.mjs --test
+<file>.ts`: `tools/ts-hooks.mjs` transpiles each `.ts` file with the pinned `typescript` (`transpileModule`, types
+erased only). It answers before Node's own loader, so an official Node build runs the same code.

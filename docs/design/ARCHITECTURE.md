@@ -156,6 +156,7 @@ New dependencies, all at build time except Svelte:
 | `typescript`, `svelte-check`                     | Type checking                               |
 | `typescript-eslint`, `eslint-plugin-svelte`      | Lint for TypeScript and Svelte              |
 | `prettier-plugin-svelte`                         | Formatting `.svelte` files                  |
+| `@types/node`                                    | Types of Node's own modules for the tools and tests |
 
 No test framework, no router, no state library, no CSS framework.
 
