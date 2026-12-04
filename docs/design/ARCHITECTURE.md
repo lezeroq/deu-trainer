@@ -1,0 +1,205 @@
+# Architecture: the app in Svelte 5 and TypeScript
+
+Status: proposal for the branch `lezeroq/YOLO-svelte-typescript`. Nothing here is on `main` yet.
+
+## Why
+
+The learning rules are in good shape: `engine`, `fsrs`, `exercises`, `forms`, `drills`, `stats` and `sets` are
+pure modules with unit tests. The interface is not. `app/js/app.js` is 2,881 lines that build HTML from strings,
+escape every value by hand with `esc()`, keep one shared `ui` object that 45 places change, and route every button
+through a string name (`data-act="..."`). Each new feature makes it harder to change. The swipe on the word list
+added 200 lines of pointer handling to that file.
+
+The owner wants to keep the app and keep adding to it, so the interface is rebuilt on a structure that stays
+readable: three layers under a thin presentation layer, TypeScript everywhere, Svelte 5 for the screens.
+
+## Goals
+
+- The same app. Every screen looks and behaves as it does on `main` today: same texts, same layout, same
+  exercises, same gestures. A redesign is a later, separate step.
+- The same data. Stored progress, settings, statistics, drills, added sets, the backup file and the set file
+  format stay exactly as they are, so the phone keeps its progress without any conversion. The learning
+  algorithms and the review schedule do not change.
+- Clear layers with one direction of dependency (below).
+- TypeScript in strict mode, Svelte 5 with runes, no HTML built from strings.
+- CI runs type checking, lint, unit tests and the browser test.
+- A redesign later touches only the presentation layer and the style tokens.
+
+## Non-goals
+
+- No new features and no redesign during the rewrite.
+- The Python tools stay: the word list, the content validators, `content_forms.py`, the data part of the build.
+- Hosting and deploy stay: the Cloudflare Worker, the route, `tools/deploy/`, the production environment.
+
+## Anti-goals (a failure even if everything else works)
+
+- Any change of a storage key, of the shape of stored data or of the backup format.
+- Any change of what the learner is asked next, of a rest, of a counter.
+- `innerHTML`, `outerHTML`, `insertAdjacentHTML` or `{@html}` anywhere in the app.
+- Learning or storage logic inside a Svelte component.
+- A broken `main`: the rewrite lives on its branch until it is complete and passes everything.
+
+## Approaches considered
+
+1. **Svelte 5 + Vite over the existing typed modules (chosen).** The pure modules move to TypeScript with their
+   logic unchanged; only the interface is written anew. Svelte compiles to plain JavaScript, its runtime is small
+   (about 10–15 KB), and its templates are close to the HTML and CSS the app already has.
+2. **Plain TypeScript with a template helper (lit-html or tagged templates).** No framework, but the screens would
+   still be HTML in strings, which is what the owner wants gone.
+3. **Rewrite everything, the learning rules included.** Rejected: the rules are the tested, working part, and a
+   rewrite of them risks the owner's progress for nothing.
+
+## Layers
+
+```
+ui  ──▶  app  ──▶  domain
+ │        │
+ │        └──▶  data  ──▶  domain (types, checks)
+ └──▶ i18n          ▲
+                    platform (browser adapters, given to app and data at start)
+```
+
+A layer imports only the layers to its right. `domain` imports nothing of the app. Only `platform` and `ui`
+touch browser APIs.
+
+| Layer        | Folder          | What it holds                                                                                                                                                                                              | Rules                                                                                     |
+| ------------ | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| **domain**   | `src/domain/`   | Today's `engine`, `fsrs`, `exercises`, `forms`, `drills`, `stats`, `sets`, with types. The types of stored data (`Progress`, `Learn`, `Days`, `Settings`, `Drills`, `SetFile`) live here                 | Pure: no DOM, storage, clock or `Math.random`; time and `rng` come in as arguments        |
+| **data**     | `src/data/`     | Storage of `learn`, `days`, `settings`, `drills` (localStorage, keys `da1:v2:*`), added sets (IndexedDB `deu-trainer`), backup export, `checkBackup`, `applyBackup`, loading built-in sets, fetching a set | Talks to storage only through the interfaces `platform` gives it, so tests run in Node    |
+| **app**      | `src/app/`      | What `app.js` does besides drawing: the learning run (learn, RANDOM, drill, try), feedback, undo, the word list's search and filters, the Sets screen's actions, time tracking, speech requests, settings | Plain TypeScript, no Svelte import, no DOM; exposes state and commands; unit tested       |
+| **platform** | `src/platform/` | The browser behind small interfaces: clock (shiftable with `?debug`), key-value storage, IndexedDB, speech, page visibility, service worker registration, `fetch`                                          | The only code besides `ui` that uses browser APIs                                         |
+| **i18n**     | `src/i18n/`     | Today's strings in Russian and English, number and date formats                                                                                                                                            | Keys are a TypeScript type, so a missing or misspelt key fails the type check             |
+| **ui**       | `src/ui/`       | Svelte components                                                                                                                                                                                          | Shows state and calls commands; local view state only (an open sheet, a swipe in motion) |
+
+### How state reaches the screens
+
+The app layer keeps its state in plain objects and exposes it as Svelte-compatible stores (an object with
+`subscribe`, about 20 lines, no dependency). Components read them with `$store` or `fromStore`, and call commands
+such as `run.answer(text)` or `words.markKnown(id)`. This keeps the app layer free of Svelte, so its tests run with
+plain `node:test`. Components use runes (`$props`, `$state`, `$derived`, `$effect`) for everything local.
+
+### Components
+
+- `ui/App.svelte`: the shell, the tab bar, the update banner, the toast.
+- `ui/screens/`: `Home`, `Exercise`, `Words`, `WordCard`, `Drills`, `Stats`, `Settings`, `Sets`.
+- `ui/exercises/`: one component per exercise type: the card, the choice, the vowels, the letter tiles, the gap,
+  recall, the article, the forms choice and forms typing. `Exercise.svelte` picks one by the exercise's type.
+- `ui/parts/`: small pieces used on several screens: level badge, level dots, frequency bar, table of forms,
+  feedback sheet, example sentence with its light bulb, button, card, sheet.
+- `ui/actions/`: behaviour attached to an element, such as the swipe of a word row.
+
+Every component declares its props with a TypeScript interface. A component that grows a second job is split.
+
+### Styles and a later redesign
+
+- `src/styles/tokens.css`: colours (light and dark), spacing, radii, font sizes, as custom properties. The values
+  are today's.
+- `src/styles/base.css`: the page, the typography, the few global rules.
+- Everything else is scoped inside its component.
+
+A redesign then means new tokens and new or changed components in `ui/`. The `app`, `data` and `domain` layers do
+not change, and the tests of those layers prove it.
+
+## Compatibility with `main`
+
+The rewrite must keep, unchanged:
+
+- the localStorage keys and the JSON stored under them, the IndexedDB database and store;
+- the backup file (format 2), its check and its error messages;
+- the set file format, `data/sets/index.json` and `data/sets/<id>.json`, the owner's sets under `sets/`;
+- the URLs: the app at `/deu-trainer/`, the manifest, the icons, the service worker scope and its update banner;
+- `?debug` and its `window.da1` helpers, which the browser test uses.
+
+Proof of parity:
+
+- The unit tests of today's modules pass against the TypeScript modules, with no change to an expected value.
+- `make simulate` gives the same numbers as on `main` for the same seed.
+- The browser test passes. In the first pass the new markup keeps the hooks the test uses (`data-act` values,
+  class names, ids), so the test does not change. The hooks can be tidied once parity is proven.
+- The 146 screenshots of the browser test on the branch are compared with the ones from `main`, and every
+  difference is either fixed or accepted by the owner. For the comparison both runs get the same clock and a
+  seeded `Math.random`, set from the test (Puppeteer `evaluateOnNewDocument`), so `main` needs no change.
+- "The same" means the same rules, not the same random draws. The new app layer need not call the random source
+  in the order `app.js` does, so an exercise screen may show other distractors or another sentence than `main`
+  with the same seed. Those screens are compared by layout; screens without randomness (home, word list, word
+  card, statistics, settings, sets) are compared pixel by pixel.
+
+## Build
+
+- Vite builds `src/` into `dist/deu-trainer/` with base `/deu-trainer/`.
+- `tools/build_app.py` keeps its data part: built-in sets, the owner's sets, `set-format.txt`, the set check.
+- After the Vite build, a small step writes `sw.js` from `sw.template.js` with the list of every built file and
+  a version hash, as `build_app.py` does today. No PWA plugin.
+- `index.html`, the manifest and the icons move to `public/` or stay where Vite expects them.
+- The `make` targets keep their names and meaning: `make`, `make check`, `make e2e`, `make serve`,
+  `make deploy-build`.
+
+## Tooling and CI
+
+- TypeScript `strict`, plus `noUncheckedIndexedAccess`, `verbatimModuleSyntax` and `erasableSyntaxOnly`, so Node
+  22 runs the `.ts` tests directly with its built-in type stripping.
+- `svelte-check` for the components.
+- ESLint with `typescript-eslint` and `eslint-plugin-svelte`. Rules forbid `{@html}`, `innerHTML`, `outerHTML`
+  and `insertAdjacentHTML`, and imports that go against the layers.
+- Prettier with `prettier-plugin-svelte`.
+- Unit tests: `node:test`, as today, for `domain`, `data` and `app`.
+- Browser test: `tools/e2e.mjs` with Puppeteer, as today.
+- CI: the `check` job runs type check, lint, unit tests, the validators and the browser test. Pushes to
+  `lezeroq/**` branches run the checks only; deploy stays on `main` through the `production` environment.
+
+New dependencies, all at build time except Svelte:
+
+| Package                                          | Why                                         |
+| ------------------------------------------------ | ------------------------------------------- |
+| `svelte`                                         | The components; its runtime ships with the app |
+| `vite`, `@sveltejs/vite-plugin-svelte`           | Compiling and bundling                      |
+| `typescript`, `svelte-check`                     | Type checking                               |
+| `typescript-eslint`, `eslint-plugin-svelte`      | Lint for TypeScript and Svelte              |
+| `prettier-plugin-svelte`                         | Formatting `.svelte` files                  |
+
+No test framework, no router, no state library, no CSS framework.
+
+## Phases
+
+`main` gets no new features during the rewrite (owner's decision, 2026-12-04): only fixes, words and lessons. The
+screenshots of `main` taken at the start are the baseline for the whole rewrite.
+
+Each phase ends with everything green on the branch: `make check` and the full browser test. The old interface
+keeps working on the branch until the new one replaces it:
+
+- From phase 1 Vite builds the old `app/js/app.js` as it is (Vite takes plain JavaScript that imports TypeScript),
+  so the browser test runs in full from the first phase.
+- In phases 2 and 3 `app.js` imports the TypeScript modules from `src/` instead of its own copies. There is one
+  copy of every module at all times.
+- In phases 4 and 5 the new interface is built next to the old one, as a second page of the same build (for
+  example `next.html`). The browser test keeps running against the old page and, screen by screen, also against
+  the new one. Phase 6 points it at the new page alone.
+
+During the rewrite the branch is tried on a build served from a separate address (another port on the laptop),
+never on `artsiomkaval.com` and never in `dist/`. The owner imports a backup there to try it with real progress;
+the progress on the phone's real app is never touched by an unmerged build.
+
+A fix to `app.js` on `main` during the rewrite is carried over to the branch by hand.
+
+1. **Tooling.** Vite, Svelte, TypeScript, lint and CI on the branch. Vite builds the old app, and the full
+   browser test passes against that build.
+2. **Domain.** The pure modules move to `src/domain/` as TypeScript, logic unchanged. Unit tests and the
+   simulation give the same results.
+3. **Data, platform, i18n.** Storage, backup and set loading behind the platform interfaces, with tests.
+4. **App layer.** Everything `app.js` decides, moved into `src/app/` with tests.
+5. **Screens.** The Svelte components, screen by screen, until the browser test passes in full.
+6. **Parity.** Screenshot comparison with `main`, service worker, `?debug`, the phone checked by the owner on a
+   local build.
+7. **Switch.** `app/` is removed, `AGENTS.md`, `README.md`, `IMPLEMENTATION.md` and DESIGN section 9 (which
+   still says "no framework, no bundler" and "the same stack as lebenindeutschland") describe the new layout, and
+   the branch is merged into `main` (which deploys) on the owner's go.
+
+## Relation to lebenindeutschland
+
+The two apps stop sharing a stack. The build and lint setup is written for this app only, not as a shared kit; if
+lebenindeutschland moves to the same stack later, it copies what it needs.
+
+## Left to the builder
+
+The exact split of components inside a screen, file names inside a layer, and the shape of each command, as long
+as the rules above hold.
