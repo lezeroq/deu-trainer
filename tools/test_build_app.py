@@ -1,10 +1,14 @@
 """Unit tests for tools/build_app.py: which sentences are shipped, how their translations line up, the words of
-the built-in set files, and the owner's own sets (copied unchanged, not precached).
+the built-in set files, the owner's own sets (copied unchanged, not precached), and a whole build (Vite's pages,
+the data, the version and the service worker) into a temporary folder.
 
 Usage: python3 tools/test_build_app.py   (part of `make test`)
 """
 
 import json
+import re
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -12,6 +16,8 @@ from typing import Any
 
 import build_app
 from build_app import set_of, set_word, ship_examples, word_forms
+
+ROOT = Path(__file__).resolve().parent.parent
 
 
 def word(wid: str, answer: str) -> dict[str, Any]:
@@ -116,6 +122,91 @@ class OwnSets(unittest.TestCase):
             finally:
                 build_app.OWN_SETS, build_app.DIST = saved
         self.assertTrue(json.loads(text))
+
+
+def sw_value(sw: str, name: str) -> Any:
+    """The value of `const <name> = ...;` in the built sw.js (a JSON string or list)."""
+    m = re.search(rf"^const {name} = (.*?);$", sw, re.M | re.S)
+    if not m:
+        raise AssertionError(f"sw.js has no {name}")
+    return json.loads(m.group(1))
+
+
+class Build(unittest.TestCase):
+    """One whole build into a temporary folder, as `python3 tools/build_app.py <out>` does it."""
+
+    tmp: tempfile.TemporaryDirectory[str]
+    out: Path
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.out = Path(cls.tmp.name) / "deu-trainer"
+        res = subprocess.run(
+            [sys.executable, str(ROOT / "tools" / "build_app.py"), str(cls.out)],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if res.returncode != 0:
+            cls.tmp.cleanup()
+            raise AssertionError(f"build failed ({res.returncode}):\n{res.stdout}\n{res.stderr}")
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        cls.tmp.cleanup()
+
+    def files(self) -> list[str]:
+        return sorted(p.relative_to(self.out).as_posix() for p in self.out.rglob("*") if p.is_file())
+
+    def test_vite_output_and_data_coexist(self) -> None:
+        for rel in (
+            "index.html",
+            "next.html",
+            "set-format.txt",
+            "data/sets/index.json",
+            "manifest.webmanifest",
+            "icons/icon-192.png",
+            "sw.js",
+        ):
+            self.assertTrue((self.out / rel).is_file(), f"{rel} is missing")
+
+    def test_version_is_loaded_at_run_time(self) -> None:
+        version = sw_value((self.out / "sw.js").read_text(encoding="utf-8"), "VERSION")
+        found = []
+        for rel in self.files():
+            if not rel.endswith(".js") or rel in ("js/version.js", "sw.js"):
+                continue
+            src = (self.out / rel).read_text(encoding="utf-8")
+            for spec in re.findall(r"""(?:\bfrom|\bimport)\s*\(?\s*["']([^"']*version\.js)["']""", src):
+                target = ((self.out / rel).parent / spec).resolve()
+                self.assertTrue(target.is_file(), f"{rel} imports {spec}, which is not built")
+                m = re.search(r'VERSION = "([^"]+)"', target.read_text(encoding="utf-8"))
+                self.assertIsNotNone(m, f"{spec} has no VERSION")
+                assert m
+                self.assertEqual(m.group(1), version, "the bundle's version.js is the one of sw.js")
+                found.append(target)
+        self.assertTrue(found, "no built script imports version.js")
+        self.assertEqual({t.relative_to(self.out.resolve()).as_posix() for t in found}, {"js/version.js"})
+
+    def test_precache_lists_every_built_file(self) -> None:
+        assets = sw_value((self.out / "sw.js").read_text(encoding="utf-8"), "ASSETS")
+        rest = [
+            f for f in self.files() if f not in ("index.html", "sw.js", "js/version.js") and not f.startswith("sets/")
+        ]
+        self.assertEqual(assets, ["./", "js/version.js"] + rest)
+        self.assertIn("next.html", assets)
+
+    def test_built_references_are_relative(self) -> None:
+        for page in ("index.html", "next.html"):
+            html = (self.out / page).read_text(encoding="utf-8")
+            refs = re.findall(r"""\b(?:src|href)\s*=\s*["']?([^"'\s>]*)""", html)
+            self.assertTrue(refs, f"{page} references nothing")
+            for ref in refs:
+                self.assertFalse(ref.startswith("/"), f"{page}: {ref} is not relative")
+                if not ref.startswith(("http:", "https:", "data:", "#")):
+                    self.assertTrue((self.out / ref).is_file(), f"{page}: {ref} is not built")
 
 
 if __name__ == "__main__":

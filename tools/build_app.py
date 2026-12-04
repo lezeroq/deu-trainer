@@ -2,12 +2,15 @@
 
 Usage: python3 tools/build_app.py [out-dir]   (default dist/deu-trainer/)
 
-Copies app/ (except the service worker template) and docs/SET_FORMAT.md (as set-format.txt), then writes
+Runs Vite (vite.config.ts), which builds the pages app/index.html (today's app, app/js/app.js) and app/next.html
+(the new interface, src/) with their scripts in js/ and styles in assets/; copies the static files of app/ that
+the pages link without Vite (icons/, manifest.webmanifest) and docs/SET_FORMAT.md (as set-format.txt), then writes
   data/sets/<id>.json   every built-in word set in the set file format (docs/SET_FORMAT.md, DESIGN 10.1):
                         words in rank order with gloss, forms, present tense of verbs, examples and their
                         translations inside
   data/sets/index.json  [{ id, title, file, default, count }] in list order
-  js/version.js, sw.js  version hash over all files, service worker precaching all of them
+  js/version.js, sw.js  version hash over all files, service worker precaching all of them (js/version.js is
+                        imported by the bundle at run time, so it is outside the bundle and the hash)
 and copies the owner's own sets, sets/*.json, unchanged to <out>/sets/ (not precached, not in the version).
 Every set file written or copied is run through the app's own check (tools/check_sets.mjs, needs node); a
 file that fails it is reported with a warning.
@@ -33,6 +36,9 @@ DATA = ROOT / "data"
 DIST = ROOT / "dist" / "deu-trainer"  # served at /deu-trainer/ (main() takes another one from the command line)
 OWN_SETS = ROOT / "sets"  # the owner's own set files, served next to the app at sets/
 SW_TEMPLATE = "sw.template.js"
+# files of app/ copied as they are, at the same paths: linked with `vite-ignore` from the pages or named in the
+# manifest, so their URLs never change
+STATIC = ("icons", "manifest.webmanifest")
 
 # The built-in word sets. A word belongs to the set named by its `set` field in data/words.json. `order` is the
 # order number of the set's single group (DESIGN 10.5): the owner's own sets with smaller numbers come first.
@@ -325,10 +331,25 @@ def copy_own_sets() -> list[Path]:
     return src
 
 
-def copy_app() -> None:
+def build_vite() -> None:
+    """A fresh DIST with Vite's build of the pages (vite.config.ts); a failed Vite build fails the build."""
     if DIST.exists():
         shutil.rmtree(DIST)
-    shutil.copytree(APP, DIST, ignore=shutil.ignore_patterns(SW_TEMPLATE, ".*"))
+    npx = shutil.which("npx")
+    if not npx:
+        raise SystemExit("npx not found: the build needs node and `make setup`")
+    res = subprocess.run([npx, "vite", "build", "--outDir", str(DIST)], cwd=ROOT, check=False)
+    if res.returncode != 0:
+        raise SystemExit(f"vite build failed (exit {res.returncode})")
+
+
+def copy_app() -> None:
+    for name in STATIC:
+        src = APP / name
+        if src.is_dir():
+            shutil.copytree(src, DIST / name, ignore=shutil.ignore_patterns(".*"))
+        else:
+            shutil.copyfile(src, DIST / name)
     # the set format description, linked from the Sets screen (plain text, so a phone shows it)
     shutil.copyfile(ROOT / "docs" / "SET_FORMAT.md", DIST / "set-format.txt")
 
@@ -345,6 +366,8 @@ def build_sw() -> None:
         h.update(rel.encode())
         h.update((DIST / rel).read_bytes())
     version = h.hexdigest()[:10]
+    # the path the bundle (js/*.js) imports as "./version.js"
+    (DIST / "js").mkdir(parents=True, exist_ok=True)
     (DIST / "js" / "version.js").write_text(f'export const VERSION = "{version}";\n', encoding="utf-8")
     assets = ["./", "js/version.js"] + [f for f in files if f != "index.html"]
     tpl = (APP / SW_TEMPLATE).read_text(encoding="utf-8")
@@ -357,6 +380,7 @@ def main() -> None:
     global DIST
     if len(sys.argv) > 1:
         DIST = Path(sys.argv[1]).resolve()
+    build_vite()
     copy_app()
     built = build_data()
     build_sw()

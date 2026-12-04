@@ -9,7 +9,8 @@
     "verbatimModuleSyntax": true,
     "erasableSyntaxOnly": true,
     "allowImportingTsExtensions": true,
-    "noEmit": true
+    "noEmit": true,
+    "skipLibCheck": true
   },
-  "include": ["src", "tools/**/*.ts"]
+  "include": ["src", "tools/**/*.ts", "vite.config.ts"]
 }

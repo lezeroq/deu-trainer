@@ -2508,6 +2508,22 @@ const storageOf = (p) => p.evaluate(() => ({ ...localStorage }));
   await q.close();
 }
 
+/* ---------------- the page of the new interface ---------------- */
+
+// next.html (src/main.ts) is built next to the old app. A fresh profile: the old app's service worker answers
+// every navigation inside its scope with the old page.
+{
+  const p = await (await browser.createBrowserContext()).newPage();
+  const errors = [];
+  p.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  p.on("pageerror", (e) => errors.push(e.message));
+  await p.goto(BASE + "next.html", { waitUntil: "networkidle0" });
+  const h1 = await p.$eval("h1", (el) => el.textContent.trim()).catch(() => null);
+  check(h1 === "deu-trainer", `next.html shows the new interface (h1: ${h1})`);
+  check(!errors.length, `next.html logs no console error${errors.length ? ": " + errors.join("; ") : ""}`);
+  await p.close();
+}
+
 await browser.close();
 server.close();
 crossServer.close();
