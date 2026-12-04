@@ -218,7 +218,7 @@ over to the branch by hand, into the `.ts` file for a moved module.
    backup's settings get their own type (`BackupSettings`, fields may be absent) beside the in-app `Settings`; the
    redundant `crypto.getRandomValues` and `crypto.randomUUID` entries of the purity rule go (`crypto` is forbidden
    as a whole); and `checkSet`'s eslint-disable block for `no-base-to-string` becomes next-line disables at its
-   four sites.
+   four sites. The four are in place.
 4. **App layer.** Everything `app.js` decides, moved into `src/app/` with tests. It also takes over from phase 2:
    export the result and shape types the screens will need (`Outcome`, `QueueSummary`, `TrackOf` in engine;
    `CalendarWeek`, `CalendarDay`, `Counted` in stats; `FormsRow`, `FormPart`, `RegularForms`, `SentenceToken`,

@@ -157,7 +157,6 @@ export function parseSet(text: string): SetCheck & { file?: unknown } {
 // fem, forms, ex: [[german, russian | null]], f?, conj? }] } with every optional field present except f and conj
 // (conj: { slot: form } in the order of forms.SLOTS, only on a forms word, DESIGN 11.1).
 // A bad value is named in its problem as String() writes it ("[object Object]" for an object), as the app shows it.
-/* eslint-disable @typescript-eslint/no-base-to-string */
 export function checkSet(obj: unknown): SetCheck {
   const problems: Problem[] = [];
   const warnings: Warning[] = [];
@@ -174,6 +173,7 @@ export function checkSet(obj: unknown): SetCheck {
   }
   for (const k of Object.keys(obj)) if (!SET_KEYS.includes(k)) warnings.push({ code: "unknownField", field: k });
   if (obj.format !== FORMAT) bad({ code: "format", value: String(obj.format) });
+  // eslint-disable-next-line @typescript-eslint/no-base-to-string
   if (typeof obj.id !== "string" || !ID_RE.test(obj.id)) bad({ code: "setId", value: String(obj.id ?? "") });
   const setTitle = title(obj.title);
   if (!setTitle) bad({ code: "title" });
@@ -189,6 +189,7 @@ export function checkSet(obj: unknown): SetCheck {
       if (!isObj(g)) return bad({ code: "groupNotObject", n });
       for (const k of Object.keys(g))
         if (!GROUP_KEYS.includes(k)) warnings.push({ code: "unknownGroupField", n, field: k });
+      // eslint-disable-next-line @typescript-eslint/no-base-to-string
       if (typeof g.id !== "string" || !ID_RE.test(g.id)) return bad({ code: "groupId", n, value: String(g.id ?? "") });
       if (out.groups.some((x) => x.id === g.id)) return bad({ code: "groupDup", n, id: g.id });
       const gt = g.title === undefined ? g.id : title(g.title);
@@ -212,12 +213,14 @@ export function checkSet(obj: unknown): SetCheck {
   (obj.words as unknown[]).forEach((x, i) => {
     const n = i + 1;
     if (!isObj(x)) return bad({ code: "wordNotObject", n });
+    // eslint-disable-next-line @typescript-eslint/no-base-to-string
     const word = isText(x.w) ? x.w.trim() : String(x.w ?? "");
     const field = (f: string) => bad({ code: "wordField", n, word, field: f });
     for (const k of Object.keys(x)) if (!WORD_KEYS.includes(k)) unknownFields.add(k);
     if (!isText(x.w)) return bad({ code: "wordMissing", n, word, field: "w" });
     if (!isText(x.ru)) return bad({ code: "wordMissing", n, word, field: "ru" });
     let id = x.id === undefined ? word : x.id;
+    // eslint-disable-next-line @typescript-eslint/no-base-to-string
     if (Number.isInteger(id)) id = String(id);
     if (!wordIdOk(id)) return bad({ code: "wordId", n, word, max: MAX_WORD_ID });
     if (seen.has(id)) return bad({ code: "wordDup", n, word, id });
@@ -297,7 +300,6 @@ export function checkSet(obj: unknown): SetCheck {
   for (const f of unknownFields) warnings.push({ code: "unknownWordField", field: f });
   return done();
 }
-/* eslint-enable @typescript-eslint/no-base-to-string */
 
 /* ---------------- learning order (DESIGN 10.5) ---------------- */
 

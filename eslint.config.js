@@ -114,8 +114,6 @@ function pure(name) {
     properties: [
       ["Date", "now"],
       ["Math", "random"],
-      ["crypto", "getRandomValues"],
-      ["crypto", "randomUUID"],
       // globalThis.fetch(...) and the like
       ...FORBIDDEN_GLOBALS.map((global) => ["globalThis", global]),
     ].map(([object, property]) => ({ object, property, message })),
@@ -123,6 +121,11 @@ function pure(name) {
       // the clock: new Date() and Date() without an argument (new Date(day) formats a given day)
       "NewExpression[callee.type='Identifier'][callee.name='Date'][arguments.length=0]",
       "CallExpression[callee.type='Identifier'][callee.name='Date']",
+      // Intl.DateTimeFormat's format() / formatToParts() without a date read the clock; the selector cannot tell a
+      // DateTimeFormat from another object, so every zero-argument .format() / .formatToParts() is refused in the
+      // pure layers (f.format() and f["format"]())
+      "CallExpression[arguments.length=0][callee.type='MemberExpression'][callee.property.name=/^format(ToParts)?$/]",
+      "CallExpression[arguments.length=0][callee.type='MemberExpression'][callee.property.value=/^format(ToParts)?$/]",
     ].map((selector) => ({ selector, message })),
   };
 }

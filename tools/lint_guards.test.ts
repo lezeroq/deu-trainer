@@ -410,9 +410,9 @@ test("the clock and randomness are errors in domain, data, app and i18n", async 
     await assertImpure(
       file,
       "export const b = (): Uint8Array => crypto.getRandomValues(new Uint8Array(4));\n",
-      "no-restricted-properties",
+      "no-restricted-globals",
     );
-    await assertImpure(file, "export const id = (): string => crypto.randomUUID();\n", "no-restricted-properties");
+    await assertImpure(file, "export const id = (): string => crypto.randomUUID();\n", "no-restricted-globals");
     await assertImpure(file, "export const today = (): Date => new Date();\n", "no-restricted-syntax");
     await assertImpure(file, "export const today = (): string => Date();\n", "no-restricted-syntax");
   }
@@ -438,6 +438,46 @@ test("given days and dates, Date.UTC, Intl and an rng passed in are fine there",
         "",
       ].join("\n"),
     );
+});
+
+test("Intl.DateTimeFormat's format() and formatToParts() without a date are errors in domain, data, app and i18n", async () => {
+  for (const dir of PURE) {
+    const file = `src/${dir}/x.ts`;
+    await assertImpure(
+      file,
+      'export const s = (): string => new Intl.DateTimeFormat("ru-RU").format();\n',
+      "no-restricted-syntax",
+    );
+    await assertImpure(
+      file,
+      'export const p = (): unknown => new Intl.DateTimeFormat("ru-RU").formatToParts();\n',
+      "no-restricted-syntax",
+    );
+    await assertImpure(
+      file,
+      'const f = new Intl.DateTimeFormat("ru-RU");\nexport const s = (): string => f.format();\n',
+      "no-restricted-syntax",
+    );
+    await assertImpure(
+      file,
+      'const f = new Intl.DateTimeFormat("ru-RU");\nexport const s = (): string => f["format"]();\n',
+      "no-restricted-syntax",
+    );
+  }
+});
+
+test("formatting a given date or number stays allowed there", async () => {
+  for (const dir of PURE)
+    await assertClean(
+      `src/${dir}/x.ts`,
+      'export const p = (): unknown => new Intl.DateTimeFormat("ru-RU").formatToParts(new Date(0));\n' +
+        'export const n = (): string => new Intl.NumberFormat("ru-RU").format(1);\n',
+    );
+});
+
+test("platform and ui may format the current time", async () => {
+  for (const path of ["src/platform/x.ts", "src/ui/x.ts"])
+    await assertClean(path, 'export const s = (): string => new Intl.DateTimeFormat("ru-RU").format();\n');
 });
 
 test("DOM globals are errors in domain, data, app and i18n", async () => {

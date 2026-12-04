@@ -5,8 +5,11 @@
 // Randomness as the pure modules take it: floats in [0, 1), as Math.random or engine `seeded()` give them.
 export type Rng = () => number;
 
-// An interface language: the keys of LANGS in app/js/i18n.js (checkBackup: `lang`).
-export type Lang = "ru" | "en";
+// The interface languages in the picker's order (checkBackup: `lang`).
+export const LANG_IDS = ["ru", "en"] as const;
+
+// An interface language; LANG_IDS is the list of interface languages that the backup check and i18n's LANGS share.
+export type Lang = (typeof LANG_IDS)[number];
 
 // A colour theme: THEMES of checkBackup.
 export type Theme = "system" | "light" | "dark";
@@ -80,6 +83,37 @@ export interface Settings {
   theme: Theme;
   groupsOff?: Record<string, true>; // "<set id>:<group id>" -> true
   retention?: number; // one of engine TARGETS
+}
+
+// Where an added set came from (checkBackup: sourceOk): a file the learner chose, or a link (http or https).
+export type SetSource = { kind: "file"; name: string } | { kind: "url"; url: string };
+
+// An entry of a backup's `sets` (checkBackup: id, file, source); `file` is the set file as stored, passing checkSet.
+export interface BackupSet {
+  id: string;
+  file: unknown;
+  source: SetSource;
+}
+
+// An IndexedDB record of an added set (store "sets", key path id, as storeSet in app.js writes it): times in ms.
+export interface AddedSet extends BackupSet {
+  added: number;
+  updated: number;
+}
+
+// A backup's `settings` (checkBackup: every field may be absent; applyBackup fills in DEFAULT_SETTINGS).
+export type BackupSettings = Partial<Settings>;
+
+// A backup, format 2 (checkBackup: TOP_KEYS; drills optional).
+export interface Backup {
+  app: "deu-trainer";
+  format: 2;
+  exported: string;
+  settings: BackupSettings;
+  learn: Learn;
+  days: Days;
+  drills?: Drills;
+  sets: BackupSet[];
 }
 
 // A title in a set file after checkSet (title()): a text, or texts by language.
