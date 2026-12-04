@@ -10,7 +10,7 @@ PYFILES := tools/build_app.py tools/test_build_app.py tools/build_lessons.py too
 	tools/validate_words.py tools/fsrs_vectors.py
 
 .DEFAULT_GOAL := app
-.PHONY: app setup lint format test validate simulate check check-sets serve e2e e2e-run icons clean help
+.PHONY: app setup lint typecheck format test validate simulate check check-sets serve e2e e2e-run icons clean help
 
 help:  ## list the targets
 	@grep -E '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | sed 's/:.*## /\t/' | expand -t 12
@@ -22,12 +22,16 @@ setup:  ## install the linters, formatters and the e2e test driver
 	npm ci
 	$(UV) sync
 
-lint:  ## check formatting, lint and type-check (no changes)
+lint: typecheck  ## check formatting, lint and type-check (no changes)
 	$(UV) run black --check --quiet $(PYFILES)
 	$(UV) run isort --check-only --quiet $(PYFILES)
 	npx pyright
 	npx eslint .
 	npx prettier --check --log-level warn .
+
+typecheck:  ## type-check TypeScript and Svelte (src/, tools/**/*.ts)
+	npx tsc --noEmit -p tsconfig.json
+	npx svelte-check --fail-on-warnings
 
 format:  ## format and auto-fix everything
 	$(UV) run isort --quiet $(PYFILES)
