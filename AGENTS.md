@@ -130,7 +130,7 @@ make format     # black, isort, eslint --fix, prettier
   such as "Sehenswürdigkeit", "Auf Wiederhören", "siebenundzwanzigst".
 - Python: black and isort (line length 120), pyright, standard library only. JS/CSS/HTML/JSON/Markdown:
   Prettier (width 120), ESLint recommended rules.
-- `make` writes `dist/`; the systemd user service at port 8788 serves another folder (`~/workspace/deu-a1/dist`),
+- `make` writes `dist/`; the systemd user service at port 8788 serves another folder,
   so nothing here goes live by building. A branch build goes to `build/`, never to `dist/`: run
   `python3 tools/build_app.py build/<name>/deu-trainer`, serve `build/<name>` on another port, and test it with
   `make e2e-run WEB=build/<name>`. Tests and `make serve` use port 8789 (e2e also 8790).
