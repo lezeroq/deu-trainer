@@ -169,7 +169,8 @@ test("the HTML guards hold in every layer's own block", async () => {
 });
 
 // ---- imports follow the layers -----------------------------------------------------------------------------
-// ui → app, i18n, domain; app → data, domain; data → domain; i18n → nothing (domain types only); domain → nothing
+// ui → app, i18n, domain; app → data, domain; data → domain; i18n → nothing (domain types only); platform → domain
+// (data and app types only); domain → nothing
 
 const forbidden: [file: string, from: string][] = [
   ["src/domain/engine.ts", "../data/store.ts"],
@@ -241,6 +242,27 @@ test("i18n may import only types from the domain", async () => {
   );
   await assertLayer("src/i18n/strings.ts", 'export const m = import("../domain/engine.ts");\n');
   await assertLayer("src/i18n/strings.ts", 'export { levelOf } from "../domain/engine.ts";\n');
+});
+
+test("platform may import only types from data and app", async () => {
+  const message = "imports only types from data and app";
+  await assertError(
+    "src/platform/x.ts",
+    'import { createStore } from "../data/store.ts";\n\nexport const c = createStore;\n',
+    "no-restricted-syntax",
+    message,
+  );
+  await assertError(
+    "src/platform/x.ts",
+    'import { createApp } from "../app/app.ts";\n\nexport const c = createApp;\n',
+    "no-restricted-syntax",
+    message,
+  );
+  await assertClean(
+    "src/platform/x.ts",
+    'import type { KeyValue } from "../data/ports.ts";\n\nexport type K = KeyValue;\n',
+  );
+  await assertClean("src/platform/x.ts", 'import type { Clock } from "../app/ports.ts";\n\nexport type C = Clock;\n');
 });
 
 test("data may import the domain's types", () =>

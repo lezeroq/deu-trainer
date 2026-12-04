@@ -18,7 +18,16 @@ export const FORMAT = 2; // backup format
 // { "<set id>:<group id>": true }, so a group that appears later in a set is on.
 // retention (absent until the learner chooses one): the target of the review schedule (DESIGN 14.1), one of
 // engine TARGETS; absent means engine TARGET.
-export const DEFAULT_SETTINGS: Settings = { lang: "ru", sets: {}, articles: true, autoplay: false, theme: "system" };
+// Read-only, `sets` too: a store whose stored settings have no `sets` shares the defaults' object (createStore's
+// Object.assign).
+type DefaultSettings = Readonly<Omit<Settings, "sets">> & { readonly sets: Readonly<Record<string, boolean>> };
+export const DEFAULT_SETTINGS: DefaultSettings = {
+  lang: "ru",
+  sets: {},
+  articles: true,
+  autoplay: false,
+  theme: "system",
+};
 const emptyLearn = (): Learn => ({ tick: 0, last: null, progress: {} });
 
 // The four stored parts, as the app holds them.

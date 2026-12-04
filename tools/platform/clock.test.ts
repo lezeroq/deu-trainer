@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { KeyValue } from "../../src/data/ports.ts";
 import { debugClock, SHIFT_KEY } from "../../src/platform/clock.ts";
+import { fakeKv } from "../test-helpers.ts";
 
 // A key-value store on a Map.
 function mapKv(mem: Map<string, string>): KeyValue {
@@ -48,4 +49,15 @@ test("the clock: real time without ?debug; with it shifted by the stored days, a
   assert.equal(failing.now(), 1e12);
   failing.shift(1);
   assert.equal(failing.shiftDays(), 1);
+});
+
+test("the clock reads Date.now at every call, not when it is made", () => {
+  const clock = debugClock(fakeKv({}).kv, false);
+  const dateNow = Date.now;
+  try {
+    Date.now = () => 5;
+    assert.equal(clock.now(), 5);
+  } finally {
+    Date.now = dateNow;
+  }
 });

@@ -12,7 +12,7 @@ export interface DebugClock {
   shift(n: number): void;
 }
 
-export function debugClock(kv: KeyValue, debug: boolean, realNow: () => number = Date.now): DebugClock {
+export function debugClock(kv: KeyValue, debug: boolean, realNow = () => Date.now()): DebugClock {
   let shiftDays = 0;
   try {
     if (debug) shiftDays = +(kv.getItem(SHIFT_KEY) || 0);

@@ -10,17 +10,17 @@ import { addDays, daysBetween } from "./engine.ts";
 import type { DayStats, Days } from "./types.ts";
 
 // What countAnswer reads of an answer: engine answer()'s outcome, or { } (RANDOM, a drill).
-interface Counted {
+export interface Counted {
   isNew?: boolean;
   completed?: "first" | "later" | null;
 }
 // A square of the calendar (calendar), and a column of seven of them.
-interface CalendarDay {
+export interface CalendarDay {
   day: string;
   shade: number;
   today: boolean;
 }
-interface CalendarWeek {
+export interface CalendarWeek {
   monday: string;
   days: (CalendarDay | null)[];
 }

@@ -249,6 +249,9 @@ over to the branch by hand, into the `.ts` file for a moved module.
      `sets.fetchFail` (`{why}`, English inside the Russian interface, as on main): keep it, or map it to codes.
    - The Intl-format lint guard's comment says deliberate evasion is not caught.
    - The i18n tests reset the language after each test.
+
+   In place: the type exports of phase 2, `realNow`, the platform lint, the one index entry type, the readonly
+   `DEFAULT_SETTINGS`, the lint comment and the i18n tests' reset.
 5. **Screens.** The Svelte components, screen by screen, until the browser test passes in full. It also takes
    over from phase 3: a reactive wrapper over i18n's module-level language for the screens, and `hasKey` uses
    `Object.hasOwn` once typed callers appear. Known for this phase: the service worker answers every navigation in its scope with the cached `index.html`, so on a browser

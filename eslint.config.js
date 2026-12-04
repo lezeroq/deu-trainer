@@ -123,7 +123,8 @@ function pure(name) {
       "CallExpression[callee.type='Identifier'][callee.name='Date']",
       // Intl.DateTimeFormat's format() / formatToParts() without a date read the clock; the selector cannot tell a
       // DateTimeFormat from another object, so every zero-argument .format() / .formatToParts() is refused in the
-      // pure layers (f.format() and f["format"]())
+      // pure layers (f.format() and f["format"]()). Deliberate evasion (a stored method, Reflect.apply, a call
+      // through another name) is not caught: the guard stops mistakes.
       "CallExpression[arguments.length=0][callee.type='MemberExpression'][callee.property.name=/^format(ToParts)?$/]",
       "CallExpression[arguments.length=0][callee.type='MemberExpression'][callee.property.value=/^format(ToParts)?$/]",
     ].map((selector) => ({ selector, message })),
@@ -132,18 +133,18 @@ function pure(name) {
 
 /**
  * `src/<name>/` imports nothing from the `others` layers nor from src/main.ts, the composition root; with `svelte`
- * nothing from svelte either; with `domainTypes` only types from the domain; with `isPure` no browser API, timer,
- * clock or randomness (pure()).
+ * nothing from svelte either; from the `typesOnly` layers only types; with `isPure` no browser API, timer, clock or
+ * randomness (pure()).
  */
-function layer(name, others, { svelte = false, domainTypes = false, isPure = false } = {}) {
+function layer(name, others, { svelte = false, typesOnly = [], isPure = false } = {}) {
   const what = [...others, ...(svelte ? ["svelte"] : []), "main.ts"].join(", ");
   const message = `src/${name}/ imports nothing from ${what} (docs/design/ARCHITECTURE.md, Layers)`;
   const rules = [{ selector: importsOf(into(others, true)), message }];
   if (svelte) rules.push({ selector: importsOf(/^svelte(\/|$)/), message });
-  if (domainTypes)
+  if (typesOnly.length)
     rules.push({
-      selector: importsOf(into(["domain"], false), true),
-      message: `src/${name}/ imports only types from domain (docs/design/ARCHITECTURE.md, Layers)`,
+      selector: importsOf(into(typesOnly, false), true),
+      message: `src/${name}/ imports only types from ${typesOnly.join(" and ")} (docs/design/ARCHITECTURE.md, Layers)`,
     });
   const files = [`src/${name}/**/*.ts`, `src/${name}/**/*.svelte`];
   if (!isPure) return { files, rules: { "no-restricted-syntax": ["error", ...HTML_SYNTAX, ...rules] } };
@@ -234,13 +235,13 @@ export default [
   { files: SVELTE, rules: { "svelte/no-at-html-tags": "error" } },
 
   // imports follow the layers: ui → app, i18n, domain; app → data, domain; data → domain; i18n → nothing (domain
-  // types only); domain → nothing. src/main.ts, the composition root, may import every layer. Only platform and
-  // ui touch the browser.
+  // types only); platform → domain (data and app types only); domain → nothing. src/main.ts, the composition root,
+  // may import every layer. Only platform and ui touch the browser.
   layer("domain", ["data", "app", "platform", "ui", "i18n"], { svelte: true, isPure: true }),
   layer("data", ["app", "platform", "ui", "i18n"], { svelte: true, isPure: true }),
   layer("app", ["platform", "ui", "i18n"], { svelte: true, isPure: true }),
-  layer("i18n", ["data", "app", "platform", "ui"], { svelte: true, domainTypes: true, isPure: true }),
-  layer("platform", ["ui"]),
+  layer("i18n", ["data", "app", "platform", "ui"], { svelte: true, typesOnly: ["domain"], isPure: true }),
+  layer("platform", ["ui"], { typesOnly: ["data", "app"] }),
   layer("ui", ["data", "platform"]),
 
   // src/ is TypeScript: a .js, .mjs or .cjs file there (a *.svelte.js rune module too) is an error. Each is read as

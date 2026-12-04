@@ -8,7 +8,7 @@ import type { Article, Rng, Word } from "./types.ts";
 // forms choice "fc", forms typing "ft" and form in a sentence "fs", the article exercise "art" (ART).
 export type ExerciseId = "0" | "1" | "2" | "3" | "4" | "5" | "5a" | "fc" | "ft" | "fs" | "art";
 // What the display and article functions read of a word: the app's Word, a set's word, or less (no `a`, no `pl`).
-type WordShape = Pick<Word, "w" | "pos"> & { a?: readonly string[] | null; pl?: string | null };
+export type WordShape = Pick<Word, "w" | "pos"> & { a?: readonly string[] | null; pl?: string | null };
 // The verdict of judge().
 export type Verdict = "ok" | "form" | "synonym" | "wrong" | "empty";
 // A part of a sentence: plain text, or the text of a mark (`[[...]]`).

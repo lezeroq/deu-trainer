@@ -10,11 +10,11 @@ export type { Conj, Slot } from "./types.ts";
 
 // What the functions of a verb read of a word: the app's Word, a set's word (`conj` absent on a word without
 // forms), or the rows of the tools.
-type VerbShape = { w: string; conj?: Conj | null };
+export type VerbShape = { w: string; conj?: Conj | null };
 // A part of a form in the table of forms (formParts).
-type FormPart = { t: string; k?: "irr" | "end"; m?: undefined } | { t: string; k: "miss"; m: string };
+export type FormPart = { t: string; k?: "irr" | "end"; m?: undefined } | { t: string; k: "miss"; m: string };
 // The regular present tense of an infinitive (regularForms).
-interface RegularForms {
+export interface RegularForms {
   prefix: string;
   base: string;
   stem: string;
@@ -22,7 +22,7 @@ interface RegularForms {
   endings: Record<Slot, string>;
 }
 // A row of the table of forms (formsTable).
-interface FormsRow {
+export interface FormsRow {
   slot: Slot;
   label: string;
   form: string;
@@ -30,9 +30,10 @@ interface FormsRow {
   irregular: boolean;
 }
 // A token of an example sentence (sentenceTokens): text between words, or a word.
-type SentenceToken = { text: string; part: number } | { word: string; mark: boolean; start: boolean; part: number };
+export type SentenceToken =
+  { text: string; part: number } | { word: string; mark: boolean; start: boolean; part: number };
 // What lookupForms reads of a word, and buildLookup with its id.
-type LookupShape = {
+export type LookupShape = {
   w: string;
   forms?: readonly string[] | null;
   conj?: Conj | null;

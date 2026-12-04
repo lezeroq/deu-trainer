@@ -8,7 +8,7 @@ import type { Fetch } from "./ports.ts";
 // An entry of data/sets/index.json as build_app.py writes it; read without a check, as the app's own file.
 export interface SetIndexEntry {
   id: string;
-  default?: boolean;
+  default: boolean;
   title: Title;
   count: number;
   file: string;

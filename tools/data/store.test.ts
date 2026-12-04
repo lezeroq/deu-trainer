@@ -123,3 +123,11 @@ test("storage that fails: the defaults, and saving does not throw", () => {
   const broken = createStore(fakeKv({ "da1:v2:learn": "{not json" }).kv);
   assert.deepEqual(broken.S.learn, { tick: 0, last: null, progress: {} });
 });
+
+// The type check runs this, the tests never call it: the defaults are read-only, their `sets` too.
+export function defaultsAreReadOnly(): void {
+  // @ts-expect-error the defaults' sets are shared by every store
+  DEFAULT_SETTINGS.sets.x = true;
+  // @ts-expect-error the defaults' sets are shared by every store
+  DEFAULT_SETTINGS.lang = "en";
+}

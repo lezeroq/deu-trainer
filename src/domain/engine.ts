@@ -18,7 +18,7 @@ import type { Learn, Rng, WordState } from "./types.ts";
 // The path a word follows (TRACKS).
 export type Track = "word" | "forms" | "formsRegular";
 // The path of a word by its id (the context's `track`).
-type TrackOf = (id: string) => Track;
+export type TrackOf = (id: string) => Track;
 // A path (TRACKS below).
 export interface TrackDef {
   steps: number[];
@@ -39,14 +39,14 @@ export interface EngineCtx {
 // A word state with a memory (hasMemory).
 type Memorized = WordState & { st: number; df: number; lr: string };
 // What an answer did, for the statistics (answer, answerSlot).
-interface Outcome {
+export interface Outcome {
   isNew: boolean;
   entered: boolean;
   completed: "first" | "later" | null;
   dropped: boolean;
 }
 // The queue summary of the home screen (queueSummary).
-interface QueueSummary {
+export interface QueueSummary {
   fresh: number;
   steps: number[];
   due: number;

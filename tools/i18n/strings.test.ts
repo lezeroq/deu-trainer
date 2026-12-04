@@ -3,13 +3,16 @@
 // Usage: node --import ./tools/ts-register.mjs --test tools/i18n/strings.test.ts   (or `make test`)
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import test from "node:test";
+import test, { afterEach } from "node:test";
 import * as SE from "../../src/domain/sets.ts";
 import { LANG_IDS } from "../../src/domain/types.ts";
 import type { Lang } from "../../src/domain/types.ts";
 import { fmtDay, fmtDuration, getLang, LANGS, setLang, t, tn } from "../../src/i18n/i18n.ts";
 import * as I18N from "../../src/i18n/i18n.ts";
 import type { Key, Plural } from "../../src/i18n/i18n.ts";
+
+// a test that switches the language leaves Russian for the next, also when it fails
+afterEach(() => setLang("ru"));
 
 // The tests read every language's table by any key, as the checks of the JavaScript did.
 const STR: Record<Lang, Record<Key, string | Plural>> = I18N.STR;
