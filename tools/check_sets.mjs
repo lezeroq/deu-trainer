@@ -6,7 +6,7 @@
 // none of its forms.
 import fs from "node:fs";
 import { parseSet } from "../src/domain/sets.ts";
-import { setLang, t } from "../app/js/i18n.js";
+import { setLang, t } from "../src/i18n/i18n.ts";
 
 setLang("en");
 const WARN = {

@@ -8,7 +8,8 @@ export type Rng = () => number;
 // The interface languages in the picker's order (checkBackup: `lang`).
 export const LANG_IDS = ["ru", "en"] as const;
 
-// An interface language; LANG_IDS is the list of interface languages that the backup check and i18n's LANGS share.
+// An interface language; LANG_IDS is the list of interface languages that the backup check and LANGS of
+// src/i18n/i18n.ts share.
 export type Lang = (typeof LANG_IDS)[number];
 
 // A colour theme: THEMES of checkBackup.

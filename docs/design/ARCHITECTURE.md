@@ -211,7 +211,7 @@ over to the branch by hand, into the `.ts` file for a moved module.
    `TextEncoder`, `structuredClone`, `console`); `.js` files under `src/` are refused, since `src/` is TypeScript;
    and `tools/deploy/test_workflow.py` pins `npm ci --ignore-scripts` in the build job. The three are in place.
    Done: `engine`, `fsrs`, `exercises`, `forms`, `drills`, `stats` and `sets` are TypeScript in `src/domain/` with
-   the stored-data types in `types.ts`; `app/js/` keeps only `app.js`, `store.js` and `i18n.js`.
+   the stored-data types in `types.ts`; `app/js/` keeps only `app.js`, `store.js` and the interface strings.
 3. **Data, platform, i18n.** Storage, backup and set loading behind the platform interfaces, with tests. It
    also takes over from phase 2: the purity lint forbids a zero-argument `.format()` / `.formatToParts()` of
    `Intl.DateTimeFormat` in the pure layers (it reads the clock), with a lint-guard test, before `i18n` moves; the

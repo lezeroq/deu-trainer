@@ -11,8 +11,8 @@ assume that path); the public copy is `https://artsiomkaval.com/deu-trainer/`.
 
 During the rewrite this is no longer exact: on this branch the app is being moved to Svelte 5 and TypeScript
 (`docs/design/ARCHITECTURE.md`). Vite builds the old `app/` meanwhile, and phase 7 replaces it. The pure modules
-(engine, fsrs, exercises, forms, drills, stats, sets) are TypeScript in `src/domain/`, which the old `app.js`
-and `store.js` import; `app/js/` keeps only `app.js`, `store.js` and `i18n.js`.
+(engine, fsrs, exercises, forms, drills, stats, sets) are TypeScript in `src/domain/` and the interface strings
+in `src/i18n/`, which the old `app.js` and `store.js` import; `app/js/` keeps only `app.js` and `store.js`.
 
 ## Who does what (owner's rule)
 
@@ -38,7 +38,8 @@ The lead reviews every result before it goes live and sends it back to the same 
 | `src/domain/stats.ts`                                   | Per-day statistics, streaks, calendar grid. Pure                                                                 |
 | `src/domain/sets.ts`                                    | Word sets (DESIGN 10): set file check, learning order, what changed, links. Pure                                 |
 | `app/js/store.js`                                       | `localStorage` under `da1:v2:`, added sets in IndexedDB, export, import with a strict check                      |
-| `app/js/i18n.js`                                        | Every interface string, Russian and English                                                                      |
+| `src/i18n/ru.ts`, `src/i18n/en.ts`                      | Every interface string, Russian and English; English has exactly Russian's keys (the type `Strings`)             |
+| `src/i18n/i18n.ts`                                      | The interface languages (`LANGS`), `t`/`tn` with the keys as a type, number, day and duration formats            |
 | `app/js/app.js`                                         | UI, routing, Sets screen, time tracking, speech, service worker, `?debug` helpers                                |
 | `app/next.html`                                         | The page of the new interface: loads `src/main.ts`; `app/index.html` stays the old app until phase 7             |
 | `app/sw.template.js`                                    | Service worker; `tools/build_app.py` fills in the version and the precache list                                  |
@@ -49,6 +50,7 @@ The lead reviews every result before it goes live and sends it back to the same 
 | `tools/build_app.py`                                    | Runs the pinned Vite (`make setup` first), then `data/` → `dist/deu-trainer/`, `sets/`, version hash, `sw.js`    |
 | `tools/check_sets.mjs`                                  | The app's set check on files (`make check-sets`; `build_app.py` runs it)                                         |
 | `tools/unit.test.mjs`                                   | Unit tests of the pure modules, store and backups (`make test`)                                                  |
+| `tools/i18n/strings.test.ts`                            | Tests of the interface strings: keys, placeholders, plural forms, fallbacks, formats                             |
 | `tools/ts-hooks.mjs`, `tools/ts-register.mjs`           | The `.ts` hook every Node script of `tools/` runs with (the Makefile's `NODE`; IMPLEMENTATION.md)                |
 | `tools/lint_guards.test.ts`                             | Tests that the ESLint rules for `src/` reject what they must                                                     |
 | `tools/node_hook.test.ts`                               | Tests that every Node script of `tools/` runs through the `.ts` hook                                             |
@@ -102,7 +104,7 @@ make format     # black, isort, eslint --fix, prettier
   right answers of step 7. The e2e test reaches every step with `da1.setLevel(id, step, p)` and repeats a
   sitting with `da1.again(id)`.
 - Drills (DESIGN 12): a topic is one entry of `TOPICS` in `src/domain/drills.ts` (`id`, `items(words, progress)`,
-  `exercise(item)`) plus its name `drill.<id>` in `i18n.js`; no other code names a topic id. Topics: `articles`
+  `exercise(item)`) plus its name `drill.<id>` in `src/i18n/`; no other code names a topic id. Topics: `articles`
   (learned nouns with an article, exercise `art`) and `forms` (every slot of a learned verb with `conj`, `ft`). The drill run (mode
   `"drill"` in `app.js`) builds whatever exercise `exercise(item)` names with `buildExercise(id, ex, item)`, and
   its answers go through `finish()` / `sitAnswer()` to `drillAnswer()`: the item's record (`drills`, a fourth
@@ -126,8 +128,8 @@ make format     # black, isort, eslint --fix, prettier
   and note any deviation in `docs/design/IMPLEMENTATION.md`.
 - No texts that explain the interface (legends, how-to hints, notes on what a screen does): the owner does not
   want them. Facts about a word or a set are fine.
-- Interface text lives only in `app/js/i18n.js`, for every language in `LANGS`; the unit tests check keys,
-  placeholders and plural forms.
+- Interface text lives only in `src/i18n/`, for every language in `LANGS`; the type check holds every language to
+  Russian's keys, and `tools/i18n/strings.test.ts` checks keys, placeholders and plural forms.
 - The progress shape (`learn`, `days`, `settings`, `drills`) and the backup (format 2) are checked strictly on
   import (`checkBackup` in `store.js`); a change needs an update of the check and its test.
 - Phone first: check `make e2e` screenshots (390×844, light and dark) after visual changes, with long words

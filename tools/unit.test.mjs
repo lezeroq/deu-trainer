@@ -1,6 +1,6 @@
 // Unit tests for the app's pure logic: the learning engine (src/domain/engine.ts, DESIGN 6.2–6.4) rule by rule,
 // exercise building and answer comparison (exercises.ts), statistics (stats.ts), word sets (sets.ts), the
-// stored progress and the backup check (store.js) and the interface strings (i18n.js).
+// stored progress and the backup check (store.js). The interface strings: tools/i18n/strings.test.ts.
 // Usage: node --import ./tools/ts-register.mjs --test tools/unit.test.mjs   (or `make test`; builds the app into a temporary
 // directory once)
 process.env.TZ = "Europe/Berlin"; // the dates below cross the summer and winter time switches
@@ -19,7 +19,7 @@ import * as F from "../src/domain/forms.ts";
 import * as FSRS from "../src/domain/fsrs.ts";
 import { checkBackup, DEFAULT_SETTINGS } from "../app/js/store.js";
 import { loadBuiltinSets } from "./builtin_sets.mjs";
-import { LANGS, STR, setLang, t, tn } from "../app/js/i18n.js";
+import { LANGS, STR } from "../src/i18n/i18n.ts";
 
 const TODAY = "2026-03-27";
 const ids = (n, from = 1) => Array.from({ length: n }, (_, i) => `w${String(i + from).padStart(4, "0")}`);
@@ -1119,40 +1119,6 @@ test("unknown fields are warnings, not problems; lenient spellings are accepted"
   );
 });
 
-test("every problem code of the check has a text in every language", () => {
-  const all = [
-    "json",
-    "tooBig",
-    "notObject",
-    "format",
-    "setId",
-    "title",
-    "groups",
-    "groupNotObject",
-    "groupId",
-    "groupDup",
-    "groupTitle",
-    "groupOrder",
-    "words",
-    "tooMany",
-    "wordNotObject",
-    "wordMissing",
-    "wordField",
-    "wordId",
-    "wordDup",
-    "wordGroup",
-    "wordArticle",
-    "wordExample",
-    "wordConj",
-    "wordConjSlot",
-    "more",
-  ];
-  const src = fs.readFileSync(new URL("../src/domain/sets.ts", import.meta.url), "utf8");
-  const used = [...src.matchAll(/code: "(\w+)"/g)].map((m) => m[1]).filter((c) => !SE.WARNING_CODES.includes(c));
-  assert.deepEqual([...new Set(used)].sort(), [...all].sort(), "the list above is complete");
-  for (const lang of Object.keys(LANGS)) for (const c of all) assert.ok(`setErr.${c}` in STR[lang], `${lang} ${c}`);
-});
-
 /* ---------------- word sets: identity, order, changes, links ---------------- */
 
 test("identity of a word: '<set>:<word>', split at the first colon", () => {
@@ -1611,41 +1577,6 @@ test("checkBackup knows one shape of progress: this app, steps 0–7, p 0–3, s
     problems(() => {}),
     [],
   );
-});
-
-/* ---------------- interface strings ---------------- */
-
-test("every interface language has the keys and placeholders of Russian, and plural forms", () => {
-  const vars = (v) =>
-    (typeof v === "string" ? [v] : Object.values(v))
-      .flatMap((s) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]))
-      .sort()
-      .filter((x, i, a) => a.indexOf(x) === i)
-      .join(",");
-  assert.deepEqual(Object.keys(STR).sort(), Object.keys(LANGS).sort());
-  for (const lang of Object.keys(LANGS)) {
-    assert.deepEqual(Object.keys(STR[lang]).sort(), Object.keys(STR.ru).sort(), lang);
-    for (const [k, v] of Object.entries(STR.ru)) {
-      assert.equal(typeof STR[lang][k], typeof v, `${lang} ${k}`);
-      assert.equal(vars(STR[lang][k]), vars(v), `${lang} ${k} placeholders`);
-      if (typeof v !== "string") {
-        const cats = new Intl.PluralRules(LANGS[lang].locale).resolvedOptions().pluralCategories;
-        assert.ok(
-          cats.every((c) => c in STR[lang][k]),
-          `${lang} ${k} has every plural form`,
-        );
-      }
-    }
-  }
-  setLang("ru");
-  assert.equal(tn("words", 1), "1 слово");
-  assert.equal(tn("words", 3), "3 слова");
-  assert.equal(tn("words", 11), "11 слов");
-  assert.equal(tn("days", 21), "21 день");
-  setLang("en");
-  assert.equal(tn("days", 1), "1 day");
-  assert.equal(t("done.set.on", { title: "A2" }), "Turn on “A2”");
-  setLang("ru");
 });
 
 /* ---------------- verbs with forms (DESIGN 11) ---------------- */

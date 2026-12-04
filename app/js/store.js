@@ -5,7 +5,7 @@
 //   days       statistics per day (stats.ts)
 //   drills     the records of the drills (drills.ts, DESIGN 12.4): topic id -> item key -> { n, w, d, x }
 // IndexedDB (database "deu-trainer", store "sets"): the sets the owner added, { id, file, source, added, updated }.
-import { LANGS } from "./i18n.js";
+import { LANGS } from "../../src/i18n/i18n.ts";
 import { checkSet, ID_RE, isUid } from "../../src/domain/sets.ts";
 import { BIT_GAP, BIT_RECALL, FORMS_REVIEW, MAX_IV, TARGETS } from "../../src/domain/engine.ts";
 

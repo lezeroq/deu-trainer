@@ -3,7 +3,7 @@
 // the address a set is fetched from. Pure: no DOM, no storage, no network.
 //
 // A problem found in a file is { code, ...details }; the app and tools/check_sets.mjs turn it into text with
-// the "setErr.<code>" strings of i18n.js, so this module holds no interface text.
+// the "setErr.<code>" strings of src/i18n/, so this module holds no interface text.
 import { exampleSlots, marksOf, MIN_SLOTS, SLOTS } from "./forms.ts";
 import type { Article, Conj, Lang, Settings, SetFile, SetGroup, SetWord, Title } from "./types.ts";
 
@@ -44,7 +44,7 @@ export type Warning =
   | Coded<"unknownGroupField", { n: number; field: string }>
   | Coded<"unknownWordField", { field: string }>
   | Coded<"conjExamples", WordAt & { count: number; total: number }>;
-// Every code a check reports: a key "setErr.<code>" of i18n.js.
+// Every code a check reports: a key "setErr.<code>" of src/i18n/.
 export type ProblemCode = (Problem | Warning)["code"];
 // The result of the check: the normalised set, or null and the problems.
 export interface SetCheck {
