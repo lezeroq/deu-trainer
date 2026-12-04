@@ -1,6 +1,7 @@
 // The lint guards of src/ (docs/design/ARCHITECTURE.md, "Layers" and "Tooling and CI"): no HTML from strings,
 // imports follow the layers, and domain, data, app and i18n use no browser API, timer, clock or randomness of their
-// own; rune modules (*.svelte.ts) get eslint-plugin-svelte's parser and rules. Each case lints an in-memory snippet at a path under src/ with the repository's
+// own (no DOM global but a short allow-list); rune modules (*.svelte.ts) get eslint-plugin-svelte's parser and rules;
+// src/ holds no .js file. Each case lints an in-memory snippet at a path under src/ with the repository's
 // eslint.config.js. Type-aware rules are switched off here: the snippets are not on disk, so they have no
 // TypeScript program, and the guards do not depend on types (`npx eslint .` runs the type-aware rules on the real
 // files).
@@ -437,6 +438,68 @@ test("given days and dates, Date.UTC, Intl and an rng passed in are fine there",
         "",
       ].join("\n"),
     );
+});
+
+test("DOM globals are errors in domain, data, app and i18n", async () => {
+  await assertImpure(
+    "src/domain/x.ts",
+    'export const f = (g: () => void): void => addEventListener("x", g);\n',
+    "no-restricted-globals",
+  );
+  await assertImpure(
+    "src/domain/x.ts",
+    'export const f = (): boolean => matchMedia("(x)").matches;\n',
+    "no-restricted-globals",
+  );
+  await assertImpure("src/domain/x.ts", "export const f = (): void => scrollTo(0, 0);\n", "no-restricted-globals");
+  await assertImpure(
+    "src/app/x.ts",
+    'export const f = (): unknown => new SpeechSynthesisUtterance("x");\n',
+    "no-restricted-globals",
+  );
+  await assertImpure(
+    "src/app/x.ts",
+    "export const f = (g: () => void): void => queueMicrotask(g);\n",
+    "no-restricted-globals",
+  );
+  await assertImpure("src/data/x.ts", "export const f = (): unknown => new Image();\n", "no-restricted-globals");
+  await assertImpure(
+    "src/i18n/x.ts",
+    "export const f = (e: Element): unknown => getComputedStyle(e);\n",
+    "no-restricted-globals",
+  );
+  await assertImpure(
+    "src/app/x.ts",
+    'export const f = (): unknown => globalThis.matchMedia("x");\n',
+    "no-restricted-properties",
+  );
+});
+
+test("the allowed globals stay allowed in the domain", () =>
+  assertClean(
+    "src/domain/x.ts",
+    [
+      "export const f = (s: string, x: object): unknown => [",
+      "  new URL(s), new URLSearchParams(s), new TextEncoder().encode(s), new TextDecoder().decode(new Uint8Array()),",
+      '  structuredClone(x), Date.UTC(2026, 0, 1), new Date(0), new Intl.Collator("de").compare(s, s),',
+      "  JSON.stringify([...new Map<string, number>()]), Math.floor(1.5),",
+      "];",
+      "export const g = (s: string): void => console.warn(s);",
+      "",
+    ].join("\n"),
+  ));
+
+test("platform and ui may use DOM globals", async () => {
+  for (const path of ["src/platform/x.ts", "src/ui/x.ts"])
+    await assertClean(
+      path,
+      'export const f = (g: () => void): boolean => (addEventListener("x", g), matchMedia("(x)").matches);\n',
+    );
+});
+
+test("a .js file under src/ is an error", async () => {
+  for (const path of ["src/domain/x.js", "src/ui/x.svelte.js", "src/x.mjs", "src/app/x.cjs"])
+    await assertError(path, "export const a = 1;\n", "no-restricted-syntax", "src/ is TypeScript");
 });
 
 test("a local name that shadows a browser global is fine there", () =>

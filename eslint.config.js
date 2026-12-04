@@ -10,7 +10,7 @@ const SRC_TS = ["src/**/*.ts"];
 const TOOLS_TS = ["tools/**/*.ts", "vite.config.ts"];
 const SVELTE = ["src/**/*.svelte"];
 // Svelte's rune modules: TypeScript (so also in SRC_TS) that Svelte compiles, with $state and the other runes
-const SVELTE_MODULES = ["src/**/*.svelte.ts", "src/**/*.svelte.js"];
+const SVELTE_MODULES = ["src/**/*.svelte.ts"];
 const SRC = ["src/**/*.ts", "src/**/*.svelte"];
 
 /** The given configs, each limited to `files`. */
@@ -68,7 +68,10 @@ function importsOf(re, valuesOnly = false) {
 
 // ---- domain, data, app and i18n use no browser API and no ambient effect (docs/design/ARCHITECTURE.md, Layers) --
 // The browser comes in through the interfaces of the layer's ports.ts, which platform implements; time and
-// randomness come in as arguments. Allowed: new Date(x) with an argument, Date.UTC, Intl.
+// randomness come in as arguments. Allowed: new Date(x) with an argument, Date.UTC, Intl, the other built-ins of
+// the language, and ALLOWED_GLOBALS. BROWSER_GLOBALS is the floor; the forbidden list (FORBIDDEN_GLOBALS) is it
+// together with every browser global of the `globals` package (the DOM: addEventListener, matchMedia, scrollTo,
+// SpeechSynthesisUtterance, queueMicrotask, Image and the rest), minus ALLOWED_GLOBALS.
 const BROWSER_GLOBALS = [
   "window",
   "self",
@@ -94,18 +97,27 @@ const BROWSER_GLOBALS = [
   "confirm",
   "prompt",
 ];
-/** The rules that keep `src/<name>/` free of the browser, timers, the clock and randomness. */
+// the browser globals that have no effect and no state of the page: pure helpers the domain may use
+const ALLOWED_GLOBALS = new Set(["console", "URL", "URLSearchParams", "TextEncoder", "TextDecoder", "structuredClone"]);
+const FORBIDDEN_GLOBALS = [...new Set([...BROWSER_GLOBALS, ...Object.keys(globals.browser)])].filter(
+  (global) => !ALLOWED_GLOBALS.has(global),
+);
+
+/**
+ * The rules that keep `src/<name>/` free of the browser, timers, the clock and randomness: no global of
+ * FORBIDDEN_GLOBALS, by name or through globalThis (everything the browser defines except ALLOWED_GLOBALS).
+ */
 function pure(name) {
   const message = `src/${name}/ uses no browser API, timer, clock or randomness of its own: the browser through its ports, time and rng as arguments (docs/design/ARCHITECTURE.md, Layers)`;
   return {
-    globals: BROWSER_GLOBALS.map((global) => ({ name: global, message })),
+    globals: FORBIDDEN_GLOBALS.map((global) => ({ name: global, message })),
     properties: [
       ["Date", "now"],
       ["Math", "random"],
       ["crypto", "getRandomValues"],
       ["crypto", "randomUUID"],
       // globalThis.fetch(...) and the like
-      ...BROWSER_GLOBALS.map((global) => ["globalThis", global]),
+      ...FORBIDDEN_GLOBALS.map((global) => ["globalThis", global]),
     ].map(([object, property]) => ({ object, property, message })),
     syntax: [
       // the clock: new Date() and Date() without an argument (new Date(day) formats a given day)
@@ -227,4 +239,17 @@ export default [
   layer("i18n", ["data", "app", "platform", "ui"], { svelte: true, domainTypes: true, isPure: true }),
   layer("platform", ["ui"]),
   layer("ui", ["data", "platform"]),
+
+  // src/ is TypeScript: a .js, .mjs or .cjs file there (a *.svelte.js rune module too) is an error. Each is read as
+  // a module, so that `export` in a .cjs file gets this message rather than a parsing error.
+  {
+    files: ["src/**/*.js", "src/**/*.mjs", "src/**/*.cjs"],
+    languageOptions: { sourceType: "module" },
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        { selector: "Program", message: "src/ is TypeScript: name the file .ts (docs/design/ARCHITECTURE.md)" },
+      ],
+    },
+  },
 ];

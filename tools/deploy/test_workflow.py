@@ -7,7 +7,9 @@ What must hold:
   off `main` only `check` runs (`build` and `deploy` among the ones skipped);
 - `permissions` is read-only, at the top and in every job;
 - the `check` job names no `environment` and no `secrets` anywhere; `deploy` keeps the `production` environment;
-- every action is pinned by a full commit SHA.
+- every action is pinned by a full commit SHA;
+- the `build` job installs with `npm ci --ignore-scripts`: it has at least one step whose `run` holds `npm ci`, and
+  each such `run` is exactly that line (no install script runs where the deploy's artifact is made).
 
 The standard library has no YAML reader, so `read_yaml` reads the part of YAML the workflow uses: block mappings
 and sequences by indentation, `[a, "b"]` lists, quoted and plain scalars, `|`/`>` blocks and `#` comments (a quote
@@ -30,6 +32,7 @@ BRANCHES = ["main", "lezeroq/**"]
 TRIGGERS = {"push", "workflow_dispatch"}
 UNGATED_JOBS = {"check"}
 PINNED = re.compile(r"[\w.-]+/[\w.-]+(/[\w./-]+)?@[0-9a-f]{40}")
+IGNORE_SCRIPTS = "npm ci --ignore-scripts"
 
 # a key and its colon: quoted, or a plain word
 KEY = re.compile(r"""('(?:[^']|'')*'|"[^"\\]*"|[A-Za-z_][\w.-]*) *:(?= |$)""")
@@ -248,6 +251,13 @@ def keys_of(node: Any) -> list[str]:
     return []
 
 
+def installs_of(job: Any) -> list[str]:
+    """The `run` of every step of a job that holds `npm ci`."""
+    steps = job.get("steps") if isinstance(job, dict) else None
+    runs = [str(step.get("run", "")) for step in steps if isinstance(step, dict)] if isinstance(steps, list) else []
+    return [run for run in runs if "npm ci" in run]
+
+
 def read_only(permissions: Any) -> bool:
     return isinstance(permissions, dict) and all(v in ("read", "none") for v in permissions.values())
 
@@ -295,6 +305,10 @@ def problems(text: str) -> list[str]:
     name = environment.get("name") if isinstance(environment, dict) else environment
     if name != "production":
         found.append(f"job deploy has environment {environment!r}, want name production")
+    installs = installs_of(jobs.get("build"))
+    if not installs:
+        found.append("job build has no `npm ci` step")
+    found += [f"job build installs with {run!r}, want {IGNORE_SCRIPTS!r}" for run in installs if run != IGNORE_SCRIPTS]
     found += [f"not pinned by a commit SHA: {u}" for u in uses_of(jobs) if not PINNED.fullmatch(u)]
     return found
 
@@ -419,6 +433,20 @@ class Workflow(unittest.TestCase):
         url = "      url: https://${{ vars.DEPLOY_HOST }}/deu-trainer/\n"
         self.assertRejected(self.changed(f"    environment:\n{name}{url}", ""), "job deploy has environment None")
         self.assertEqual(problems(self.changed(f"    environment:\n{name}{url}", "    environment: production\n")), [])
+
+    def test_build_installs_without_scripts(self) -> None:
+        installs = installs_of(read_yaml(self.text)["jobs"]["build"])
+        self.assertGreaterEqual(len(installs), 1)
+        self.assertEqual(set(installs), {IGNORE_SCRIPTS})
+
+    def test_a_build_install_with_scripts_is_rejected(self) -> None:
+        old = f"      - run: {IGNORE_SCRIPTS}\n"
+        self.assertRejected(self.changed(old, "      - run: npm ci\n"), "job build installs with")
+        self.assertRejected(
+            self.changed(old, f"      - run: |\n          {IGNORE_SCRIPTS}\n          npm ci\n"),
+            "job build installs with",
+        )
+        self.assertRejected(self.changed(old, ""), "job build has no `npm ci`")
 
     def test_what_the_reader_refuses(self) -> None:
         self.assertRejected(self.text.replace("    runs-on", "\truns-on", 1), "a tab")
