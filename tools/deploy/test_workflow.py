@@ -6,6 +6,7 @@ What must hold:
 - every job except `check` has `github.ref == 'refs/heads/main'` as a term of its `if:` joined by `&&` alone, so
   off `main` only `check` runs (`build` and `deploy` among the ones skipped);
 - `permissions` is read-only, at the top and in every job;
+- the `check` job names no `environment` and no `secrets` anywhere; `deploy` keeps the `production` environment;
 - every action is pinned by a full commit SHA.
 
 The standard library has no YAML reader, so `read_yaml` reads the part of YAML the workflow uses: block mappings
@@ -230,6 +231,23 @@ def uses_of(node: Any) -> list[str]:
     return []
 
 
+def strings_of(node: Any) -> list[str]:
+    """Every key and every scalar in a tree."""
+    if isinstance(node, dict):
+        return [s for k, v in node.items() for s in [str(k), *strings_of(v)]]
+    if isinstance(node, list):
+        return [s for item in node for s in strings_of(item)]
+    return [] if node is None else [str(node)]
+
+
+def keys_of(node: Any) -> list[str]:
+    if isinstance(node, dict):
+        return [s for k, v in node.items() for s in [str(k), *keys_of(v)]]
+    if isinstance(node, list):
+        return [s for item in node for s in keys_of(item)]
+    return []
+
+
 def read_only(permissions: Any) -> bool:
     return isinstance(permissions, dict) and all(v in ("read", "none") for v in permissions.values())
 
@@ -268,6 +286,15 @@ def problems(text: str) -> list[str]:
         if "permissions" in job and not read_only(job["permissions"]):
             found.append(f"job {name} has permissions {job['permissions']!r}")
     found += [f"no job {name}" for name in ("check", "build", "deploy") if name not in jobs]
+    check = jobs.get("check")
+    if "environment" in keys_of(check):
+        found.append("job check names an environment")
+    if "secrets" in keys_of(check) or any(re.search(r"\bsecrets\s*[.\[]", s) for s in strings_of(check)):
+        found.append("job check refers to secrets")
+    environment = jobs.get("deploy", {}).get("environment") if isinstance(jobs.get("deploy"), dict) else None
+    name = environment.get("name") if isinstance(environment, dict) else environment
+    if name != "production":
+        found.append(f"job deploy has environment {environment!r}, want name production")
     found += [f"not pinned by a commit SHA: {u}" for u in uses_of(jobs) if not PINNED.fullmatch(u)]
     return found
 
@@ -370,6 +397,28 @@ class Workflow(unittest.TestCase):
         old = f"actions/upload-artifact@{sha} # v7.0.2\n        with:\n          name: site"
         new = "actions/upload-artifact@v7\n        with:\n          name: site"
         self.assertRejected(self.changed(old, new), "not pinned by a commit SHA: actions/upload-artifact@v7")
+
+    def test_check_gets_no_environment_and_no_secrets(self) -> None:
+        job = "  check:\n    runs-on: ubuntu-24.04\n"
+        self.assertRejected(
+            self.changed(job, "  check:\n    environment: production\n    runs-on: ubuntu-24.04\n"), "names an"
+        )
+        step = "      - run: make check\n"
+        for env in ("T: ${{ secrets.CLOUDFLARE_API_TOKEN }}", "T: ${{ secrets['CLOUDFLARE_API_TOKEN'] }}"):
+            text = self.changed(step, f"{step}        env:\n          {env}\n")
+            self.assertRejected(text, "job check refers to secrets")
+        self.assertRejected(
+            self.changed(step, f"{step}        with:\n          secrets: inherit\n"), "refers to secrets"
+        )
+        named = "      - name: Lint (no secrets here)\n        run: make check\n"
+        self.assertEqual(problems(self.changed(step, named)), [])
+
+    def test_deploy_keeps_the_production_environment(self) -> None:
+        name = "      name: production\n"
+        self.assertRejected(self.changed(name, "      name: staging\n"), "job deploy has environment")
+        url = "      url: https://${{ vars.DEPLOY_HOST }}/deu-trainer/\n"
+        self.assertRejected(self.changed(f"    environment:\n{name}{url}", ""), "job deploy has environment None")
+        self.assertEqual(problems(self.changed(f"    environment:\n{name}{url}", "    environment: production\n")), [])
 
     def test_what_the_reader_refuses(self) -> None:
         self.assertRejected(self.text.replace("    runs-on", "\truns-on", 1), "a tab")
