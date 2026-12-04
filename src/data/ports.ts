@@ -25,3 +25,15 @@ export interface RecordStore<T> {
   put(record: T): Promise<unknown>;
   delete(id: string): Promise<unknown>;
 }
+
+// A response as data reads it: the browser's Response.
+export interface FetchResponse {
+  ok: boolean;
+  status: number;
+  text(): Promise<string>;
+  json(): Promise<unknown>;
+}
+
+// A GET of a URL: the browser's fetch (src/platform/fetch.ts). It rejects when the request fails (offline, a
+// blocked origin); `cache: "no-store"` asks past the browser's cache and the service worker's.
+export type Fetch = (url: string, init?: { cache?: "no-store" }) => Promise<FetchResponse>;

@@ -12,8 +12,9 @@ assume that path); the public copy is `https://artsiomkaval.com/deu-trainer/`.
 During the rewrite this is no longer exact: on this branch the app is being moved to Svelte 5 and TypeScript
 (`docs/design/ARCHITECTURE.md`). Vite builds the old `app/` meanwhile, and phase 7 replaces it. The pure modules
 (engine, fsrs, exercises, forms, drills, stats, sets) are TypeScript in `src/domain/`, the interface strings in
-`src/i18n/`, and the stored progress, the added sets and the backup check in `src/data/` (localStorage and
-IndexedDB through `src/platform/`); the old `app.js` imports them. `app/js/` keeps only `app.js`.
+`src/i18n/`, and the stored progress, the added sets, the backup check and the set files in `src/data/`
+(localStorage, IndexedDB and fetch through `src/platform/`); the old `app.js` imports them. `app/js/` keeps only
+`app.js`.
 
 ## Who does what (owner's rule)
 
@@ -41,8 +42,10 @@ The lead reviews every result before it goes live and sends it back to the same 
 | `src/data/store.ts`                                     | The stored progress: `localStorage` under `da1:v2:` through `KeyValue` (`ports.ts`); export, import              |
 | `src/data/backup.ts`                                    | `checkBackup`: the strict check of a backup (format 2) before it is imported                                     |
 | `src/data/addedSets.ts`                                 | The added sets through `RecordStore` (`ports.ts`): IndexedDB `deu-trainer`, store `sets`, in the order added     |
+| `src/data/setFiles.ts`                                  | Set files through `Fetch` (`ports.ts`): built-in index and files (checked), a set link; a failure as a code      |
 | `src/platform/storage.ts`                               | `localStorage` as data's `KeyValue`                                                                              |
 | `src/platform/indexeddb.ts`                             | IndexedDB as data's `RecordStore`: opens on the first call, and again after a failed or blocked open             |
+| `src/platform/fetch.ts`                                 | The browser's `fetch` as data's `Fetch`                                                                          |
 | `src/i18n/ru.ts`, `src/i18n/en.ts`                      | Every interface string, Russian and English; English has exactly Russian's keys (the type `Strings`)             |
 | `src/i18n/i18n.ts`                                      | The interface languages (`LANGS`), `t`/`tn` with the keys as a type, number, day and duration formats            |
 | `app/js/app.js`                                         | UI, routing, Sets screen, time tracking, speech, service worker, `?debug` helpers                                |
@@ -55,7 +58,7 @@ The lead reviews every result before it goes live and sends it back to the same 
 | `tools/build_app.py`                                    | Runs the pinned Vite (`make setup` first), then `data/` → `dist/deu-trainer/`, `sets/`, version hash, `sw.js`    |
 | `tools/check_sets.mjs`                                  | The app's set check on files (`make check-sets`; `build_app.py` runs it)                                         |
 | `tools/unit.test.mjs`                                   | Unit tests of the pure modules (`make test`)                                                                     |
-| `tools/data/*.test.ts`                                  | Tests of the stored progress (JSON byte for byte, failing storage), the backup check, the added sets             |
+| `tools/data/*.test.ts`                                  | Tests of the stored progress (JSON byte for byte, failing storage), the backup check, added sets, set files      |
 | `tools/test-helpers.ts`, `tools/test-built.ts`          | What the unit tests share: word states, fixtures, stand-in storage; the built-in sets, built once per test file  |
 | `tools/i18n/strings.test.ts`                            | Tests of the interface strings: keys, placeholders, plural forms, fallbacks, formats                             |
 | `tools/ts-hooks.mjs`, `tools/ts-register.mjs`           | The `.ts` hook every Node script of `tools/` runs with (the Makefile's `NODE`; IMPLEMENTATION.md)                |

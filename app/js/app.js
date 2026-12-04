@@ -7,6 +7,8 @@ import { checkBackup } from "../../src/data/backup.ts";
 import { browserKeyValue } from "../../src/platform/storage.ts";
 import { createAddedSets, SETS_DB } from "../../src/data/addedSets.ts";
 import { indexedDbStore } from "../../src/platform/indexeddb.ts";
+import { createSetFiles } from "../../src/data/setFiles.ts";
+import { browserFetch } from "../../src/platform/fetch.ts";
 import * as SE from "../../src/domain/sets.ts";
 import * as E from "../../src/domain/engine.ts";
 import * as X from "../../src/domain/exercises.ts";
@@ -18,6 +20,7 @@ import { VERSION } from "./version.js";
 const kv = browserKeyValue();
 const { S, save, exportData, applyBackup, resetProgress, isFirstStart } = createStore(kv);
 const { dbAvailable, loadAddedSets, putAddedSet, deleteAddedSet } = createAddedSets(indexedDbStore(SETS_DB));
+const setFiles = createSetFiles(browserFetch);
 
 const RANDOM_MIN = 10; // learned words needed before RANDOM appears on the home screen
 const DAY_GOAL = 100; // exercises that fill the thin progress line of the day
@@ -181,26 +184,13 @@ function countWords(words) {
 }
 const setCounts = (set) => countWords(ORDER.map((id) => BY_ID.get(id)).filter((w) => w.set === set.id));
 
-async function loadJSON(path, fallback) {
-  try {
-    const res = await fetch(path);
-    if (!res.ok) throw new Error(res.status);
-    return await res.json();
-  } catch (e) {
-    if (fallback === undefined) throw e;
-    return fallback;
-  }
-}
-
 // Loads a built-in set file through the same check as an added set.
 async function loadBuiltin(entry) {
   if (entry.set) return;
   if (!entry.loading)
-    entry.loading = loadJSON("data/sets/" + entry.file).then((obj) => {
-      const res = SE.checkSet(obj);
-      if (!res.set || res.set.id !== entry.id) throw new Error(`built-in set ${entry.id} does not pass the check`);
-      entry.set = res.set;
-      entry.title = res.set.title;
+    entry.loading = setFiles.loadBuiltinSet(entry.id, entry.file).then((set) => {
+      entry.set = set;
+      entry.title = set.title;
     });
   try {
     await entry.loading;
@@ -2096,14 +2086,10 @@ async function fetchSet(url, expect = null) {
   ui.sets.msg = null;
   renderSets();
   try {
-    let res;
-    try {
-      res = await fetch(url, { cache: "no-store" });
-    } catch (e) {
-      return setsMessage(false, t("sets.fetchFail", { url, why: errText(e) }));
-    }
-    if (!res.ok) return setsMessage(false, t("sets.fetchFail", { url, why: `HTTP ${res.status}` }));
-    await receiveSet(await res.text(), { kind: "url", url }, expect);
+    const got = await setFiles.fetchSet(url);
+    if (got.kind === "network") return setsMessage(false, t("sets.fetchFail", { url, why: errText(got.error) }));
+    if (got.kind === "http") return setsMessage(false, t("sets.fetchFail", { url, why: `HTTP ${got.status}` }));
+    await receiveSet(got.text, { kind: "url", url }, expect);
   } finally {
     ui.sets.busy = false;
     renderSets();
@@ -2811,7 +2797,7 @@ async function boot() {
   const failed = () => ($("#view").innerHTML = `<p class="empty">${esc(t("error.load"))}</p>`);
   let index, added;
   try {
-    [index, added] = await Promise.all([loadJSON("data/sets/index.json"), loadAddedSets()]);
+    [index, added] = await Promise.all([setFiles.loadIndex(), loadAddedSets()]);
   } catch {
     return failed();
   }
