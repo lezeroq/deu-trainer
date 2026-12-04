@@ -4,12 +4,14 @@
 // TypeScript program, and the guards do not depend on types (`npx eslint .` runs the type-aware rules on the real
 // files).
 import assert from "node:assert/strict";
+import { join } from "node:path";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 
 import { ESLint, type Linter } from "eslint";
 import tseslint from "typescript-eslint";
 
-const ROOT = new URL("..", import.meta.url).pathname;
+const ROOT = fileURLToPath(new URL("..", import.meta.url));
 
 const eslint = new ESLint({
   cwd: ROOT,
@@ -17,7 +19,7 @@ const eslint = new ESLint({
 });
 
 async function lint(filePath: string, code: string): Promise<Linter.LintMessage[]> {
-  const [result] = await eslint.lintText(code, { filePath: ROOT + filePath, warnIgnored: true });
+  const [result] = await eslint.lintText(code, { filePath: join(ROOT, filePath), warnIgnored: true });
   assert.ok(result, `no result for ${filePath}`);
   return result.messages;
 }
@@ -26,13 +28,21 @@ function show(messages: Linter.LintMessage[]): string {
   return messages.map((m) => `${m.line}:${m.column} ${m.ruleId ?? "(fatal)"} ${m.message}`).join("\n") || "(none)";
 }
 
-async function assertError(filePath: string, code: string, ruleId: string): Promise<void> {
+/** An error of `ruleId` (whose message contains `text`, if given) in `code` at `filePath`. */
+async function assertError(filePath: string, code: string, ruleId: string, text = ""): Promise<void> {
   const messages = await lint(filePath, code);
   assert.ok(
-    messages.some((m) => m.ruleId === ruleId && m.severity === 2),
-    `expected an error of ${ruleId} in ${filePath}:\n${code}\ngot:\n${show(messages)}`,
+    messages.some((m) => m.ruleId === ruleId && m.severity === 2 && m.message.includes(text)),
+    `expected an error of ${ruleId} ${text ? `saying "${text}" ` : ""}in ${filePath}:\n${code}\ngot:\n${show(messages)}`,
   );
 }
+
+/** The HTML guard of no-restricted-syntax (the layer guard shares the rule). */
+const assertHtmlSyntax = (filePath: string, code: string) =>
+  assertError(filePath, code, "no-restricted-syntax", "No HTML from strings");
+
+/** The layer guard. */
+const assertLayer = (filePath: string, code: string) => assertError(filePath, code, "no-restricted-syntax", "imports");
 
 async function assertClean(filePath: string, code: string): Promise<void> {
   const messages = await lint(filePath, code);
@@ -79,6 +89,7 @@ test("innerHTML through a computed key or an object key is an error", async () =
     "src/ui/x.ts",
     "export function f(el: Element, s: string): void {\n  Object.assign(el, { innerHTML: s });\n}\n",
     "no-restricted-syntax",
+    "No HTML from strings",
   );
 });
 
@@ -101,9 +112,58 @@ test("bind:innerHTML is an error", () =>
     "src/ui/X.svelte",
     '<script lang="ts">\n  let s = $state("");\n</script>\n\n<div contenteditable="true" bind:innerHTML={s}></div>\n',
     "no-restricted-syntax",
+    "No HTML from strings",
   ));
 
+test("setHTMLUnsafe, createContextualFragment and DOMParser's parseFromString are errors", async () => {
+  await assertError(
+    "src/ui/x.ts",
+    "export function f(el: Element, s: string): void {\n  el.setHTMLUnsafe(s);\n}\n",
+    "no-restricted-properties",
+  );
+  await assertError(
+    "src/ui/x.ts",
+    "export function f(s: string): DocumentFragment {\n  return document.createRange().createContextualFragment(s);\n}\n",
+    "no-restricted-properties",
+  );
+  await assertError(
+    "src/platform/x.ts",
+    'export function f(s: string): Document {\n  return new DOMParser().parseFromString(s, "text/html");\n}\n',
+    "no-restricted-properties",
+  );
+});
+
+test("window.document.write is an error, in a layer and in main.ts", async () => {
+  await assertHtmlSyntax("src/platform/x.ts", "export function f(s: string): void {\n  window.document.write(s);\n}\n");
+  await assertHtmlSyntax("src/main.ts", 'window.document.write("<p></p>");\n');
+});
+
+test("srcdoc is an error, in markup and as a property", async () => {
+  await assertHtmlSyntax(
+    "src/ui/X.svelte",
+    '<script lang="ts">\n  let { s }: { s: string } = $props();\n</script>\n\n<iframe title="x" srcdoc={s}></iframe>\n',
+  );
+  await assertHtmlSyntax(
+    "src/ui/X.svelte",
+    '<script lang="ts">\n  let { srcdoc }: { srcdoc: string } = $props();\n</script>\n\n<iframe title="x" {srcdoc}></iframe>\n',
+  );
+  await assertError(
+    "src/ui/x.ts",
+    "export function f(el: HTMLIFrameElement, s: string): void {\n  el.srcdoc = s;\n}\n",
+    "no-restricted-properties",
+  );
+});
+
+test("the HTML guards hold in every layer's own block", async () => {
+  for (const dir of ["domain", "data", "app", "i18n", "platform", "ui"])
+    await assertHtmlSyntax(
+      `src/${dir}/x.ts`,
+      "export function f(el: Element, s: string): void {\n  Object.assign(el, { innerHTML: s });\n}\n",
+    );
+});
+
 // ---- imports follow the layers -----------------------------------------------------------------------------
+// ui → app, i18n, domain; app → data, domain; data → domain; i18n → nothing (domain types only); domain → nothing
 
 const forbidden: [file: string, from: string][] = [
   ["src/domain/engine.ts", "../data/store.ts"],
@@ -117,15 +177,32 @@ const forbidden: [file: string, from: string][] = [
   ["src/data/store.ts", "../app/run.ts"],
   ["src/data/store.ts", "../platform/storage.ts"],
   ["src/data/store.ts", "../ui/App.svelte"],
+  ["src/data/store.ts", "../i18n/strings.ts"],
   ["src/data/store.ts", "svelte"],
   ["src/app/run.ts", "../platform/clock.ts"],
   ["src/app/run.ts", "../ui/App.svelte"],
+  ["src/app/run.ts", "../i18n/strings.ts"],
   ["src/app/run.ts", "svelte/store"],
+  ["src/i18n/strings.ts", "../data/store.ts"],
+  ["src/i18n/strings.ts", "../app/run.ts"],
+  ["src/i18n/strings.ts", "../platform/clock.ts"],
+  ["src/i18n/strings.ts", "../ui/App.svelte"],
+  ["src/i18n/strings.ts", "../domain/engine.ts"],
+  ["src/i18n/strings.ts", "svelte"],
   ["src/platform/clock.ts", "../ui/App.svelte"],
   ["src/ui/x.ts", "../data/store.ts"],
   ["src/ui/x.ts", "../platform/clock.ts"],
   ["src/ui/screens/Home.svelte", "../../data/store.ts"],
   ["src/ui/screens/Home.svelte", "../../platform/clock.ts"],
+  // the composition root is no layer's to import
+  ["src/domain/engine.ts", "../main.ts"],
+  ["src/i18n/strings.ts", "../main.ts"],
+  ["src/platform/clock.ts", "../main.ts"],
+  ["src/ui/screens/Home.svelte", "../../main.ts"],
+  // other spellings of the same path
+  ["src/domain/engine.ts", "./../data/store.ts"],
+  ["src/domain/engine.ts", "../../src/data/store.ts"],
+  ["src/domain/engine.ts", ".././data/store.ts"],
 ];
 
 for (const [file, from] of forbidden) {
@@ -133,19 +210,32 @@ for (const [file, from] of forbidden) {
     const code = file.endsWith(".svelte")
       ? `<script lang="ts">\n  import { x } from "${from}";\n</script>\n\n<p>{x}</p>\n`
       : `import { x } from "${from}";\n\nexport const y = x;\n`;
-    return assertError(file, code, "no-restricted-imports");
+    return assertLayer(file, code);
   });
 }
 
 test("a type-only import against the layers is an error too", () =>
-  assertError(
-    "src/domain/engine.ts",
-    'import type { X } from "../data/store.ts";\n\nexport type Y = X;\n',
-    "no-restricted-imports",
-  ));
+  assertLayer("src/domain/engine.ts", 'import type { X } from "../data/store.ts";\n\nexport type Y = X;\n'));
 
-test("re-exporting against the layers is an error", () =>
-  assertError("src/domain/engine.ts", 'export { x } from "../data/store.ts";\n', "no-restricted-imports"));
+test("re-exporting against the layers is an error", async () => {
+  await assertLayer("src/domain/engine.ts", 'export { x } from "../data/store.ts";\n');
+  await assertLayer("src/domain/engine.ts", 'export * from "../data/store.ts";\n');
+});
+
+test("a dynamic import against the layers is an error", () =>
+  assertLayer("src/domain/engine.ts", 'export const m = import("../data/store.ts");\n'));
+
+test("import(...) in a type against the layers is an error", () =>
+  assertLayer("src/domain/engine.ts", 'export type S = import("../data/store.ts").Store;\n'));
+
+test("i18n may import only types from the domain", async () => {
+  await assertClean(
+    "src/i18n/strings.ts",
+    'import type { Learn } from "../domain/types.ts";\n\nexport type L = Learn;\nexport type T = import("../domain/types.ts").Learn;\n',
+  );
+  await assertLayer("src/i18n/strings.ts", 'export const m = import("../domain/engine.ts");\n');
+  await assertLayer("src/i18n/strings.ts", 'export { levelOf } from "../domain/engine.ts";\n');
+});
 
 test("data may import the domain's types", () =>
   assertClean(
@@ -155,10 +245,10 @@ test("data may import the domain's types", () =>
 
 test("each layer may import what lies to its right", async () => {
   await assertClean("src/domain/engine.ts", 'import { f } from "./fsrs.ts";\n\nexport const g = f;\n');
-  await assertClean("src/data/store.ts", 'import { t } from "../i18n/strings.ts";\n\nexport const u = t;\n');
+  await assertClean("src/data/store.ts", 'import { e } from "../domain/engine.ts";\n\nexport const u = e;\n');
   await assertClean(
     "src/app/run.ts",
-    'import { e } from "../domain/engine.ts";\nimport { s } from "../data/store.ts";\nimport { t } from "../i18n/strings.ts";\n\nexport const all = [e, s, t];\n',
+    'import { e } from "../domain/engine.ts";\nimport { s } from "../data/store.ts";\n\nexport const all = [e, s];\n',
   );
   await assertClean(
     "src/platform/clock.ts",
@@ -166,7 +256,7 @@ test("each layer may import what lies to its right", async () => {
   );
   await assertClean(
     "src/ui/screens/Home.svelte",
-    '<script lang="ts">\n  import { run } from "../../app/run.ts";\n  import { t } from "../../i18n/strings.ts";\n  import Button from "../parts/Button.svelte";\n  import { writable } from "svelte/store";\n\n  const w = writable(0);\n</script>\n\n<Button label={t(run)} />\n<p>{$w}</p>\n',
+    '<script lang="ts">\n  import { run } from "../../app/run.ts";\n  import { levelOf } from "../../domain/engine.ts";\n  import { t } from "../../i18n/strings.ts";\n  import Button from "../parts/Button.svelte";\n  import { writable } from "svelte/store";\n\n  const w = writable(0);\n</script>\n\n<Button label={t(run)} />\n<p>{$w} {levelOf(1)}</p>\n',
   );
 });
 

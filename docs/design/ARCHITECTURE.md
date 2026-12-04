@@ -52,14 +52,18 @@ readable: three layers under a thin presentation layer, TypeScript everywhere, S
 ## Layers
 
 ```
-ui  ──▶  app  ──▶  domain
- │        │
- │        └──▶  data  ──▶  domain (types, checks)
- └──▶ i18n          ▲
-                    platform (browser adapters, given to app and data at start)
+ui  ──▶  app  ──▶  data  ──▶  domain (types, checks)
+ │        └─────────────────▶  domain
+ ├──▶ i18n                     (imports nothing; may name domain types)
+ └──▶ domain                   (types and pure functions such as levelOf)
+
+platform: browser adapters, given to app and data at start
 ```
 
-A layer imports only the layers to its right. `domain` imports nothing of the app. Only `platform` and `ui`
+Imports go only this way: ui → app, i18n, domain; app → data, domain; data → domain; i18n → nothing (it may
+import domain types); domain → nothing. `data` and `app` return codes, never text: `ui` translates them with
+`i18n`. `platform` imports nothing from `ui`. `src/main.ts`, the composition root, is the only file that may import
+every layer, and no layer imports it. ESLint enforces all of this (`eslint.config.js`). Only `platform` and `ui`
 touch browser APIs.
 
 | Layer        | Folder          | What it holds                                                                                                                                                                                              | Rules                                                                                     |
@@ -143,6 +147,8 @@ Proof of parity:
   and `insertAdjacentHTML`, and imports that go against the layers.
 - Prettier with `prettier-plugin-svelte`.
 - Unit tests: `node:test`, as today, for `domain`, `data` and `app`.
+  `.ts` tests run through a small module hook, not Node's own type stripping (IMPLEMENTATION.md, "`.ts` tests
+  run through a module hook").
 - Browser test: `tools/e2e.mjs` with Puppeteer, as today.
 - CI: the `check` job runs type check, lint, unit tests, the validators and the browser test. Pushes to
   `lezeroq/**` branches run the checks only; deploy stays on `main` through the `production` environment.

@@ -129,4 +129,5 @@ hold: ordinary words need 7.8 exercises, no word repeats within 5, and the queue
 ARCHITECTURE says Node 22 runs the `.ts` tests with its built-in type stripping. Ubuntu's `nodejs` package is
 built without it (`ERR_NO_TYPESCRIPT`), so `make test` runs them as `node --import ./tools/ts-register.mjs --test
 <file>.ts`: `tools/ts-hooks.mjs` transpiles each `.ts` file with the pinned `typescript` (`transpileModule`, types
-erased only). It answers before Node's own loader, so an official Node build runs the same code.
+erased only). It answers before Node's own loader, so an official Node build runs the same code. `src/` is
+checked without Node types (`tsconfig.json`, `"types": []`); the tools and tests with them (`tsconfig.tools.json`).

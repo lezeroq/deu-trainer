@@ -6,15 +6,21 @@
 // stripping never runs and both builds run the same code. Resolution needs nothing extra: imports name the
 // `.ts` file in full (allowImportingTsExtensions), and only loading differs.
 import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
 
 import ts from "typescript";
+
+/** @type {ts.FormatDiagnosticsHost} */
+const HOST = { getCanonicalFileName: (f) => f, getCurrentDirectory: () => process.cwd(), getNewLine: () => "\n" };
 
 /** @type {import("node:module").LoadHook} */
 export async function load(url, context, nextLoad) {
   if (!url.startsWith("file:") || !url.endsWith(".ts")) return nextLoad(url, context);
-  const source = await readFile(new URL(url), "utf8");
-  const { outputText } = ts.transpileModule(source, {
-    fileName: url,
+  const fileName = fileURLToPath(url);
+  const source = await readFile(fileName, "utf8");
+  const { outputText, diagnostics = [] } = ts.transpileModule(source, {
+    fileName,
+    reportDiagnostics: true,
     // the settings of tsconfig.json that change the output; types are erased, nothing else is rewritten
     compilerOptions: {
       module: ts.ModuleKind.ESNext,
@@ -23,5 +29,8 @@ export async function load(url, context, nextLoad) {
       inlineSourceMap: true,
     },
   });
+  // syntax errors only (transpileModule checks no types); without this the test would fail later, less clearly
+  if (diagnostics.length > 0)
+    throw new SyntaxError(`cannot transpile ${fileName}:\n${ts.formatDiagnostics(diagnostics, HOST)}`);
   return { format: "module", source: outputText, shortCircuit: true };
 }

@@ -29,8 +29,9 @@ lint: typecheck  ## check formatting, lint and type-check (no changes)
 	npx eslint .
 	npx prettier --check --log-level warn .
 
-typecheck:  ## type-check TypeScript and Svelte (src/, tools/**/*.ts)
+typecheck:  ## type-check TypeScript and Svelte (src/ without Node types, tools/**/*.ts with them)
 	npx tsc --noEmit -p tsconfig.json
+	npx tsc --noEmit -p tsconfig.tools.json
 	npx svelte-check --fail-on-warnings
 
 format:  ## format and auto-fix everything
