@@ -8,3 +8,20 @@ export interface KeyValue {
   setItem(key: string, value: string): void;
   removeItem(key: string): void;
 }
+
+// Where a record store lives: an IndexedDB database, its one object store and the key path of the records.
+export interface DbSpec {
+  name: string;
+  store: string;
+  version: number;
+  keyPath: string;
+}
+
+// Records keyed by id: an IndexedDB object store (src/platform/indexeddb.ts). `available` says whether the browser
+// has one; `getAll`, `put` and `delete` reject when it is missing, fails to open or is blocked.
+export interface RecordStore<T> {
+  available(): boolean;
+  getAll(): Promise<T[]>;
+  put(record: T): Promise<unknown>;
+  delete(id: string): Promise<unknown>;
+}

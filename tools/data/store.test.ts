@@ -1,7 +1,7 @@
 // The stored progress (src/data/store.ts): the parts load, save, export and import in the same shape, byte for
 // byte; the first start by content; storage that fails leaves the defaults.
 // Usage: node --import ./tools/ts-register.mjs --test tools/data/store.test.ts   (or `make test`; builds the app
-// into a temporary directory once)
+// into a temporary directory once per test file)
 process.env.TZ = "Europe/Berlin"; // as tools/unit.test.mjs, where these tests come from
 
 import assert from "node:assert/strict";

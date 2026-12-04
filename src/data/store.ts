@@ -5,7 +5,7 @@
 //   days       statistics per day (stats.ts)
 //   drills     the records of the drills (drills.ts, DESIGN 12.4): topic id -> item key -> { n, w, d, x }
 // The backup is exported and imported here; its check is in backup.ts. The added sets are in IndexedDB
-// (app/js/store.js).
+// (addedSets.ts).
 import type { Backup, BackupSet, Days, Drills, Learn, Settings } from "../domain/types.ts";
 import type { KeyValue } from "./ports.ts";
 
@@ -39,7 +39,7 @@ export interface Store {
   resetProgress(): void;
 }
 
-// The store over `kv`: reads the four parts now (as the app's start did when it loaded store.js). A part that is
+// The store over `kv`: reads the four parts now (as the old app's start did). A part that is
 // missing, unreadable or not JSON gets its default; saving never throws (storage full or blocked).
 export function createStore(kv: KeyValue): Store {
   function read(key: string, fallback: unknown): unknown {

@@ -1,7 +1,7 @@
 // The backup check (src/data/backup.ts): a learner's backup imports unchanged, a backup of another app or with a
 // broken part is refused, and the problems say what is wrong.
 // Usage: node --import ./tools/ts-register.mjs --test tools/data/backup.test.ts   (or `make test`; builds the app
-// into a temporary directory once)
+// into a temporary directory once per test file)
 process.env.TZ = "Europe/Berlin"; // as tools/unit.test.mjs, where these tests come from
 
 import assert from "node:assert/strict";

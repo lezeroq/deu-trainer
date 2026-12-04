@@ -1,11 +1,12 @@
 // UI and routing. The learning rules live in src/domain/engine.ts, exercise building in src/domain/exercises.ts,
-// statistics in src/domain/stats.ts, storage in src/data/ (added sets: store.js) and every interface string in
-// src/i18n/.
+// statistics in src/domain/stats.ts, storage in src/data/ (the browser's part in src/platform/) and every interface
+// string in src/i18n/.
 import { LANGS, t, tn, setLang, getLang, hasKey, fmtDay, fmtDuration } from "../../src/i18n/i18n.ts";
 import { createStore } from "../../src/data/store.ts";
 import { checkBackup } from "../../src/data/backup.ts";
 import { browserKeyValue } from "../../src/platform/storage.ts";
-import { dbAvailable, loadAddedSets, putAddedSet, deleteAddedSet } from "./store.js"; // Task 4 replaces it
+import { createAddedSets, SETS_DB } from "../../src/data/addedSets.ts";
+import { indexedDbStore } from "../../src/platform/indexeddb.ts";
 import * as SE from "../../src/domain/sets.ts";
 import * as E from "../../src/domain/engine.ts";
 import * as X from "../../src/domain/exercises.ts";
@@ -16,6 +17,7 @@ import { VERSION } from "./version.js";
 
 const kv = browserKeyValue();
 const { S, save, exportData, applyBackup, resetProgress, isFirstStart } = createStore(kv);
+const { dbAvailable, loadAddedSets, putAddedSet, deleteAddedSet } = createAddedSets(indexedDbStore(SETS_DB));
 
 const RANDOM_MIN = 10; // learned words needed before RANDOM appears on the home screen
 const DAY_GOAL = 100; // exercises that fill the thin progress line of the day
