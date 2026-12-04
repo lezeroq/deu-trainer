@@ -9,6 +9,9 @@ the owner's lessons set (`sets.LESSONS_URL`, `raw.githubusercontent.com`); the s
 origin. `make` writes `dist/deu-trainer/`, served at `/deu-trainer/` (the manifest and service worker scope
 assume that path); the public copy is `https://artsiomkaval.com/deu-trainer/`.
 
+During the rewrite this is no longer exact: on this branch the app is being moved to Svelte 5 and TypeScript
+(`docs/design/ARCHITECTURE.md`). Vite builds the old `app/` meanwhile, and phase 7 replaces it.
+
 ## Who does what (owner's rule)
 
 The main session is the lead: it talks to the owner, writes the design (`docs/design/`), hands out the work,
@@ -22,36 +25,44 @@ The lead reviews every result before it goes live and sends it back to the same 
 
 ## Layout
 
-| Path                                                    | What it is                                                                                                           |
-| ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `app/js/engine.js`                                      | Learning rules (DESIGN 6, 11.2, 14): word state, the two paths (`TRACKS`), sittings, next exercise, RANDOM. Pure     |
-| `app/js/fsrs.js`                                        | The review schedule's memory model (DESIGN 14.1): a port of the FSRS 6 formulas of py-fsrs (MIT). Pure               |
-| `app/js/exercises.js`                                   | Building exercises (choice, vowels, tiles, gap, the article exercise `art`) and judging answers. Pure                |
-| `app/js/forms.js`                                       | Verbs with forms (DESIGN 11): table of forms and the regular pattern, step-7 sentences, tapped-word lookup. Pure     |
-| `app/js/drills.js`                                      | Drills by topic (DESIGN 12): the topic registry, items of a topic, what is asked next, the record update. Pure       |
-| `app/js/stats.js`                                       | Per-day statistics, streaks, calendar grid. Pure                                                                     |
-| `app/js/sets.js`                                        | Word sets (DESIGN 10): set file check, learning order, what changed, links. Pure                                     |
-| `app/js/store.js`                                       | `localStorage` under `da1:v2:`, added sets in IndexedDB, export, import with a strict check                          |
-| `app/js/i18n.js`                                        | Every interface string, Russian and English                                                                          |
-| `app/js/app.js`                                         | UI, routing, Sets screen, time tracking, speech, service worker, `?debug` helpers                                    |
-| `app/sw.template.js`                                    | Service worker; `tools/build_app.py` fills in the version and the precache list                                      |
-| `tools/build_app.py`                                    | `data/` → `dist/deu-trainer/` (`data/sets/<id>.json`, `data/sets/index.json`), `sets/` copied, version hash, `sw.js` |
-| `tools/check_sets.mjs`                                  | The app's set check on files (`make check-sets`; `build_app.py` runs it)                                             |
-| `tools/unit.test.mjs`                                   | Unit tests of the pure modules, store and backups (`make test`)                                                      |
-| `tools/simulate.mjs`                                    | Virtual learner against the engine and the built sets (`make simulate`)                                              |
-| `tools/e2e.mjs`                                         | Headless Chrome run through every screen, light and dark, with its own test server (`make e2e`)                      |
-| `tools/render_icons.mjs`                                | PNG icons from `app/icons/icon.svg` and `assets/icon-square.svg` (`make icons`)                                      |
-| `tools/fsrs_vectors.py`                                 | Test vectors of the reference FSRS (py-fsrs) for `fsrs.js`; needs the package, so not part of `make check`           |
-| `tools/fixtures/`                                       | Stored progress, a synthetic learner backup (format 2), a sample set, a set of verbs with forms, FSRS vectors        |
-| `sets/`                                                 | The owner's own set files (`docs/SET_FORMAT.md`), served at `/deu-trainer/sets/`                                     |
-| `data/words.json`                                       | The word list: hand-maintained source data (ids, word, pos, `set`, article, plural, frequency, rank)                 |
-| `data/glosses.json`, `data/conj.json`                   | Russian gloss of every word; present tense of the built-in verbs                                                     |
-| `data/forms.json`, `data/adjectives.json`               | Forms of every word; written by `tools/content_forms.py` from `words.json` and `conj.json`                           |
-| `data/examples/`, `data/translations/`                  | Example sentences and their Russian translations (`docs/design/CONTENT.md`)                                          |
-| `tools/validate_words.py`, `tools/validate_examples.py` | The gates for the word list and the content (`make validate`, part of `make check`)                                  |
-| `wrangler.jsonc`                                        | The Cloudflare Worker `deu-trainer` (static assets only); a template that `tools/deploy/deploy.sh` fills in          |
-| `tools/deploy/`                                         | `deploy.sh` and the pinned wrangler (`package.json`, `package-lock.json`) used by `make deploy` and the workflow     |
-| `.github/workflows/deploy.yml`                          | Check on every push to `main`; build and deploy unless only lessons changed                                          |
+| Path                                                    | What it is                                                                                                       |
+| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `app/js/engine.js`                                      | Learning rules (DESIGN 6, 11.2, 14): word state, the two paths (`TRACKS`), sittings, next exercise, RANDOM. Pure |
+| `app/js/fsrs.js`                                        | The review schedule's memory model (DESIGN 14.1): a port of the FSRS 6 formulas of py-fsrs (MIT). Pure           |
+| `app/js/exercises.js`                                   | Building exercises (choice, vowels, tiles, gap, the article exercise `art`) and judging answers. Pure            |
+| `app/js/forms.js`                                       | Verbs with forms (DESIGN 11): table of forms and the regular pattern, step-7 sentences, tapped-word lookup. Pure |
+| `app/js/drills.js`                                      | Drills by topic (DESIGN 12): the topic registry, items of a topic, what is asked next, the record update. Pure   |
+| `app/js/stats.js`                                       | Per-day statistics, streaks, calendar grid. Pure                                                                 |
+| `app/js/sets.js`                                        | Word sets (DESIGN 10): set file check, learning order, what changed, links. Pure                                 |
+| `app/js/store.js`                                       | `localStorage` under `da1:v2:`, added sets in IndexedDB, export, import with a strict check                      |
+| `app/js/i18n.js`                                        | Every interface string, Russian and English                                                                      |
+| `app/js/app.js`                                         | UI, routing, Sets screen, time tracking, speech, service worker, `?debug` helpers                                |
+| `app/next.html`                                         | The page of the new interface: loads `src/main.ts`; `app/index.html` stays the old app until phase 7             |
+| `app/sw.template.js`                                    | Service worker; `tools/build_app.py` fills in the version and the precache list                                  |
+| `src/`                                                  | The new interface in Svelte 5 and TypeScript (`docs/design/ARCHITECTURE.md`): `main.ts`, `ui/App.svelte` so far  |
+| `vite.config.ts`, `svelte.config.js`                    | Vite builds `app/index.html` and `app/next.html`; `build_app.py` runs it                                         |
+| `tsconfig.json`, `tsconfig.tools.json`                  | `src/` without Node types; `tools/**/*.ts` and `vite.config.ts` with them (`make typecheck`)                     |
+| `eslint.config.js`                                      | ESLint; for `src/` it enforces the layer rule and no HTML from strings (ARCHITECTURE "Layers")                   |
+| `tools/build_app.py`                                    | Runs the pinned Vite (`make setup` first), then `data/` → `dist/deu-trainer/`, `sets/`, version hash, `sw.js`    |
+| `tools/check_sets.mjs`                                  | The app's set check on files (`make check-sets`; `build_app.py` runs it)                                         |
+| `tools/unit.test.mjs`                                   | Unit tests of the pure modules, store and backups (`make test`)                                                  |
+| `tools/ts-hooks.mjs`, `tools/ts-register.mjs`           | Run `.ts` tests: `node --import ./tools/ts-register.mjs --test <file>.ts` (IMPLEMENTATION.md)                    |
+| `tools/lint_guards.test.ts`                             | Tests that the ESLint rules for `src/` reject what they must                                                     |
+| `tools/simulate.mjs`                                    | Virtual learner against the engine and the built sets (`make simulate`)                                          |
+| `tools/e2e.mjs`                                         | Headless Chrome run through every screen, light and dark, with its own test server (`make e2e`)                  |
+| `tools/render_icons.mjs`                                | PNG icons from `app/icons/icon.svg` and `assets/icon-square.svg` (`make icons`)                                  |
+| `tools/fsrs_vectors.py`                                 | Test vectors of the reference FSRS (py-fsrs) for `fsrs.js`; needs the package, so not part of `make check`       |
+| `tools/fixtures/`                                       | Stored progress, a synthetic learner backup (format 2), a sample set, a set of verbs with forms, FSRS vectors    |
+| `sets/`                                                 | The owner's own set files (`docs/SET_FORMAT.md`), served at `/deu-trainer/sets/`                                 |
+| `data/words.json`                                       | The word list: hand-maintained source data (ids, word, pos, `set`, article, plural, frequency, rank)             |
+| `data/glosses.json`, `data/conj.json`                   | Russian gloss of every word; present tense of the built-in verbs                                                 |
+| `data/forms.json`, `data/adjectives.json`               | Forms of every word; written by `tools/content_forms.py` from `words.json` and `conj.json`                       |
+| `data/examples/`, `data/translations/`                  | Example sentences and their Russian translations (`docs/design/CONTENT.md`)                                      |
+| `tools/validate_words.py`, `tools/validate_examples.py` | The gates for the word list and the content (`make validate`, part of `make check`)                              |
+| `wrangler.jsonc`                                        | The Cloudflare Worker `deu-trainer` (static assets only); a template that `tools/deploy/deploy.sh` fills in      |
+| `tools/deploy/`                                         | `deploy.sh` and the pinned wrangler (`package.json`, `package-lock.json`) used by `make deploy` and the workflow |
+| `.github/workflows/deploy.yml`                          | Push to `main`: check, build, deploy (unless only lessons changed). Push to `lezeroq/**`: check only             |
+| `tools/deploy/test_workflow.py`                         | Tests that the workflow runs nothing but `check` off `main` (part of `make test`)                                |
 
 ## Commands
 
@@ -59,7 +70,8 @@ The lead reviews every result before it goes live and sends it back to the same 
 make setup      # once: npm ci + uv sync
 make            # build dist/deu-trainer/
 make serve      # http://127.0.0.1:8789/deu-trainer/  (?debug: jump words to levels, shift the clock)
-make check      # lint, unit tests, data validators; run before every commit
+make typecheck  # tsc on both tsconfigs + svelte-check (part of make lint and make check)
+make check      # lint, type check, unit tests, data validators; run before every commit
 make e2e        # screenshots in build/e2e/ (CHROME=/path/to/chrome if not /usr/bin/google-chrome)
 make e2e-run WEB=<dir>   # the same against a build in <dir>/deu-trainer, without building (no deploy)
 make check-sets # the app's set check on sets/*.json
@@ -118,10 +130,10 @@ make format     # black, isort, eslint --fix, prettier
   such as "Sehenswürdigkeit", "Auf Wiederhören", "siebenundzwanzigst".
 - Python: black and isort (line length 120), pyright, standard library only. JS/CSS/HTML/JSON/Markdown:
   Prettier (width 120), ESLint recommended rules.
-- `dist/` is served live by a systemd user service at port 8788 (`tools/serve.py`, which sends `Cache-Control: no-cache`), so `make` (and `make e2e`, which builds)
-  deploys. To try a build without deploying it, use `python3 tools/build_app.py <out-dir>/deu-trainer` and
-  serve `<out-dir>` on another port (`make e2e-run WEB=<out-dir>` tests it). Tests and `make serve` use port
-  8789 (e2e also 8790).
+- `make` writes `dist/`; the systemd user service at port 8788 serves another folder (`~/workspace/deu-a1/dist`),
+  so nothing here goes live by building. A branch build goes to `build/`, never to `dist/`: run
+  `python3 tools/build_app.py build/<name>/deu-trainer`, serve `build/<name>` on another port, and test it with
+  `make e2e-run WEB=build/<name>`. Tests and `make serve` use port 8789 (e2e also 8790).
 - No backward compatibility (owner's rule, DESIGN 10.2): the app is the owner's own and knows one shape of
   progress, the current one. Never add code for an older shape: no migration at start, no conversion on
   import, no "ran once" marker, no wider range in the backup check, no fixture or test of an old shape. When a
@@ -132,7 +144,8 @@ make format     # black, isort, eslint --fix, prettier
   progress key (`<set id>:<word id>`), so a change of the split is a breaking change (the rule above). After a
   change of a noun's plural or a verb's `conj`, run `python3 tools/content_forms.py`.
 - `make deploy` publishes to the Cloudflare Worker `deu-trainer`; a push to `main` deploys through
-  `.github/workflows/deploy.yml`. The route `<host>/deu-trainer*` is made once by hand in the dashboard, and
+  `.github/workflows/deploy.yml`, and a push to a `lezeroq/**` branch only runs its check job (`make check` and the
+  browser test). The route `<host>/deu-trainer*` is made once by hand in the dashboard, and
   deploys never touch routes. Do not change `wrangler.jsonc`, `tools/deploy/` or the workflow without the lead.
 - A push to `main` that changes only `sets/` or `data/lessons/` is checked but not deployed
   (`tools/deploy/needs-deploy.sh`); the app gets the lessons set from GitHub with Resync, and the copy under

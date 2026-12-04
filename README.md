@@ -63,7 +63,8 @@ Chrome are only needed for linting and the end-to-end test.
 make setup      # once: npm ci and uv sync (linters, formatters, the e2e driver)
 make            # build dist/deu-trainer/ from app/ and data/
 make serve      # http://127.0.0.1:8789/deu-trainer/ (add ?debug for the test helpers)
-make check      # lint, unit tests and data validators; run it before every commit
+make typecheck  # type-check the TypeScript and Svelte code (part of make check)
+make check      # lint, type check, unit tests and data validators; run it before every commit
 make e2e        # click through every screen in headless Chrome, screenshots in build/e2e/
 make simulate   # play a virtual learner against the engine and print the queue numbers
 make check-sets # check your own sets in sets/ with the app's set check
@@ -72,7 +73,8 @@ make check-sets # check your own sets in sets/ with the app's set check
 `make help` lists every target. The build works with whatever content exists. A word without a translation shows
 its German word.
 
-A push to `main` deploys through `.github/workflows/deploy.yml`.
+A push to `main` checks, builds and deploys through `.github/workflows/deploy.yml`. A push to a `lezeroq/**` branch
+only runs the check job: `make check` and the browser test.
 `make deploy` from a laptop needs settings that live outside the repository; `tools/deploy/deploy.sh` lists them.
 
 ## Documents
