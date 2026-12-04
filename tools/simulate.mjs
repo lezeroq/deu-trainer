@@ -20,7 +20,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import * as E from "../src/domain/engine.ts";
 import * as FS from "../src/domain/fsrs.ts";
-import * as SE from "../app/js/sets.js";
+import * as SE from "../src/domain/sets.ts";
 import * as F from "../src/domain/forms.ts";
 
 const args = Object.fromEntries(

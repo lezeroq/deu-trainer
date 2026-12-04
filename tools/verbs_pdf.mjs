@@ -8,7 +8,7 @@ import os from "node:os";
 import path from "node:path";
 import puppeteer from "puppeteer-core";
 import * as F from "../src/domain/forms.ts";
-import { parseSet, titleText } from "../app/js/sets.js";
+import { parseSet, titleText } from "../src/domain/sets.ts";
 
 const [file, out] = process.argv.slice(2);
 if (!file || !out) {

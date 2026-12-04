@@ -209,6 +209,8 @@ A fix to `app.js` on `main` during the rewrite is carried over to the branch by 
    `queueMicrotask` and the rest: derive the list from the browser globals minus a short allow-list such as `URL`,
    `TextEncoder`, `structuredClone`, `console`); `.js` files under `src/` are refused, since `src/` is TypeScript;
    and `tools/deploy/test_workflow.py` pins `npm ci --ignore-scripts` in the build job. The three are in place.
+   Done: `engine`, `fsrs`, `exercises`, `forms`, `drills`, `stats` and `sets` are TypeScript in `src/domain/` with
+   the stored-data types in `types.ts`; `app/js/` keeps only `app.js`, `store.js` and `i18n.js`.
 3. **Data, platform, i18n.** Storage, backup and set loading behind the platform interfaces, with tests.
 4. **App layer.** Everything `app.js` decides, moved into `src/app/` with tests.
 5. **Screens.** The Svelte components, screen by screen, until the browser test passes in full. Known for this

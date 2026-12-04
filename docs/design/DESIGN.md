@@ -303,9 +303,9 @@ The page shows:
   - `engine.ts` (`src/domain/`) holds the learning rules (section 6). It is pure.
   - `exercises.ts` (`src/domain/`) builds an exercise from a word (blanks, tiles, distractors) and compares answers. It is pure, with seeded random for tests.
   - `store.js` keeps progress in `localStorage` under the prefix `da1:v2:`, exports and imports it with a strict check, and keeps added sets in IndexedDB.
-  - `sets.js` checks set files and handles learning order, changes of a set and links. It is pure.
-  - `stats.js`, `i18n.js` and `app.js` (UI and routing).
-  - `fsrs.ts` (`src/domain/`, 14.1), `forms.ts` (`src/domain/`, section 11) and `drills.js` (section 12) are described in their sections.
+  - `sets.ts` (`src/domain/`) checks set files and handles learning order, changes of a set and links. It is pure.
+  - `stats.ts` (`src/domain/`), `i18n.js` and `app.js` (UI and routing).
+  - `fsrs.ts` (`src/domain/`, 14.1), `forms.ts` (`src/domain/`, section 11) and `drills.ts` (`src/domain/`, section 12) are described in their sections.
 - **`tools/unit.test.mjs`** (`node --test`) tests the engine rules of 6.2–6.4 one by one, answer comparison (umlauts, case, forms, synonyms), vowel blanking, tile building, and date arithmetic over month and DST edges.
 - **`tools/simulate.mjs`** plays a virtual learner over many days against the real engine and data. Its parameters are the exercises per day and the accuracy per level. It prints the exercises per learned word, the new words per 100 exercises, the longest run without a new word, the queue size over time, and the days until the default set is learned at 150 exercises a day. Its targets:
   - With 90 % accuracy a word needs 8–10 exercises to its first rest.
@@ -661,7 +661,7 @@ Learning (section 6) decides what comes next. A drill is the learner's own choic
 
 - **Learned** means `iv >= 1` (`engine.isLearned`), among the words of the enabled sets and groups. A resting word counts. A word on its first way through the levels does not. A word that dropped out of its review stage (`iv = 0`, memory kept) leaves the drills until it completes the stage again.
 - The `forms` topic asks every slot the verb has, regular ones too, because the topic is the present tense as a whole. An irregular slot (11.3) is three times as likely to be asked as a regular one.
-- A topic is one entry of a registry in `app/js/drills.js` (pure): its id, `items(words, progress)` (what can be asked) and `exercise(item)` (which exercise shows it). A new topic is one entry, plus its exercise if none fits. No other code names a topic id. The names shown are in `i18n.js`.
+- A topic is one entry of a registry in `src/domain/drills.ts` (pure): its id, `items(words, progress)` (what can be asked) and `exercise(item)` (which exercise shows it). A new topic is one entry, plus its exercise if none fits. No other code names a topic id. The names shown are in `i18n.js`.
 
 ### 12.2 What is asked next
 
@@ -701,7 +701,7 @@ The key of an item is the word's progress key, plus `|` and the slot for `forms`
 
 ### 12.6 Engineering
 
-- `app/js/drills.js` holds the registry, the items of a topic, the choice of 12.2 (with `rng` passed in) and the record update. It is pure. It has unit tests for each rule with a seeded generator, and for the backup check of `drills`.
+- `src/domain/drills.ts` holds the registry, the items of a topic, the choice of 12.2 (with `rng` passed in) and the record update. It is pure. It has unit tests for each rule with a seeded generator, and for the backup check of `drills`.
 - The e2e test opens Drills from the home screen with a learned state (`?debug` helpers). It plays a right answer (the run moves on by itself) and a wrong one (the sheet) in the `forms` topic, and checks the disabled topic, in light and dark at 390×844.
 
 ### 12.7 As built

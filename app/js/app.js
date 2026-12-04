@@ -1,5 +1,5 @@
 // UI and routing. The learning rules live in src/domain/engine.ts, exercise building in src/domain/exercises.ts,
-// statistics in stats.js, storage in store.js and every interface string in i18n.js.
+// statistics in src/domain/stats.ts, storage in store.js and every interface string in i18n.js.
 import { LANGS, t, tn, setLang, getLang, hasKey, fmtDay, fmtDuration } from "./i18n.js";
 import {
   S,
@@ -14,12 +14,12 @@ import {
   deleteAddedSet,
   isFirstStart,
 } from "./store.js";
-import * as SE from "./sets.js";
+import * as SE from "../../src/domain/sets.ts";
 import * as E from "../../src/domain/engine.ts";
 import * as X from "../../src/domain/exercises.ts";
 import * as F from "../../src/domain/forms.ts";
-import * as ST from "./stats.js";
-import * as D from "./drills.js";
+import * as ST from "../../src/domain/stats.ts";
+import * as D from "../../src/domain/drills.ts";
 import { VERSION } from "./version.js";
 
 const RANDOM_MIN = 10; // learned words needed before RANDOM appears on the home screen
@@ -334,7 +334,7 @@ function advance() {
   r.ex = buildExercise(pick.id, pick.ex);
 }
 
-// `item`: the item of a drill (drills.js), which says what to ask (forms: one slot).
+// `item`: the item of a drill (drills.ts), which says what to ask (forms: one slot).
 function buildExercise(id, level, item = null) {
   const word = BY_ID.get(id);
   const e = S.learn.progress[id];

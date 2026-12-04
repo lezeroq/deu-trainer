@@ -1,5 +1,5 @@
 // Unit tests for the app's pure logic: the learning engine (src/domain/engine.ts, DESIGN 6.2–6.4) rule by rule,
-// exercise building and answer comparison (exercises.ts), statistics (stats.js), word sets (sets.js), the
+// exercise building and answer comparison (exercises.ts), statistics (stats.ts), word sets (sets.ts), the
 // stored progress and the backup check (store.js) and the interface strings (i18n.js).
 // Usage: node --import ./tools/ts-register.mjs --test tools/unit.test.mjs   (or `make test`; builds the app into a temporary
 // directory once)
@@ -13,8 +13,8 @@ import path from "node:path";
 import test from "node:test";
 import * as E from "../src/domain/engine.ts";
 import * as X from "../src/domain/exercises.ts";
-import * as ST from "../app/js/stats.js";
-import * as SE from "../app/js/sets.js";
+import * as ST from "../src/domain/stats.ts";
+import * as SE from "../src/domain/sets.ts";
 import * as F from "../src/domain/forms.ts";
 import * as FSRS from "../src/domain/fsrs.ts";
 import { checkBackup, DEFAULT_SETTINGS } from "../app/js/store.js";
@@ -1147,7 +1147,7 @@ test("every problem code of the check has a text in every language", () => {
     "wordConjSlot",
     "more",
   ];
-  const src = fs.readFileSync(new URL("../app/js/sets.js", import.meta.url), "utf8");
+  const src = fs.readFileSync(new URL("../src/domain/sets.ts", import.meta.url), "utf8");
   const used = [...src.matchAll(/code: "(\w+)"/g)].map((m) => m[1]).filter((c) => !SE.WARNING_CODES.includes(c));
   assert.deepEqual([...new Set(used)].sort(), [...all].sort(), "the list above is complete");
   for (const lang of Object.keys(LANGS)) for (const c of all) assert.ok(`setErr.${c}` in STR[lang], `${lang} ${c}`);
@@ -2320,7 +2320,7 @@ test("words without forms behave exactly as before when a track is given", () =>
 
 /* ---------------- drills: practice by topic (DESIGN 12) ---------------- */
 
-const D = await import("../app/js/drills.js");
+const D = await import("../src/domain/drills.ts");
 // The verbs of tools/fixtures/forms-set.json as the app builds its words, and a learned state for some of them.
 const drillWords = () =>
   formsSet().words.map((x) => ({ id: `verben-test:${x.id}`, w: x.w, a: x.a ?? [], conj: x.conj ?? null }));

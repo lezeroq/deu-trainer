@@ -2,7 +2,7 @@
 // tools that need them outside the browser (tools/unit.test.mjs, tools/e2e.mjs, tools/simulate.mjs).
 import fs from "node:fs";
 import path from "node:path";
-import { checkSet } from "../app/js/sets.js";
+import { checkSet } from "../src/domain/sets.ts";
 
 export function loadBuiltinSets(web = "dist") {
   const dir = path.resolve(web, "deu-trainer", "data", "sets");

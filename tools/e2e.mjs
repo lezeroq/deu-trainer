@@ -11,7 +11,7 @@ import puppeteer from "puppeteer-core";
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
-import { orderedWords } from "../app/js/sets.js";
+import { orderedWords } from "../src/domain/sets.ts";
 import { loadBuiltinSets } from "./builtin_sets.mjs";
 
 const WEB = path.resolve(process.argv[2] || "dist");

@@ -2,11 +2,11 @@
 // localStorage, under the prefix "da1:v2:":
 //   settings   { lang, sets, articles, autoplay, theme, groupsOff?, retention? }
 //   learn      { tick, last, progress }: the engine state (engine.ts), keyed by "<set id>:<word id>"
-//   days       statistics per day (stats.js)
-//   drills     the records of the drills (drills.js, DESIGN 12.4): topic id -> item key -> { n, w, d, x }
+//   days       statistics per day (stats.ts)
+//   drills     the records of the drills (drills.ts, DESIGN 12.4): topic id -> item key -> { n, w, d, x }
 // IndexedDB (database "deu-trainer", store "sets"): the sets the owner added, { id, file, source, added, updated }.
 import { LANGS } from "./i18n.js";
-import { checkSet, ID_RE, isUid } from "./sets.js";
+import { checkSet, ID_RE, isUid } from "../../src/domain/sets.ts";
 import { BIT_GAP, BIT_RECALL, FORMS_REVIEW, MAX_IV, TARGETS } from "../../src/domain/engine.ts";
 
 const NS = "da1:v2:";

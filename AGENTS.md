@@ -10,7 +10,9 @@ origin. `make` writes `dist/deu-trainer/`, served at `/deu-trainer/` (the manife
 assume that path); the public copy is `https://artsiomkaval.com/deu-trainer/`.
 
 During the rewrite this is no longer exact: on this branch the app is being moved to Svelte 5 and TypeScript
-(`docs/design/ARCHITECTURE.md`). Vite builds the old `app/` meanwhile, and phase 7 replaces it.
+(`docs/design/ARCHITECTURE.md`). Vite builds the old `app/` meanwhile, and phase 7 replaces it. The pure modules
+(engine, fsrs, exercises, forms, drills, stats, sets) are TypeScript in `src/domain/`, which the old `app.js`
+and `store.js` import; `app/js/` keeps only `app.js`, `store.js` and `i18n.js`.
 
 ## Who does what (owner's rule)
 
@@ -32,9 +34,9 @@ The lead reviews every result before it goes live and sends it back to the same 
 | `src/domain/exercises.ts`                               | Building exercises (choice, vowels, tiles, gap, the article exercise `art`) and judging answers. Pure            |
 | `src/domain/types.ts`                                   | Types of the stored data (`learn`, `days`, `settings`, `drills`), of a checked set file and of a word            |
 | `src/domain/forms.ts`                                   | Verbs with forms (DESIGN 11): table of forms and the regular pattern, step-7 sentences, tapped-word lookup. Pure |
-| `app/js/drills.js`                                      | Drills by topic (DESIGN 12): the topic registry, items of a topic, what is asked next, the record update. Pure   |
-| `app/js/stats.js`                                       | Per-day statistics, streaks, calendar grid. Pure                                                                 |
-| `app/js/sets.js`                                        | Word sets (DESIGN 10): set file check, learning order, what changed, links. Pure                                 |
+| `src/domain/drills.ts`                                  | Drills by topic (DESIGN 12): the topic registry, items of a topic, what is asked next, the record update. Pure   |
+| `src/domain/stats.ts`                                   | Per-day statistics, streaks, calendar grid. Pure                                                                 |
+| `src/domain/sets.ts`                                    | Word sets (DESIGN 10): set file check, learning order, what changed, links. Pure                                 |
 | `app/js/store.js`                                       | `localStorage` under `da1:v2:`, added sets in IndexedDB, export, import with a strict check                      |
 | `app/js/i18n.js`                                        | Every interface string, Russian and English                                                                      |
 | `app/js/app.js`                                         | UI, routing, Sets screen, time tracking, speech, service worker, `?debug` helpers                                |
@@ -99,7 +101,7 @@ make format     # black, isort, eslint --fix, prettier
   follows exactly the rules of DESIGN 6. A forms word keeps the stored shape: `s` goes up to 7 and `p` counts the
   right answers of step 7. The e2e test reaches every step with `da1.setLevel(id, step, p)` and repeats a
   sitting with `da1.again(id)`.
-- Drills (DESIGN 12): a topic is one entry of `TOPICS` in `drills.js` (`id`, `items(words, progress)`,
+- Drills (DESIGN 12): a topic is one entry of `TOPICS` in `src/domain/drills.ts` (`id`, `items(words, progress)`,
   `exercise(item)`) plus its name `drill.<id>` in `i18n.js`; no other code names a topic id. Topics: `articles`
   (learned nouns with an article, exercise `art`) and `forms` (every slot of a learned verb with `conj`, `ft`). The drill run (mode
   `"drill"` in `app.js`) builds whatever exercise `exercise(item)` names with `buildExercise(id, ex, item)`, and

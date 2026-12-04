@@ -15,25 +15,53 @@
 //
 // Records, stored per topic and key (store.js, part "drills"): { n, w, d, x }: answers, wrong answers, the day of
 // the last answer, x = 1 when the last answer was wrong.
-import { isLearned, randInt } from "../../src/domain/engine.ts";
-import { ART, hasArticleExercise } from "../../src/domain/exercises.ts";
-import { conjSlots, irregularSlots, isFormsWord } from "../../src/domain/forms.ts";
+import { isLearned, randInt } from "./engine.ts";
+import { ART, hasArticleExercise } from "./exercises.ts";
+import type { ExerciseId } from "./exercises.ts";
+import { conjSlots, irregularSlots, isFormsWord } from "./forms.ts";
+import type { Conj, DrillRecord, Drills, Progress, Rng, Slot, Word } from "./types.ts";
+
+// What a topic reads of a word: the app's Word, or a part of it (the tests' words of a topic have no `pos`).
+export type DrillWord = Pick<Word, "id" | "w"> & { pos?: string; a?: readonly string[] | null; conj?: Conj | null };
+// What a topic can ask (items): its record key, the word, its weight in the draw; `slot` belongs to forms.
+export interface DrillItem {
+  key: string;
+  id: string;
+  weight?: number; // absent: 1
+  slot?: Slot;
+}
+// A topic of the registry (TOPICS).
+export interface Topic {
+  id: string;
+  items: (words: readonly DrillWord[], progress: Progress) => DrillItem[];
+  exercise: (item: DrillItem) => ExerciseId;
+}
+// The records of one topic (the stored `drills` of a topic id): item key -> record.
+type Records = Record<string, DrillRecord>;
+// The state of one run (newRun).
+export interface DrillRun {
+  pos: number;
+  last: { key: string; id: string } | null;
+  back: { key: string; at: number }[];
+}
 
 export const DRILL_MIN = 5; // items a topic needs before it can be started
-export const BACK_GAP = [3, 6]; // an item answered wrong comes back after this many other items
+export const BACK_GAP: [number, number] = [3, 6]; // an item answered wrong comes back after this many other items
 export const MISSED = 4; // weight factor: the last answer, in an earlier run, was wrong
 export const FRESH = 2; // weight factor: never asked
 export const IRREGULAR = 3; // weight factor of the forms topic: an irregular slot (DESIGN 11.3)
 
-const learned = (words, progress) => words.filter((w) => isLearned(progress[w.id]));
+const learned = <T extends { id: string }>(words: readonly T[], progress: Progress): T[] =>
+  words.filter((w) => isLearned(progress[w.id]));
 
-export const TOPICS = [
+export const TOPICS: Topic[] = [
   {
     // a learned noun with an article: the article exercise (DESIGN 13) asks it
     id: "articles",
     items: (words, progress) =>
       learned(words, progress)
-        .filter(hasArticleExercise)
+        // a word without `pos` is no noun: hasArticleExercise reads it as absent
+        .filter(hasArticleExercise as (w: DrillWord) => boolean)
         .map((w) => ({ key: w.id, id: w.id, weight: 1 })),
     exercise: () => ART,
   },
@@ -56,14 +84,18 @@ export const TOPICS = [
   },
 ];
 
-export const topicById = (id) => TOPICS.find((t) => t.id === id) ?? null;
+export const topicById = (id: string): Topic | null => TOPICS.find((t) => t.id === id) ?? null;
 
 // The topics with their items: [{ topic, items }], in registry order.
-export const topicItems = (words, progress) => TOPICS.map((topic) => ({ topic, items: topic.items(words, progress) }));
+export const topicItems = (words: readonly DrillWord[], progress: Progress): { topic: Topic; items: DrillItem[] }[] =>
+  TOPICS.map((topic) => ({ topic, items: topic.items(words, progress) }));
 
 // What the Drills screen shows of a topic: items, words covered, items whose last answer was wrong, and whether
 // there are enough items to start it.
-export function summary(items, records = {}) {
+export function summary(
+  items: readonly DrillItem[],
+  records: Records = {},
+): { items: number; words: number; missed: number; open: boolean } {
   return {
     items: items.length,
     words: new Set(items.map((it) => it.id)).size,
@@ -76,40 +108,45 @@ export function summary(items, records = {}) {
 
 // The state of one run: items answered, the last item, and the items answered wrong waiting to come back
 // ({ key, at }: due once `pos` reaches `at`).
-export const newRun = () => ({ pos: 0, last: null, back: [] });
+export const newRun = (): DrillRun => ({ pos: 0, last: null, back: [] });
 
 // Rule 2: 1, ×4 when the last answer (of an earlier run) was wrong, ×2 when never asked, × the topic's weight.
-export function weightOf(item, rec) {
+export function weightOf(item: DrillItem, rec: DrillRecord | null | undefined): number {
   return (item.weight ?? 1) * (rec?.x === 1 ? MISSED : 1) * (!rec || rec.n === 0 ? FRESH : 1);
 }
 
-function draw(pool, records, rng) {
+function draw<T extends DrillItem>(pool: readonly T[], records: Records, rng: Rng): T {
   const ws = pool.map((it) => weightOf(it, records[it.key]));
   let r = rng() * ws.reduce((a, b) => a + b, 0);
   for (let i = 0; i < pool.length; i++) {
-    r -= ws[i];
-    if (r < 0) return pool[i];
+    r -= ws[i]!;
+    if (r < 0) return pool[i]!;
   }
-  return pool[pool.length - 1];
+  return pool[pool.length - 1]!; // never empty: the callers draw from a pool with items
 }
 
 // The next item, or null when there is none. 1: an item answered wrong in this run whose turn has come (the
 // earliest first); 2: otherwise one drawn by weight, the items waiting to come back left out; 3: never the item
 // just shown nor another item of the same word (in forms: the same verb), unless nothing else is left.
-export function nextItem(items, records, run, rng) {
+export function nextItem<T extends DrillItem>(
+  items: readonly T[],
+  records: Records,
+  run: DrillRun,
+  rng: Rng,
+): T | null {
   if (!items.length) return null;
   const last = run.last;
-  const otherWord = (it) => !last || (it.key !== last.key && it.id !== last.id);
-  const notLast = (it) => !last || it.key !== last.key;
+  const otherWord = (it: T) => !last || (it.key !== last.key && it.id !== last.id);
+  const notLast = (it: T) => !last || it.key !== last.key;
   const byKey = new Map(items.map((it) => [it.key, it]));
   const due = run.back
     .filter((b) => b.at <= run.pos && byKey.has(b.key))
     .sort((a, b) => a.at - b.at)
-    .map((b) => byKey.get(b.key))
+    .map((b) => byKey.get(b.key)!)
     .find(otherWord);
   if (due) return due;
   const waiting = new Set(run.back.map((b) => b.key));
-  for (const ok of [(it) => !waiting.has(it.key) && otherWord(it), otherWord, notLast]) {
+  for (const ok of [(it: T) => !waiting.has(it.key) && otherWord(it), otherWord, notLast]) {
     const pool = items.filter(ok);
     if (pool.length) return draw(pool, records, rng);
   }
@@ -118,7 +155,7 @@ export function nextItem(items, records, run, rng) {
 
 // After an answer: the run moves on; an item answered wrong comes back after 3 to 6 other items (again after
 // every wrong answer), one answered right leaves the waiting list.
-export function noteAnswer(run, item, correct, rng) {
+export function noteAnswer(run: DrillRun, item: DrillItem, correct: boolean, rng: Rng): void {
   run.pos += 1;
   run.last = { key: item.key, id: item.id };
   run.back = run.back.filter((b) => b.key !== item.key);
@@ -128,7 +165,7 @@ export function noteAnswer(run, item, correct, rng) {
 /* ---------------- what an answer does (DESIGN 12.3) ---------------- */
 
 // Updates the record of an item in `drills` (the stored part: topic id -> key -> record) and returns it.
-export function record(drills, topicId, key, correct, day) {
+export function record(drills: Drills, topicId: string, key: string, correct: boolean, day: string): DrillRecord {
   const recs = drills[topicId] || (drills[topicId] = {});
   const r = recs[key] || { n: 0, w: 0, d: day, x: 0 };
   recs[key] = { n: r.n + 1, w: r.w + (correct ? 0 : 1), d: day, x: correct ? 0 : 1 };

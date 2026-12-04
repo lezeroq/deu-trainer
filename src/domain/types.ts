@@ -1,5 +1,5 @@
 // The types of the stored data and of a word set (docs/design/ARCHITECTURE.md, Layers: domain). Each type says
-// the check that defines it: `checkBackup` in app/js/store.js for what is stored, `checkSet` in app/js/sets.js
+// the check that defines it: `checkBackup` in app/js/store.js for what is stored, `checkSet` in sets.ts
 // for a set file. A field is optional exactly when that check lets it be absent.
 
 // Randomness as the pure modules take it: floats in [0, 1), as Math.random or engine `seeded()` give them.

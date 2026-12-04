@@ -1,11 +1,11 @@
-// Checks word set files with the app's own check (app/js/sets.js), as the app does when a set is added.
+// Checks word set files with the app's own check (src/domain/sets.ts), as the app does when a set is added.
 // Usage: node --import ./tools/ts-register.mjs tools/check_sets.mjs <file.json>...   (`make check-sets`: sets/*.json)
 // Prints one line per file (problems indented below it) and exits 2 if any file is rejected (or cannot be read):
 // tools/build_app.py takes exit 2 for a warning and any other failure (1: an exception) for a crash of the check.
 // Warnings (the file loads) are printed too: unknown fields, and examples of a verb with forms whose marks spell
 // none of its forms.
 import fs from "node:fs";
-import { parseSet } from "../app/js/sets.js";
+import { parseSet } from "../src/domain/sets.ts";
 import { setLang, t } from "../app/js/i18n.js";
 
 setLang("en");
