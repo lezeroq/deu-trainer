@@ -119,8 +119,9 @@ The rules for `conj` and for its examples:
 The app checks a file before it loads anything from it. It says which word and which field is wrong, and a file
 with a problem changes nothing. The limits are 5 MB and 20,000 words. Unknown fields are ignored.
 
-`node tools/check_sets.mjs <file.json>` runs the same check on your computer and also prints warnings: unknown
-fields, and examples of a verb with forms whose marks spell none of its forms.
+`node --import ./tools/ts-register.mjs tools/check_sets.mjs <file.json>` (in the repository, after `make setup`)
+runs the same check on your computer and also prints warnings: unknown fields, and examples of a verb with forms
+whose marks spell none of its forms.
 
 ## Your own sets next to the app
 

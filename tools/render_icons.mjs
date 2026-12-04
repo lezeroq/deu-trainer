@@ -1,5 +1,5 @@
 // Renders the PNG icons from the SVG sources with headless Chrome (ImageMagick's SVG renderer mangles them).
-// Usage: node tools/render_icons.mjs   (CHROME=/path/to/chrome if not /usr/bin/google-chrome)
+// Usage: make icons   (CHROME=/path/to/chrome if not /usr/bin/google-chrome)
 //   app/icons/icon.svg      -> icon-192.png, icon-512.png (rounded, transparent corners)
 //   assets/icon-square.svg  -> icon-maskable-512.png, apple-touch-icon.png (full bleed)
 import puppeteer from "puppeteer-core";

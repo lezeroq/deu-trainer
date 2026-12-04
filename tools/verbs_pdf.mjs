@@ -1,7 +1,8 @@
 // A printable list of the verbs of a word set (A4, black on white): regular verbs with their translation, the
 // verbs that change their stem vowel (by pattern, with du and er), then the rest with all their forms. The
 // classification is the app's own (app/js/forms.js).
-// Usage: node tools/verbs_pdf.mjs <set file> <out.pdf>   (CHROME=/path/to/chrome if not /usr/bin/google-chrome)
+// Usage: node --import ./tools/ts-register.mjs tools/verbs_pdf.mjs <set file> <out.pdf>
+//        (the .ts hook, as the Makefile's NODE; CHROME=/path/to/chrome if not /usr/bin/google-chrome)
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -11,7 +12,7 @@ import { parseSet, titleText } from "../app/js/sets.js";
 
 const [file, out] = process.argv.slice(2);
 if (!file || !out) {
-  console.log("usage: node tools/verbs_pdf.mjs <set file> <out.pdf>");
+  console.log("usage: node --import ./tools/ts-register.mjs tools/verbs_pdf.mjs <set file> <out.pdf>");
   process.exit(2);
 }
 const res = parseSet(fs.readFileSync(file, "utf8"));

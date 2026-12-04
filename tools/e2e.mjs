@@ -1,5 +1,5 @@
 // End-to-end test: drives the built app in headless Chrome at phone size (390×844), light and dark.
-// Usage: node tools/e2e.mjs [web-dir] [screenshot-dir] [port]
+// Usage: node --import ./tools/ts-register.mjs tools/e2e.mjs [web-dir] [screenshot-dir] [port]
 //   (or `make e2e`, which builds dist/ first; `make e2e-run WEB=<dir>` tests another build)
 // It serves <web-dir> itself at http://127.0.0.1:<port>/ (default dist, 8789), with a word set file at
 // deu-trainer/sets/e2e-kurs.json whose content the test changes, and a second, cross-origin server at <port>+1.

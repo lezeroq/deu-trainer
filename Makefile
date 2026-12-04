@@ -6,6 +6,10 @@ UV ?= uv
 PORT ?= 8789
 # the build the e2e test runs against: `make e2e-run WEB=<dir>` after `python3 tools/build_app.py <dir>/deu-trainer`
 WEB ?= dist
+# every Node script of tools/ runs through the .ts hook (tools/ts-hooks.mjs), so it may import src/**/*.ts on any
+# Node 22: Ubuntu's node cannot strip types (docs/design/IMPLEMENTATION.md). The path is absolute: it works from
+# any folder. tools/build_app.py runs tools/check_sets.mjs the same way.
+NODE := node --import $(abspath tools/ts-register.mjs)
 PYFILES := tools/build_app.py tools/test_build_app.py tools/build_lessons.py tools/validate_lessons.py \
 	tools/validate_words.py tools/fsrs_vectors.py tools/deploy/test_workflow.py
 
@@ -40,17 +44,17 @@ format:  ## format and auto-fix everything
 	npx eslint --fix .
 	npx prettier --write --log-level warn .
 
-# the .ts tests run through tools/ts-register.mjs: Ubuntu's node cannot strip types (docs/design/IMPLEMENTATION.md)
+# every tools/**/*.test.ts (the glob is Node's, not the shell's: quoted; Node skips node_modules/)
 test:  ## unit tests: learning engine, exercises, statistics, import check, interface strings, build, lint guards, CI
-	node --test --test-reporter=spec tools/unit.test.mjs
-	node --import ./tools/ts-register.mjs --test --test-reporter=spec tools/lint_guards.test.ts
+	$(NODE) --test --test-reporter=spec tools/unit.test.mjs
+	$(NODE) --test --test-reporter=spec 'tools/**/*.test.ts'
 	$(PYTHON) tools/test_build_app.py
 	bash tools/deploy/test-needs-deploy.sh
 	$(PYTHON) tools/deploy/test_workflow.py
 
 simulate:  ## play a virtual learner against the engine and the real word list (ARGS=--help for options)
 	$(PYTHON) tools/build_app.py >/dev/null
-	node tools/simulate.mjs $(ARGS)
+	$(NODE) tools/simulate.mjs $(ARGS)
 
 validate:  ## check the word list and the content: words, glosses, forms, conj, example sentences and translations
 	cd tools && $(PYTHON) validate_words.py
@@ -60,7 +64,7 @@ validate:  ## check the word list and the content: words, glosses, forms, conj, 
 check: lint test validate  ## lint, unit-test and validate; run before every commit
 
 check-sets:  ## run the app's own set check on the owner's sets (sets/*.json)
-	node tools/check_sets.mjs $(wildcard sets/*.json)
+	$(NODE) tools/check_sets.mjs $(wildcard sets/*.json)
 
 serve: app  ## serve dist/ at http://127.0.0.1:8789/deu-trainer/ (PORT=... to change)
 	$(PYTHON) -m http.server --bind 127.0.0.1 --directory dist $(PORT)
@@ -68,10 +72,10 @@ serve: app  ## serve dist/ at http://127.0.0.1:8789/deu-trainer/ (PORT=... to ch
 e2e: app e2e-run  ## build, then click through the app in headless Chrome (set CHROME=/path/to/chrome)
 
 e2e-run:  ## click through the build in $(WEB) without building (it serves it itself at $(PORT) and $(PORT)+1)
-	node tools/e2e.mjs $(WEB) build/e2e $(PORT)
+	$(NODE) tools/e2e.mjs $(WEB) build/e2e $(PORT)
 
 icons:  ## render the PNG icons from app/icons/icon.svg and assets/icon-square.svg
-	node tools/render_icons.mjs
+	$(NODE) tools/render_icons.mjs
 
 clean:  ## remove dist/ and build/
 	rm -rf dist build

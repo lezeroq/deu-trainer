@@ -46,8 +46,9 @@ The lead reviews every result before it goes live and sends it back to the same 
 | `tools/build_app.py`                                    | Runs the pinned Vite (`make setup` first), then `data/` → `dist/deu-trainer/`, `sets/`, version hash, `sw.js`    |
 | `tools/check_sets.mjs`                                  | The app's set check on files (`make check-sets`; `build_app.py` runs it)                                         |
 | `tools/unit.test.mjs`                                   | Unit tests of the pure modules, store and backups (`make test`)                                                  |
-| `tools/ts-hooks.mjs`, `tools/ts-register.mjs`           | Run `.ts` tests: `node --import ./tools/ts-register.mjs --test <file>.ts` (IMPLEMENTATION.md)                    |
+| `tools/ts-hooks.mjs`, `tools/ts-register.mjs`           | The `.ts` hook every Node script of `tools/` runs with (the Makefile's `NODE`; IMPLEMENTATION.md)                |
 | `tools/lint_guards.test.ts`                             | Tests that the ESLint rules for `src/` reject what they must                                                     |
+| `tools/node_hook.test.ts`                               | Tests that every Node script of `tools/` runs through the `.ts` hook                                             |
 | `tools/simulate.mjs`                                    | Virtual learner against the engine and the built sets (`make simulate`)                                          |
 | `tools/e2e.mjs`                                         | Headless Chrome run through every screen, light and dark, with its own test server (`make e2e`)                  |
 | `tools/render_icons.mjs`                                | PNG icons from `app/icons/icon.svg` and `assets/icon-square.svg` (`make icons`)                                  |

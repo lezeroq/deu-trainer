@@ -1,7 +1,8 @@
 // Unit tests for the app's pure logic: the learning engine (app/js/engine.js, DESIGN 6.2–6.4) rule by rule,
 // exercise building and answer comparison (exercises.js), statistics (stats.js), word sets (sets.js), the
 // stored progress and the backup check (store.js) and the interface strings (i18n.js).
-// Usage: node --test tools/unit.test.mjs   (or `make test`; builds the app into a temporary directory once)
+// Usage: node --import ./tools/ts-register.mjs --test tools/unit.test.mjs   (or `make test`; builds the app into a temporary
+// directory once)
 process.env.TZ = "Europe/Berlin"; // the dates below cross the summer and winter time switches
 
 import assert from "node:assert/strict";

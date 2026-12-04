@@ -1,10 +1,13 @@
 """Unit tests for tools/build_app.py: which sentences are shipped, how their translations line up, the words of
-the built-in set files, the owner's own sets (copied unchanged, not precached), and a whole build (Vite's pages,
-the data, the version and the service worker) into a temporary folder.
+the built-in set files, the owner's own sets (copied unchanged, not precached), the set check (a rejected file
+warns, a crash of the check fails the build), and a whole build (Vite's pages, the data, the version and the
+service worker) into a temporary folder.
 
 Usage: python3 tools/test_build_app.py   (part of `make test`)
 """
 
+import contextlib
+import io
 import json
 import re
 import subprocess
@@ -124,6 +127,96 @@ class OwnSets(unittest.TestCase):
         self.assertTrue(json.loads(text))
 
 
+class SetCheck(unittest.TestCase):
+    """build_app.check_sets: a set file that fails the check is a warning; a check that crashes fails the build."""
+
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tmp = Path(tmp.name)
+        self.dist = self.tmp / "deu-trainer"
+        self.dist.mkdir()
+        (self.dist / "index.html").write_text("a build")
+        saved = (build_app.DIST, build_app.CHECK_SETS)
+        build_app.DIST = self.dist
+
+        def restore() -> None:
+            build_app.DIST, build_app.CHECK_SETS = saved
+
+        self.addCleanup(restore)
+
+    def run_check(self, files: list[Path]) -> tuple[str, SystemExit | None]:
+        out = io.StringIO()
+        exit_: SystemExit | None = None
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+            try:
+                build_app.check_sets(files, "test set")
+            except SystemExit as e:
+                exit_ = e
+        return out.getvalue(), exit_
+
+    def checker(self, source: str) -> None:
+        """Replaces tools/check_sets.mjs with a script of `source`."""
+        script = self.tmp / "checker.mjs"
+        script.write_text(source, encoding="utf-8")
+        build_app.CHECK_SETS = script
+
+    def test_a_good_file_passes(self) -> None:
+        good = self.tmp / "good.json"
+        good.write_text('{ "format": 1, "id": "k", "title": "K", "words": [{ "w": "a", "ru": "b" }] }')
+        out, exit_ = self.run_check([good])
+        self.assertIsNone(exit_, out)
+        self.assertIn("good.json: ok, set k, 1 words", out)
+        self.assertNotIn("WARN", out)
+
+    def test_a_rejected_file_is_a_warning(self) -> None:
+        bad = self.tmp / "bad.json"
+        bad.write_text('{ "format": 1, "id": "k", "words": [] }')
+        out, exit_ = self.run_check([bad, self.tmp / "missing.json"])
+        self.assertIsNone(exit_, f"a rejected file does not fail the build:\n{out}")
+        self.assertIn("WARN test set: " + str(bad) + ": REJECTED", out)
+        self.assertIn("missing.json: cannot be read", out)
+        self.assertTrue(self.dist.exists(), "the build is kept")
+
+    def assert_crash(self, source: str, text: str) -> None:
+        self.checker(source)
+        good = self.tmp / "good.json"
+        good.write_text("{}")
+        out, exit_ = self.run_check([good])
+        self.assertIsNotNone(exit_, f"a crash of the check fails the build:\n{out}")
+        assert exit_
+        self.assertIsInstance(exit_.code, str)
+        self.assertIn("test set: the set check crashed", str(exit_.code))
+        self.assertIn(text, out, "the crash's output is shown")
+        self.assertFalse(self.dist.exists(), "a failed build leaves no output behind")
+
+    def test_an_exception_in_the_check_fails_the_build(self) -> None:
+        self.assert_crash('throw new Error("the checker broke");\n', "the checker broke")
+
+    def test_a_missing_module_fails_the_build(self) -> None:
+        self.assert_crash('import "./no-such-module.js";\n', "ERR_MODULE_NOT_FOUND")
+
+    def test_a_ts_file_the_check_cannot_load_fails_the_build(self) -> None:
+        (self.tmp / "broken.ts").write_text("export const x: number = ;\n", encoding="utf-8")
+        self.assert_crash('import "./broken.ts";\n', "cannot transpile")
+
+    def test_the_check_runs_through_the_ts_hook(self) -> None:
+        # an enum: Node's own type stripping refuses it (and Ubuntu's node strips nothing), so only the hook of
+        # tools/ts-hooks.mjs runs this module; the check script imports src/**/*.ts the same way
+        (self.tmp / "lib").mkdir()
+        (self.tmp / "lib" / "level.ts").write_text(
+            'enum Level {\n  Card,\n  Choice,\n}\nexport const name = (n: number): string => Level[n] ?? "?";\n',
+            encoding="utf-8",
+        )
+        (self.tmp / "lib" / "mod.ts").write_text(
+            'import { name } from "./level.ts";\nexport const shown: string = name(1);\n', encoding="utf-8"
+        )
+        self.checker('import { shown } from "./lib/mod.ts";\nconsole.log(`hook ok: ${shown}`);\n')
+        out, exit_ = self.run_check([self.tmp / "any.json"])
+        self.assertIsNone(exit_, out)
+        self.assertIn("hook ok: Choice", out)
+
+
 def sw_value(sw: str, name: str) -> Any:
     """The value of `const <name> = ...;` in the built sw.js (a JSON string or list)."""
     m = re.search(rf"^const {name} = (.*?);$", sw, re.M | re.S)
@@ -233,6 +326,47 @@ class FailedVite(unittest.TestCase):
             self.assertIsInstance(cm.exception.code, str, "exits non-zero with a message")
             self.assertIn("vite build failed", str(cm.exception.code))
             self.assertFalse(out.exists(), "no output folder is left behind, old or half-written")
+
+
+class BuildAndSetCheck(unittest.TestCase):
+    """A whole build (build_app.main()) with a rejected own set, and with a set check that crashes."""
+
+    def build(self, tmp: Path, own_set: str, checker: str | None) -> tuple[Path, str, SystemExit | None]:
+        own = tmp / "sets"
+        own.mkdir()
+        (own / "own.json").write_text(own_set, encoding="utf-8")
+        out = tmp / "deu-trainer"
+        saved = (build_app.OWN_SETS, build_app.CHECK_SETS, build_app.DIST, sys.argv)
+        build_app.OWN_SETS, sys.argv = own, ["build_app.py", str(out)]
+        if checker is not None:
+            (tmp / "checker.mjs").write_text(checker, encoding="utf-8")
+            build_app.CHECK_SETS = tmp / "checker.mjs"
+        log = io.StringIO()
+        exit_: SystemExit | None = None
+        try:
+            with contextlib.redirect_stdout(log), contextlib.redirect_stderr(log):
+                build_app.main()
+        except SystemExit as e:
+            exit_ = e
+        finally:
+            build_app.OWN_SETS, build_app.CHECK_SETS, build_app.DIST, sys.argv = saved
+        return out, log.getvalue(), exit_
+
+    def test_a_rejected_set_file_is_a_warning_and_the_build_goes_on(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out, log, exit_ = self.build(Path(tmp), '{ "format": 1, "words": [] }', None)
+            self.assertIsNone(exit_, log)
+            self.assertRegex(log, r"WARN own set \(sets/\): \S*own\.json: REJECTED")
+            self.assertTrue((out / "sw.js").is_file() and (out / "sets" / "own.json").is_file())
+
+    def test_a_crash_of_the_set_check_fails_the_build(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out, log, exit_ = self.build(Path(tmp), "{}", 'import "./no-such-module.js";\n')
+            self.assertIsNotNone(exit_, log)
+            assert exit_
+            self.assertEqual(exit_.code, "built-in set: the set check crashed (exit 1)")
+            self.assertIn("ERR_MODULE_NOT_FOUND", log)
+            self.assertFalse(out.exists(), "no output folder is left behind")
 
 
 if __name__ == "__main__":

@@ -12,8 +12,9 @@ the pages link without Vite (icons/, manifest.webmanifest) and docs/SET_FORMAT.m
   js/version.js, sw.js  version hash over all files, service worker precaching all of them (js/version.js is
                         imported by the bundle at run time, so it is outside the bundle and the hash)
 and copies the owner's own sets, sets/*.json, unchanged to <out>/sets/ (not precached, not in the version).
-Every set file written or copied is run through the app's own check (tools/check_sets.mjs, needs node); a
-file that fails it is reported with a warning.
+Every set file written or copied is run through the app's own check (tools/check_sets.mjs, with node and the
+.ts hook, as the Makefile runs it); a file that fails it is reported with a warning, but a check that cannot run
+or crashes fails the build.
 
 data/words.json is the word list (read-only source data; `set` says which built-in set a word belongs to).
 The content files (data/glosses.json, data/forms.json, data/adjectives.json, data/conj.json,
@@ -28,7 +29,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
-from typing import Any
+from typing import Any, NoReturn
 
 ROOT = Path(__file__).resolve().parent.parent
 APP = ROOT / "app"
@@ -62,6 +63,12 @@ SETS: list[dict[str, Any]] = [
 ADJ_ENDINGS = ["e", "er", "es", "en", "em"]
 SLOTS = ("ich", "du", "er", "wir", "ihr")
 CARD_ONLY = "shown on the card only, never asked"  # the text of check_sets.mjs's warning
+CHECK_SETS = ROOT / "tools" / "check_sets.mjs"
+# check_sets.mjs's exit code when it ran through and rejected a file; any other non-zero exit is a crash
+CHECK_SETS_REJECTED = 2
+# every Node script of tools/ runs through the .ts hook, so it may import src/**/*.ts on any Node 22 (the
+# Makefile's NODE); an absolute file URL, since the check runs with no cwd of its own
+TS_REGISTER = (ROOT / "tools" / "ts-register.mjs").as_uri()
 
 
 def load_json(path: Path) -> Any:
@@ -297,17 +304,28 @@ def build_data() -> list[Path]:
     return files
 
 
+def fail(message: str) -> NoReturn:
+    """Ends a failed build: no output folder is left behind, old or half-written."""
+    if DIST.exists():
+        shutil.rmtree(DIST)
+    raise SystemExit(message)
+
+
 def check_sets(files: list[Path], what: str) -> None:
-    """Runs the app's own set check (tools/check_sets.mjs) on set files; a bad file is a warning, not an error."""
+    """Runs the app's own set check (CHECK_SETS) on set files. A file that fails the check is a warning, not an
+    error; a check that cannot run or crashes (any exit but 0 and CHECK_SETS_REJECTED) fails the build, so the
+    check is never skipped without notice."""
     if not files:
         return
     node = shutil.which("node")
     if not node:
-        print(f"WARN {what}: node not found, set files not checked")
-        return
+        fail(f"{what}: node not found, the set check cannot run")
     res = subprocess.run(
-        [node, str(ROOT / "tools" / "check_sets.mjs"), *map(str, files)], capture_output=True, text=True, check=False
+        [node, "--import", TS_REGISTER, str(CHECK_SETS), *map(str, files)], capture_output=True, text=True, check=False
     )
+    if res.returncode not in (0, CHECK_SETS_REJECTED):
+        print(res.stdout + res.stderr, end="", file=sys.stderr)
+        fail(f"{what}: the set check crashed (exit {res.returncode})")
     # examples of a verb that are shown on the card only (an infinitive after a modal verb, a participle) are
     # expected in the built-in sets: counted, not listed
     card_only = 0
@@ -343,9 +361,7 @@ def build_vite() -> None:
     cmd = [npx, "--no", "vite", "build", "--config", str(VITE_CONFIG), "--outDir", str(DIST)]
     res = subprocess.run(cmd, cwd=ROOT, check=False)
     if res.returncode != 0:
-        if DIST.exists():
-            shutil.rmtree(DIST)
-        raise SystemExit(f"vite build failed (exit {res.returncode})")
+        fail(f"vite build failed (exit {res.returncode})")
 
 
 def copy_app() -> None:

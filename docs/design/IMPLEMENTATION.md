@@ -127,7 +127,12 @@ hold: ordinary words need 7.8 exercises, no word repeats within 5, and the queue
 ### `.ts` tests run through a module hook
 
 ARCHITECTURE says Node 22 runs the `.ts` tests with its built-in type stripping. Ubuntu's `nodejs` package is
-built without it (`ERR_NO_TYPESCRIPT`), so `make test` runs them as `node --import ./tools/ts-register.mjs --test
-<file>.ts`: `tools/ts-hooks.mjs` transpiles each `.ts` file with the pinned `typescript` (`transpileModule`, types
-erased only). It answers before Node's own loader, so an official Node build runs the same code. `src/` is
+built without it (`ERR_NO_TYPESCRIPT`), so `make test` runs them as `node --import <repo>/tools/ts-register.mjs
+--test 'tools/**/*.test.ts'`: `tools/ts-hooks.mjs` transpiles each `.ts` file with the pinned `typescript`
+(`transpileModule`, types erased only). It answers before Node's own loader, so an official Node build runs the
+same code. Every other Node script of `tools/` runs through the same hook, since it imports the pure modules that
+phase 2 moves to `src/domain/*.ts`: the Makefile runs them all with its `NODE` (`node --import` and the hook's
+absolute path), and `tools/build_app.py` and `tools/build_lessons.py` pass the hook to `tools/check_sets.mjs`
+(`tools/node_hook.test.ts` holds them to it). The set check exits 2 for a rejected file, which the build reports
+as a warning; any other failure of the check (a crash, a module it cannot load) fails the build. `src/` is
 checked without Node types (`tsconfig.json`, `"types": []`); the tools and tests with them (`tsconfig.tools.json`).

@@ -1,5 +1,6 @@
 // Plays a virtual learner over many days against the real engine (app/js/engine.js) and the built word list,
 // and prints the numbers DESIGN section 9 sets targets for. Needs a build in dist/ (`make simulate` builds it).
+// By hand it runs through the .ts hook, as every tools script: node --import ./tools/ts-register.mjs tools/simulate.mjs
 //
 // Usage: node tools/simulate.mjs [--per-day 150] [--acc 0.9 | --acc-levels 1,.97,.95,.9,.9,.85,.8]
 //                                [--days 200] [--seed 1] [--sets a1-core,a1-extra] [--quiet]
