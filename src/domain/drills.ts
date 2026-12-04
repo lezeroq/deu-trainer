@@ -13,8 +13,8 @@
 //                           item, so it can ask that item.
 // The name a topic is shown with is "drill.<id>" in src/i18n/; no other code names a topic id.
 //
-// Records, stored per topic and key (store.js, part "drills"): { n, w, d, x }: answers, wrong answers, the day of
-// the last answer, x = 1 when the last answer was wrong.
+// Records, stored per topic and key (src/data/store.ts, part "drills"): { n, w, d, x }: answers, wrong answers, the
+// day of the last answer, x = 1 when the last answer was wrong.
 import { isLearned, randInt } from "./engine.ts";
 import { ART, hasArticleExercise } from "./exercises.ts";
 import type { ExerciseId } from "./exercises.ts";

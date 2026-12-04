@@ -302,7 +302,7 @@ The page shows:
 - **Modules.**
   - `engine.ts` (`src/domain/`) holds the learning rules (section 6). It is pure.
   - `exercises.ts` (`src/domain/`) builds an exercise from a word (blanks, tiles, distractors) and compares answers. It is pure, with seeded random for tests.
-  - `store.js` keeps progress in `localStorage` under the prefix `da1:v2:`, exports and imports it with a strict check, and keeps added sets in IndexedDB.
+  - `store.ts` (`src/data/`) keeps progress in `localStorage` under the prefix `da1:v2:` (through `src/platform/storage.ts`) and exports and imports it; `backup.ts` (`src/data/`) checks a backup strictly before it is imported. `store.js` keeps added sets in IndexedDB.
   - `sets.ts` (`src/domain/`) checks set files and handles learning order, changes of a set and links. It is pure.
   - `stats.ts` (`src/domain/`), the interface strings (`src/i18n/`) and `app.js` (UI and routing).
   - `fsrs.ts` (`src/domain/`, 14.1), `forms.ts` (`src/domain/`, section 11) and `drills.ts` (`src/domain/`, section 12) are described in their sections.

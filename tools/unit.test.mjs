@@ -1,15 +1,12 @@
 // Unit tests for the app's pure logic: the learning engine (src/domain/engine.ts, DESIGN 6.2–6.4) rule by rule,
-// exercise building and answer comparison (exercises.ts), statistics (stats.ts), word sets (sets.ts), the
-// stored progress and the backup check (store.js). The interface strings: tools/i18n/strings.test.ts.
+// exercise building and answer comparison (exercises.ts), statistics (stats.ts), word sets (sets.ts). The stored
+// progress and the backup check: tools/data/; the interface strings: tools/i18n/strings.test.ts.
 // Usage: node --import ./tools/ts-register.mjs --test tools/unit.test.mjs   (or `make test`; builds the app into a temporary
 // directory once)
 process.env.TZ = "Europe/Berlin"; // the dates below cross the summer and winter time switches
 
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
 import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
 import test from "node:test";
 import * as E from "../src/domain/engine.ts";
 import * as X from "../src/domain/exercises.ts";
@@ -17,19 +14,12 @@ import * as ST from "../src/domain/stats.ts";
 import * as SE from "../src/domain/sets.ts";
 import * as F from "../src/domain/forms.ts";
 import * as FSRS from "../src/domain/fsrs.ts";
-import { checkBackup, DEFAULT_SETTINGS } from "../app/js/store.js";
-import { loadBuiltinSets } from "./builtin_sets.mjs";
 import { LANGS, STR } from "../src/i18n/i18n.ts";
+import { BUILT } from "./test-built.ts";
+import { memory, readFixture, sample, TODAY, word } from "./test-helpers.ts";
 
-const TODAY = "2026-03-27";
 const ids = (n, from = 1) => Array.from({ length: n }, (_, i) => `w${String(i + from).padStart(4, "0")}`);
 const ctx = (order, extra = {}) => ({ order, today: TODAY, rng: E.seeded(1), ...extra });
-const word = (s, extra = {}) => ({ ...E.fresh(0), s, ...extra });
-// Every learned word has a memory state (DESIGN 14.2): here that of a word learned for the first time on `day`.
-const memory = (day, w = 0) => {
-  const { st, df, lr } = E.learnFirst({ w }, day);
-  return { st, df, lr };
-};
 const ago = (n) => E.addDays(TODAY, -n);
 const between = (v, [lo, hi], base) => v >= base + lo && v <= base + hi;
 const r4 = (x) => Math.round(x * 1e4) / 1e4; // the engine stores st and df to 4 decimals
@@ -984,14 +974,6 @@ test("calendar: 26 week columns, Monday first, today in the last column, no days
 
 /* ---------------- word sets: the check (DESIGN 10.1, docs/SET_FORMAT.md) ---------------- */
 
-// The built-in sets as the build writes them: built once into a temporary directory.
-const WEB = fs.mkdtempSync(path.join(os.tmpdir(), "da1-unit-"));
-execFileSync("python3", [new URL("build_app.py", import.meta.url).pathname, path.join(WEB, "deu-trainer")], {
-  stdio: "ignore",
-});
-const BUILT = loadBuiltinSets(WEB);
-process.on("exit", () => fs.rmSync(WEB, { recursive: true, force: true }));
-const sample = () => JSON.parse(fs.readFileSync(new URL("fixtures/sample-set.json", import.meta.url)));
 const codes = (res) => res.problems.map((p) => p.code);
 
 test("the smallest set file gets the defaults: one group 'main' with order 100, id = w, pos other", () => {
@@ -1272,74 +1254,6 @@ test("the built-in sets of the build pass the app's check, keep their word ids a
   );
 });
 
-/* ---------------- stored progress and backups ---------------- */
-
-const readFixture = (name) => JSON.parse(fs.readFileSync(new URL(`fixtures/${name}`, import.meta.url)));
-
-// A localStorage stand-in recording the keys written.
-function fakeStorage(entries) {
-  const mem = new Map(Object.entries(entries));
-  const writes = [];
-  globalThis.localStorage = {
-    getItem: (k) => (mem.has(k) ? mem.get(k) : null),
-    setItem: (k, v) => writes.push(k) && mem.set(k, String(v)),
-    removeItem: (k) => writes.push(k) && mem.delete(k),
-  };
-  return { mem, writes };
-}
-let freshStore = 0;
-const loadStore = () => import(`../app/js/store.js?fresh=${++freshStore}`);
-
-// Progress in the current shape (tools/fixtures/progress-v2.json) loads, saves and imports unchanged.
-test("stored progress loads unchanged, is not rewritten, saves and imports in the same shape", async () => {
-  const fx = readFixture("progress-v2.json");
-  const { mem, writes } = fakeStorage(fx.localStorage);
-  try {
-    const store = await loadStore();
-    assert.deepEqual(store.S.learn, fx.exported.learn);
-    assert.deepEqual(store.S.days, fx.exported.days);
-    assert.deepEqual(store.S.settings, fx.exported.settings);
-    assert.deepEqual(writes, [], "loading writes nothing");
-    store.save("learn", "days", "settings");
-    for (const k of ["learn", "days", "settings"])
-      assert.equal(mem.get("da1:v2:" + k), fx.localStorage["da1:v2:" + k], `${k} is saved back byte for byte`);
-    assert.deepEqual(store.checkBackup(fx.exported, BUILT.builtinSets), []);
-    store.resetProgress();
-    store.applyBackup(fx.exported);
-    assert.deepEqual(
-      [store.S.learn, store.S.days, store.S.settings],
-      [fx.exported.learn, fx.exported.days, fx.exported.settings],
-    );
-    const exp = store.exportData(fx.exported.sets, new Date(fx.exported.exported));
-    assert.deepEqual(exp, fx.exported, "exported again: the same backup");
-  } finally {
-    delete globalThis.localStorage;
-  }
-});
-
-test("first start by content: no progress and no stored choice for the default sets (DESIGN 10.6)", async () => {
-  const settings = (o) => ({ "da1:v2:settings": JSON.stringify(o) });
-  const learn = (progress) => ({ "da1:v2:learn": JSON.stringify({ tick: 0, last: null, progress }) });
-  const cases = [
-    ["nothing stored", {}, true],
-    ["progress saved while the window was open (app in the background)", learn({}), true],
-    ["only the language changed", settings({ lang: "en" }), true],
-    ["a choice for another set only", settings({ sets: { "a1-extra": true } }), true],
-    ["the window closed: A1 off", settings({ sets: { "a1-core": false } }), false],
-    ["the window answered: A1 on", settings({ sets: { "a1-core": true } }), false],
-    ["progress", learn({ "a1-core:w0001": word(1) }), false],
-    ["progress of an added set", learn({ "kurs:wohnung": word(1) }), false],
-  ];
-  for (const [what, stored, want] of cases) {
-    fakeStorage(stored);
-    try {
-      assert.equal((await loadStore()).isFirstStart(["a1-core"]), want, what);
-    } finally {
-      delete globalThis.localStorage;
-    }
-  }
-});
-
 test("preset sets: the owner's lessons set by its fixed link", () => {
   assert.deepEqual(SE.PRESET_SETS, [{ id: "artsiom-a1-lessons", url: SE.LESSONS_URL }]);
   assert.equal(
@@ -1350,233 +1264,6 @@ test("preset sets: the owner's lessons set by its fixed link", () => {
   assert.equal(SE.presetUrl("a1-core"), null);
   const own = JSON.parse(fs.readFileSync(new URL("../sets/artsiom-a1-lessons.json", import.meta.url)));
   assert.equal(own.id, SE.PRESET_SETS[0].id, "the file at the link is the set of that id");
-});
-
-// A learner's backup (tools/fixtures/backup-v2.json, synthetic: 60 words of the built-in sets, verbs on their
-// forms path among them) imports with every state unchanged.
-const learnerBackup = () => readFixture("backup-v2.json");
-
-test("a learner's backup imports: 60 words with the same states under <set>:<id>, tick, last, days, settings", async () => {
-  const fx = learnerBackup();
-  const { mem } = fakeStorage({});
-  try {
-    const store = await loadStore();
-    assert.deepEqual(store.checkBackup(fx, BUILT.builtinSets), []);
-    store.applyBackup(fx);
-    const learn = JSON.parse(mem.get("da1:v2:learn"));
-    assert.equal(Object.keys(learn.progress).length, 60);
-    for (const [key, state] of Object.entries(fx.learn.progress))
-      assert.equal(JSON.stringify(learn.progress[key]), JSON.stringify(state), key);
-    assert.equal(learn.tick, fx.learn.tick);
-    assert.equal(learn.last, fx.learn.last);
-    assert.equal(mem.get("da1:v2:days"), JSON.stringify(fx.days));
-    assert.equal(mem.get("da1:v2:settings"), JSON.stringify(fx.settings));
-    // the engine's next exercise: a word of the enabled sets, with a state
-    const on = (set, group) =>
-      SE.setOn(fx.settings, set, BUILT.index.find((e) => e.id === set).default) && SE.groupOn(fx.settings, set, group);
-    const order = SE.orderedWords(BUILT.sets, on).map((r) => r.uid);
-    const enabled = Object.keys(learn.progress).filter((id) => order.includes(id));
-    assert.equal(enabled.length, 60, "every stored word is in the learning order");
-    // progress on the second built-in set (a1-extra, "A1+") survives: same keys, same states
-    const plus = Object.keys(fx.learn.progress).filter((k) => k.startsWith("a1-extra:"));
-    assert.equal(plus.length, 12);
-    for (const k of plus) {
-      assert.equal(JSON.stringify(learn.progress[k]), JSON.stringify(fx.learn.progress[k]), k);
-      const [set, wid] = k.split(":");
-      assert.ok(
-        BUILT.sets.find((x) => x.id === set).words.some((w) => w.id === wid),
-        `${k} is a word of the built set`,
-      );
-    }
-    const st = structuredClone(learn);
-    const pick = E.next(st, { order, today: "2026-11-25", rng: E.seeded(5) });
-    assert.ok(!pick.done && order.includes(pick.id) && st.progress[pick.id], `next exercise ${pick.id}`);
-  } finally {
-    delete globalThis.localStorage;
-  }
-});
-
-test("a backup of another app, or without an app name, is refused", async () => {
-  const { mem } = fakeStorage({});
-  try {
-    const store = await loadStore();
-    for (const app of ["an-earlier-name", undefined, 7, ""])
-      assert.deepEqual(
-        store.checkBackup({ ...learnerBackup(), app }, BUILT.builtinSets),
-        [`app ${JSON.stringify(app)} is not deu-trainer`],
-        `app ${app}`,
-      );
-    assert.equal(mem.size, 0);
-    assert.equal(store.exportData([], new Date(0)).app, store.APP_ID, "an export carries the app's name");
-  } finally {
-    delete globalThis.localStorage;
-  }
-});
-
-/* ---------------- backup check ---------------- */
-
-const BUILTIN = ["a1-core", "a1-extra"];
-function backup() {
-  return {
-    app: "deu-trainer",
-    format: 2,
-    exported: "2026-03-27T08:00:00.000Z",
-    settings: {
-      ...DEFAULT_SETTINGS,
-      lang: "en",
-      sets: { "a1-extra": true, "kurs-herbst": false },
-      groupsOff: { "kurs-herbst:woche-02": true },
-    },
-    learn: {
-      tick: 12,
-      last: "kurs-herbst:wohnung",
-      progress: {
-        "a1-core:w0001": word(5, { iv: 1, due: "2026-03-28", n: 9, w: 2, ...memory(TODAY, 2) }),
-        "kurs-herbst:wohnung": word(2),
-        "gone:x": word(1),
-      },
-    },
-    days: { [TODAY]: { ms: 60000, ex: 12, ok: 10, new: 2, learned: 1, reviewed: 0 } },
-    sets: [
-      {
-        id: "kurs-herbst",
-        file: sample(),
-        source: { kind: "url", url: "https://raw.githubusercontent.com/a/b/main/k.json" },
-      },
-    ],
-  };
-}
-
-test("checkBackup accepts a backup, with the progress of sets that are not there", () => {
-  assert.deepEqual(checkBackup(backup(), BUILTIN), []);
-  const forms = backup();
-  forms.learn.progress["verben-test:sein"] = word(7, { f: 2 }); // a forms word at its sentence step
-  forms.learn.progress["verben-test:fahren"] = word(7, { iv: 2, due: "2026-03-29", ...memory(TODAY) }); // learned
-  forms.learn.progress["kurs-herbst:wohnung"].p = E.BIT_GAP | E.BIT_RECALL;
-  assert.deepEqual(checkBackup(forms, BUILTIN), [], "steps up to 7 and p up to 3 for every word (DESIGN 11.5)");
-  const fileSource = backup();
-  fileSource.sets[0].source = { kind: "file", name: "kurs.json" };
-  assert.deepEqual(checkBackup(fileSource, BUILTIN), []);
-  const none = backup();
-  none.sets = [];
-  assert.deepEqual(checkBackup(none, BUILTIN), []);
-  // the review schedule (DESIGN 14.2, 14.5): st, df and lr, rests up to MAX_IV, the target one of three
-  const withMemory = backup();
-  withMemory.learn.progress["a1-core:w0002"] = word(5, {
-    iv: E.MAX_IV,
-    due: "2026-09-23",
-    st: 451.2,
-    df: 10,
-    lr: TODAY,
-  });
-  withMemory.learn.progress["a1-core:w0003"] = word(5, { iv: 21, st: 0.001, df: 1, lr: TODAY, n: 5 });
-  withMemory.learn.progress["a1-core:w0004"] = word(4, { st: 3.2, df: 5.5, lr: TODAY, n: 9 }); // dropped: memory kept
-  for (const retention of E.TARGETS) {
-    withMemory.settings.retention = retention;
-    assert.deepEqual(checkBackup(withMemory, BUILTIN), [], `retention ${retention}`);
-  }
-});
-
-test("checkBackup rejects broken backups", () => {
-  const breakers = {
-    "no app name": (b) => delete b.app,
-    "an app name that is no name": (b) => (b.app = "Other App"),
-    "another app's name": (b) => (b.app = "an-earlier-name"),
-    "format 1": (b) => (b.format = 1),
-    "unknown language": (b) => (b.settings.lang = "xx"),
-    "unknown theme": (b) => (b.settings.theme = "blue"),
-    "set switch as text": (b) => (b.settings.sets["a1-core"] = "on"),
-    "bad set id in the switches": (b) => (b.settings.sets.A2 = true),
-    "unknown setting": (b) => (b.settings.extra = true),
-    "bad group key": (b) => (b.settings.groupsOff["kurs-herbst"] = true),
-    "group switched off as false": (b) => (b.settings.groupsOff["kurs-herbst:woche-01"] = false),
-    "bare word id": (b) => (b.learn.progress.w0001 = word(1)),
-    "bad set id in a key": (b) => (b.learn.progress["Kurs:x"] = word(1)),
-    "bare last word": (b) => (b.learn.last = "w0001"),
-    "step out of range": (b) => (b.learn.progress["a1-core:w0001"].s = 8),
-    "right answers out of range": (b) => (b.learn.progress["a1-core:w0001"].p = 4),
-    "interval out of range": (b) => (b.learn.progress["a1-core:w0001"].iv = E.MAX_IV + 1),
-    "stability 0": (b) => (b.learn.progress["a1-core:w0001"].st = 0),
-    "stability as text": (b) => (b.learn.progress["a1-core:w0001"].st = "3"),
-    "difficulty below 1": (b) => (b.learn.progress["a1-core:w0001"].df = 0.5),
-    "difficulty above 10": (b) => (b.learn.progress["a1-core:w0001"].df = 10.5),
-    "bad day of the last review": (b) => (b.learn.progress["a1-core:w0001"].lr = "2026-3-1"),
-    "unknown retention": (b) => (b.settings.retention = 0.8),
-    "retention as text": (b) => (b.settings.retention = "0.95"),
-    "bad due day": (b) => (b.learn.progress["a1-core:w0001"].due = "tomorrow"),
-    "missing field": (b) => delete b.learn.progress["kurs-herbst:wohnung"].clean,
-    "extra field": (b) => (b.learn.progress["kurs-herbst:wohnung"].x = 1),
-    "more wrong than answers": (b) => (b.learn.progress["a1-core:w0001"].w = 99),
-    "tick as text": (b) => (b.learn.tick = "12"),
-    "bad day key": (b) => (b.days.yesterday = b.days[TODAY]),
-    "more correct than exercises": (b) => (b.days[TODAY].ok = 99),
-    "no days": (b) => delete b.days,
-    "unknown key": (b) => (b.extra = 1),
-    "no sets": (b) => delete b.sets,
-    "a built-in set among the added ones": (b) => (b.sets[0].id = b.sets[0].file.id = "a1-core"),
-    "the same set twice": (b) => b.sets.push(b.sets[0]),
-    "id other than the file's": (b) => (b.sets[0].id = "other"),
-    "a set file that fails the check": (b) => delete b.sets[0].file.words,
-    "bad source": (b) => (b.sets[0].source = { kind: "url", url: "javascript:x" }),
-    "extra field in a set": (b) => (b.sets[0].added = 1),
-  };
-  for (const [name, breakIt] of Object.entries(breakers)) {
-    const b = backup();
-    breakIt(b);
-    assert.notDeepEqual(checkBackup(b, BUILTIN), [], name);
-  }
-  assert.deepEqual(checkBackup(null, BUILTIN), ["not a JSON object"]);
-});
-
-test("checkBackup knows one shape of progress: this app, steps 0–7, p 0–3, st, df and lr together (DESIGN 10.2)", () => {
-  const problems = (change) => {
-    const b = backup();
-    change(b, b.learn.progress["a1-core:w0001"], b.learn.progress["kurs-herbst:wohnung"]);
-    return checkBackup(b, BUILTIN);
-  };
-  const without = (e, ...keys) => keys.forEach((k) => delete e[k]);
-  const cases = [
-    ["another app", (b) => (b.app = "an-earlier-name"), 'app "an-earlier-name" is not deu-trainer'],
-    ["step 8", (b, e) => (e.s = 8), "progress a1-core:w0001 has step 8, not 0..7"],
-    ["p 4", (b, e) => (e.p = 4), "progress a1-core:w0001 has p 4, not 0..3"],
-    [
-      "a learned word without memory",
-      (b, e) => without(e, "st", "df", "lr"),
-      "progress a1-core:w0001 is learned but has no memory state (st, df, lr)",
-    ],
-    [
-      "a learned word with st only",
-      (b, e) => without(e, "df", "lr"),
-      "progress a1-core:w0001 has no df and lr: st, df and lr come together",
-    ],
-    [
-      "a learned word without lr",
-      (b, e) => without(e, "lr"),
-      "progress a1-core:w0001 has no lr: st, df and lr come together",
-    ],
-    [
-      "a word in learning with df only",
-      (b, e, young) => (young.df = 5),
-      "progress kurs-herbst:wohnung has no st and lr: st, df and lr come together",
-    ],
-    [
-      "a word in learning with st and lr",
-      (b, e, young) => Object.assign(young, { st: 3, lr: TODAY }),
-      "progress kurs-herbst:wohnung has no df: st, df and lr come together",
-    ],
-    ["a bad stability", (b, e) => (e.st = 0), "progress a1-core:w0001 has a bad memory state (st, df, lr)"],
-  ];
-  for (const [name, change, problem] of cases) assert.deepEqual(problems(change), [problem], name);
-  // a word in learning without memory, and one that dropped out of its review stage with it, are fine
-  assert.deepEqual(
-    problems((b, e) => Object.assign(e, { s: 4, iv: 0, due: null })),
-    [],
-    "dropped out: memory kept",
-  );
-  assert.deepEqual(
-    problems(() => {}),
-    [],
-  );
 });
 
 /* ---------------- verbs with forms (DESIGN 11) ---------------- */
@@ -2516,65 +2203,4 @@ test("drills leave the learning state as it is: items, choice and records never 
     [48.2, 5.1, E.addDays(TODAY, -19)],
   );
   assert.ok(Object.keys(drills.forms).length > 0);
-});
-
-test("checkBackup: drills are optional, any topic id, every record checked strictly (DESIGN 12.4)", () => {
-  const withDrills = () => {
-    const b = backup();
-    b.drills = {
-      articles: { "a1-core:w0007": { n: 4, w: 1, d: "2026-12-02", x: 0 } },
-      forms: { "kurs-herbst:sein|du": { n: 2, w: 2, d: "2026-12-02", x: 1 } },
-      "plural-2": {}, // a topic of a later version
-    };
-    return b;
-  };
-  assert.deepEqual(checkBackup(withDrills(), BUILTIN), []);
-  assert.deepEqual(checkBackup(backup(), BUILTIN), [], "a backup without drills");
-  const rec = (b) => b.drills.forms["kurs-herbst:sein|du"];
-  const breakers = {
-    "drills as a list": (b) => (b.drills = []),
-    "a topic id with capitals": (b) => (b.drills.Forms = {}),
-    "an empty topic id": (b) => (b.drills[""] = {}),
-    "a topic that is no object": (b) => (b.drills.forms = 3),
-    "a bare word id": (b) => (b.drills.forms.w0007 = rec(b)),
-    "a bad set id": (b) => (b.drills.forms["Kurs:x|du"] = rec(b)),
-    "two parts after the word": (b) => (b.drills.forms["kurs:x|du|er"] = rec(b)),
-    "a bad part": (b) => (b.drills.forms["kurs:x|Du"] = rec(b)),
-    "a missing field": (b) => delete rec(b).d,
-    "an extra field": (b) => (rec(b).t = 1),
-    "no answer": (b) => Object.assign(rec(b), { n: 0, w: 0, x: 0 }),
-    "more wrong than answers": (b) => (rec(b).w = 3),
-    "x other than 0 or 1": (b) => (rec(b).x = 2),
-    "x = 1 without a wrong answer": (b) => Object.assign(b.drills.articles["a1-core:w0007"], { w: 0, x: 1 }),
-    "a bad day": (b) => (rec(b).d = "today"),
-    "n as text": (b) => (rec(b).n = "2"),
-  };
-  for (const [name, breakIt] of Object.entries(breakers)) {
-    const b = withDrills();
-    breakIt(b);
-    assert.notDeepEqual(checkBackup(b, BUILTIN), [], name);
-  }
-});
-
-test("drills in storage: saved apart, exported when there are any, imported, cleared by a reset", async () => {
-  const drills = { forms: { "verben-test:sein|du": { n: 1, w: 1, d: TODAY, x: 1 } } };
-  const { mem } = fakeStorage({ "da1:v2:drills": JSON.stringify(drills) });
-  try {
-    const store = await loadStore();
-    assert.deepEqual(store.S.drills, drills);
-    const exp = JSON.parse(JSON.stringify(store.exportData([], new Date(0))));
-    assert.deepEqual(exp.drills, drills);
-    assert.deepEqual(store.checkBackup(exp, BUILT.builtinSets), []);
-    store.resetProgress();
-    assert.deepEqual(store.S.drills, {});
-    assert.equal(mem.get("da1:v2:drills"), "{}");
-    assert.ok(!("drills" in store.exportData([], new Date(0))), "none: the backup has no drills key");
-    store.applyBackup(exp);
-    assert.deepEqual(store.S.drills, drills);
-    assert.equal(mem.get("da1:v2:drills"), JSON.stringify(drills));
-    store.applyBackup(learnerBackup());
-    assert.deepEqual(store.S.drills, {}, "a backup without drills has none");
-  } finally {
-    delete globalThis.localStorage;
-  }
 });

@@ -1,19 +1,11 @@
 // UI and routing. The learning rules live in src/domain/engine.ts, exercise building in src/domain/exercises.ts,
-// statistics in src/domain/stats.ts, storage in store.js and every interface string in src/i18n/.
+// statistics in src/domain/stats.ts, storage in src/data/ (added sets: store.js) and every interface string in
+// src/i18n/.
 import { LANGS, t, tn, setLang, getLang, hasKey, fmtDay, fmtDuration } from "../../src/i18n/i18n.ts";
-import {
-  S,
-  save,
-  exportData,
-  applyBackup,
-  checkBackup,
-  resetProgress,
-  dbAvailable,
-  loadAddedSets,
-  putAddedSet,
-  deleteAddedSet,
-  isFirstStart,
-} from "./store.js";
+import { createStore } from "../../src/data/store.ts";
+import { checkBackup } from "../../src/data/backup.ts";
+import { browserKeyValue } from "../../src/platform/storage.ts";
+import { dbAvailable, loadAddedSets, putAddedSet, deleteAddedSet } from "./store.js"; // Task 4 replaces it
 import * as SE from "../../src/domain/sets.ts";
 import * as E from "../../src/domain/engine.ts";
 import * as X from "../../src/domain/exercises.ts";
@@ -21,6 +13,9 @@ import * as F from "../../src/domain/forms.ts";
 import * as ST from "../../src/domain/stats.ts";
 import * as D from "../../src/domain/drills.ts";
 import { VERSION } from "./version.js";
+
+const kv = browserKeyValue();
+const { S, save, exportData, applyBackup, resetProgress, isFirstStart } = createStore(kv);
 
 const RANDOM_MIN = 10; // learned words needed before RANDOM appears on the home screen
 const DAY_GOAL = 100; // exercises that fill the thin progress line of the day
@@ -2484,7 +2479,7 @@ const A = {
   },
   export: async () => {
     const name = `deu-trainer-${today()}.json`;
-    const blob = new Blob([JSON.stringify(exportData(addedRecords()))], { type: "application/json" });
+    const blob = new Blob([JSON.stringify(exportData(addedRecords(), new Date()))], { type: "application/json" });
     const file = new File([blob], name, { type: "application/json" });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       try {
@@ -2662,7 +2657,7 @@ const debugApi = {
     lastUpdateCheck -= back;
     return updateChecks;
   },
-  exportData: () => exportData(addedRecords()),
+  exportData: () => exportData(addedRecords(), new Date()),
   sets: () =>
     SETS.map((e) => ({
       id: e.id,

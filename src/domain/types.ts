@@ -1,5 +1,5 @@
 // The types of the stored data and of a word set (docs/design/ARCHITECTURE.md, Layers: domain). Each type says
-// the check that defines it: `checkBackup` in app/js/store.js for what is stored, `checkSet` in sets.ts
+// the check that defines it: `checkBackup` in src/data/backup.ts for what is stored, `checkSet` in sets.ts
 // for a set file. A field is optional exactly when that check lets it be absent.
 
 // Randomness as the pure modules take it: floats in [0, 1), as Math.random or engine `seeded()` give them.
@@ -75,7 +75,7 @@ export interface DrillRecord {
 // The stored part `drills` (checkBackup): topic id -> item key -> record.
 export type Drills = Record<string, Record<string, DrillRecord>>;
 
-// The stored part `settings` (store.js: DEFAULT_SETTINGS and SETTING_KEYS; the values as checkBackup checks them).
+// The stored part `settings` (src/data/: DEFAULT_SETTINGS and SETTING_KEYS; the values as checkBackup checks them).
 export interface Settings {
   lang: Lang;
   sets: Record<string, boolean>; // set id -> on/off chosen by the learner
