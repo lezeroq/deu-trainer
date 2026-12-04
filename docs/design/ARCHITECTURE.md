@@ -231,15 +231,35 @@ over to the branch by hand, into the `.ts` file for a moved module.
    `VerbShape`, `LookupShape` in forms; `WordShape` in exercises); handle at its call sites what `app.js` passes
    loosely today (`IDX.get(id)` and `BY_ID.get(id)` may be undefined, `enabledWords()` gives
    `(Word | undefined)[]`, `dataset` ids) instead of widening the domain types; and decide where example sentences
-   live (`Word` has none; `app.js` keeps them in `EXAMPLES`).
-5. **Screens.** The Svelte components, screen by screen, until the browser test passes in full. Known for this
-   phase: the service worker answers every navigation in its scope with the cached `index.html`, so on a browser
+   live (`Word` has none; `app.js` keeps them in `EXAMPLES`). It also takes over from phase 3:
+   - `src/app/ports.ts` declares `Clock { now(): number }`, which `DebugClock` already satisfies. The debug shift
+     (`shiftDays`, `da1.shiftDays`) stays in `main.ts`/ui or gets its own narrow port. Keep main's split: today
+     and the queue use the shifted clock, while `exportData`'s time and the `added`/`updated` stamps of an added
+     set use real time.
+   - `debugClock`'s default `realNow` becomes `() => Date.now()`, read at every call as on main.
+   - The app gets a typed backup path, e.g. `readBackup(obj, builtins): { backup: Backup } | { problems: string[] }`,
+     instead of casting after `checkBackup`.
+   - Stored parts are cast, not checked (only an import is checked), so app types assume no more than that; for
+     example a stored `lang` can be anything, and an imported `lang: ["ru"]` passes.
+   - The lint makes `platform` import only types from `data` and `app`, with a lint-guard case.
+   - `SetIndexEntry` (`src/data/setFiles.ts`) and the tools' `BuiltinEntry` (`tools/builtin_sets.d.mts`) become one
+     type, with `default` required.
+   - `DEFAULT_SETTINGS` becomes readonly (its `sets` object is shared).
+   - A decision is recorded on platform/browser error text shown to the learner through `sets.saveFail` and
+     `sets.fetchFail` (`{why}`, English inside the Russian interface, as on main): keep it, or map it to codes.
+   - The Intl-format lint guard's comment says deliberate evasion is not caught.
+   - The i18n tests reset the language after each test.
+5. **Screens.** The Svelte components, screen by screen, until the browser test passes in full. It also takes
+   over from phase 3: a reactive wrapper over i18n's module-level language for the screens, and `hasKey` uses
+   `Object.hasOwn` once typed callers appear. Known for this phase: the service worker answers every navigation in its scope with the cached `index.html`, so on a browser
    that already runs the app `next.html` shows the old app until the service worker serves each page as itself;
    and the new interface needs `js/version.js` at run time as `app.js` does (`vite.config.ts` marks it external
    for `app.js` only).
 6. **Parity.** Screenshot comparison with `main`, service worker, `?debug`, the phone checked by the owner on a
-   local build.
-7. **Switch.** `app/` is removed, `AGENTS.md`, `README.md`, `IMPLEMENTATION.md` and DESIGN section 9 (which
+   local build. It also takes over from phase 3: a browser-test case with `indexedDB` missing or throwing (set
+   before load): added sets are `[]` and the Sets screen shows `sets.noDb`.
+7. **Switch.** It also takes over from phase 3: drop the `existsSync` skip guard in `tools/domain/forms.test.ts`
+   (the lessons file is tracked). `app/` is removed, `AGENTS.md`, `README.md`, `IMPLEMENTATION.md` and DESIGN section 9 (which
    still says "no framework, no bundler" and "the same stack as lebenindeutschland") describe the new layout, and
    the branch is merged into `main` (which deploys) on the owner's go.
 

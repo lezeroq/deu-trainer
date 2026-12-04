@@ -1,7 +1,8 @@
 # Deutsch Trainer (deu-trainer): notes for agents
 
 An offline phone app (PWA) for learning German words, for Russian speakers. `docs/design/DESIGN.md` is the specification; read it before changing
-behaviour. Sister project: `~/workspace/lebenindeutschland` (same stack, build and conventions).
+behaviour. Sister project: lebenindeutschland, which shares the old stack until this rewrite is merged
+(ARCHITECTURE, "Relation to lebenindeutschland").
 
 The app is plain HTML, CSS and ES modules: no framework, no bundler, no runtime dependencies, and no external
 requests except the ones the learner starts: Add and Resync of a set from a link, including the preset link of
