@@ -5,9 +5,25 @@ import type { KeyValue } from "../src/data/ports.ts";
 import { createStore } from "../src/data/store.ts";
 import type { Store } from "../src/data/store.ts";
 import * as E from "../src/domain/engine.ts";
-import type { Backup, WordState } from "../src/domain/types.ts";
+import type { ProblemCode } from "../src/domain/sets.ts";
+import type { Article, Backup, Conj, Title, WordState } from "../src/domain/types.ts";
 
 export const TODAY = "2026-03-27";
+
+/** n word ids w0001, w0002, … (from `from` on). */
+export const ids = (n: number, from = 1): string[] =>
+  Array.from({ length: n }, (_, i) => `w${String(i + from).padStart(4, "0")}`);
+/** The day n days before TODAY. */
+export const ago = (n: number): string => E.addDays(TODAY, -n);
+/** v lies in [base + lo, base + hi]. */
+export const between = (v: number, [lo, hi]: readonly [number, number], base: number): boolean =>
+  v >= base + lo && v <= base + hi;
+export const r4 = (x: number): number => Math.round(x * 1e4) / 1e4; // the engine stores st and df to 4 decimals
+/** What engine next() returns when there is a word to ask: the tests that read its id or exercise have one. */
+export type Picked = Extract<ReturnType<typeof E.next>, { id: string }>;
+/** The codes of a check's problems, in order. */
+export const codes = (res: { problems: readonly { code: ProblemCode }[] }): ProblemCode[] =>
+  res.problems.map((p) => p.code);
 
 export const word = (s: number, extra: Partial<WordState> = {}): WordState => ({ ...E.fresh(0), s, ...extra });
 
@@ -17,6 +33,35 @@ export const memory = (day: string, w = 0): Pick<WordState, "st" | "df" | "lr"> 
   return { st, df, lr };
 };
 
+// A set file as written (docs/SET_FORMAT.md), before the check fills in the defaults.
+export interface SetFileJson {
+  format: number;
+  id: string;
+  title: Title;
+  groups?: { id: string; title: Title; order?: number }[];
+  words: {
+    id?: string;
+    group?: string;
+    w: string;
+    ru: string;
+    pos?: string;
+    a?: Article[];
+    pl?: string | null;
+    fem?: string | null;
+    forms?: string[];
+    ex?: [string, (string | null)?][];
+    f?: number;
+    conj?: Conj;
+  }[];
+}
+
+// A word of a set file as written.
+export type SetWordJson = SetFileJson["words"][number];
+// A set of verbs with forms as written (tools/fixtures/forms-set.json): every word has an id, conj and examples.
+export type FormsSetJson = Omit<SetFileJson, "words"> & {
+  words: (SetWordJson & Required<Pick<SetWordJson, "id" | "conj" | "ex">>)[];
+};
+
 // The files of tools/fixtures/ by name, as JSON.
 interface Fixtures {
   // progress in the current shape: the stored parts as localStorage holds them, and the same progress exported
@@ -24,14 +69,16 @@ interface Fixtures {
   // a learner's backup (synthetic: 60 words of the built-in sets, verbs on their forms path among them)
   "backup-v2.json": Backup;
   // set files as a learner adds them, before the check
-  "sample-set.json": Record<string, unknown>;
-  "forms-set.json": Record<string, unknown>;
+  "sample-set.json": SetFileJson;
+  "forms-set.json": FormsSetJson;
 }
 
 export const readFixture = <N extends keyof Fixtures>(name: N): Fixtures[N] =>
   JSON.parse(fs.readFileSync(new URL(`fixtures/${name}`, import.meta.url), "utf8")) as Fixtures[N];
 
-export const sample = (): Fixtures["sample-set.json"] => readFixture("sample-set.json");
+export const sample = (): SetFileJson => readFixture("sample-set.json");
+// Verbs with forms (tools/fixtures/forms-set.json).
+export const formsSet = (): FormsSetJson => readFixture("forms-set.json");
 
 // A learner's backup (tools/fixtures/backup-v2.json) that imports with every state unchanged.
 export const learnerBackup = (): Backup => readFixture("backup-v2.json");

@@ -44,9 +44,8 @@ format:  ## format and auto-fix everything
 	npx eslint --fix .
 	npx prettier --write --log-level warn .
 
-# every tools/**/*.test.ts (the glob is Node's, not the shell's: quoted; Node skips node_modules/)
+# the unit tests are every tools/**/*.test.ts (the glob is Node's, not the shell's: quoted; Node skips node_modules/)
 test:  ## unit tests: learning engine, exercises, statistics, import check, interface strings, build, lint guards, CI
-	$(NODE) --test --test-reporter=spec tools/unit.test.mjs
 	$(NODE) --test --test-reporter=spec 'tools/**/*.test.ts'
 	$(PYTHON) tools/test_build_app.py
 	bash tools/deploy/test-needs-deploy.sh

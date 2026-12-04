@@ -24,7 +24,6 @@ function dryRun(target: string): string[] {
 }
 
 const NODE_TARGETS: [target: string, script: string][] = [
-  ["test", "--test --test-reporter=spec tools/unit.test.mjs"],
   ["test", "--test --test-reporter=spec 'tools/**/*.test.ts'"],
   ["simulate", "tools/simulate.mjs"],
   ["check-sets", "tools/check_sets.mjs"],

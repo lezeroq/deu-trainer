@@ -40,7 +40,7 @@ The two built-in sets are plain data. The app works with a list of sets and does
 | `data/glosses.json`, `data/conj.json`, `data/forms.json`, `data/examples/*.json`, `data/translations/*.json` | Russian glosses, present tense of verbs, inflected forms, example sentences and their translations                                         |
 | `tools/validate_examples.py`, `tools/content_*.py`                                                           | Content checks and helpers                                                                                                                 |
 | `app/`                                                                                                       | App source: HTML, CSS, ES modules, icons, service worker template                                                                          |
-| `tools/build_app.py`, `tools/unit.test.mjs`, `tools/simulate.mjs`, `tools/e2e.mjs`, `Makefile`               | Build and tests                                                                                                                            |
+| `tools/build_app.py`, `tools/**/*.test.ts`, `tools/simulate.mjs`, `tools/e2e.mjs`, `Makefile`               | Build and tests                                                                                                                            |
 | `dist/deu-trainer/`                                                                                          | The built app, ignored by git                                                                                                              |
 
 ## 4. Data
@@ -306,7 +306,7 @@ The page shows:
   - `sets.ts` (`src/domain/`) checks set files and handles learning order, changes of a set and links. It is pure.
   - `stats.ts` (`src/domain/`), the interface strings (`src/i18n/`) and `app.js` (UI and routing).
   - `fsrs.ts` (`src/domain/`, 14.1), `forms.ts` (`src/domain/`, section 11) and `drills.ts` (`src/domain/`, section 12) are described in their sections.
-- **`tools/unit.test.mjs`** (`node --test`) tests the engine rules of 6.2–6.4 one by one, answer comparison (umlauts, case, forms, synonyms), vowel blanking, tile building, and date arithmetic over month and DST edges.
+- **`tools/domain/*.test.ts`** (`node --test`) test the engine rules of 6.2–6.4 one by one, answer comparison (umlauts, case, forms, synonyms), vowel blanking, tile building, and date arithmetic over month and DST edges. The tests of the stored progress, the backup check and the set files are in `tools/data/`, those of the interface strings in `tools/i18n/` and those of the clock in `tools/platform/`.
 - **`tools/simulate.mjs`** plays a virtual learner over many days against the real engine and data. Its parameters are the exercises per day and the accuracy per level. It prints the exercises per learned word, the new words per 100 exercises, the longest run without a new word, the queue size over time, and the days until the default set is learned at 150 exercises a day. Its targets:
   - With 90 % accuracy a word needs 8–10 exercises to its first rest.
   - No word repeats within 5 exercises unless the queue has fewer than 6 words.

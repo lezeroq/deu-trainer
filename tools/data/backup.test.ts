@@ -2,7 +2,7 @@
 // broken part is refused, and the problems say what is wrong.
 // Usage: node --import ./tools/ts-register.mjs --test tools/data/backup.test.ts   (or `make test`; builds the app
 // into a temporary directory once per test file)
-process.env.TZ = "Europe/Berlin"; // as tools/unit.test.mjs, where these tests come from
+process.env.TZ = "Europe/Berlin"; // as the domain's tests (tools/domain/), with which these tests started
 
 import assert from "node:assert/strict";
 import test from "node:test";

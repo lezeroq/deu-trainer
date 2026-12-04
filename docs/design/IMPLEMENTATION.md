@@ -136,3 +136,6 @@ absolute path), and `tools/build_app.py` and `tools/build_lessons.py` pass the h
 (`tools/node_hook.test.ts` holds them to it). The set check exits 2 for a rejected file, which the build reports
 as a warning; any other failure of the check (a crash, a module it cannot load) fails the build. `src/` is
 checked without Node types (`tsconfig.json`, `"types": []`); the tools and tests with them (`tsconfig.tools.json`).
+Since phase 3 every unit test is such a `.ts` file, so `make test` runs Node's test runner once, over the glob. The
+runner gives each file a process of its own, so each test file that reads the built-in sets (`tools/test-built.ts`)
+builds the app once for itself.

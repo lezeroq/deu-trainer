@@ -58,7 +58,7 @@ The lead reviews every result before it goes live and sends it back to the same 
 | `eslint.config.js`                                      | ESLint for `src/`: layers, no HTML from strings, no browser globals outside `platform` and `ui` (ARCHITECTURE)   |
 | `tools/build_app.py`                                    | Runs the pinned Vite (`make setup` first), then `data/` → `dist/deu-trainer/`, `sets/`, version hash, `sw.js`    |
 | `tools/check_sets.mjs`                                  | The app's set check on files (`make check-sets`; `build_app.py` runs it)                                         |
-| `tools/unit.test.mjs`                                   | Unit tests of the pure modules (`make test`)                                                                     |
+| `tools/domain/*.test.ts`                                | Unit tests of the pure modules, a file each: engine, fsrs, exercises, stats, sets, forms, drills (`make test`)   |
 | `tools/data/*.test.ts`                                  | Tests of the stored progress (JSON byte for byte, failing storage), the backup check, added sets, set files      |
 | `tools/test-helpers.ts`, `tools/test-built.ts`          | What the unit tests share: word states, fixtures, stand-in storage; the built-in sets, built once per test file  |
 | `tools/i18n/strings.test.ts`                            | Tests of the interface strings: keys, placeholders, plural forms, fallbacks, formats                             |

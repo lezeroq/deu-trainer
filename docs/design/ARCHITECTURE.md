@@ -220,6 +220,11 @@ over to the branch by hand, into the `.ts` file for a moved module.
    redundant `crypto.getRandomValues` and `crypto.randomUUID` entries of the purity rule go (`crypto` is forbidden
    as a whole); and `checkSet`'s eslint-disable block for `no-base-to-string` becomes next-line disables at its
    four sites. The four are in place.
+   Done: the stored progress, the backup check, the added sets and the set files are TypeScript in `src/data/`
+   behind the interfaces of `ports.ts`; `src/platform/` implements them over `localStorage`, IndexedDB and
+   `fetch`, and holds the `?debug` clock; the interface strings are in `src/i18n/`, their keys a type. `app/js/`
+   keeps only `app.js`. Every unit test is TypeScript: the domain's in `tools/domain/`, the others in
+   `tools/data/`, `tools/i18n/` and `tools/platform/`, sharing `tools/test-helpers.ts`.
 4. **App layer.** Everything `app.js` decides, moved into `src/app/` with tests. It also takes over from phase 2:
    export the result and shape types the screens will need (`Outcome`, `QueueSummary`, `TrackOf` in engine;
    `CalendarWeek`, `CalendarDay`, `Counted` in stats; `FormsRow`, `FormPart`, `RegularForms`, `SentenceToken`,
