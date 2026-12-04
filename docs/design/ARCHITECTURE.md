@@ -204,7 +204,11 @@ A fix to `app.js` on `main` during the rewrite is carried over to the branch by 
 1. **Tooling.** Vite, Svelte, TypeScript, lint and CI on the branch. Vite builds the old app, and the full
    browser test passes against that build.
 2. **Domain.** The pure modules move to `src/domain/` as TypeScript, logic unchanged. Unit tests and the
-   simulation give the same results.
+   simulation give the same results. It starts with three things left from phase 1: the purity
+   lint also forbids plain DOM globals (`addEventListener`, `matchMedia`, `scrollTo`, `SpeechSynthesisUtterance`,
+   `queueMicrotask` and the rest: derive the list from the browser globals minus a short allow-list such as `URL`,
+   `TextEncoder`, `structuredClone`, `console`); `.js` files under `src/` are refused, since `src/` is TypeScript;
+   and `tools/deploy/test_workflow.py` pins `npm ci --ignore-scripts` in the build job.
 3. **Data, platform, i18n.** Storage, backup and set loading behind the platform interfaces, with tests.
 4. **App layer.** Everything `app.js` decides, moved into `src/app/` with tests.
 5. **Screens.** The Svelte components, screen by screen, until the browser test passes in full. Known for this
