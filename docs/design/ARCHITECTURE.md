@@ -64,7 +64,18 @@ Imports go only this way: ui → app, i18n, domain; app → data, domain; data �
 import domain types); domain → nothing. `data` and `app` return codes, never text: `ui` translates them with
 `i18n`. `platform` imports nothing from `ui`. `src/main.ts`, the composition root, is the only file that may import
 every layer, and no layer imports it. ESLint enforces all of this (`eslint.config.js`). Only `platform` and `ui`
-touch browser APIs.
+touch browser APIs: `domain`, `data` and `app` use no DOM, storage, timers, `fetch`, clock or `Math.random` of
+their own, and ESLint forbids those globals there.
+
+**Interfaces to the browser.** A layer that needs the browser declares the interface it needs in its own folder
+(`src/data/ports.ts`, `src/app/ports.ts`): a key-value store, a clock, a timer, speech. `platform` implements those
+interfaces (it may import the types of `data` and `app`), and `src/main.ts` hands the implementations in at start.
+Tests hand in simple fakes.
+
+**Where tests live.** Unit tests of `domain`, `data` and `app` live in `tools/` (`tools/<layer>/*.test.ts`) and run
+in Node through the test hook. Because those layers use no browser globals, the same files type-check both in the
+`src` program (DOM types) and in the tools program (Node types). `platform` and `ui` are covered by the browser
+test.
 
 | Layer        | Folder          | What it holds                                                                                                                                                                                              | Rules                                                                                     |
 | ------------ | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
@@ -130,7 +141,8 @@ Proof of parity:
 
 ## Build
 
-- Vite builds `src/` into `dist/deu-trainer/` with base `/deu-trainer/`.
+- Vite builds the pages with `base: "./"`, so every reference is relative and the same build works under any
+  path; the output folder comes from `tools/build_app.py` (default `dist/deu-trainer/`).
 - `tools/build_app.py` keeps its data part: built-in sets, the owner's sets, `set-format.txt`, the set check.
 - After the Vite build, a small step writes `sw.js` from `sw.template.js` with the list of every built file and
   a version hash, as `build_app.py` does today. No PWA plugin.
@@ -140,8 +152,9 @@ Proof of parity:
 
 ## Tooling and CI
 
-- TypeScript `strict`, plus `noUncheckedIndexedAccess`, `verbatimModuleSyntax` and `erasableSyntaxOnly`, so Node
-  22 runs the `.ts` tests directly with its built-in type stripping.
+- TypeScript `strict`, plus `noUncheckedIndexedAccess`, `verbatimModuleSyntax` and `erasableSyntaxOnly`. Two
+  programs: `tsconfig.json` for `src/` (DOM, no Node types) and `tsconfig.tools.json` for `tools/` and
+  `vite.config.ts` (Node types).
 - `svelte-check` for the components.
 - ESLint with `typescript-eslint` and `eslint-plugin-svelte`. Rules forbid `{@html}`, `innerHTML`, `outerHTML`
   and `insertAdjacentHTML`, and imports that go against the layers.
@@ -194,7 +207,11 @@ A fix to `app.js` on `main` during the rewrite is carried over to the branch by 
    simulation give the same results.
 3. **Data, platform, i18n.** Storage, backup and set loading behind the platform interfaces, with tests.
 4. **App layer.** Everything `app.js` decides, moved into `src/app/` with tests.
-5. **Screens.** The Svelte components, screen by screen, until the browser test passes in full.
+5. **Screens.** The Svelte components, screen by screen, until the browser test passes in full. Known for this
+   phase: the service worker answers every navigation in its scope with the cached `index.html`, so on a browser
+   that already runs the app `next.html` shows the old app until the service worker serves each page as itself;
+   and the new interface needs `js/version.js` at run time as `app.js` does (`vite.config.ts` marks it external
+   for `app.js` only).
 6. **Parity.** Screenshot comparison with `main`, service worker, `?debug`, the phone checked by the owner on a
    local build.
 7. **Switch.** `app/` is removed, `AGENTS.md`, `README.md`, `IMPLEMENTATION.md` and DESIGN section 9 (which
