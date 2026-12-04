@@ -75,7 +75,7 @@ Tests hand in simple fakes.
 **Where tests live.** Unit tests of `domain`, `data` and `app` live in `tools/` (`tools/<layer>/*.test.ts`) and run
 in Node through the test hook. Because those layers use no browser globals, the same files type-check both in the
 `src` program (DOM types) and in the tools program (Node types). `platform` and `ui` are covered by the browser
-test.
+test; the clock, which needs no DOM, also by `tools/platform/clock.test.ts`.
 
 | Layer        | Folder          | What it holds                                                                                                                                                                                              | Rules                                                                                     |
 | ------------ | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |

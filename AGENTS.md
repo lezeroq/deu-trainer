@@ -46,6 +46,7 @@ The lead reviews every result before it goes live and sends it back to the same 
 | `src/platform/storage.ts`                               | `localStorage` as data's `KeyValue`                                                                              |
 | `src/platform/indexeddb.ts`                             | IndexedDB as data's `RecordStore`: opens on the first call, and again after a failed or blocked open             |
 | `src/platform/fetch.ts`                                 | The browser's `fetch` as data's `Fetch`                                                                          |
+| `src/platform/clock.ts`                                 | The clock, shiftable by days with `?debug`; the shift stored under `da1:debug:shift` through `KeyValue`          |
 | `src/i18n/ru.ts`, `src/i18n/en.ts`                      | Every interface string, Russian and English; English has exactly Russian's keys (the type `Strings`)             |
 | `src/i18n/i18n.ts`                                      | The interface languages (`LANGS`), `t`/`tn` with the keys as a type, number, day and duration formats            |
 | `app/js/app.js`                                         | UI, routing, Sets screen, time tracking, speech, service worker, `?debug` helpers                                |
@@ -61,6 +62,7 @@ The lead reviews every result before it goes live and sends it back to the same 
 | `tools/data/*.test.ts`                                  | Tests of the stored progress (JSON byte for byte, failing storage), the backup check, added sets, set files      |
 | `tools/test-helpers.ts`, `tools/test-built.ts`          | What the unit tests share: word states, fixtures, stand-in storage; the built-in sets, built once per test file  |
 | `tools/i18n/strings.test.ts`                            | Tests of the interface strings: keys, placeholders, plural forms, fallbacks, formats                             |
+| `tools/platform/clock.test.ts`                          | Test of the `?debug` clock: real time without it, the stored shift with it, failing storage                      |
 | `tools/ts-hooks.mjs`, `tools/ts-register.mjs`           | The `.ts` hook every Node script of `tools/` runs with (the Makefile's `NODE`; IMPLEMENTATION.md)                |
 | `tools/lint_guards.test.ts`                             | Tests that the ESLint rules for `src/` reject what they must                                                     |
 | `tools/node_hook.test.ts`                               | Tests that every Node script of `tools/` runs through the `.ts` hook                                             |

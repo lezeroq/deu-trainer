@@ -9,6 +9,7 @@ import { createAddedSets, SETS_DB } from "../../src/data/addedSets.ts";
 import { indexedDbStore } from "../../src/platform/indexeddb.ts";
 import { createSetFiles } from "../../src/data/setFiles.ts";
 import { browserFetch } from "../../src/platform/fetch.ts";
+import { debugClock } from "../../src/platform/clock.ts";
 import * as SE from "../../src/domain/sets.ts";
 import * as E from "../../src/domain/engine.ts";
 import * as X from "../../src/domain/exercises.ts";
@@ -77,14 +78,8 @@ const shuffle = (arr) => {
 /* ---------------- clock (shiftable with ?debug) ---------------- */
 
 const DEBUG = new URLSearchParams(location.search).has("debug");
-const SHIFT_KEY = "da1:debug:shift";
-let shiftDays = 0;
-try {
-  if (DEBUG) shiftDays = +(localStorage.getItem(SHIFT_KEY) || 0);
-} catch {
-  /* no storage: no shift */
-}
-const now = () => Date.now() + shiftDays * 864e5;
+const clock = debugClock(kv, DEBUG);
+const now = () => clock.now();
 const today = () => E.dayKey(new Date(now()));
 
 /* ---------------- data ---------------- */
@@ -1701,7 +1696,7 @@ function viewSettings() {
       .join("")}</div>`;
   const debug = DEBUG
     ? `<section class="group debug"><h2>${esc(t("debug.title"))}</h2>
-        <p class="note">${esc(t("debug.shift", { n: shiftDays, today: today() }))}</p>
+        <p class="note">${esc(t("debug.shift", { n: clock.shiftDays(), today: today() }))}</p>
         <div class="row-btns">
           <button type="button" class="btn small" data-act="debug-day">${esc(t("debug.plusDay"))}</button>
           <button type="button" class="btn small" data-act="debug-rest">${esc(t("debug.restAll"))}</button>
@@ -2659,12 +2654,7 @@ const debugApi = {
   allLoaded: () => allLoaded,
   byId: (id) => BY_ID.get(id) ?? null,
   shiftDays(n) {
-    shiftDays += n;
-    try {
-      localStorage.setItem(SHIFT_KEY, String(shiftDays));
-    } catch {
-      /* ignore */
-    }
+    clock.shift(n);
     render();
   },
   // Every enabled word learned today without a wrong answer and resting until tomorrow, with the memory state of
