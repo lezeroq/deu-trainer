@@ -84,7 +84,7 @@ export const TOPICS: Topic[] = [
   },
 ];
 
-export const topicById = (id: string): Topic | null => TOPICS.find((t) => t.id === id) ?? null;
+export const topicById = (id: string | null | undefined): Topic | null => TOPICS.find((t) => t.id === id) ?? null;
 
 // The topics with their items: [{ topic, items }], in registry order.
 export const topicItems = (words: readonly DrillWord[], progress: Progress): { topic: Topic; items: DrillItem[] }[] =>
