@@ -199,7 +199,8 @@ During the rewrite the branch is tried on a build served from a separate address
 never on `artsiomkaval.com` and never in `dist/`. The owner imports a backup there to try it with real progress;
 the progress on the phone's real app is never touched by an unmerged build.
 
-A fix to `app.js` on `main` during the rewrite is carried over to the branch by hand.
+A fix on `main` to `app/js/` (`app.js`, or a module that now lives in `src/domain/`) during the rewrite is carried
+over to the branch by hand, into the `.ts` file for a moved module.
 
 1. **Tooling.** Vite, Svelte, TypeScript, lint and CI on the branch. Vite builds the old app, and the full
    browser test passes against that build.
@@ -211,8 +212,20 @@ A fix to `app.js` on `main` during the rewrite is carried over to the branch by 
    and `tools/deploy/test_workflow.py` pins `npm ci --ignore-scripts` in the build job. The three are in place.
    Done: `engine`, `fsrs`, `exercises`, `forms`, `drills`, `stats` and `sets` are TypeScript in `src/domain/` with
    the stored-data types in `types.ts`; `app/js/` keeps only `app.js`, `store.js` and `i18n.js`.
-3. **Data, platform, i18n.** Storage, backup and set loading behind the platform interfaces, with tests.
-4. **App layer.** Everything `app.js` decides, moved into `src/app/` with tests.
+3. **Data, platform, i18n.** Storage, backup and set loading behind the platform interfaces, with tests. It
+   also takes over from phase 2: the purity lint forbids a zero-argument `.format()` / `.formatToParts()` of
+   `Intl.DateTimeFormat` in the pure layers (it reads the clock), with a lint-guard test, before `i18n` moves; the
+   backup's settings get their own type (`BackupSettings`, fields may be absent) beside the in-app `Settings`; the
+   redundant `crypto.getRandomValues` and `crypto.randomUUID` entries of the purity rule go (`crypto` is forbidden
+   as a whole); and `checkSet`'s eslint-disable block for `no-base-to-string` becomes next-line disables at its
+   four sites.
+4. **App layer.** Everything `app.js` decides, moved into `src/app/` with tests. It also takes over from phase 2:
+   export the result and shape types the screens will need (`Outcome`, `QueueSummary`, `TrackOf` in engine;
+   `CalendarWeek`, `CalendarDay`, `Counted` in stats; `FormsRow`, `FormPart`, `RegularForms`, `SentenceToken`,
+   `VerbShape`, `LookupShape` in forms; `WordShape` in exercises); handle at its call sites what `app.js` passes
+   loosely today (`IDX.get(id)` and `BY_ID.get(id)` may be undefined, `enabledWords()` gives
+   `(Word | undefined)[]`, `dataset` ids) instead of widening the domain types; and decide where example sentences
+   live (`Word` has none; `app.js` keeps them in `EXAMPLES`).
 5. **Screens.** The Svelte components, screen by screen, until the browser test passes in full. Known for this
    phase: the service worker answers every navigation in its scope with the cached `index.html`, so on a browser
    that already runs the app `next.html` shows the old app until the service worker serves each page as itself;

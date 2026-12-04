@@ -108,7 +108,7 @@ export function splitUid(uid: string): { set: string; word: string } | null {
   return i < 0 ? null : { set: uid.slice(0, i), word: uid.slice(i + 1) };
 }
 // A stored progress key: "<set id>:<word id>" with a valid set id and a word id the check would accept.
-// `key` is untrusted (a backup's): a value that is no text has no colon in its String() and gives null.
+// `key` is untrusted (a backup's): a value that is no text gives no valid uid, since its parts fail ID_RE.
 export const isUid = (key: unknown): boolean => {
   const p = splitUid(key as string);
   return !!p && ID_RE.test(p.set) && wordIdOk(p.word);

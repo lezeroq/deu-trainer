@@ -1,7 +1,7 @@
 // Building an exercise from a word (DESIGN section 5) and judging typed answers.
 // Pure: no DOM, no storage; randomness comes from the `rng` passed in, so tests can seed it.
 //
-// A word here is an entry of the built data/words.json: { id, w, a, pl, fem, ru, pos, imp, f, d }.
+// A word here is the app's `Word` (types.ts), or the part of it a function reads.
 import type { Article, Rng, Word } from "./types.ts";
 
 // The exercises by id, as the engine, the drills and the app name them: levels "0".."5" and "5a", a forms word's
