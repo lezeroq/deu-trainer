@@ -1,5 +1,6 @@
-// The lint guards of src/ (docs/design/ARCHITECTURE.md, "Layers" and "Tooling and CI"): no HTML from strings, and
-// imports follow the layers. Each case lints an in-memory snippet at a path under src/ with the repository's
+// The lint guards of src/ (docs/design/ARCHITECTURE.md, "Layers" and "Tooling and CI"): no HTML from strings,
+// imports follow the layers, and domain, data, app and i18n use no browser API, timer, clock or randomness of their
+// own; rune modules (*.svelte.ts) get eslint-plugin-svelte's parser and rules. Each case lints an in-memory snippet at a path under src/ with the repository's
 // eslint.config.js. Type-aware rules are switched off here: the snippets are not on disk, so they have no
 // TypeScript program, and the guards do not depend on types (`npx eslint .` runs the type-aware rules on the real
 // files).
@@ -43,6 +44,10 @@ const assertHtmlSyntax = (filePath: string, code: string) =>
 
 /** The layer guard. */
 const assertLayer = (filePath: string, code: string) => assertError(filePath, code, "no-restricted-syntax", "imports");
+
+/** The purity guard of domain, data, app and i18n (`ruleId` is the core rule that carries it). */
+const assertImpure = (filePath: string, code: string, ruleId: string) =>
+  assertError(filePath, code, ruleId, "uses no browser API, timer, clock or randomness");
 
 async function assertClean(filePath: string, code: string): Promise<void> {
   const messages = await lint(filePath, code);
@@ -297,3 +302,182 @@ test("a clean component with $props() and an interface Props has no message", ()
       "",
     ].join("\n"),
   ));
+
+// ---- rune modules (*.svelte.ts) ----------------------------------------------------------------------------
+
+test("a rune module with $state and $derived has no message", () =>
+  assertClean(
+    "src/ui/x.svelte.ts",
+    [
+      "export function counter() {",
+      "  let count = $state(0);",
+      "  let doubled = $derived(count * 2);",
+      "  return {",
+      "    get count(): number {",
+      "      return count;",
+      "    },",
+      "    get doubled(): number {",
+      "      return doubled;",
+      "    },",
+      "    add(): void {",
+      "      count += 1;",
+      "    },",
+      "  };",
+      "}",
+      "",
+    ].join("\n"),
+  ));
+
+test("eslint-plugin-svelte's rules hold in a rune module", async () => {
+  const messages = await lint("src/ui/x.svelte.ts", "export function f(s: string): void {\n  $inspect(s);\n}\n");
+  assert.ok(
+    messages.some((m) => m.ruleId === "svelte/no-inspect"),
+    `expected svelte/no-inspect:\n${show(messages)}`,
+  );
+});
+
+test("the HTML guards hold in a rune module", async () => {
+  await assertError(
+    "src/ui/x.svelte.ts",
+    "export function f(el: Element, s: string): void {\n  let n = $state(0);\n  n += 1;\n  el.innerHTML = s + String(n);\n}\n",
+    "no-restricted-properties",
+    "No HTML from strings",
+  );
+  await assertHtmlSyntax(
+    "src/ui/x.svelte.ts",
+    "export function f(el: Element, s: string): void {\n  Object.assign(el, { innerHTML: s });\n}\n",
+  );
+});
+
+// ---- domain, data, app and i18n: no browser API, timer, clock or randomness ----------------------------------
+
+const PURE = ["domain", "data", "app", "i18n"];
+const BROWSER_GLOBALS = [
+  "window",
+  "self",
+  "document",
+  "navigator",
+  "location",
+  "history",
+  "localStorage",
+  "sessionStorage",
+  "indexedDB",
+  "caches",
+  "fetch",
+  "XMLHttpRequest",
+  "setTimeout",
+  "setInterval",
+  "clearTimeout",
+  "clearInterval",
+  "requestAnimationFrame",
+  "cancelAnimationFrame",
+  "performance",
+  "speechSynthesis",
+  "alert",
+  "confirm",
+  "prompt",
+];
+
+for (const name of BROWSER_GLOBALS)
+  test(`${name} is an error in domain, data, app and i18n`, async () => {
+    for (const dir of PURE)
+      await assertImpure(`src/${dir}/x.ts`, `export const f = (): unknown => ${name};\n`, "no-restricted-globals");
+    await assertImpure(
+      "src/app/x.ts",
+      `export const g = (): unknown => globalThis.${name};\n`,
+      "no-restricted-properties",
+    );
+  });
+
+test("a call of a browser global is an error there, also through globalThis", async () => {
+  await assertImpure("src/data/x.ts", 'export const r = fetch("sets/index.json");\n', "no-restricted-globals");
+  await assertImpure(
+    "src/data/x.ts",
+    'export const v = localStorage.getItem("da1:v2:learn");\n',
+    "no-restricted-globals",
+  );
+  await assertImpure("src/app/x.ts", "export const t = setTimeout(() => undefined, 10);\n", "no-restricted-globals");
+  await assertImpure("src/app/x.ts", 'export const r = globalThis.fetch("x");\n', "no-restricted-properties");
+  await assertImpure("src/app/x.ts", 'export const r = globalThis["setTimeout"];\n', "no-restricted-properties");
+});
+
+test("the clock and randomness are errors in domain, data, app and i18n", async () => {
+  for (const dir of PURE) {
+    const file = `src/${dir}/x.ts`;
+    await assertImpure(file, "export const now = (): number => Date.now();\n", "no-restricted-properties");
+    await assertImpure(file, "export const r = (): number => Math.random();\n", "no-restricted-properties");
+    await assertImpure(
+      file,
+      "export const b = (): Uint8Array => crypto.getRandomValues(new Uint8Array(4));\n",
+      "no-restricted-properties",
+    );
+    await assertImpure(file, "export const id = (): string => crypto.randomUUID();\n", "no-restricted-properties");
+    await assertImpure(file, "export const today = (): Date => new Date();\n", "no-restricted-syntax");
+    await assertImpure(file, "export const today = (): string => Date();\n", "no-restricted-syntax");
+  }
+});
+
+test("given days and dates, Date.UTC, Intl and an rng passed in are fine there", async () => {
+  for (const dir of PURE)
+    await assertClean(
+      `src/${dir}/x.ts`,
+      [
+        "export function shift(day: string, n: number): string {",
+        '  const [y = 0, m = 1, d = 1] = day.split("-").map(Number);',
+        "  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);",
+        "}",
+        "export const weekday = (y: number, m: number, d: number): number =>",
+        "  (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7;",
+        "export const at = (ms: number): Date => new Date(ms);",
+        "export const parsed = (s: string): number => Date.parse(s);",
+        "export const shown = (y: number, m: number, d: number): string =>",
+        '  new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long" }).format(new Date(y, m - 1, d));',
+        'export const plural = (n: number): string => new Intl.PluralRules("ru-RU").select(n);',
+        "export const pick = <T>(items: T[], rng: () => number): T | undefined => items[Math.floor(rng() * items.length)];",
+        "",
+      ].join("\n"),
+    );
+});
+
+test("a local name that shadows a browser global is fine there", () =>
+  assertClean(
+    "src/domain/x.ts",
+    "export const last = (history: number[], location: string): string => `${location}: ${String(history.at(-1))}`;\n",
+  ));
+
+test("the HTML and layer guards still hold in domain, data, app and i18n", async () => {
+  for (const dir of PURE) {
+    const file = `src/${dir}/x.ts`;
+    await assertError(
+      file,
+      "export function f(el: Element, s: string): void {\n  el.innerHTML = s;\n}\n",
+      "no-restricted-properties",
+      "No HTML from strings",
+    );
+    await assertHtmlSyntax(
+      file,
+      "export function f(el: Element, s: string): void {\n  Object.assign(el, { innerHTML: s });\n}\n",
+    );
+    await assertLayer(file, 'import { x } from "../ui/App.svelte";\n\nexport const y = x;\n');
+  }
+});
+
+test("platform, ui and main.ts may use the browser, the clock and randomness", async () => {
+  await assertClean(
+    "src/platform/clock.ts",
+    [
+      "export const now = (): number => Date.now() + performance.now() * 0;",
+      "export const today = (): Date => new Date();",
+      "export const rng = (): number => Math.random();",
+      "export const read = (key: string): string | null => localStorage.getItem(key);",
+      "export const later = (f: () => void): number => setTimeout(f, 10);",
+      "export const get = (url: string): Promise<Response> => fetch(url);",
+      "",
+    ].join("\n"),
+  );
+  await assertClean(
+    "src/ui/x.ts",
+    'export function f(): void {\n  requestAnimationFrame(() => window.scrollTo(0, 0));\n  document.title = "x";\n}\n',
+  );
+  await assertClean("src/main.ts", 'document.getElementById("app")?.focus();\n');
+});

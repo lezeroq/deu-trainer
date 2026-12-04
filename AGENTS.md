@@ -42,7 +42,7 @@ The lead reviews every result before it goes live and sends it back to the same 
 | `src/`                                                  | The new interface in Svelte 5 and TypeScript (`docs/design/ARCHITECTURE.md`): `main.ts`, `ui/App.svelte` so far  |
 | `vite.config.ts`, `svelte.config.js`                    | Vite builds `app/index.html` and `app/next.html`; `build_app.py` runs it                                         |
 | `tsconfig.json`, `tsconfig.tools.json`                  | `src/` without Node types; `tools/**/*.ts` and `vite.config.ts` with them (`make typecheck`)                     |
-| `eslint.config.js`                                      | ESLint; for `src/` it enforces the layer rule and no HTML from strings (ARCHITECTURE "Layers")                   |
+| `eslint.config.js`                                      | ESLint for `src/`: layers, no HTML from strings, no browser globals outside `platform` and `ui` (ARCHITECTURE)   |
 | `tools/build_app.py`                                    | Runs the pinned Vite (`make setup` first), then `data/` → `dist/deu-trainer/`, `sets/`, version hash, `sw.js`    |
 | `tools/check_sets.mjs`                                  | The app's set check on files (`make check-sets`; `build_app.py` runs it)                                         |
 | `tools/unit.test.mjs`                                   | Unit tests of the pure modules, store and backups (`make test`)                                                  |

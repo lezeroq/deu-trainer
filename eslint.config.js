@@ -9,6 +9,8 @@ import svelteConfig from "./svelte.config.js";
 const SRC_TS = ["src/**/*.ts"];
 const TOOLS_TS = ["tools/**/*.ts", "vite.config.ts"];
 const SVELTE = ["src/**/*.svelte"];
+// Svelte's rune modules: TypeScript (so also in SRC_TS) that Svelte compiles, with $state and the other runes
+const SVELTE_MODULES = ["src/**/*.svelte.ts", "src/**/*.svelte.js"];
 const SRC = ["src/**/*.ts", "src/**/*.svelte"];
 
 /** The given configs, each limited to `files`. */
@@ -25,8 +27,13 @@ const HTML_PROPERTIES = [
   "createContextualFragment",
   "parseFromString",
   "srcdoc",
-].map((property) => ({ property, message: NO_HTML }));
-// no-restricted-syntax takes one list per file, and the layer blocks below add theirs: each repeats these
+  ["document", "write"],
+  ["document", "writeln"],
+].map((p) =>
+  typeof p === "string" ? { property: p, message: NO_HTML } : { object: p[0], property: p[1], message: NO_HTML },
+);
+// no-restricted-syntax and no-restricted-properties take one list per file, and the layer blocks below add
+// theirs: each repeats these
 const HTML_SYNTAX = [
   // Object.assign(el, { innerHTML }), const { outerHTML } = el, and the like
   "Property:matches([key.name=/^(innerHTML|outerHTML|srcdoc)$/], [key.value=/^(innerHTML|outerHTML|srcdoc)$/])",
@@ -59,11 +66,61 @@ function importsOf(re, valuesOnly = false) {
   ].join(", ");
 }
 
+// ---- domain, data, app and i18n use no browser API and no ambient effect (docs/design/ARCHITECTURE.md, Layers) --
+// The browser comes in through the interfaces of the layer's ports.ts, which platform implements; time and
+// randomness come in as arguments. Allowed: new Date(x) with an argument, Date.UTC, Intl.
+const BROWSER_GLOBALS = [
+  "window",
+  "self",
+  "document",
+  "navigator",
+  "location",
+  "history",
+  "localStorage",
+  "sessionStorage",
+  "indexedDB",
+  "caches",
+  "fetch",
+  "XMLHttpRequest",
+  "setTimeout",
+  "setInterval",
+  "clearTimeout",
+  "clearInterval",
+  "requestAnimationFrame",
+  "cancelAnimationFrame",
+  "performance",
+  "speechSynthesis",
+  "alert",
+  "confirm",
+  "prompt",
+];
+/** The rules that keep `src/<name>/` free of the browser, timers, the clock and randomness. */
+function pure(name) {
+  const message = `src/${name}/ uses no browser API, timer, clock or randomness of its own: the browser through its ports, time and rng as arguments (docs/design/ARCHITECTURE.md, Layers)`;
+  return {
+    globals: BROWSER_GLOBALS.map((global) => ({ name: global, message })),
+    properties: [
+      ["Date", "now"],
+      ["Math", "random"],
+      ["crypto", "getRandomValues"],
+      ["crypto", "randomUUID"],
+      // globalThis.fetch(...) and the like
+      ...BROWSER_GLOBALS.map((global) => ["globalThis", global]),
+    ].map(([object, property]) => ({ object, property, message })),
+    syntax: [
+      // the clock: new Date() and Date() without an argument (new Date(day) formats a given day)
+      "NewExpression[callee.type='Identifier'][callee.name='Date'][arguments.length=0]",
+      "CallExpression[callee.type='Identifier'][callee.name='Date']",
+    ].map((selector) => ({ selector, message })),
+  };
+}
+
 /**
  * `src/<name>/` imports nothing from the `others` layers nor from src/main.ts, the composition root; with `svelte`
- * nothing from svelte either; with `domainTypes` only types from the domain.
+ * nothing from svelte either; with `domainTypes` only types from the domain; with `isPure` no browser API, timer,
+ * clock or randomness (pure()).
  */
-function layer(name, others, { svelte = false, domainTypes = false } = {}) {
+function layer(name, others, { svelte = false, domainTypes = false, isPure = false } = {}) {
   const what = [...others, ...(svelte ? ["svelte"] : []), "main.ts"].join(", ");
   const message = `src/${name}/ imports nothing from ${what} (docs/design/ARCHITECTURE.md, Layers)`;
   const rules = [{ selector: importsOf(into(others, true)), message }];
@@ -73,10 +130,28 @@ function layer(name, others, { svelte = false, domainTypes = false } = {}) {
       selector: importsOf(into(["domain"], false), true),
       message: `src/${name}/ imports only types from domain (docs/design/ARCHITECTURE.md, Layers)`,
     });
+  const files = [`src/${name}/**/*.ts`, `src/${name}/**/*.svelte`];
+  if (!isPure) return { files, rules: { "no-restricted-syntax": ["error", ...HTML_SYNTAX, ...rules] } };
+  const { globals, properties, syntax } = pure(name);
   return {
-    files: [`src/${name}/**/*.ts`, `src/${name}/**/*.svelte`],
-    rules: { "no-restricted-syntax": ["error", ...HTML_SYNTAX, ...rules] },
+    files,
+    rules: {
+      "no-restricted-syntax": ["error", ...HTML_SYNTAX, ...rules, ...syntax],
+      "no-restricted-properties": ["error", ...HTML_PROPERTIES, ...properties],
+      "no-restricted-globals": ["error", ...globals],
+    },
   };
+}
+
+/** eslint-plugin-svelte's recommended configs for src/: components, rune modules and the rules for both. */
+function svelteRecommended() {
+  return svelte.configs.recommended.map((config) => {
+    // setup-for-svelte-script parses the rune modules (*.svelte.{js,ts}); the rest is for components or for both
+    const isModules = config.files?.some((f) => f.endsWith(".svelte.ts"));
+    const isComponents = config.files?.some((f) => f.endsWith(".svelte"));
+    const files = isModules ? SVELTE_MODULES : isComponents ? SVELTE : [...SVELTE, ...SVELTE_MODULES];
+    return { ...config, files };
+  });
 }
 
 export default [
@@ -122,11 +197,12 @@ export default [
   },
 
   // components: the recommended rules of eslint-plugin-svelte, and typescript-eslint's without types for
-  // <script lang="ts"> (svelte-check type-checks them)
+  // <script lang="ts"> (svelte-check type-checks them); rune modules (*.svelte.ts): eslint-plugin-svelte's parser
+  // and rules too, on top of the type-aware rules of SRC_TS
   ...only(SVELTE, tseslint.configs.recommended),
-  ...only(SVELTE, svelte.configs.recommended),
+  ...svelteRecommended(),
   {
-    files: SVELTE,
+    files: [...SVELTE, ...SVELTE_MODULES],
     languageOptions: { parserOptions: { parser: tseslint.parser, svelteConfig } },
     // `let { a } = $props()` and `let b = $derived(...)` as in Svelte's documentation; const everywhere else
     rules: { "prefer-const": "off", "svelte/prefer-const": "error" },
@@ -136,23 +212,19 @@ export default [
   {
     files: SRC,
     rules: {
-      "no-restricted-properties": [
-        "error",
-        ...HTML_PROPERTIES,
-        { object: "document", property: "write", message: NO_HTML },
-        { object: "document", property: "writeln", message: NO_HTML },
-      ],
+      "no-restricted-properties": ["error", ...HTML_PROPERTIES],
       "no-restricted-syntax": ["error", ...HTML_SYNTAX],
     },
   },
   { files: SVELTE, rules: { "svelte/no-at-html-tags": "error" } },
 
   // imports follow the layers: ui → app, i18n, domain; app → data, domain; data → domain; i18n → nothing (domain
-  // types only); domain → nothing. src/main.ts, the composition root, may import every layer.
-  layer("domain", ["data", "app", "platform", "ui", "i18n"], { svelte: true }),
-  layer("data", ["app", "platform", "ui", "i18n"], { svelte: true }),
-  layer("app", ["platform", "ui", "i18n"], { svelte: true }),
-  layer("i18n", ["data", "app", "platform", "ui"], { svelte: true, domainTypes: true }),
+  // types only); domain → nothing. src/main.ts, the composition root, may import every layer. Only platform and
+  // ui touch the browser.
+  layer("domain", ["data", "app", "platform", "ui", "i18n"], { svelte: true, isPure: true }),
+  layer("data", ["app", "platform", "ui", "i18n"], { svelte: true, isPure: true }),
+  layer("app", ["platform", "ui", "i18n"], { svelte: true, isPure: true }),
+  layer("i18n", ["data", "app", "platform", "ui"], { svelte: true, domainTypes: true, isPure: true }),
   layer("platform", ["ui"]),
   layer("ui", ["data", "platform"]),
 ];
