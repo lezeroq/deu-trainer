@@ -16,7 +16,7 @@
 // Records, stored per topic and key (store.js, part "drills"): { n, w, d, x }: answers, wrong answers, the day of
 // the last answer, x = 1 when the last answer was wrong.
 import { isLearned, randInt } from "./engine.js";
-import { ART, hasArticleExercise } from "./exercises.js";
+import { ART, hasArticleExercise } from "../../src/domain/exercises.ts";
 import { conjSlots, irregularSlots, isFormsWord } from "./forms.js";
 
 export const DRILL_MIN = 5; // items a topic needs before it can be started

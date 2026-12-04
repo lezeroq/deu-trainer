@@ -99,6 +99,6 @@ only runs the check job: `make check` and the browser test.
   [wordfreq](https://github.com/rspeer/wordfreq) by Robyn Speer and contributors. Its data is CC BY-SA 4.0, and
   share-alike applies to the frequency values as to the rest of the content. They were computed once; the tools
   that computed them are not part of this repository.
-- The review schedule (`app/js/fsrs.js`) is a port of the formulas of FSRS 6 from
+- The review schedule (`src/domain/fsrs.ts`) is a port of the formulas of FSRS 6 from
   [py-fsrs](https://github.com/open-spaced-repetition/py-fsrs), Copyright (c) 2022 Open Spaced Repetition, MIT
-  License. The full copyright and permission notice is in the header of `app/js/fsrs.js`.
+  License. The full copyright and permission notice is in the header of `src/domain/fsrs.ts`.

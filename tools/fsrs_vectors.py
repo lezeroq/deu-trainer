@@ -1,4 +1,4 @@
-"""Test vectors of the reference FSRS implementation for app/js/fsrs.js (DESIGN 14.10).
+"""Test vectors of the reference FSRS implementation for src/domain/fsrs.ts (DESIGN 14.10).
 
 Prints JSON made by open-spaced-repetition/py-fsrs (the PyPI package `fsrs`, version 6 with 21 parameters):
 first states by grade, recall, right and wrong reviews at several delays, intervals at the three targets of the

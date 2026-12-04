@@ -301,11 +301,11 @@ The page shows:
 - **Service worker and manifest.** The service worker is versioned by a hash and shows an update banner. The manifest has icons. The icon is the app's own: not the other app's, and nothing that looks official or uses an institution's branding.
 - **Modules.**
   - `engine.js` holds the learning rules (section 6). It is pure.
-  - `exercises.js` builds an exercise from a word (blanks, tiles, distractors) and compares answers. It is pure, with seeded random for tests.
+  - `exercises.ts` (`src/domain/`) builds an exercise from a word (blanks, tiles, distractors) and compares answers. It is pure, with seeded random for tests.
   - `store.js` keeps progress in `localStorage` under the prefix `da1:v2:`, exports and imports it with a strict check, and keeps added sets in IndexedDB.
   - `sets.js` checks set files and handles learning order, changes of a set and links. It is pure.
   - `stats.js`, `i18n.js` and `app.js` (UI and routing).
-  - `fsrs.js` (14.1), `forms.js` (section 11) and `drills.js` (section 12) are described in their sections.
+  - `fsrs.ts` (`src/domain/`, 14.1), `forms.js` (section 11) and `drills.js` (section 12) are described in their sections.
 - **`tools/unit.test.mjs`** (`node --test`) tests the engine rules of 6.2–6.4 one by one, answer comparison (umlauts, case, forms, synonyms), vowel blanking, tile building, and date arithmetic over month and DST edges.
 - **`tools/simulate.mjs`** plays a virtual learner over many days against the real engine and data. Its parameters are the exercises per day and the accuracy per level. It prints the exercises per learned word, the new words per 100 exercises, the longest run without a new word, the queue size over time, and the days until the default set is learned at 150 exercises a day. Its targets:
   - With 90 % accuracy a word needs 8–10 exercises to its first rest.
@@ -731,12 +731,12 @@ An exercise that asks nothing but the article of a noun. Its exercise id is `art
 - **Right** when the tapped article is one of `a` (`exercises.articleRight`). A noun with two articles accepts either, and the feedback shows both.
 - **After the answer** the feedback sheet of every exercise opens: right or wrong, the tapped article against the right one after a mistake, the whole word with article and plural, the gloss, one example and the speaker button. With auto-play on, the word is spoken with its article.
 - **Where it is used:** the `articles` topic of the drills (section 12). In learning nothing changes: levels 3, 4 and 5a keep their article question (section 2).
-- **Engineering:** the pure part is in `exercises.js` (which words, building the exercise, judging). The screen is in `app.js` and the texts are in `i18n.js`. Outside a drill the badge reads "Артикль" / "Article".
+- **Engineering:** the pure part is in `src/domain/exercises.ts` (which words, building the exercise, judging). The screen is in `app.js` and the texts are in `i18n.js`. Outside a drill the badge reads "Артикль" / "Article".
 - **Tests:** under `?debug` the word page of a noun has a button that opens the exercise for that word (13.1), so the e2e test reaches it without the drills. It plays a right and a wrong answer, a noun with two articles and a long noun ("Sehenswürdigkeit"), in light and dark.
 
 ### 13.1 As built
 
-- **`exercises.js`:**
+- **`src/domain/exercises.ts`:**
   - `ART = "art"`
   - `hasArticleExercise(word)`
   - `buildArticleExercise(word)`, which returns `{ noun, options, right }`
@@ -848,12 +848,12 @@ A drill answer does not touch `st`, `df` or `lr` (12.3).
 
 ### 14.10 Engineering
 
-- `fsrs.js` is tested against numbers produced by the reference implementation, kept as a fixture in `tools/fixtures/` with a note saying how it was made. The tests cover first states, right and wrong reviews at several delays, intervals at the three targets and the fuzz range.
+- `src/domain/fsrs.ts` is tested against numbers produced by the reference implementation, kept as a fixture in `tools/fixtures/` with a note saying how it was made. The tests cover first states, right and wrong reviews at several delays, intervals at the three targets and the fuzz range.
 - There are unit tests for every rule of 14.3 and 14.4 and for the backup check. The e2e test checks that a review is one exercise and that a word is mastered at 21 days.
 
 ### 14.11 As built
 
-- **`app/js/fsrs.js`** is a port of py-fsrs 6.3.4 (`fsrs/scheduler.py`). It is pure. It exports the 21 parameters as `W` and these functions:
+- **`src/domain/fsrs.ts`** is a port of py-fsrs 6.3.4 (`fsrs/scheduler.py`). It is pure. It exports the 21 parameters as `W` and these functions:
   - `recall(t, S)`
   - `interval(S, target, max)`
   - `first(grade)`, which returns `{ S, D }`

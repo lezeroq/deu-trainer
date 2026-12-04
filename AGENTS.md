@@ -28,8 +28,9 @@ The lead reviews every result before it goes live and sends it back to the same 
 | Path                                                    | What it is                                                                                                       |
 | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | `app/js/engine.js`                                      | Learning rules (DESIGN 6, 11.2, 14): word state, the two paths (`TRACKS`), sittings, next exercise, RANDOM. Pure |
-| `app/js/fsrs.js`                                        | The review schedule's memory model (DESIGN 14.1): a port of the FSRS 6 formulas of py-fsrs (MIT). Pure           |
-| `app/js/exercises.js`                                   | Building exercises (choice, vowels, tiles, gap, the article exercise `art`) and judging answers. Pure            |
+| `src/domain/fsrs.ts`                                    | The review schedule's memory model (DESIGN 14.1): a port of the FSRS 6 formulas of py-fsrs (MIT). Pure           |
+| `src/domain/exercises.ts`                               | Building exercises (choice, vowels, tiles, gap, the article exercise `art`) and judging answers. Pure            |
+| `src/domain/types.ts`                                   | Types of the stored data (`learn`, `days`, `settings`, `drills`), of a checked set file and of a word            |
 | `app/js/forms.js`                                       | Verbs with forms (DESIGN 11): table of forms and the regular pattern, step-7 sentences, tapped-word lookup. Pure |
 | `app/js/drills.js`                                      | Drills by topic (DESIGN 12): the topic registry, items of a topic, what is asked next, the record update. Pure   |
 | `app/js/stats.js`                                       | Per-day statistics, streaks, calendar grid. Pure                                                                 |
@@ -39,7 +40,7 @@ The lead reviews every result before it goes live and sends it back to the same 
 | `app/js/app.js`                                         | UI, routing, Sets screen, time tracking, speech, service worker, `?debug` helpers                                |
 | `app/next.html`                                         | The page of the new interface: loads `src/main.ts`; `app/index.html` stays the old app until phase 7             |
 | `app/sw.template.js`                                    | Service worker; `tools/build_app.py` fills in the version and the precache list                                  |
-| `src/`                                                  | The new interface in Svelte 5 and TypeScript (`docs/design/ARCHITECTURE.md`): `main.ts`, `ui/App.svelte` so far  |
+| `src/`                                                  | The new interface in Svelte 5 and TypeScript (`docs/design/ARCHITECTURE.md`): `main.ts`, `ui/`, `domain/`        |
 | `vite.config.ts`, `svelte.config.js`                    | Vite builds `app/index.html` and `app/next.html`; `build_app.py` runs it                                         |
 | `tsconfig.json`, `tsconfig.tools.json`                  | `src/` without Node types; `tools/**/*.ts` and `vite.config.ts` with them (`make typecheck`)                     |
 | `eslint.config.js`                                      | ESLint for `src/`: layers, no HTML from strings, no browser globals outside `platform` and `ui` (ARCHITECTURE)   |
@@ -52,7 +53,7 @@ The lead reviews every result before it goes live and sends it back to the same 
 | `tools/simulate.mjs`                                    | Virtual learner against the engine and the built sets (`make simulate`)                                          |
 | `tools/e2e.mjs`                                         | Headless Chrome run through every screen, light and dark, with its own test server (`make e2e`)                  |
 | `tools/render_icons.mjs`                                | PNG icons from `app/icons/icon.svg` and `assets/icon-square.svg` (`make icons`)                                  |
-| `tools/fsrs_vectors.py`                                 | Test vectors of the reference FSRS (py-fsrs) for `fsrs.js`; needs the package, so not part of `make check`       |
+| `tools/fsrs_vectors.py`                                 | Test vectors of the reference FSRS (py-fsrs) for `fsrs.ts`; needs the package, so not part of `make check`       |
 | `tools/fixtures/`                                       | Stored progress, a synthetic learner backup (format 2), a sample set, a set of verbs with forms, FSRS vectors    |
 | `sets/`                                                 | The owner's own set files (`docs/SET_FORMAT.md`), served at `/deu-trainer/sets/`                                 |
 | `data/words.json`                                       | The word list: hand-maintained source data (ids, word, pos, `set`, article, plural, frequency, rank)             |
@@ -107,9 +108,9 @@ make format     # black, isort, eslint --fix, prettier
 - Levels (DESIGN 5): the learner only ever sees levels 0–5 with letters for optional ones (5a, a verb's 1a and
   4a), counted in six buckets. Show a word's level only through `engine.levelOf(track, s)`; never print the
   internal step `s` or a counter (right sentences, mistakes) on a learner's screen.
-- The review schedule (DESIGN 14): `fsrs.js` holds only the formulas of the reference (py-fsrs, FSRS 6, default
-  parameters) and is tested against `tools/fixtures/fsrs-vectors.json`, which `tools/fsrs_vectors.py` makes from
-  the reference package (its header has the command; run it only when the port changes). The engine owns what
+- The review schedule (DESIGN 14): `src/domain/fsrs.ts` holds only the formulas of the reference (py-fsrs, FSRS 6,
+  default parameters) and is tested against `tools/fixtures/fsrs-vectors.json`, which `tools/fsrs_vectors.py` makes
+  from the reference package (its header has the command; run it only when the port changes). The engine owns what
   the app adds: the target from the context (`settings.retention`, absent = 0.95), `MAX_IV = 180`,
   `MATURE_IV = 21` (mastered: count words by `wordStatus`, never by `iv` directly) and the state of 14.2 (`st`,
   `df`, `lr`: a learned word always has them). A drill answer never touches `st`, `df` or `lr`.

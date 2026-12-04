@@ -19,7 +19,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import * as E from "../app/js/engine.js";
-import * as FS from "../app/js/fsrs.js";
+import * as FS from "../src/domain/fsrs.ts";
 import * as SE from "../app/js/sets.js";
 import * as F from "../app/js/forms.js";
 

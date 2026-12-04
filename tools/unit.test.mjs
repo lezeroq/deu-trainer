@@ -1,5 +1,5 @@
 // Unit tests for the app's pure logic: the learning engine (app/js/engine.js, DESIGN 6.2–6.4) rule by rule,
-// exercise building and answer comparison (exercises.js), statistics (stats.js), word sets (sets.js), the
+// exercise building and answer comparison (exercises.ts), statistics (stats.js), word sets (sets.js), the
 // stored progress and the backup check (store.js) and the interface strings (i18n.js).
 // Usage: node --import ./tools/ts-register.mjs --test tools/unit.test.mjs   (or `make test`; builds the app into a temporary
 // directory once)
@@ -12,11 +12,11 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import * as E from "../app/js/engine.js";
-import * as X from "../app/js/exercises.js";
+import * as X from "../src/domain/exercises.ts";
 import * as ST from "../app/js/stats.js";
 import * as SE from "../app/js/sets.js";
 import * as F from "../app/js/forms.js";
-import * as FSRS from "../app/js/fsrs.js";
+import * as FSRS from "../src/domain/fsrs.ts";
 import { checkBackup, DEFAULT_SETTINGS } from "../app/js/store.js";
 import { loadBuiltinSets } from "./builtin_sets.mjs";
 import { LANGS, STR, setLang, t, tn } from "../app/js/i18n.js";
@@ -601,7 +601,7 @@ test("queueSummary counts new, by step, due, resting and mastered words of the e
   );
 });
 
-/* ---------------- 14 the review schedule: fsrs.js and the engine ---------------- */
+/* ---------------- 14 the review schedule: fsrs.ts and the engine ---------------- */
 
 // tools/fixtures/fsrs-vectors.json: numbers of the reference implementation (py-fsrs), made by
 // tools/fsrs_vectors.py (its header says how).
@@ -610,7 +610,7 @@ const fsrsVectors = () =>
   (vectors ??= JSON.parse(fs.readFileSync(new URL("fixtures/fsrs-vectors.json", import.meta.url))));
 const close = (a, b, what) => assert.ok(Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b)), `${what}: ${a} vs ${b}`);
 
-test("fsrs.js: the parameters, first states, recall and reviews of the reference implementation", () => {
+test("fsrs.ts: the parameters, first states, recall and reviews of the reference implementation", () => {
   const VECTORS = fsrsVectors();
   assert.match(VECTORS.source, /fsrs 6\./);
   assert.deepEqual([...FSRS.W], VECTORS.parameters);
@@ -633,7 +633,7 @@ test("fsrs.js: the parameters, first states, recall and reviews of the reference
   assert.deepEqual(FSRS.review(s, 8, false), FSRS.review(s, 8, "again"));
 });
 
-test("fsrs.js: intervals at the three targets, review chains and the fuzz range of the reference", () => {
+test("fsrs.ts: intervals at the three targets, review chains and the fuzz range of the reference", () => {
   const VECTORS = fsrsVectors();
   for (const r of VECTORS.interval) assert.equal(FSRS.interval(r.S, r.target, r.max), r.days, `${r.S} at ${r.target}`);
   for (const r of VECTORS.chains) {
@@ -658,7 +658,7 @@ test("fsrs.js: intervals at the three targets, review chains and the fuzz range 
   assert.equal(FSRS.roundHalfEven(3.5), 4);
 });
 
-test("DESIGN 14.1: the rests at 95 % without fuzz come out of fsrs.js", () => {
+test("DESIGN 14.1: the rests at 95 % without fuzz come out of fsrs.ts", () => {
   const rests = (grade, n) => {
     let mem = FSRS.first(grade);
     const out = [];

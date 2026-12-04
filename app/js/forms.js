@@ -2,7 +2,7 @@
 // the regular pattern and what differs from it (the table of forms), the slot of an example sentence, the
 // options of the forms choice, which sentence step 7 shows, and the lookup of a word tapped in an example.
 // Pure: no DOM, no storage; randomness comes from the `rng` passed in.
-import { parseSentence, same } from "./exercises.js";
+import { parseSentence, same } from "../../src/domain/exercises.ts";
 
 export const SLOTS = ["ich", "du", "er", "wir", "ihr"];
 // How a slot is shown (German, the same in every interface language). "wir" stands for sie and Sie too.

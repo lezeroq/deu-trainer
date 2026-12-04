@@ -2,32 +2,43 @@
 // Pure: no DOM, no storage; randomness comes from the `rng` passed in, so tests can seed it.
 //
 // A word here is an entry of the built data/words.json: { id, w, a, pl, fem, ru, pos, imp, f, d }.
+import type { Article, Rng, Word } from "./types.ts";
+
+// The exercises by id, as the engine, the drills and the app name them: levels "0".."5" and "5a", a forms word's
+// forms choice "fc", forms typing "ft" and form in a sentence "fs", the article exercise "art" (ART).
+export type ExerciseId = "0" | "1" | "2" | "3" | "4" | "5" | "5a" | "fc" | "ft" | "fs" | "art";
+// What the display and article functions read of a word: the app's Word, a set's word, or less (no `a`, no `pl`).
+type WordShape = Pick<Word, "w" | "pos"> & { a?: readonly string[] | null; pl?: string | null };
+// The verdict of judge().
+export type Verdict = "ok" | "form" | "synonym" | "wrong" | "empty";
+// A part of a sentence: plain text, or the text of a mark (`[[...]]`).
+export type SentencePart = { text: string; mark?: undefined } | { mark: string; text?: undefined };
 
 export const VOWELS = "aeiouäöüy";
 const CONSONANTS = "bcdfghjklmnpqrstvwxz";
-export const ARTICLES = ["der", "die", "das"];
+export const ARTICLES: Article[] = ["der", "die", "das"];
 
-const isVowel = (c) => VOWELS.includes(c.toLowerCase());
+const isVowel = (c: string): boolean => VOWELS.includes(c.toLowerCase());
 // Letters and digits are typed or placed; spaces, hyphens, apostrophes and dots are fixed in place.
-export const isLetter = (c) => /[\p{L}\p{N}]/u.test(c);
+export const isLetter = (c: string): boolean => /[\p{L}\p{N}]/u.test(c);
 
-function shuffle(arr, rng) {
+function shuffle<T>(arr: readonly T[], rng: Rng): T[] {
   const a = arr.slice();
   for (let i = a.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
+    [a[i], a[j]] = [a[j]!, a[i]!];
   }
   return a;
 }
 
-function sample(arr, n, rng) {
+function sample<T>(arr: readonly T[], n: number, rng: Rng): T[] {
   return shuffle(arr, rng).slice(0, n);
 }
 
 /* ---------------- comparing typed text ---------------- */
 
 // Lower case, one kind of apostrophe, hyphen and space, no trailing sentence punctuation.
-export function norm(s) {
+export function norm(s: string | null | undefined): string {
   return String(s ?? "")
     .normalize("NFC")
     .toLowerCase()
@@ -41,11 +52,11 @@ export function norm(s) {
 }
 
 // As norm(), with ä ö ü ß spelled out, so "Strasse" matches "Straße".
-export function fold(s) {
+export function fold(s: string | null | undefined): string {
   return norm(s).replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss");
 }
 
-export const same = (a, b) => fold(a) === fold(b);
+export const same = (a: string | null | undefined, b: string | null | undefined): boolean => fold(a) === fold(b);
 
 const ARTICLE_PREFIX = /^(der|die|das|den|dem|des)\s+/i;
 
@@ -54,7 +65,20 @@ const ARTICLE_PREFIX = /^(der|die|das|den|dem|des)\s+/i;
 //   word    the word asked for; forms: its known forms (data/forms.json), base form included or not
 //   others  words with the same gloss: [{ w, forms }]
 // Returns "ok", "form" (right word, wrong form), "synonym" (another word with this meaning), "wrong" or "empty".
-export function judge(input, { target, word, forms = [], others = [] }) {
+export function judge(
+  input: string | null | undefined,
+  {
+    target,
+    word,
+    forms = [],
+    others = [],
+  }: {
+    target: string;
+    word?: Pick<Word, "w" | "pos"> | null;
+    forms?: readonly string[];
+    others?: readonly { w: string; forms?: readonly string[] | null }[];
+  },
+): Verdict {
   let typed = norm(input);
   if (!typed) return "empty";
   if (word && word.pos === "noun" && !ARTICLE_PREFIX.test(target)) typed = typed.replace(ARTICLE_PREFIX, "");
@@ -71,10 +95,14 @@ const RANK_WINDOW = 40;
 // Another word for the two-option choice: same part of speech, another gloss and spelling, close in rank,
 // preferably of similar length or with the same first letter.
 // words: all words in rank order; idx: the word's position in it.
-export function distractor(words, idx, rng) {
-  const word = words[idx];
-  const ok = (o) => o.id !== word.id && o.ru !== word.ru && fold(o.w) !== fold(word.w);
-  let pool = [];
+export function distractor<T extends Pick<Word, "id" | "w" | "ru" | "pos">>(
+  words: readonly T[],
+  idx: number,
+  rng: Rng,
+): T | null {
+  const word = words[idx]!;
+  const ok = (o: T): boolean => o.id !== word.id && o.ru !== word.ru && fold(o.w) !== fold(word.w);
+  let pool: T[] = [];
   for (let span = RANK_WINDOW; !pool.length; span *= 4) {
     const lo = Math.max(0, idx - span),
       hi = Math.min(words.length, idx + span + 1);
@@ -83,14 +111,14 @@ export function distractor(words, idx, rng) {
   }
   if (!pool.length) pool = words.filter(ok);
   if (!pool.length) return null;
-  const pos = new Map(words.map((o, i) => [o.id, i]));
-  const score = (o) => {
-    let s = Math.abs(pos.get(o.id) - idx) / RANK_WINDOW;
+  const pos = new Map(words.map((o, i) => [o.id, i] as const));
+  const score = (o: T): number => {
+    let s = Math.abs(pos.get(o.id)! - idx) / RANK_WINDOW;
     if (Math.abs(o.w.length - word.w.length) <= 2) s -= 0.6;
-    if (o.w[0].toLowerCase() === word.w[0].toLowerCase()) s -= 0.4;
+    if (o.w[0]!.toLowerCase() === word.w[0]!.toLowerCase()) s -= 0.4;
     return s + rng() * 0.3;
   };
-  return pool.map((o) => [score(o), o]).sort((a, b) => a[0] - b[0])[0][1];
+  return pool.map((o) => [score(o), o] as const).sort((a, b) => a[0] - b[0])[0]![1];
 }
 
 /* ---------------- level 2: vowels ---------------- */
@@ -98,7 +126,10 @@ export function distractor(words, idx, rng) {
 // Blanks 2 vowels of words up to 5 letters, 3 of 6–9, 4 of longer ones (never more than there are, at least 1).
 // Words without a vowel (SMS, DVD) get one letter blanked and letter buttons instead.
 // Returns { chars, blanks: positions in order, need: the letters to tap, in order, options: up to 6 buttons }.
-export function blankVowels(text, rng) {
+export function blankVowels(
+  text: string,
+  rng: Rng,
+): { chars: string[]; blanks: number[]; need: string[]; options: string[] } {
   const chars = [...text];
   const letters = chars.filter(isLetter).length;
   let positions = chars.map((c, i) => (isVowel(c) ? i : -1)).filter((i) => i >= 0);
@@ -110,7 +141,7 @@ export function blankVowels(text, rng) {
   const want = letters <= 5 ? 2 : letters <= 9 ? 3 : 4;
   const n = alphabet === VOWELS ? Math.max(1, Math.min(want, positions.length)) : 1;
   const blanks = sample(positions, n, rng).sort((a, b) => a - b);
-  const need = blanks.map((i) => chars[i].toLowerCase());
+  const need = blanks.map((i) => chars[i]!.toLowerCase());
   const options = [...new Set(need)];
   for (const c of shuffle([...alphabet], rng)) {
     if (options.length >= 6) break;
@@ -122,7 +153,7 @@ export function blankVowels(text, rng) {
 
 // Filling the blanks (level 2): the learner fills them in any order; nothing is judged until "check".
 // The next blank to fill after `from` (wrapping round), or null when every blank is filled.
-export function nextEmpty(filled, from = -1) {
+export function nextEmpty(filled: readonly (string | null)[], from = -1): number | null {
   for (let k = 1; k <= filled.length; k++) {
     const i = (from + k + filled.length) % filled.length;
     if (filled[i] == null) return i;
@@ -133,19 +164,25 @@ export function nextEmpty(filled, from = -1) {
 // Judges a filled set of blanks once: right only when every blank holds its letter (an empty one is wrong).
 // filled: the letter in each blank or null; need: the right letters. Returns { ok, marks } with a mark per blank:
 // true (right), false (wrong letter) or null (left empty).
-export function judgeBlanks(filled, need) {
+export function judgeBlanks(
+  filled: readonly (string | null)[],
+  need: readonly string[],
+): { ok: boolean; marks: (boolean | null)[] } {
   const marks = need.map((c, i) => (filled[i] == null ? null : filled[i].toLowerCase() === c.toLowerCase()));
   return { ok: marks.every((m) => m === true), marks };
 }
 
 // The word as entered: the letters of the blanks in place, an empty blank as "_".
-export const enteredWord = (chars, blanks, filled) =>
-  chars.map((ch, i) => (blanks.includes(i) ? (filled[blanks.indexOf(i)] ?? "_") : ch)).join("");
+export const enteredWord = (
+  chars: readonly string[],
+  blanks: readonly number[],
+  filled: readonly (string | null)[],
+): string => chars.map((ch, i) => (blanks.includes(i) ? (filled[blanks.indexOf(i)] ?? "_") : ch)).join("");
 
 /* ---------------- levels 3 and 4: letter tiles ---------------- */
 
 // Letters a learner plausibly confuses with each letter.
-const NEAR = {
+const NEAR: Record<string, string[]> = {
   a: ["ä", "e", "o"],
   e: ["ä", "i", "a"],
   i: ["e", "ü", "j"],
@@ -177,7 +214,7 @@ const NEAR = {
 const FILLER = "enrstaiolu";
 
 // 2–4 wrong letters that are not in the word: neighbours of its letters first.
-export function distractorLetters(text, rng) {
+export function distractorLetters(text: string, rng: Rng): string[] {
   const present = new Set([...text.toLowerCase()].filter(isLetter));
   const letters = [...present].length;
   const len = [...text].filter(isLetter).length;
@@ -194,7 +231,11 @@ export function distractorLetters(text, rng) {
 }
 
 // Slots for the word (fixed characters prefilled) and shuffled tiles { id, ch }.
-export function buildTiles(text, rng, withDistractors = false) {
+export function buildTiles(
+  text: string,
+  rng: Rng,
+  withDistractors = false,
+): { chars: string[]; slots: (string | null)[]; tiles: { id: number; ch: string }[] } {
   const chars = [...text];
   const slots = chars.map((c) => (isLetter(c) ? null : c));
   const letters = chars.filter(isLetter);
@@ -207,64 +248,70 @@ export function buildTiles(text, rng, withDistractors = false) {
 }
 
 // The text a filled set of slots spells; true when it matches the word (case does not matter).
-export const spelled = (slots) => slots.map((s) => (s == null ? "" : s)).join("");
-export const tilesRight = (slots, text) => slots.every((s) => s != null) && norm(spelled(slots)) === norm(text);
+export const spelled = (slots: readonly (string | null)[]): string => slots.map((s) => (s == null ? "" : s)).join("");
+export const tilesRight = (slots: readonly (string | null)[], text: string): boolean =>
+  slots.every((s) => s != null) && norm(spelled(slots)) === norm(text);
 
 /* ---------------- level 5: gap in a sentence ---------------- */
 
 // "Der [[Tag]] ist schön." -> [{ text: "Der " }, { mark: "Tag" }, { text: " ist schön." }]
-export function parseSentence(s) {
-  const parts = [];
+export function parseSentence(s: string): SentencePart[] {
+  const parts: SentencePart[] = [];
   const re = /\[\[(.+?)\]\]/g;
   let last = 0,
-    m;
+    m: RegExpExecArray | null;
   while ((m = re.exec(s))) {
     if (m.index > last) parts.push({ text: s.slice(last, m.index) });
-    parts.push({ mark: m[1] });
+    parts.push({ mark: m[1]! });
     last = re.lastIndex;
   }
   if (last < s.length) parts.push({ text: s.slice(last) });
   return parts;
 }
 
-export const marksIn = (s) => (s.match(/\[\[.+?\]\]/g) || []).length;
-export const plainSentence = (s) => s.replace(/\[\[(.+?)\]\]/g, "$1");
+export const marksIn = (s: string): number => (s.match(/\[\[.+?\]\]/g) || []).length;
+export const plainSentence = (s: string): string => s.replace(/\[\[(.+?)\]\]/g, "$1");
 
 // Index of a sentence with exactly one mark, not the one shown last time if there is another; -1 if none.
-export function pickGapSentence(sentences, lastIdx, rng) {
+export function pickGapSentence(
+  sentences: readonly string[] | null | undefined,
+  lastIdx: number | undefined,
+  rng: Rng,
+): number {
   const ok = (sentences || []).map((s, i) => (marksIn(s) === 1 ? i : -1)).filter((i) => i >= 0);
   if (!ok.length) return -1;
   const pool = ok.length > 1 ? ok.filter((i) => i !== lastIdx) : ok;
-  return pool[Math.floor(rng() * pool.length)];
+  return pool[Math.floor(rng() * pool.length)]!;
 }
 
 // A sentence for the card: the first marked one (the content's simplest), else the first one.
-export function cardSentence(sentences) {
+export function cardSentence(sentences: readonly string[] | null | undefined): string | null {
   if (!sentences || !sentences.length) return null;
-  return sentences.find((s) => marksIn(s) >= 1) || sentences[0];
+  return sentences.find((s) => marksIn(s) >= 1) || sentences[0]!;
 }
 
 /* ---------------- display ---------------- */
 
-const capitalized = (w) => /^\p{Lu}/u.test(w);
+const capitalized = (w: string): boolean => /^\p{Lu}/u.test(w);
 
 // "der Tag", "der/die Angestellte", "Schweiz" (no article known).
-export function withArticle(word) {
+export function withArticle(word: WordShape): string {
   if (word.pos !== "noun" || !word.a || !word.a.length) return word.w;
   return `${word.a.join("/")} ${word.w}`;
 }
 
 // "die Tage" for the plural line; a lower-case plural ("heiße Schokoladen") keeps its own form.
-export function pluralText(word) {
+export function pluralText(word: WordShape): string | null {
   if (!word.pl) return null;
   return capitalized(word.pl) || word.pl.startsWith("3") ? `die ${word.pl}` : word.pl;
 }
 
 // Nouns with a known article get the der/die/das question on levels 3, 4 and 5a (setting "ask for articles").
-export const asksArticle = (word, ex, setting) =>
+export const asksArticle = (word: WordShape, ex: ExerciseId, setting: boolean | null | undefined): boolean =>
   !!setting && word.pos === "noun" && !!word.a && word.a.length > 0 && ["3", "4", "5a"].includes(ex);
 
-export const articleRight = (word, picked) => word.a.includes(picked);
+export const articleRight = (word: { a: readonly string[] }, picked: string | null | undefined): boolean =>
+  (word.a as readonly (string | null | undefined)[]).includes(picked);
 
 /* ---------------- the article exercise (DESIGN 13) ---------------- */
 
@@ -272,17 +319,23 @@ export const articleRight = (word, picked) => word.a.includes(picked);
 export const ART = "art";
 
 // Which words get it: a noun with at least one article. Nothing else decides it.
-export const hasArticleExercise = (word) => !!word && word.pos === "noun" && Array.isArray(word.a) && word.a.length > 0;
+export const hasArticleExercise = (word: WordShape | null | undefined): word is WordShape & { a: readonly string[] } =>
+  !!word && word.pos === "noun" && Array.isArray(word.a) && word.a.length > 0;
 
 // The exercise for a word: the noun as shown after the gap, the buttons in their fixed order, the right ones.
-export function buildArticleExercise(word) {
+export function buildArticleExercise(
+  word: WordShape | null | undefined,
+): { noun: string; options: Article[]; right: Article[] } | null {
   if (!hasArticleExercise(word)) return null;
   return { noun: word.w, options: ARTICLES.slice(), right: ARTICLES.filter((a) => word.a.includes(a)) };
 }
 
 // A tapped article: right when it is one of the noun's (two articles: either). `picked` null is "don't know".
 // Returns { ok, given: what to show as the answer ("das Tisch"), right: the whole word ("der Tisch") }.
-export function judgeArticle(word, picked) {
+export function judgeArticle(
+  word: WordShape & { a: readonly string[] },
+  picked: string | null | undefined,
+): { ok: boolean; given: string | null; right: string } {
   const ok = !!picked && articleRight(word, picked);
   return { ok, given: picked ? `${picked} ${word.w}` : null, right: withArticle(word) };
 }

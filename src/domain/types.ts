@@ -1,0 +1,148 @@
+// The types of the stored data and of a word set (docs/design/ARCHITECTURE.md, Layers: domain). Each type says
+// the check that defines it: `checkBackup` in app/js/store.js for what is stored, `checkSet` in app/js/sets.js
+// for a set file. A field is optional exactly when that check lets it be absent.
+
+// Randomness as the pure modules take it: floats in [0, 1), as Math.random or engine `seeded()` give them.
+export type Rng = () => number;
+
+// An interface language: the keys of LANGS in app/js/i18n.js (checkBackup: `lang`).
+export type Lang = "ru" | "en";
+
+// A colour theme: THEMES of checkBackup.
+export type Theme = "system" | "light" | "dark";
+
+// An article: ARTICLES of checkSet (the `a` of a word).
+export type Article = "der" | "die" | "das";
+
+// A person of the present tense: forms SLOTS, the keys checkSet lets a `conj` have.
+export type Slot = "ich" | "du" | "er" | "wir" | "ihr";
+
+// The present tense of a forms word by person (checkSet: `conj`, at least MIN_SLOTS of the SLOTS).
+export type Conj = Partial<Record<Slot, string>>;
+
+// One entry of learn.progress (checkBackup: WORD_KEYS, and MEMORY_KEYS all three or none, as wordProblem says).
+export interface WordState {
+  s: number; // the step: 0..5, a forms word 0..7
+  f: number; // mistakes
+  at: number; // the tick of the last answer
+  p: number; // the review bits (BIT_GAP, BIT_RECALL), a forms word at step 7 its right answers
+  iv: number; // the rest in days, 0..MAX_IV
+  due: string | null; // the day the rest ends
+  clean: boolean;
+  n: number; // answers
+  w: number; // wrong answers, at most n
+  t: number; // time spent, in ms
+  st?: number; // the memory state of DESIGN 14.2: stability (days)
+  df?: number; // difficulty, 1..10
+  lr?: string; // the day of the last review
+}
+
+// learn.progress (checkBackup): progress key "<set id>:<word id>" -> the word's state.
+export type Progress = Record<string, WordState>;
+
+// The stored part `learn` (checkBackup: exactly tick, last, progress).
+export interface Learn {
+  tick: number;
+  last: string | null;
+  progress: Progress;
+}
+
+// The statistics of one day (checkBackup: DAY_KEYS, all counts).
+export interface DayStats {
+  ms: number;
+  ex: number;
+  ok: number;
+  new: number;
+  learned: number;
+  reviewed: number;
+}
+
+// The stored part `days` (checkBackup): day "YYYY-MM-DD" -> its statistics.
+export type Days = Record<string, DayStats>;
+
+// The record of one drill item (checkBackup: DRILL_KEYS, drillRecordOk).
+export interface DrillRecord {
+  n: number; // answers, at least 1
+  w: number; // wrong answers, at most n
+  d: string; // the day of the last answer
+  x: 0 | 1; // 1 when the last answer was wrong
+}
+
+// The stored part `drills` (checkBackup): topic id -> item key -> record.
+export type Drills = Record<string, Record<string, DrillRecord>>;
+
+// The stored part `settings` (store.js: DEFAULT_SETTINGS and SETTING_KEYS; the values as checkBackup checks them).
+export interface Settings {
+  lang: Lang;
+  sets: Record<string, boolean>; // set id -> on/off chosen by the learner
+  articles: boolean;
+  autoplay: boolean;
+  theme: Theme;
+  groupsOff?: Record<string, true>; // "<set id>:<group id>" -> true
+  retention?: number; // one of engine TARGETS
+}
+
+// A title in a set file after checkSet (title()): a text, or texts by language.
+export type Title = string | Record<string, string>;
+
+// A group of a set after checkSet (GROUP_KEYS, with the defaults filled in).
+export interface SetGroup {
+  id: string;
+  title: Title;
+  order: number;
+}
+
+// A word of a set after checkSet (WORD_KEYS; every optional field present except f and conj).
+export interface SetWord {
+  id: string;
+  group: string;
+  w: string;
+  ru: string;
+  pos: string;
+  a: Article[];
+  pl: string | null;
+  fem: string | null;
+  forms: string[];
+  ex: [string, string | null][]; // [german, russian | null]
+  f?: number;
+  conj?: Conj;
+}
+
+// A set file as checkSet accepted it: the normalised set (SET_KEYS).
+export interface SetFile {
+  format: number;
+  id: string;
+  title: Title;
+  groups: SetGroup[];
+  words: SetWord[];
+}
+
+// A stem-vowel change of du and er (forms vowelChange): what app.js keeps in a word's `vc`.
+export interface VowelChange {
+  pattern: string;
+  from: string;
+  to: string;
+  deviates: boolean;
+  drill: Slot[];
+  rows: Slot[];
+}
+
+// A word as the app holds it (rebuild() in app.js, from orderedWords): what the exercises, drills and the
+// lookup read. Its example sentences are not here: they stay in the set (SetWord.ex).
+export interface Word {
+  id: string; // the progress key "<set id>:<word id>"
+  wid: string; // the word id in its set
+  set: string;
+  group: string;
+  w: string;
+  a: Article[];
+  pl: string | null;
+  fem: string | null;
+  ru: string; // the gloss
+  pos: string;
+  f: number | null; // frequency, 0..1
+  forms: string[];
+  conj: Conj | null;
+  vc: VowelChange | null;
+  irr: Slot[]; // forms drillSlots: the persons asked in the sittings
+}

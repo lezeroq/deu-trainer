@@ -11,7 +11,7 @@
 //   order     ids of the enabled courses in learning order (rank); words outside it are ignored
 //   track     id -> "word" | "forms" | "formsRegular": the path a word follows (TRACKS below); absent: "word"
 //   target    the chance of recall at which a rest ends (DESIGN 14.1, one of TARGETS); absent: TARGET
-import * as FS from "./fsrs.js";
+import * as FS from "../../src/domain/fsrs.ts";
 
 // Tuned with tools/simulate.mjs against the targets of DESIGN section 9.
 export const LOW_WATER = 5; // introduce new words when fewer young words (steps 0–2) than this are active
