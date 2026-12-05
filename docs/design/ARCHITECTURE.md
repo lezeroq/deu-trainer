@@ -304,8 +304,9 @@ over to the branch by hand, into the `.ts` file for a moved module.
    over the app layer's stores and commands, with no logic of its own beyond local view state; texts come from codes
    through `src/ui/text.ts`, tested in `tools/ui/`. Every rule of `app/app.css` has moved, byte for byte but for the
    radius, text and gap tokens, to `src/styles/tokens.css`, `base.css` or the `<style>` of the component that draws
-   its element (`tools/ui/css.test.ts` finds each one); where a scoped rule now wins over a global one that won in
-   `app.css`, both set the same value. `src/platform/updates.ts` registers the service worker and shows the update
+   its element (`tools/ui/css.test.ts` finds each one). Where a scoped rule now wins over a global one that won in
+   `app.css`, a one-time check (not committed) found both setting the same value; phase 6's pixel comparison with
+   `main` is what confirms it. `src/platform/updates.ts` registers the service worker and shows the update
    banner as `app.js` does, and the service worker answers a navigation with the page asked for, also behind the
    host's redirect of `x.html` to `x`. The browser test runs twice, on the old page and on `next.html`, both in full
    (146 screenshots each), with the same checks; `tools/e2e_texts.mjs` finds the same visible text at every
