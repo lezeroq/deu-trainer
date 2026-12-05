@@ -207,7 +207,8 @@ export function createWords(c: Ctx, run: Pick<Run, "undoKnown">): Words {
     },
     undoKnown: () => run.undoKnown(),
     undoReset() {
-      if (state.undo?.kind !== "reset") return;
+      // the toast's button: there while its toast shows (a newer toast or the toast's end takes it away)
+      if (state.undo?.kind !== "reset" || state.toast?.undo !== "reset") return;
       M.undoReset(c);
       hub.changed();
     },

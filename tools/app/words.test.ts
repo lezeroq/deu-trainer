@@ -12,6 +12,7 @@ import * as E from "../../src/domain/engine.ts";
 import type { Word, WordState } from "../../src/domain/types.ts";
 import { ago, formsSet, memory, sample, TODAY, word } from "../test-helpers.ts";
 import type { SetFileJson } from "../test-helpers.ts";
+import { TOAST_ACTION_MS } from "../../src/app/shell.ts";
 import { harness, settle } from "./harness.ts";
 import type { H } from "./harness.ts";
 
@@ -376,6 +377,26 @@ test('"I know this" and "Learn again" on the card, each with an undo (know, rele
   assert.deepEqual(h.S.learn.progress[WOHNUNG], prev);
   assert.equal(h.S.learn.last, VERMIETER);
 
+  // the undo's button lasts as long as its toast (TOAST_ACTION_MS), and goes when another toast replaces it
+  h.app.words.markKnown(WOHNUNG);
+  h.timers.advance(TOAST_ACTION_MS);
+  assert.equal(toast(h), null);
+  same(h, () => h.app.words.undoKnown());
+  same(h, () => h.app.run.undoKnown());
+  h.app.words.relearn(WOHNUNG);
+  h.timers.advance(TOAST_ACTION_MS - 1);
+  assert.equal((toast(h) as { undo?: string }).undo, "reset");
+  h.timers.advance(1);
+  same(h, () => h.app.words.undoReset());
+  h.app.words.markKnown(WOHNUNG);
+  h.app.words.relearn(WOHNUNG); // the "reset" toast replaces the "known" one
+  same(h, () => h.app.words.undoKnown());
+  h.app.words.undoReset();
+  assert.ok(E.isLearned(h.S.learn.progress[WOHNUNG])); // the undo of "I know this" did not act
+  h.app.words.markKnown(WOHNUNG);
+  h.app.peek.open("Nichts", { start: false, mark: false, own: null }); // a toast without a button replaces it
+  same(h, () => h.app.words.undoKnown());
+
   // no card on the screen: no buttons
   h.app.words.close();
   same(h, () => h.app.words.markKnown(WOHNUNG));
@@ -518,7 +539,7 @@ test("a tapped word: its own word first, enabled ones preferred, up to six; none
   same(h, () => h.app.peek.open("Bank", at));
   h.app.peek.close();
 
-  // no match: a toast with the word, no card; an undo on offer stays on offer
+  // no match: a toast with the word, no card; it replaces a toast with an undo, whose button is gone with it
   h.app.shell.route("#words");
   h.app.words.open("eins:a2");
   h.app.words.markKnown("eins:a2");
@@ -526,8 +547,9 @@ test("a tapped word: its own word first, enabled ones preferred, up to six; none
   h.app.peek.open("Haus", at);
   assert.deepEqual(toast(h), { code: "peek.none", word: "Haus" });
   assert.equal(peek(h), null);
-  h.app.words.undoKnown();
-  assert.equal(h.S.learn.progress["eins:a2"], undefined);
+  same(h, () => h.app.words.undoKnown());
+  same(h, () => h.app.run.undoKnown());
+  assert.ok(h.S.learn.progress["eins:a2"]!.iv >= 1);
 });
 
 test("a tapped word's card: set, group when the set has several, off when not enabled (peekWordHTML)", async () => {

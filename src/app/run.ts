@@ -508,7 +508,8 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): Run {
       hub.changed();
     },
     undoKnown() {
-      if (state.undo?.kind !== "known") return;
+      // the toast's button: there while its toast shows (a newer toast or the toast's end takes it away)
+      if (state.undo?.kind !== "known" || state.toast?.undo !== "known") return;
       M.undoKnown(c);
       if (state.run?.done) advance();
       hub.changed();
