@@ -3,8 +3,9 @@
   // sets by state, the streaks and the total time, the calendar of the last weeks with the day picked in it, the
   // active words by level. The calendar shows its right end (this week) where app.js drew the screen without a
   // picked day; a picked day keeps its scroll, as the squares stay in place.
-  import { onMount } from "svelte";
+  import { onMount, untrack } from "svelte";
   import type { StatsView } from "../../app/statistics.ts";
+  import type { DayStats } from "../../domain/types.ts";
   import { dropFocus } from "../actions/focus.ts";
   import { useUi } from "../context.ts";
   import { fmtDay, fmtDuration, t } from "../i18n.svelte.ts";
@@ -18,26 +19,37 @@
   // app.js drew this screen when it opened, after a command started by a tap or a key (the toast's undo, a tab),
   // after the ?debug clock or history, when the voice came or went and when the app came back to the foreground;
   // not when a toast went, the update banner showed or the other sets loaded in the background, though every view
-  // of the app follows those too. So the calendar goes to its end after a view that follows a tap, a key or the
-  // foreground, and after one whose content changed; the time, which grows with every tap without a draw (today's
-  // square too, on its first tap), is left out of the content.
-  const contentOf = (v: StatsView, voice: boolean): string =>
+  // of the app follows those too. So the screen is drawn (`v`, the view as drawn) and the calendar goes to its end
+  // after a view that follows a tap, a key or the foreground, and after one whose content changed. The time grows
+  // with every tap without a draw (today's square too, on its first tap; a day picked shows its time): it is left
+  // out of the content, so it is read when the screen is drawn, as app.js read it.
+  const quietDay = (d: DayStats | null): DayStats | null =>
+    d && Object.entries(d).some(([k, n]) => k !== "ms" && n) ? { ...d, ms: 0 } : null;
+  const contentOf = (view: StatsView, voice: boolean): string =>
     JSON.stringify({
-      ...v,
-      today: { ...v.today, ms: 0 },
+      ...view,
+      today: { ...view.today, ms: 0 },
       totalMs: 0,
-      calendar: v.calendar.map((w) => w.days.map((x) => x && (x.today ? x.day : `${x.day}:${x.shade}`))),
+      calendar: view.calendar.map((w) => w.days.map((x) => x && (x.today ? x.day : `${x.day}:${x.shade}`))),
+      selected: view.selected && { day: view.selected.day, stats: quietDay(view.selected.stats) },
       voice,
     });
-  let scroller: HTMLDivElement | undefined = $state();
-  let drawn: string | null = null; // the content the calendar was last put to its end for
+  let v = $state.raw($s);
+  let draws = $state(0); // the screen drawn: the calendar goes to its end, unless a day is picked
+  let drawn: string | null = null; // the content last drawn
   let started = false; // a tap, a key or the foreground: the views it brings are drawn ones
-  $effect(() => {
+  $effect.pre(() => {
     const now = contentOf($s, $shell.voice);
-    if (!scroller || (now === drawn && !started)) return;
+    if (now === drawn && !started) return;
     drawn = now;
     started = false;
-    if (!$s.selected) scroller.scrollLeft = scroller.scrollWidth;
+    v = $s;
+    untrack(() => draws++);
+  });
+  let scroller: HTMLDivElement | undefined = $state();
+  $effect(() => {
+    void draws;
+    if (scroller && !untrack(() => v.selected)) scroller.scrollLeft = scroller.scrollWidth;
   });
   // The views a tap, a key or the foreground brings come within the event (App's listeners and the buttons' run
   // before or after this one); the event's task ends after the effect above has run.
@@ -59,49 +71,49 @@
     };
   });
 
-  const maxLv = $derived(Math.max(1, ...$s.steps));
+  const maxLv = $derived(Math.max(1, ...v.steps));
 </script>
 
 <section class="group">
   <h2>{t("stats.today")}</h2>
   <div class="kpis inset five">
-    <div><b>{fmtDuration($s.today.ms)}</b><span>{t("kpi.time")}</span></div>
-    <div><b>{$s.today.ex}</b><span>{t("kpi.exercises")}</span></div>
-    <div><b>{accuracyText($s.accuracy)}</b><span>{t("stats.accuracy")}</span></div>
-    <div><b>{$s.today.new}</b><span>{t("stats.new")}</span></div>
-    <div><b>{$s.today.learned}</b><span>{t("stats.learned")}</span></div>
+    <div><b>{fmtDuration(v.today.ms)}</b><span>{t("kpi.time")}</span></div>
+    <div><b>{v.today.ex}</b><span>{t("kpi.exercises")}</span></div>
+    <div><b>{accuracyText(v.accuracy)}</b><span>{t("stats.accuracy")}</span></div>
+    <div><b>{v.today.new}</b><span>{t("stats.new")}</span></div>
+    <div><b>{v.today.learned}</b><span>{t("stats.learned")}</span></div>
   </div>
 </section>
 <section class="group">
   <h2>{t("stats.totals")}</h2>
-  {#each $s.sets as set (set.id)}<p class="label">
+  {#each v.sets as set (set.id)}<p class="label">
       {titleOf(set.title, set.id)} <span class="muted">{set.total}</span>
     </p>
     <StackBar counts={set.counts} />{/each}
   <div class="kpis inset">
-    <div><b>{$s.streaks.current}</b><span>{t("stats.streak")}</span></div>
-    <div><b>{$s.streaks.longest}</b><span>{t("stats.longest")}</span></div>
-    <div><b>{fmtDuration($s.totalMs, true)}</b><span>{t("stats.totalTime")}</span></div>
+    <div><b>{v.streaks.current}</b><span>{t("stats.streak")}</span></div>
+    <div><b>{v.streaks.longest}</b><span>{t("stats.longest")}</span></div>
+    <div><b>{fmtDuration(v.totalMs, true)}</b><span>{t("stats.totalTime")}</span></div>
   </div>
 </section>
 <section class="group">
   <h2>{t("stats.calendar")}</h2>
   <div class="cal-wrap">
     <div class="cal-days" aria-hidden="true">
-      <span></span>{#each $s.weekdays as d, i (i)}<span>{d ? fmtDay(d, { weekday: "short" }) : ""}</span>{/each}
+      <span></span>{#each v.weekdays as d, i (i)}<span>{d ? fmtDay(d, { weekday: "short" }) : ""}</span>{/each}
     </div>
     <div class="cal-scroll" id="cal-scroll" bind:this={scroller}>
-      <div class="cal-months" style:--weeks={$s.calendar.length} aria-hidden="true">
-        {#each $s.months as m, i (i)}<span>{m ? fmtDay(m, { month: "short" }) : ""}</span>{/each}
+      <div class="cal-months" style:--weeks={v.calendar.length} aria-hidden="true">
+        {#each v.months as m, i (i)}<span>{m ? fmtDay(m, { month: "short" }) : ""}</span>{/each}
       </div>
-      <div class="cal" style:--weeks={$s.calendar.length}>
-        {#each $s.calendar as w (w.monday)}{#each w.days as x, i (i)}{#if x}<button
+      <div class="cal" style:--weeks={v.calendar.length}>
+        {#each v.calendar as w (w.monday)}{#each w.days as x, i (i)}{#if x}<button
                 type="button"
-                class="sq s{x.shade}{x.today ? ' today' : ''}{$s.selected?.day === x.day ? ' sel' : ''}"
+                class="sq s{x.shade}{x.today ? ' today' : ''}{v.selected?.day === x.day ? ' sel' : ''}"
                 data-act="cal"
                 data-day={x.day}
                 aria-label={fmtDay(x.day)}
-                aria-pressed={$s.selected?.day === x.day}
+                aria-pressed={v.selected?.day === x.day}
                 aria-current={x.today ? "date" : undefined}
                 onclick={() => {
                   app.stats.select(x.day);
@@ -114,12 +126,12 @@
   <div class="cal-legend">
     <span>{t("less")}</span>{#each [0, 1, 2, 3, 4] as n (n)}<i class="sq s{n}"></i>{/each}<span>{t("more")}</span>
   </div>
-  <p class="note" id="cal-sel" aria-live="polite">{calendarNoteText($s.selected)}</p>
+  <p class="note" id="cal-sel" aria-live="polite">{calendarNoteText(v.selected)}</p>
 </section>
 <section class="group">
   <h2>{t("stats.levels")}</h2>
   <div class="bars">
-    {#each $s.steps as n, i (i)}<div class="bar">
+    {#each v.steps as n, i (i)}<div class="bar">
         <b>{n}</b><span class="col"><i style:height={`${((n / maxLv) * 100).toFixed(1)}%`}></i></span><em>
           {levelBarText(i)}
         </em>
