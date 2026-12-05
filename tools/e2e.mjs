@@ -1528,6 +1528,38 @@ await section("swiping a row of the word list (DESIGN 7)", "words");
   await page.evaluate(() => window.scrollBy(0, 120));
   await sleep(350);
   check((await offset(other)) === "", "swipe: a scroll of the list closes the open row");
+  // a search typed (no tap) draws the list anew, as app.js's renderWordList: an open row is closed, also when the
+  // search takes it out of the list and back. At the top of the list, so the search moves no scroll (a scroll
+  // closes an open row anyway)
+  {
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await sleep(200);
+    const typedRow = await page.$eval(".wrow", (el) => el.dataset.id);
+    const w = await page.evaluate((id) => window.da1.byId(id).w.toLowerCase(), typedRow);
+    const closed = async () => (await offset(typedRow)) === "" && !(await exists(".wrows .wact"));
+    const type = async (keys) => {
+      await page.focus("#word-search");
+      for (const k of keys) await (k.length === 1 ? page.keyboard.type(k) : page.keyboard.press(k));
+      await sleep(400);
+    };
+    await swipeRow(typedRow, -130);
+    check((await offset(typedRow)) === "translateX(-96px)", "swipe: open before a search is typed");
+    await type([...w.slice(0, 4)]);
+    check(
+      (await scrollY()) === 0 && (await exists(row(typedRow))) && (await closed()),
+      "swipe: a search typed that keeps the open row closes it",
+    );
+    await type(Array(4).fill("Backspace"));
+    await swipeRow(typedRow, -130);
+    await type(["q", "q"]);
+    check(!(await exists(row(typedRow))), "swipe: a search typed takes the open row out of the list");
+    await type(["Backspace", "Backspace"]);
+    check(
+      (await page.$eval("#word-search", (el) => el.value)) === "" && (await exists(row(typedRow))) && (await closed()),
+      "swipe: … and back: the row comes back closed, without its buttons",
+    );
+    await page.evaluate(() => document.activeElement?.blur());
+  }
   // a tap on the open row closes it and does not open the word
   const tapped = await rowAtMiddle();
   await swipeRow(tapped, -130);

@@ -11,6 +11,7 @@ export interface SwipeParams {
   canReset(id: string): boolean; // the word has progress: it moves to the right ("Learn again")
   buttons(id: string, reset: boolean | null): void; // draw the row's buttons ("Learn again" with `reset`); null: none
   act(id: string, side: "know" | "reset"): void;
+  typed: number; // the searches typed that reached the list: each draws the rows anew, closed
 }
 
 // The pointer followed: the row, where it went down, the open row's offset it started from, the row's offset now,
@@ -230,6 +231,18 @@ export function swipeRows(node: HTMLElement, params: SwipeParams): ActionReturn<
     act(li, b.classList.contains("know") ? "know" : "reset", false);
   }
 
+  // The list drawn anew without a tap, by a search typed (app.js's renderWordList: no pointer followed, no row
+  // open): the open row, and a row being swiped, are closed at once, without their buttons.
+  function redrawn(): void {
+    for (const li of [open?.li, ptr?.on ? ptr.li : null]) {
+      if (!li) continue;
+      li.classList.remove("snap", "swiped");
+      rowOf(li).style.transform = "";
+      buttons(idOf(li), null);
+    }
+    open = ptr = null;
+  }
+
   // A scroll of the list closes an open row.
   function scrolled(): void {
     if (open && !ptr?.on && Math.abs(scrollY - open.y) > 4) closeSwipe();
@@ -245,7 +258,9 @@ export function swipeRows(node: HTMLElement, params: SwipeParams): ActionReturn<
   addEventListener("popstate", flushAct); // before the hashchange that App routes on
   return {
     update(next) {
+      const draw = next.typed !== p.typed;
       p = next;
+      if (draw) redrawn();
     },
     destroy() {
       flushAct();

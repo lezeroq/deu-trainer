@@ -25,7 +25,19 @@
   const s = app.words.state;
   const FILTERS: readonly Filter[] = ["all", "new", "learning", "learned"];
 
-  const search = debounce<string>(SEARCH_MS, (term) => app.words.search(term));
+  // The search typed reaches the list when its time is up: app.js's renderWordList then drew the rows anew, closed
+  // (`typed` counts these for the swipe). Sent early, before a command or a route, it is the command's draw.
+  let typed = $state(0);
+  let early = false;
+  const search = debounce<string>(SEARCH_MS, (term) => {
+    app.words.search(term);
+    if (!early) typed++;
+  });
+  const sendSearch = (): void => {
+    early = true;
+    search.flush();
+    early = false;
+  };
   // the field shows the search when it is drawn (the list after a card, the screen again); typing is its own
   const seed: Action<HTMLInputElement, string> = (node, term) => {
     node.value = term;
@@ -34,7 +46,7 @@
   // popstate comes before the hashchange that App routes on): the search still waiting goes first, while the list
   // is on the screen.
   onMount(() => {
-    const flush = (): void => search.flush();
+    const flush = (): void => sendSearch();
     document.addEventListener("click", flush, true);
     addEventListener("popstate", flush);
     return () => {
@@ -42,18 +54,18 @@
       removeEventListener("popstate", flush);
     };
   });
-  onDestroy(() => search.flush());
+  onDestroy(() => sendSearch());
 
   // the rows whose swipe buttons are drawn, with "Learn again" or not
   const buttons = new SvelteMap<string, boolean>();
-  const swipe: SwipeParams = {
+  const swipe: Omit<SwipeParams, "typed"> = {
     canReset: (id) => !!$s.rows.find((r) => r.word.id === id)?.reset,
     buttons(id, reset) {
       if (reset === null) buttons.delete(id);
       else buttons.set(id, reset);
     },
     act(id, side) {
-      search.flush();
+      sendSearch();
       app.words.swipe(id, side);
     },
   };
@@ -91,7 +103,7 @@
   </div>
   <div id="word-list">
     {#if $s.hits}<p class="note">{t("words.count", { n: $s.hits, total: $s.total })}</p>
-      <ul class="wrows" use:swipeRows={swipe}>
+      <ul class="wrows" use:swipeRows={{ ...swipe, typed }}>
         {#each $s.rows as row (row.word.id)}<li>
             {#if buttons.has(row.word.id)}<button
                 type="button"
