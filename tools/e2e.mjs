@@ -328,6 +328,9 @@ let n = 0;
 const texts = {};
 const layouts = {};
 const shots = {};
+// The ?debug readings of `dump`, by "<label>#<k>/<what>" (the k-th dump of that label), each a JSON text.
+const da1Dumps = {};
+const dumps = {};
 const shot = async (name, full = false, p = page) => {
   await sleep(250);
   await p.screenshot({ path: `${OUT}/${String(++n).padStart(2, "0")}-${name}.png`, fullPage: full });
@@ -359,10 +362,12 @@ const check = (cond, msg) => {
 // The page has every one of these screens (the old page has them all).
 const has = (...keys) => !PAGE || keys.every((k) => SCREENS.has(k));
 // The end of the run: the problems found and the number of screenshots; the exit code says whether there were any
-// (with E2E_REF it is 0: the reference run records its problems, `make parity` compares them).
+// (with E2E_REF it is 0: the reference run records its problems, `make parity` compares them). The ?debug readings
+// (`dump`) go to da1.json, which `make parity` compares key by key.
 async function finish() {
   fs.writeFileSync(`${OUT}/texts.json`, JSON.stringify(texts, null, 1) + "\n");
   fs.writeFileSync(`${OUT}/layout.json`, JSON.stringify(layouts, null, 1) + "\n");
+  fs.writeFileSync(`${OUT}/da1.json`, JSON.stringify(da1Dumps, null, 1) + "\n");
   await browser.close();
   server.close();
   crossServer.close();
@@ -3489,6 +3494,196 @@ const storageOf = (p) => p.evaluate(() => ({ ...localStorage }));
     await p.waitForSelector(".kpis");
     await nextIsSensible(p, at);
     await p.close();
+  }
+}
+
+/* ---------------- the ?debug helpers ---------------- */
+
+// main's window.da1 (Decision 7 of the phase-6 plan): `state` and 20 functions.
+const HELPERS = [
+  "state",
+  "words",
+  "conj",
+  "peek",
+  "lookup",
+  "examples",
+  "current",
+  "today",
+  "setLevel",
+  "again",
+  "updateChecks",
+  "exportData",
+  "sets",
+  "order",
+  "allLoaded",
+  "byId",
+  "shiftDays",
+  "restAll",
+  "translations",
+  "setTranslations",
+  "fakeHistory",
+];
+// Every reading helper of `p`'s da1, in full, as JSON text, under "<label>#<k>/<what>" in da1.json: the helpers'
+// names, `state`, the lists, the clock's day, the exercise and the peek on the screen, the forms of the first verb
+// with forms and of the first noun of the order, a tapped word's lookup for a form, a plural and a word that is none,
+// a word by id and an id that is none, the update checks and the export.
+async function dump(p, label) {
+  const k = (dumps[label] = (dumps[label] || 0) + 1);
+  const read = await p.evaluate(() => {
+    const da1 = window.da1;
+    const verb = da1.words().find((w) => w.conj)?.id;
+    const noun = da1.order().find((id) => da1.byId(id)?.pos === "noun");
+    // The exercise with its fields in sorted order and without what next.html's run holds beyond app.js's (docs/design/
+    // IMPLEMENTATION.md, "The app layer"): `typed` while it is null, and a sentence's `text` and `ru` while they are
+    // its example and that example's translation. Anything else in them is compared.
+    const sorted = (v) =>
+      Array.isArray(v)
+        ? v.map(sorted)
+        : v && typeof v === "object"
+          ? Object.fromEntries(
+              Object.keys(v)
+                .sort()
+                .map((k) => [k, sorted(v[k])]),
+            )
+          : v;
+    const exercise = (ex) => {
+      if (!ex) return ex;
+      const { typed, sentence, ...rest } = ex;
+      if (typed !== null) rest.typed = typed;
+      if (sentence) {
+        const { text, ru, ...s } = sentence;
+        if (text !== da1.examples()[ex.id]?.[s.idx]) s.text = text;
+        if (ru !== undefined && ru !== (da1.translations()[ex.id]?.[s.idx] ?? null)) s.ru = ru;
+        rest.sentence = s;
+      }
+      return sorted(rest);
+    };
+    const reads = {
+      keys: () => Object.keys(da1).sort(),
+      state: () => da1.state,
+      words: () => da1.words(),
+      examples: () => da1.examples(),
+      translations: () => da1.translations(),
+      order: () => da1.order(),
+      sets: () => da1.sets(),
+      allLoaded: () => da1.allLoaded(),
+      today: () => da1.today(),
+      current: () => exercise(da1.current()),
+      peek: () => da1.peek(),
+      [`conj(${verb})`]: () => da1.conj(verb),
+      [`conj(${noun})`]: () => da1.conj(noun),
+      'lookup("ist")': () => da1.lookup("ist"),
+      'lookup("ging")': () => da1.lookup("ging"),
+      'lookup("Häuser")': () => da1.lookup("Häuser"),
+      'lookup("xyz")': () => da1.lookup("xyz"),
+      "byId(order()[0])": () => da1.byId(da1.order()[0]),
+      'byId("nope")': () => da1.byId("nope"),
+      updateChecks: () => da1.updateChecks(),
+      exportData: () => da1.exportData(),
+    };
+    return Object.entries(reads).map(([what, f]) => [what, JSON.stringify(f()) ?? "undefined"]);
+  });
+  for (const [what, v] of read) da1Dumps[`${label}#${k}/${what}`] = v;
+}
+
+// In a fresh profile with the stored progress of tools/fixtures/progress-v2.json: the helpers are there; every
+// reading helper once the sets have loaded, in an exercise and with a peek open; then each writing helper in turn,
+// each followed by a dump under its name and, where it shows, a screenshot. Then the day near midnight.
+{
+  const fixture = JSON.parse(fs.readFileSync(new URL("fixtures/progress-v2.json", import.meta.url)));
+  const p = await freshProfile("?debug", fixture.localStorage, { welcome: "keep" });
+  const go = (sel) => p.$eval(sel, (el) => el.click());
+  const tab = async (name, ready) => {
+    await go(`[data-act="go"][data-tab="${name}"]`);
+    await p.waitForSelector(ready);
+  };
+  const lacking = await p.evaluate(
+    (names) =>
+      names.filter((k) => typeof window.da1?.[k] !== (k === "state" ? "object" : "function") || !window.da1[k]),
+    HELPERS,
+  );
+  check(!lacking.length, `?debug: window.da1 has every helper of main${lacking.length ? ` (not ${lacking})` : ""}`);
+  await p.waitForFunction(() => window.da1.allLoaded(), { timeout: 10000 });
+  await dump(p, "load");
+  await go('[data-act="start"][data-mode="learn"]');
+  await p.waitForFunction(() => window.da1.current());
+  await dump(p, "exercise");
+  await go('[data-act="close-run"]');
+  // a word with an example sentence at step 5: a gap in a sentence whose other words can be tapped
+  const withEx = await p.evaluate(() => window.da1.order().find((id) => window.da1.examples()[id]?.length));
+  await p.evaluate((id) => window.da1.setLevel(id, 5), withEx);
+  await go('[data-act="start"][data-mode="learn"]');
+  await p.waitForSelector(".exercise .tw:not(.none)");
+  await go(".exercise .tw:not(.none)");
+  await p.waitForSelector(".sheet.peek");
+  await dump(p, "peek");
+  await go('.peek-top [data-act="peek-close"]');
+  await go('[data-act="close-run"]');
+  await p.waitForSelector(".kpis");
+
+  const first = await p.evaluate(() => window.da1.order()[0]);
+  await p.evaluate((id) => window.da1.setLevel(id, 5), first);
+  await dump(p, "setLevel");
+  await shot("debug-setlevel", false, p);
+  await p.evaluate((id) => window.da1.again(id), first);
+  await dump(p, "again");
+  await p.evaluate(() => window.da1.shiftDays(1));
+  await dump(p, "shiftDays");
+  await tab("settings", ".debug");
+  await p.$eval(".debug", (el) => el.scrollIntoView({ block: "center" }));
+  await shot("debug-shift", false, p);
+  await p.evaluate(() => window.da1.restAll());
+  await dump(p, "restAll");
+  await tab("learn", ".kpis");
+  await shot("debug-rest", false, p);
+  // two made-up translations, as the test's `injected`: the first two words of the order with an example
+  const [a, b] = await p.evaluate(() =>
+    window.da1
+      .order()
+      .filter((id) => window.da1.examples()[id]?.length)
+      .slice(0, 2),
+  );
+  await p.evaluate(
+    (ids) => {
+      const made = Object.fromEntries(ids.map((id) => [id, window.da1.examples()[id].map((s, i) => `RU ${id} ${i}`)]));
+      window.da1.setTranslations({ ...window.da1.translations(), ...made });
+    },
+    [a, b],
+  );
+  await dump(p, "setTranslations");
+  await tab("words", "#word-search");
+  await p.type("#word-search", await p.evaluate((id) => window.da1.byId(id).w, a));
+  await p.waitForSelector(`[data-act="open-word"][data-id="${a}"]`);
+  await go(`[data-act="open-word"][data-id="${a}"]`);
+  // its first example's translation open: the made-up one
+  await p.waitForSelector('.examples [data-act="hint"]');
+  await go('.examples [data-act="hint"]');
+  const shown = await p.$$eval(".examples .tr", (els) => els.filter((el) => !el.hidden).map((el) => el.textContent));
+  check(shown[0] === `RU ${a} 0`, `?debug: setTranslations: the word card shows a made-up translation (${shown})`);
+  await shot("debug-translations", false, p);
+  await go('[data-act="close-word"]');
+  await p.evaluate(() => window.da1.fakeHistory());
+  await dump(p, "fakeHistory");
+  await tab("stats", ".bars");
+  await shot("debug-history", false, p);
+  await p.evaluate(() => {
+    window.da1.updateChecks(61 * 60 * 1000);
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await dump(p, "updateChecks");
+  await p.close();
+
+  // "today" is the local day near midnight, Berlin time
+  for (const [label, at, day] of [
+    ["before", "2026-11-28T23:30:00+01:00", "2026-11-28"],
+    ["after", "2026-11-29T00:30:00+01:00", "2026-11-29"],
+  ]) {
+    const q = await freshProfile(`midnight, ${label}`, fixture.localStorage, { welcome: "keep", now: Date.parse(at) });
+    await q.waitForFunction(() => window.da1.allLoaded(), { timeout: 10000 });
+    const today = await q.evaluate(() => window.da1.today());
+    check(today === day, `?debug: today is the local day ${label} midnight (${today})`);
+    await dump(q, `midnight-${label}`);
+    await q.close();
   }
 }
 

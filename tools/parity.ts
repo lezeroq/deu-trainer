@@ -168,6 +168,13 @@ export const ACCEPTED: readonly Accepted[] = [
     why: "The same jump of the word list after a swipe deep in it: other rows are in view on main.",
     by: "owner: 2026-12-06",
   },
+  // the lists of da1's helpers only: every reading is compared as it is
+  {
+    kind: "da1",
+    key: /\/keys$/,
+    why: "next.html's window.da1 also has level and tryArt, the word card's debug buttons, which main has as buttons only.",
+    by: 'IMPLEMENTATION: The app layer, "`next.html`\'s `window.da1` also has"',
+  },
 ];
 
 /**

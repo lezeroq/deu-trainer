@@ -163,6 +163,11 @@ them). Beyond that:
   in the sentences it draws.
 - `run.hint` opens or closes any key it is given; it changes only which translations are open (`hints`).
 - `shell.go` is not refused while a peek is open: the route closes the peek, as `app.js`'s `route` does.
+- `next.html`'s `window.da1` also has `level(id, s)` and `tryArt(id)`, the word card's debug buttons (`debug-level`,
+  `debug-try`), which `main` has as buttons only. Its `current()` is the run's exercise as the app layer holds it:
+  its fields in another order, with `typed` (the text the field keeps, which `app.js` keeps in its markup) and the
+  sentence's `text` and `ru` (the sentence it was built with, as above). The browser test compares `current()` with
+  its keys sorted and without those three while they are null or what the example and its translation say.
 
 Kept as on `main`: a `put` that fails in the middle of an import leaves the sets stored before it, though
 `sets.saveFail` says nothing changed; the progress is not applied.
