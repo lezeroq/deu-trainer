@@ -5,17 +5,8 @@
 //   compares build/e2e and build/e2e/next); each holds the texts.json that tools/e2e.mjs writes
 import fs from "node:fs";
 import path from "node:path";
-
-const RANDOM_SHOTS =
-  /^(dark-)?(level[1-5]|random|drill-|forms-(choice|typing|gap|hint)|keyboard-|dont-know|review|wrong)/;
-// The parts of a shot's text that come from a random draw, masked in both passes: "I know this" spreads the word's
-// rest at random (2–4 days), which its toast says; a drill topic's items last answered wrong depend on the drills
-// drawn before.
-const MASKS = [
-  [/^(dark-)?level0-know-toast#/, /(вернётся через) \d+ \S+/g, "$1 …"],
-  [/^(dark-)?drills-both#/, /(с ошибкой:) \d+/g, "$1 …"],
-];
-const mask = (k, s) => MASKS.reduce((v, [key, part, by]) => (key.test(k) ? v.replace(part, by) : v), s);
+// the shots skipped (their text comes from a draw) and the parts of a text masked in both passes, as in make parity
+import { maskText, RANDOM_SHOTS } from "./parity.ts";
 
 const [oldDir, nextDir] = process.argv.slice(2);
 if (!oldDir || !nextDir) {
@@ -23,7 +14,7 @@ if (!oldDir || !nextDir) {
   process.exit(2);
 }
 const read = (dir) => JSON.parse(fs.readFileSync(path.join(dir, "texts.json"), "utf8"));
-const masked = (texts) => Object.fromEntries(Object.entries(texts).map(([k, v]) => [k, mask(k, v)]));
+const masked = (texts) => Object.fromEntries(Object.entries(texts).map(([k, v]) => [k, maskText(k, v)]));
 const before = masked(read(oldDir));
 const after = masked(read(nextDir));
 

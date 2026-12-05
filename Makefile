@@ -19,8 +19,8 @@ PYFILES := tools/build_app.py tools/test_build_app.py tools/build_lessons.py too
 	tools/validate_words.py tools/fsrs_vectors.py tools/deploy/test_workflow.py
 
 .DEFAULT_GOAL := app
-.PHONY: app setup lint typecheck format test validate simulate check check-sets serve e2e e2e-run main-app icons clean \
-	help
+.PHONY: app setup lint typecheck format test validate simulate check check-sets serve e2e e2e-run main-app parity \
+	icons clean help
 
 help:  ## list the targets
 	@grep -E '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | sed 's/:.*## /\t/' | expand -t 12
@@ -92,6 +92,13 @@ main-app:  ## build $(MAIN_REF)'s app, unchanged, into build/main/deu-trainer (t
 	status=0; (cd build/main-src && $(PYTHON) tools/build_app.py $(abspath build/main)/deu-trainer) || status=$$?; \
 		git worktree remove --force build/main-src; git worktree prune; exit $$status
 	@echo "main-app: $(MAIN_REF) is $$(git rev-parse $(MAIN_REF))"
+
+# The parity comparison (tools/e2e_parity.mjs): main's build and next.html of the build in $(WEB), each run once
+# with still screenshots (E2E_STILL), main's as the reference run (E2E_REF); the report in build/parity/report.md
+parity: main-app  ## compare next.html of the build in $(WEB) with $(MAIN_REF)'s app: pixels, layout, texts, checks
+	E2E_REF=1 E2E_STILL=1 $(NODE) tools/e2e.mjs build/main build/parity/main $(PORT)
+	E2E_STILL=1 $(NODE) tools/e2e.mjs $(WEB) build/parity/next $(PORT) next.html $(NEXT_SCREENS)
+	PARITY_MAIN=$$(git rev-parse $(MAIN_REF)) $(NODE) tools/e2e_parity.mjs build/parity/main build/parity/next build/parity
 
 icons:  ## render the PNG icons from app/icons/icon.svg and assets/icon-square.svg
 	$(NODE) tools/render_icons.mjs
