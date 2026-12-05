@@ -1524,7 +1524,8 @@ await section("swiping a row of the word list (DESIGN 7)", "words");
   check((await scrollY()) === y0, "swipe: undo keeps the scroll position");
   // the toast's undo clicked as a full swipe's row slides out (200 ms, with motion): app.js's timer acts after the
   // click, so the undo takes back the word of the toast clicked (the swipe before), and then the swipe acts. Which
-  // toast showed at the click is read at its pointerdown (a slow machine may let the swipe act first).
+  // toast showed at the click is read as the click starts (a slow machine may let the swipe act first, even between
+  // the mouse's press and its click).
   {
     await page.emulateMediaFeatures([]); // motion, also with E2E_STILL
     const first = await rowAtMiddle();
@@ -1538,9 +1539,10 @@ await section("swiping a row of the word list (DESIGN 7)", "words");
     await swipeRow(first, -320);
     await page.waitForSelector('#toast.show [data-act="undo-known"]');
     check((await progressOf(first))?.iv >= 1, "swipe: a full swipe left marks the word learned");
+    // on window, capturing: before any listener of the page
     await page.evaluate((id) => {
       addEventListener(
-        "pointerdown",
+        "click",
         (e) => {
           if (e.target.closest?.("#toast")) window.e2eSwipedAtTap ??= !!window.da1.state.learn.progress[id];
         },
@@ -1550,16 +1552,24 @@ await section("swiping a row of the word list (DESIGN 7)", "words");
     await swipeRow(second, -320, { end: false });
     await page.touchscreen.touchEnd();
     await mouseOn('#toast [data-act="undo-known"]');
-    await sleep(450);
+    // the click is done, and so is the swipe (its 200 ms), unless it acted before the click and was undone by it
+    await page.waitForFunction(
+      (id) => window.e2eSwipedAtTap !== undefined && (window.e2eSwipedAtTap || !!window.da1.state.learn.progress[id]),
+      { timeout: 5000 },
+      second,
+    );
     const swipedFirst = await page.evaluate(() => window.e2eSwipedAtTap);
     const [undone, kept] = swipedFirst ? [second, first] : [first, second];
+    const ok = (await progressOf(undone)) === null && (await progressOf(kept))?.iv >= 1;
     check(
-      (await progressOf(undone)) === null && (await progressOf(kept))?.iv >= 1,
+      ok,
       `swipe: the toast's undo clicked as a full swipe ends takes back the toast's word (${swipedFirst ? "the swipe's" : "the one before"}), the swipe acts`,
     );
     if (await page.$('#toast.show [data-act="undo-known"]')) await click('#toast [data-act="undo-known"]');
-    // what a failed check leaves (a word still learned, the day's count) is put back, so the test goes on
-    if ((await stateOf()) !== stateBefore) {
+    // what a failed check leaves (a word still learned, the day's count) is put back, so the test goes on; after a
+    // check that passed, the two undos leave the state as it was, and anything else is a difference the later
+    // shots show
+    if (!ok) {
       await page.evaluate(
         (ids, saved) => {
           const S = window.da1.state;
@@ -1624,9 +1634,25 @@ await section("swiping a row of the word list (DESIGN 7)", "words");
     );
     await type(Array(4).fill("Backspace"));
     await swipeRow(typedRow, -130);
-    await type(["q", "q"]);
-    check(!(await exists(row(typedRow))), "swipe: a search typed takes the open row out of the list");
-    await type(["Backspace", "Backspace"]);
+    // another word of the list (plain letters) that the open row's word and gloss do not contain: the list stays,
+    // with that word, and the open row leaves it
+    const otherWord = await page.$$eval(
+      ".wrow",
+      (els, id) => {
+        const of = (x) => window.da1.byId(x);
+        const own = of(id);
+        return els
+          .map((el) => of(el.dataset.id).w.toLowerCase())
+          .find((v) => /^[a-z]{3,}$/.test(v) && !own.w.toLowerCase().includes(v) && !own.ru.toLowerCase().includes(v));
+      },
+      typedRow,
+    );
+    await type([...otherWord]);
+    check(
+      !(await exists(row(typedRow))) && (await page.$$(".wrow")).length > 0,
+      `swipe: a search typed takes the open row out of the list, which stays (${otherWord})`,
+    );
+    await type(Array(otherWord.length).fill("Backspace"));
     check(
       (await page.$eval("#word-search", (el) => el.value)) === "" && (await exists(row(typedRow))) && (await closed()),
       "swipe: … and back: the row comes back closed, without its buttons",
@@ -1718,8 +1744,9 @@ await section("swiping a row of the word list (DESIGN 7)", "words");
   await click('[data-act="go"][data-tab="words"]');
   await page.waitForSelector(row(learned));
   // With motion (also with E2E_STILL), a full swipe's action waits 200 ms for the row to slide out, and a search
-  // reaches the list 150 ms after the last key; within that time a click on a tab (its pointerdown first) or the
-  // browser's back leaves the list: the swipe still acts, and the search typed is the list's when it comes back.
+  // reaches the list 150 ms after the last key; within that time a click on a tab or the browser's back leaves the
+  // list: the swipe still acts, and the search typed is the list's when it comes back. The click is a tap elsewhere
+  // as a whole (on next.html its press sends the swipe, and its click would too; the press alone is checked below).
   await page.emulateMediaFeatures([]);
   // home after leaving the list; the swipe's toast undone; the list again
   const backToList = async () => {
@@ -1740,6 +1767,39 @@ await section("swiping a row of the word list (DESIGN 7)", "words");
     await backToList();
     check(JSON.stringify(await progressOf(learned)) === learnedBefore, `swipe: … ${how}: its undo puts it back`);
     await page.waitForSelector(row(learned));
+  }
+  // next.html's own path (app.js has no such send, its timer acts after 200 ms whatever happens): the press of a tap
+  // elsewhere sends the waiting action at once, before the finger lifts or any click comes. Read in the page as the
+  // press starts (window, capturing) and once the page's listeners have had it (window, bubbling); again when the
+  // swipe's timer came first (a slow machine).
+  if (PAGE) {
+    const tabBox = await (await page.$('[data-act="go"][data-tab="learn"]')).boundingBox();
+    let press = null;
+    for (let i = 0; i < 3 && !press?.waiting; i++) {
+      await page.evaluate((id) => {
+        const learnedNow = () => !!window.da1.state.learn.progress[id];
+        window.e2ePress = null;
+        addEventListener("pointerdown", () => (window.e2ePress = { waiting: learnedNow() }), {
+          capture: true,
+          once: true,
+        });
+        addEventListener("pointerdown", () => (window.e2ePress.acted = !learnedNow()), { once: true });
+      }, learned);
+      await swipeRow(learned, 300, { end: false });
+      await page.touchscreen.touchEnd();
+      await page.touchscreen.touchStart(tabBox.x + tabBox.width / 2, tabBox.y + tabBox.height / 2);
+      press = await page.evaluate(() => window.e2ePress);
+      await page.touchscreen.touchEnd();
+      // the swipe's toast undone (a click may follow the lift, or none so soon after a swipe); the list again
+      await page.waitForSelector('#toast.show [data-act="undo-reset"]');
+      await click('#toast [data-act="undo-reset"]');
+      if (!(await page.$("#word-search"))) await click('[data-act="go"][data-tab="words"]');
+      await page.waitForSelector(row(learned));
+    }
+    check(
+      !!press?.waiting && press.acted === true && JSON.stringify(await progressOf(learned)) === learnedBefore,
+      "swipe: the press of a tap elsewhere sends the waiting swipe at once (next.html)",
+    );
   }
   await setFilter("all");
   for (const [how, leave] of [
@@ -2071,9 +2131,7 @@ await shot("stats-levels");
   await tap('.cal [data-act="cal"].sel');
   const picked = await text("#cal-sel");
   check(await noFocus(), "a tapped day of the calendar keeps no focus");
-  await page.keyboard.press("Enter");
-  await sleep(100);
-  check((await text("#cal-sel")) === picked && (await noFocus()), "… Enter after it changes nothing");
+  check((await enterPressesNothing()) && (await text("#cal-sel")) === picked, "… Enter after it presses nothing");
 }
 
 /* ---------------- word sets (DESIGN 10) ---------------- */
@@ -2119,9 +2177,7 @@ check(
   (await noFocus()) && (await page.evaluate(() => window.da1.state.settings.retention)) === 0.95,
   "a tapped segment of Settings keeps no focus",
 );
-await page.keyboard.press("Enter");
-await sleep(100);
-check((await targetOn()) === "true false false" && (await noFocus()), "… Enter after it changes nothing");
+check((await enterPressesNothing()) && (await targetOn()) === "true false false", "… Enter after it presses nothing");
 await click('[data-act="go"][data-tab="sets"]');
 await page.waitForSelector('[data-set-block="a1-core"]');
 check((await text(".tb-title")) === "Наборы слов", "Settings opens the Sets screen");
