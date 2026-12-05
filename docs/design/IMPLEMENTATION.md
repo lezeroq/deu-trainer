@@ -139,3 +139,23 @@ checked without Node types (`tsconfig.json`, `"types": []`); the tools and tests
 Since phase 3 every unit test is such a `.ts` file, so `make test` runs Node's test runner once, over the glob. The
 runner gives each file a process of its own, so each test file that reads the built-in sets (`tools/test-built.ts`)
 builds the app once for itself.
+
+## The app layer
+
+### Where it differs from `app.js`
+
+`src/app/` does what `app.js` does for every input `app.js` accepts (the run diff and the browser test compare
+them). Beyond that:
+
+- A command does nothing where `app.js`'s button could not be tapped (another screen, the sheet or the peek
+  open, a disabled button). In `app.js` the markup makes such a tap impossible; the app layer checks it.
+- Start-up with an empty set index and no added sets ends "ready" with no words; `app.js` stays on "loading". No
+  build produces an empty index.
+- An open word card whose word is no longer loaded (its set deleted or switched off) shows the list; `app.js`
+  showed an empty list.
+- The translations that `da1.setTranslations` puts in place show on the word card at once, but in an open
+  exercise only from the next one: the exercise keeps the sentence it was built with. `app.js` draws the open one
+  again.
+
+Kept as on `main`: a `put` that fails in the middle of an import leaves the sets stored before it, though
+`sets.saveFail` says nothing changed; the progress is not applied.

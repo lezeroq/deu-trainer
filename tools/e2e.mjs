@@ -2514,7 +2514,8 @@ const storageOf = (p) => p.evaluate(() => ({ ...localStorage }));
 // progress of tools/fixtures/progress-v2.json (as freshProfile seeds it): the old app's service worker answers
 // every navigation inside its scope with the old page. With ?debug both pages give the same `da1` helpers; once
 // every built-in set is loaded on both, they must read the same (the fixture has a due word, so `state` also
-// shows that the new home wakes due words as the old one does). A console error or a crash on either page is a
+// shows that the new home wakes due words as the old one does), and again after the same writing helpers on both
+// (setLevel, again, shiftDays, restAll), with their exports. A console error or a crash on either page is a
 // problem.
 {
   const fixture = JSON.parse(fs.readFileSync(new URL("fixtures/progress-v2.json", import.meta.url)));
@@ -2552,6 +2553,42 @@ const storageOf = (p) => p.evaluate(() => ({ ...localStorage }));
   for (const k of Object.keys(a)) {
     const diff = a[k] === b[k] ? "" : ` (old ${a[k].slice(0, 300)}, new ${b[k].slice(0, 300)})`;
     check(a[k] === b[k], `next.html?debug: da1.${k} as on the old page${diff}`);
+  }
+  // The writing helpers on both pages: the first word of the order at level 5 and next, a day later every word
+  // resting. The pages' clocks are pinned to one time so the words' `t` match; the export's `exported` is left out.
+  const at = Date.now();
+  const write = (p) =>
+    p.evaluate((now) => {
+      const da1 = window.da1;
+      const realNow = Date.now;
+      Date.now = () => now;
+      try {
+        const id = da1.order()[0];
+        da1.setLevel(id, 5);
+        da1.again(id);
+        da1.shiftDays(1);
+        da1.restAll();
+        const { exported, ...data } = da1.exportData();
+        return {
+          state: JSON.stringify(da1.state),
+          today: JSON.stringify(da1.today()),
+          exportData: JSON.stringify(data),
+          exported: typeof exported,
+          updateChecks: JSON.stringify(da1.updateChecks()),
+        };
+      } finally {
+        Date.now = realNow;
+      }
+    }, at);
+  const c = await write(old);
+  const d = await write(next);
+  check(c.updateChecks === "0", `the old page made no update check (${c.updateChecks})`);
+  for (const k of Object.keys(c)) {
+    const diff = c[k] === d[k] ? "" : ` (old ${c[k].slice(0, 300)}, new ${d[k].slice(0, 300)})`;
+    check(
+      c[k] === d[k],
+      `next.html?debug: after setLevel, again, shiftDays and restAll, da1.${k} as on the old page${diff}`,
+    );
   }
   const h1 = await next.$eval("h1", (el) => el.textContent.trim()).catch(() => null);
   check(h1 === "deu-trainer", `next.html shows the new interface (h1: ${h1})`);

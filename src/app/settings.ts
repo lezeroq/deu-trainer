@@ -14,7 +14,9 @@ import type { Readable } from "./observable.ts";
 
 // `setsOn` every set that is on, loaded or not; `autoplay` the switch as shown: on only with a German voice
 // (`voice`, without which it is disabled); `retention` the target chosen, else engine TARGET; `targets` the ones
-// offered; `confirmReset` the question before a reset is open; `debug` the day shift and today (?debug only).
+// offered; `confirmReset` the question before a reset is open; `debug` the day shift and today (?debug only): the
+// section's buttons are app.debug's shiftDays(1), restAll() and fakeHistory() (app.js's debug-day, debug-rest and
+// debug-history call da1's).
 export interface SettingsView {
   setsOn: { id: string; title: Title }[];
   articles: unknown;

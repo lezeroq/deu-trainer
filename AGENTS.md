@@ -42,7 +42,7 @@ The lead reviews every result before it goes live and sends it back to the same 
 | `src/domain/stats.ts`                                   | Per-day statistics, streaks, calendar grid. Pure                                                                 |
 | `src/domain/sets.ts`                                    | Word sets (DESIGN 10): set file check, learning order, what changed, links. Pure                                 |
 | `src/data/store.ts`                                     | The stored progress: `localStorage` under `da1:v2:` through `KeyValue` (`ports.ts`); export, import              |
-| `src/data/backup.ts`                                    | `checkBackup`: the strict check of a backup (format 2) before it is imported                                     |
+| `src/data/backup.ts`                                    | `checkBackup`: the strict check of a backup (format 2) before it is imported; `readBackup` gives it typed        |
 | `src/data/addedSets.ts`                                 | The added sets through `RecordStore` (`ports.ts`): IndexedDB `deu-trainer`, store `sets`, in the order added     |
 | `src/data/setFiles.ts`                                  | Set files through `Fetch` (`ports.ts`): built-in index and files (checked), a set link; a failure as a code      |
 | `src/platform/storage.ts`                               | `localStorage` as data's `KeyValue`                                                                              |
@@ -52,7 +52,16 @@ The lead reviews every result before it goes live and sends it back to the same 
 | `src/platform/timers.ts`, `src/platform/speech.ts`      | `setTimeout` as the app's `Timers`; the German voice of speech synthesis as its `Speech`                         |
 | `src/i18n/ru.ts`, `src/i18n/en.ts`                      | Every interface string, Russian and English; English has exactly Russian's keys (the type `Strings`)             |
 | `src/i18n/i18n.ts`                                      | The interface languages (`LANGS`), `t`/`tn` with the keys as a type, number, day and duration formats            |
-| `src/app/`                                              | The app layer (ARCHITECTURE): start-up, tabs, toast, sets and words, as stores over one change signal; no DOM    |
+| `src/app/app.ts`, `context.ts`, `ports.ts`              | `createApp` over data and the ports (clocks, timers, speech, updates, `?debug` shift); the shared state          |
+| `src/app/observable.ts`, `codes.ts`                     | Stores over one change signal (every command ends with `changed()`); the codes the app returns (i18n keys)       |
+| `src/app/catalog.ts`                                    | The loaded sets and words: order, lookups, example sentences and their translations, switching a set             |
+| `src/app/shell.ts`, `time.ts`                           | Tabs and routing, toast, first-start window, update banner and check; time tracking                              |
+| `src/app/run.ts`, `exercise.ts`, `feedback.ts`          | The run (learn, RANDOM, drill, try) and its answers; building exercises; the badge and the sheet                 |
+| `src/app/marks.ts`                                      | "I know this" and "Learn again" with their undo                                                                  |
+| `src/app/home.ts`, `statistics.ts`                      | Home, the done screen and the Drills screen; the statistics, as views                                            |
+| `src/app/words.ts`, `peek.ts`                           | The word list and card, the swipe's action; the card of a word tapped in an example                              |
+| `src/app/settings.ts`, `sets.ts`, `debug.ts`            | Settings, export and import; the Sets screen; `?debug`'s `da1` helpers and the card's debug buttons              |
+| `src/main.ts`                                           | Composes data, platform and app for `next.html`; `window.da1` with `?debug`                                      |
 | `app/js/app.js`                                         | UI, routing, Sets screen, time tracking, speech, service worker, `?debug` helpers                                |
 | `app/next.html`                                         | The page of the new interface: loads `src/main.ts`; `app/index.html` stays the old app until phase 7             |
 | `app/sw.template.js`                                    | Service worker; `tools/build_app.py` fills in the version and the precache list                                  |
@@ -122,10 +131,11 @@ make format     # black, isort, eslint --fix, prettier
   sitting with `da1.again(id)`.
 - Drills (DESIGN 12): a topic is one entry of `TOPICS` in `src/domain/drills.ts` (`id`, `items(words, progress)`,
   `exercise(item)`) plus its name `drill.<id>` in `src/i18n/`; no other code names a topic id. Topics: `articles`
-  (learned nouns with an article, exercise `art`) and `forms` (every slot of a learned verb with `conj`, `ft`). The drill run (mode
-  `"drill"` in `app.js`) builds whatever exercise `exercise(item)` names with `buildExercise(id, ex, item)`, and
-  its answers go through `finish()` / `sitAnswer()` to `drillAnswer()`: the item's record (`drills`, a fourth
-  stored part, optional in the backup) and the day's statistics, never `learn` (no tick, no `n`/`w`, no queue).
+  (learned nouns with an article, exercise `art`) and `forms` (every slot of a learned verb with `conj`, `ft`). The
+  drill run (mode `"drill"` in `app.js` and `src/app/run.ts`) builds whatever exercise `exercise(item)` names with
+  `buildExercise(id, ex, item)`, and its answers go through `finish()` / `sitAnswer()` to `drillAnswer()`: the
+  item's record (`drills`, a fourth stored part, optional in the backup) and the day's statistics, never `learn`
+  (no tick, no `n`/`w`, no queue).
 - Levels (DESIGN 5): the learner only ever sees levels 0–5 with letters for optional ones (5a, a verb's 1a and
   4a), counted in six buckets. Show a word's level only through `engine.levelOf(track, s)`; never print the
   internal step `s` or a counter (right sentences, mistakes) on a learner's screen.
@@ -138,8 +148,8 @@ make format     # black, isort, eslint --fix, prettier
 - The article exercise (DESIGN 13, exercise id `art`, `exercises.hasArticleExercise`) is no level: its badge is
   "Артикль" (in a drill the topic's name), and its answer never reaches `engine.ts` or `learn`. It runs through
   the normal exercise screen: `buildExercise(id, "art")` builds it, `finish()` takes the answer. It is the
-  exercise of the drills' `articles` topic. `startOne(id, ex, mode)` in `app.js` opens one exercise of one word;
-  mode `"try"` (?debug, the word page of a noun) stores and counts nothing and goes back.
+  exercise of the drills' `articles` topic. `startOne(id, ex, mode)` in `app.js` and `src/app/run.ts` opens one
+  exercise of one word; mode `"try"` (?debug, the word page of a noun) stores and counts nothing and goes back.
 - Engine, exercises, drills and stats stay pure (no DOM, storage or clock); randomness comes in as `rng`. When
   you change a learning rule, change its unit test, run `make simulate` against the targets of DESIGN 9 and 14.7
   and note any deviation in `docs/design/IMPLEMENTATION.md`.

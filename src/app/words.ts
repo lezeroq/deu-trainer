@@ -104,16 +104,19 @@ function wordMatches(e: WordState | undefined, w: Word, term: string, filter: Fi
   return X.fold(w.w).includes(X.fold(term)) || w.ru.toLowerCase().includes(term.toLowerCase());
 }
 
+// viewWords: the card of `wordId` while it is a word of the loaded sets, else the list.
+const cardWord = (c: Ctx): Word | undefined => (c.state.wordId ? c.catalog.word(c.state.wordId) : undefined);
+const onWords = (c: Ctx): boolean => !c.state.run && c.state.tab === "words";
+
+// The card of word `id` is on the screen and its buttons can be tapped: not under the peek's backdrop while a tapped
+// word's card is open (Decision 10). The debug buttons (debug.ts) are the card's too.
+export const cardShown = (c: Ctx, id: string): boolean =>
+  onWords(c) && c.state.wordId === id && !!cardWord(c) && !c.state.peek;
+
 // `undoKnown` is the run's: the undo of "I know this" is one action wherever its toast was raised.
 export function createWords(c: Ctx, run: Pick<Run, "undoKnown">): Words {
   const { state, S, catalog, hub } = c;
-
-  // viewWords: the card of `wordId` while it is a word of the loaded sets, else the list
-  const cardWord = (): Word | undefined => (state.wordId ? catalog.word(state.wordId) : undefined);
-  const onWords = (): boolean => !state.run && state.tab === "words";
-  const listShown = (): boolean => onWords() && !cardWord();
-  // the card's buttons: under the peek's backdrop while a tapped word's card is open (Decision 10)
-  const cardShown = (id: string): boolean => onWords() && state.wordId === id && !!cardWord() && !state.peek;
+  const listShown = (): boolean => onWords(c) && !cardWord(c);
 
   const hits = (): Word[] => {
     const term = state.words.term.trim();
@@ -154,7 +157,7 @@ export function createWords(c: Ctx, run: Pick<Run, "undoKnown">): Words {
 
   const view = hub.view((): WordsView => {
     const found = hits();
-    const w = cardWord();
+    const w = cardWord(c);
     return {
       filter: state.words.filter,
       term: state.words.term,
@@ -192,17 +195,17 @@ export function createWords(c: Ctx, run: Pick<Run, "undoKnown">): Words {
       hub.changed();
     },
     close() {
-      if (!state.wordId || !cardShown(state.wordId)) return;
+      if (!state.wordId || !cardShown(c, state.wordId)) return;
       state.wordId = null;
       hub.changed();
     },
     markKnown(id) {
-      if (!cardShown(id)) return;
+      if (!cardShown(c, id)) return;
       M.markLearned(c, id);
       hub.changed();
     },
     relearn(id) {
-      if (!cardShown(id) || !S.learn.progress[id]) return; // "Learn again" shows with progress only
+      if (!cardShown(c, id) || !S.learn.progress[id]) return; // "Learn again" shows with progress only
       M.relearn(c, id);
       hub.changed();
     },

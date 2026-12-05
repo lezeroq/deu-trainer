@@ -252,9 +252,29 @@ over to the branch by hand, into the `.ts` file for a moved module.
 
    In place: the type exports of phase 2, `realNow`, the platform lint, the one index entry type, the readonly
    `DEFAULT_SETTINGS`, the lint comment and the i18n tests' reset.
+   Done: `src/app/` holds what `app.js` decides, one module per job (start-up and the shell, time tracking, the
+   catalog of sets and words, the run with its exercises, answers, feedback, sittings and drills, home, the
+   statistics, Words and the peek, Settings with export and import, Sets, the `?debug` helpers), as stores over one
+   change signal that return codes, never text; `src/main.ts` composes it with data and platform for `next.html`,
+   where `window.da1` (with `?debug`) is the same helper object as on the old page. The run takes its random draws
+   in `app.js`'s order and example sentences live in the catalog; a command does nothing where `app.js`'s button
+   could not be tapped. `app.js` is unchanged and uses nothing of it. Tests in `tools/app/` run over a booted app on
+   stand-ins for every port; the run diff (the old and the new layer side by side, step by step: learning, RANDOM,
+   Words and the peek, the done screen, drills) finds no difference, the simulation is unchanged, and the browser
+   test compares both pages' `da1` before and after the writing helpers. Where it differs from `app.js`:
+   IMPLEMENTATION.md, "The app layer".
 5. **Screens.** The Svelte components, screen by screen, until the browser test passes in full. It also takes
    over from phase 3: a reactive wrapper over i18n's module-level language for the screens, and `hasKey` uses
-   `Object.hasOwn` once typed callers appear. Known for this phase: the service worker answers every navigation in its scope with the cached `index.html`, so on a browser
+   `Object.hasOwn` once typed callers appear. It also takes over from phase 4:
+   - ui never changes `RunView.ex`: it is the live exercise, not a copy.
+   - Words: a search still waiting for its debounce is sent before any other Words command; ui subscribes to
+     `words.state` only while Words is shown.
+   - The caret stays where it is when the link field (`sets.typeLink`) or a gap field draws again with the same
+     text, and a `changed()` that only moved the focus (`submitGaps`) does not wipe the typed gap values.
+   - Platform's `Updates.update()` and `apply()` swallow rejections, as `app.js`'s `swReg.update().catch(() => {})`.
+   - `next.html` registers no service worker yet; `main.ts` passes `Updates` that is never registered.
+
+   Known for this phase: the service worker answers every navigation in its scope with the cached `index.html`, so on a browser
    that already runs the app `next.html` shows the old app until the service worker serves each page as itself;
    and the new interface needs `js/version.js` at run time as `app.js` does (`vite.config.ts` marks it external
    for `app.js` only).

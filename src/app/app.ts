@@ -182,6 +182,6 @@ export function createApp(deps: AppDeps): App {
     settings: createSettings(c),
     sets: createSets(c),
     time,
-    debug: deps.debug ? createDebug(c, deps.debug, updateCheck) : null,
+    debug: deps.debug ? createDebug(c, deps.debug, updateCheck, run) : null,
   };
 }
