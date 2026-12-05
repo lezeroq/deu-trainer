@@ -35,7 +35,8 @@ export type Tab = "learn" | "words" | "stats" | "settings" | "sets" | "drills";
 // shown; `update` a new version waits (the banner); `voice` a German voice is there (the speak buttons); `run` the
 // learning run on the screen; `hints` the example sentences whose translation is open ("<id>:<index>"), closed
 // with every exercise; `undo` the last "I know this" or "Learn again", until the next answer; `lastSentence` word id
-// -> the index of the gap sentence shown last.
+// -> the index of the gap sentence shown last; `calSel` the day picked in the statistics' calendar (it stays picked
+// across routes).
 export interface AppState {
   status: "loading" | "failed" | "ready";
   tab: Tab;
@@ -47,6 +48,7 @@ export interface AppState {
   hints: Set<string>;
   undo: Undo | null;
   lastSentence: Map<string, number>;
+  calSel: string | null;
 }
 
 export interface Ctx {

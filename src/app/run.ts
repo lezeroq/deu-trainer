@@ -10,11 +10,13 @@ import * as ST from "../domain/stats.ts";
 import * as F from "../domain/forms.ts";
 import type { Article, DayStats } from "../domain/types.ts";
 import type { Sentence } from "./catalog.ts";
-import type { Ctx } from "./context.ts";
+import type { Ctx, Tab } from "./context.ts";
 import { buildExercise, prepSlot } from "./exercise.ts";
 import type { Exercise, SittingExercise } from "./exercise.ts";
 import { badgeOf, sheetOf } from "./feedback.ts";
 import type { Badge, Sheet } from "./feedback.ts";
+import { doneOf, homeOffers } from "./home.ts";
+import type { DoneView } from "./home.ts";
 import * as M from "./marks.ts";
 import type { Readable } from "./observable.ts";
 
@@ -44,7 +46,8 @@ export interface RunState {
 }
 
 // What ui shows of the run: the exercise, the sheet, the badge, whether "I know this" is offered, the level-0
-// card's sentence, the day's numbers over the run and the open translations.
+// card's sentence, the day's numbers over the run (runTop), the open translations, and the done screen when
+// nothing is left.
 export interface RunView {
   mode: Mode;
   seq: number;
@@ -58,11 +61,14 @@ export interface RunView {
   day: DayStats;
   hints: ReadonlySet<string>;
   relearned: number;
+  doneView: DoneView | null;
 }
 
 export interface Run {
   state: Readable<RunView | null>;
   start(mode: "learn" | "random"): void; // A.start: the home screen's and the done screen's buttons
+  setOn(setId: string): Promise<void>; // set-on: the done screen switches the set it offers on and learns
+  openSets(): void; // open-sets: the done screen's Sets button ends the run
   startOne(id: string, level: ExerciseId, mode?: "try" | "learn" | "random"): void; // one exercise of one word
   close(): void; // close-run
   next(): void; // A.next: the sheet's "next"
@@ -100,7 +106,8 @@ const isSitting = (ex: Exercise): ex is SittingExercise => "sit" in ex;
 const has = (i: number, n: number): boolean => Number.isInteger(i) && i >= 0 && i < n;
 type Of<S extends Exercise["screen"]> = Extract<Exercise, { screen: S }>;
 
-export function createRun(c: Ctx): Run {
+// `go` routes to a tab (the shell's go).
+export function createRun(c: Ctx, go: (tab: Tab) => void): Run {
   const { state, S, hub, deps } = c;
   let seq = 0; // exercises built
 
@@ -127,6 +134,7 @@ export function createRun(c: Ctx): Run {
       day: { ...(S.days[c.today()] || ST.emptyDay()) },
       hints: new Set(state.hints),
       relearned: r.relearned,
+      doneView: r.done ? doneOf(c, r) : null,
     };
   });
 
@@ -356,11 +364,31 @@ export function createRun(c: Ctx): Run {
   return {
     state: view,
     start(mode) {
-      // the buttons are on home (no run, the learn tab) and on the done screen
-      if (state.run ? !state.run.done : state.tab !== "learn") return;
+      // The buttons are on home (no run, the learn tab) and on the done screen, as these screens offer them: home
+      // learn while anything is active or new, home RANDOM from RANDOM_MIN learned words (or any when done), the
+      // done screen only RANDOM, with any learned word.
+      const r = state.run;
+      if (r) {
+        if (!r.done || mode !== "random" || !doneOf(c, r).random) return;
+      } else if (state.tab !== "learn" || !homeOffers(c)[mode]) return;
       startRun(mode);
       autoPlay();
       hub.changed();
+    },
+    // The done screen's button for the first set that is off: switched on (a built-in set loads first), then the
+    // run starts again in learn, without autoPlay (app.js's set-on calls startRun directly).
+    async setOn(setId) {
+      const r = state.run;
+      if (!r?.done || doneOf(c, r).more?.id !== setId) return;
+      await c.catalog.switchSet(setId, true);
+      startRun("learn");
+      hub.changed();
+    },
+    openSets() {
+      if (!state.run?.done) return; // the button is on the done screen
+      state.run = null;
+      c.save("learn", "days");
+      go("sets");
     },
     // One exercise of one word, outside the learning flow. Mode "try" (?debug, the word page) is a one-off run: its
     // answer changes nothing stored, "next" and closing go back.

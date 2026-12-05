@@ -80,6 +80,7 @@ test("a toast lasts 2.4 s, one with an action 6 s; a new one replaces it and its
     hints: new Set(),
     undo: null,
     lastSentence: new Map(),
+    calSel: null,
   };
   let changed = 0;
   const t = createToaster({ state, timers, changed: () => changed++ });

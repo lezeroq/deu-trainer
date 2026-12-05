@@ -161,6 +161,8 @@ test("a choice that is not there, the forms choice while the form is shown, and 
 
 test("RANDOM: a learned word, randomAnswer, and a wrong answer counts a word to learn again (randomNext, finish)", async () => {
   const h = await harness();
+  // home offers RANDOM with one learned word once nothing else is left (viewHome)
+  for (const id of h.app.debug!.order()) h.S.learn.progress[id] = word(5, { due: E.addDays(TODAY, 1) });
   h.S.learn.progress[WOHNUNG] = word(5, { iv: 3, due: E.addDays(TODAY, 2), ...memory(ago(1)) });
   h.app.run.start("random");
   let v = view(h)!;
@@ -329,15 +331,19 @@ test("close and route end the run; learn and days are saved on close (close-run,
 test("done: nothing active left (advance)", async () => {
   const h = await harness();
   const tomorrow = E.addDays(TODAY, 1);
-  for (const id of h.app.debug!.order()) h.S.learn.progress[id] = word(5, { iv: 1, due: tomorrow, ...memory(TODAY) });
+  const o = h.app.debug!.order();
+  for (const id of o) h.S.learn.progress[id] = word(5, { iv: 1, due: tomorrow, ...memory(TODAY) });
+  h.S.learn.progress[o[0]!] = word(1); // the last active word: "I know this" on it leaves nothing
   h.app.run.start("learn");
+  assert.equal(view(h)!.ex!.id, o[0]);
+  h.app.run.knowNow();
   const v = view(h)!;
   assert.equal(v.done, true);
   assert.equal(v.ex, null);
   assert.equal(v.badge, null);
   assert.equal(v.sheet, null);
   assert.equal(v.canKnow, false);
-  assert.equal(v.seq, 0);
+  assert.equal(v.seq, 1);
   h.app.run.start("random"); // the done screen's RANDOM
   assert.equal(view(h)!.mode, "random");
   assert.ok(view(h)!.ex);

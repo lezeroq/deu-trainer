@@ -8,11 +8,15 @@ import type { BuiltinEntry } from "./catalog.ts";
 import type { AppDeps, AppState, Ctx } from "./context.ts";
 import { createDebug } from "./debug.ts";
 import type { DebugApi } from "./debug.ts";
+import { createHome } from "./home.ts";
+import type { Home } from "./home.ts";
 import { createHub } from "./observable.ts";
 import { createRun } from "./run.ts";
 import type { Run } from "./run.ts";
 import { createShell, createToaster, createUpdateCheck } from "./shell.ts";
 import type { Shell } from "./shell.ts";
+import { createStatistics } from "./statistics.ts";
+import type { Statistics } from "./statistics.ts";
 import { createTime } from "./time.ts";
 import type { Time } from "./time.ts";
 
@@ -20,6 +24,8 @@ export interface App {
   boot(): Promise<void>;
   shell: Shell;
   run: Run;
+  home: Home;
+  stats: Statistics;
   time: Time;
   debug: DebugApi | null; // the `da1` helpers, with ?debug only
 }
@@ -39,6 +45,7 @@ export function createApp(deps: AppDeps): App {
     hints: new Set(),
     undo: null,
     lastSentence: new Map(),
+    calSel: null,
   };
   const today = (): string => E.dayKey(new Date(deps.clock.now()));
   const catalog = createCatalog({ S, save, setFiles: deps.setFiles, toast: (t) => toaster.toast(t) });
@@ -145,10 +152,13 @@ export function createApp(deps: AppDeps): App {
     hub.changed();
   }
 
+  const shell = createShell(c, time, updateCheck);
   return {
     boot,
-    shell: createShell(c, time, updateCheck),
-    run: createRun(c),
+    shell,
+    run: createRun(c, (tab) => shell.go(tab)),
+    home: createHome(c),
+    stats: createStatistics(c),
     time,
     debug: deps.debug ? createDebug(c, deps.debug, updateCheck) : null,
   };
