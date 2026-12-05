@@ -10,7 +10,7 @@ import type { AddedEntry } from "./catalog.ts";
 import type { AppState, Ctx } from "./context.ts";
 import type { Exercise } from "./exercise.ts";
 import type { DebugShift } from "./ports.ts";
-import type { Run } from "./run.ts";
+import type { RunInternal } from "./run.ts";
 import type { UpdateCheck } from "./shell.ts";
 import { cardShown } from "./words.ts";
 
@@ -52,7 +52,12 @@ export interface DebugApi {
 }
 
 // `run` starts the article exercise the card's debug button tries.
-export function createDebug(c: Ctx, shift: DebugShift, updateCheck: UpdateCheck, run: Pick<Run, "startOne">): DebugApi {
+export function createDebug(
+  c: Ctx,
+  shift: DebugShift,
+  updateCheck: UpdateCheck,
+  run: Pick<RunInternal, "startOne">,
+): DebugApi {
   const { catalog, S, state, hub } = c;
   // app.js renders after setLevel and again only without a run: the run's screen stays as it is
   const drawn = (): void => {

@@ -65,7 +65,7 @@ test("a toast lasts 2.4 s, one with an action 6 s; a new one replaces it and its
 
   // the toast itself; a toast with a button names it in `undo`: the toast of "I know this"
   const k = await harness();
-  k.app.run.startOne(k.app.debug!.order()[0]!, "1", "learn");
+  k.startOne(k.app.debug!.order()[0]!, "1", "learn");
   k.app.run.knowNow();
   const action = k.value(k.app.shell.state).toast!;
   assert.equal(action.undo, "known");
@@ -161,7 +161,7 @@ test("welcome: without the window, or during a run, its buttons do nothing (Deci
   const h = await harness({ storage: {} });
   h.timers.advance(300);
   await settle();
-  h.app.run.startOne("kurs-herbst:wohnung", "1");
+  h.startOne("kurs-herbst:wohnung", "1");
   assert.equal(h.value(h.app.shell.state).focus, true);
   assert.ok(h.value(h.app.shell.state).welcome);
   await same(h, () => h.app.shell.welcomeOn());

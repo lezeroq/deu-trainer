@@ -149,7 +149,7 @@ test("done: the queue, RANDOM when anything is learned, the relearn note, the fi
   assert.equal(done(h).more!.n, 11);
   // the run's view has no done screen while an exercise is on
   h.app.run.close();
-  h.app.run.startOne(NOUNS[0]!, "1", "learn");
+  h.startOne(NOUNS[0]!, "1", "learn");
   assert.equal(run(h)!.doneView, null);
 
   // RANDOM sends its one learned word back to learning: the run is done, with the note and no RANDOM
@@ -207,7 +207,7 @@ test("the done screen: switching the offered set on starts learning; Sets ends t
   assert.equal(k.value(k.app.shell.state).focus, false);
   // during an exercise there is no Sets button
   k.app.shell.route("#learn");
-  k.app.run.startOne(NOUNS[0]!, "1", "learn");
+  k.startOne(NOUNS[0]!, "1", "learn");
   same(k, () => k.app.run.openSets());
 });
 

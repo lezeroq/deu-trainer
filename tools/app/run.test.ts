@@ -71,7 +71,7 @@ test("learn: the engine's next exercise for its word; learn is saved before it s
 
 test("level 0 in learn counts the card and goes straight on (finish)", async () => {
   const h = await harness();
-  h.app.run.startOne(WOHNUNG, "0", "learn");
+  h.startOne(WOHNUNG, "0", "learn");
   const examples = h.app.debug!.examples()[WOHNUNG]!;
   const text = X.cardSentence(examples)!;
   const idx = examples.indexOf(text);
@@ -88,7 +88,7 @@ test("level 0 in learn counts the card and goes straight on (finish)", async () 
 
 test("an answer in learn: engine answer and the day's count; the sheet opens (finish)", async () => {
   const h = await harness();
-  h.app.run.startOne(WOHNUNG, "1", "learn");
+  h.startOne(WOHNUNG, "1", "learn");
   h.writes.length = 0;
   h.app.run.dontKnow();
   const v = view(h)!;
@@ -108,7 +108,7 @@ test("an answer in learn: engine answer and the day's count; the sheet opens (fi
 
 test("an answer while the sheet is open, or a second one, changes nothing (finish)", async () => {
   const h = await harness();
-  h.app.run.startOne(WOHNUNG, "1", "learn");
+  h.startOne(WOHNUNG, "1", "learn");
   h.app.run.dontKnow();
   const before = JSON.stringify(h.S);
   const writes = h.writes.length;
@@ -124,7 +124,7 @@ test("an answer while the sheet is open, or a second one, changes nothing (finis
 
   // the card has no "don't know"; an exercise has no "next" before its answer (Decision 10)
   const c = await harness();
-  c.app.run.startOne(WOHNUNG, "0", "learn");
+  c.startOne(WOHNUNG, "0", "learn");
   const was = JSON.stringify(c.S);
   c.app.run.dontKnow();
   c.app.run.next();
@@ -140,7 +140,7 @@ test("a choice that is not there, the forms choice while the form is shown, and 
     fn();
     assert.equal(JSON.stringify([h.S, h.writes, view(h)]), before);
   };
-  h.app.run.startOne(WOHNUNG, "1", "learn");
+  h.startOne(WOHNUNG, "1", "learn");
   const n = ex(h).screen === "1" ? (ex(h) as Extract<Exercise, { screen: "1" }>).options.length : 0;
   assert.equal(n, 2);
   same(() => h.app.run.choose(n));
@@ -149,7 +149,7 @@ test("a choice that is not there, the forms choice while the form is shown, and 
   same(() => h.app.run.start("learn")); // home's button is not on a run's screen
   same(() => h.app.run.start("random"));
   h.S.learn.progress[SEIN] = word(5);
-  h.app.run.startOne(SEIN, "fc", "learn");
+  h.startOne(SEIN, "fc", "learn");
   const x = sitting(h) as Extract<Exercise, { screen: "fc" }>;
   same(() => h.app.run.fchoose(x.options.length));
   same(() => h.app.run.fchoose(-1));
@@ -185,7 +185,7 @@ test("try: one exercise that stores and counts nothing; next ends it (startOne, 
   h.app.shell.route("#words");
   const before = JSON.stringify(h.S);
   h.writes.length = 0;
-  h.app.run.startOne(WOHNUNG, "1");
+  h.startOne(WOHNUNG, "1");
   assert.equal(view(h)!.mode, "try");
   h.app.run.dontKnow();
   assert.equal(view(h)!.sheet!.head, "fb.unknown");
@@ -195,7 +195,7 @@ test("try: one exercise that stores and counts nothing; next ends it (startOne, 
   assert.equal(view(h), null);
   assert.deepEqual(h.writes, ["da1:v2:learn", "da1:v2:days"]); // as closing the run (close-run)
   assert.equal(h.value(h.app.shell.state).tab, "words"); // back where it was opened
-  h.app.run.startOne("nope:x", "1");
+  h.startOne("nope:x", "1");
   assert.equal(view(h), null);
 });
 
@@ -205,7 +205,7 @@ test('"I know this": learned at once, the next exercise, a toast with undo; undo
   const o = h.app.debug!.order();
   h.S.learn.progress[o[0]!] = word(1);
   h.S.learn.progress[o[1]!] = word(1);
-  h.app.run.startOne(o[1]!, "1", "learn");
+  h.startOne(o[1]!, "1", "learn");
   assert.equal(view(h)!.canKnow, true);
   h.app.run.knowNow();
   const e = h.S.learn.progress[o[1]!]!;
@@ -232,7 +232,7 @@ test('"I know this": learned at once, the next exercise, a toast with undo; undo
   const k = await harness({ storage: BOTH });
   const p = k.app.debug!.order();
   k.S.learn.progress[p[0]!] = word(1);
-  k.app.run.startOne(p[0]!, "1", "learn");
+  k.startOne(p[0]!, "1", "learn");
   k.app.run.knowNow();
   assert.equal(view(k)!.ex!.id, p[1]);
   k.app.run.undoKnown();
@@ -240,13 +240,13 @@ test('"I know this": learned at once, the next exercise, a toast with undo; undo
   assert.ok(k.S.learn.progress[p[1]!]);
 
   // with the sheet open, and on the article exercise, "I know this" is not offered
-  k.app.run.startOne(WOHNUNG, "1", "learn");
+  k.startOne(WOHNUNG, "1", "learn");
   k.app.run.dontKnow();
   assert.equal(view(k)!.canKnow, false);
   const before = JSON.stringify(k.S);
   k.app.run.knowNow();
   assert.equal(JSON.stringify(k.S), before);
-  k.app.run.startOne(WOHNUNG, "art");
+  k.startOne(WOHNUNG, "art");
   assert.equal(view(k)!.canKnow, false);
   k.app.run.knowNow();
   assert.equal(JSON.stringify(k.S), before);
@@ -254,7 +254,7 @@ test('"I know this": learned at once, the next exercise, a toast with undo; undo
 
 test("undo is offered until the next answer (finish)", async () => {
   const h = await harness();
-  h.app.run.startOne(WOHNUNG, "1", "learn");
+  h.startOne(WOHNUNG, "1", "learn");
   h.app.run.knowNow();
   assert.equal(h.value(h.app.shell.state).toast?.undo, "known");
   assert.equal(ex(h).screen, "0"); // the engine introduced the other words
@@ -271,7 +271,7 @@ test("undo is offered until the next answer (finish)", async () => {
 test("a sitting: a wrong slot shows the form until next, the third mistake ends it, all right passes (sitAnswer, sitNext)", async () => {
   const h = await harness({ storage: BOTH });
   h.S.learn.progress[SEIN] = word(5, { n: 8 });
-  h.app.run.startOne(SEIN, "fc", "learn");
+  h.startOne(SEIN, "fc", "learn");
   const sit = sitting(h).sit;
   assert.deepEqual([...sit.slots].sort(), [...h.app.debug!.byId(SEIN)!.irr].sort());
   h.app.run.sitNext(); // not shown: no "next" yet
@@ -298,7 +298,7 @@ test("a sitting: a wrong slot shows the form until next, the third mistake ends 
 
   const r = await harness({ storage: BOTH });
   r.S.learn.progress[SEIN] = word(5);
-  r.app.run.startOne(SEIN, "fc", "learn");
+  r.startOne(SEIN, "fc", "learn");
   allRight(r);
   const w = view(r)!;
   assert.equal(w.sheet!.head, "sit.right");
@@ -362,12 +362,12 @@ test("autoplay: the card is spoken when it shows, an answer speaks the word with
     assert.equal(ex(h).screen, "0");
     said.push(X.withArticle(ex(h).word));
     h.app.run.close();
-    h.app.run.startOne(WOHNUNG, "1", "learn"); // a one-off start is not spoken
+    h.startOne(WOHNUNG, "1", "learn"); // a one-off start is not spoken
     h.app.run.dontKnow();
     said.push("die Wohnung");
     h.app.run.close();
     h.S.learn.progress[SEIN] = word(5);
-    h.app.run.startOne(SEIN, "fc", "learn");
+    h.startOne(SEIN, "fc", "learn");
     allRight(h);
     said.push("sein");
     return { h, said };
@@ -381,19 +381,19 @@ test("autoplay: the card is spoken when it shows, an answer speaks the word with
 test("the badge: a level and its name, RANDOM, a forms word's level by its step, the article exercise (badge)", async () => {
   const h = await harness({ storage: BOTH });
   const badge = () => view(h)!.badge;
-  h.app.run.startOne(idOf(h, "Vermieter"), "5", "learn"); // no sentence: level 5 shows 5a
+  h.startOne(idOf(h, "Vermieter"), "5", "learn"); // no sentence: level 5 shows 5a
   assert.equal(ex(h).screen, "5a");
   assert.deepEqual(badge(), { kind: "level", random: false, n: "5a", name: "5a" });
-  h.app.run.startOne(WOHNUNG, "3", "learn");
+  h.startOne(WOHNUNG, "3", "learn");
   assert.deepEqual(badge(), { kind: "level", random: false, n: "3", name: "3" });
-  h.app.run.startOne(WOHNUNG, "5", "random");
+  h.startOne(WOHNUNG, "5", "random");
   assert.deepEqual(badge(), { kind: "level", random: true, n: "5", name: "5" });
   h.S.learn.progress[SEIN] = word(5);
-  h.app.run.startOne(SEIN, "fc", "learn"); // DESIGN 11.2: the forms choice is level 1a
+  h.startOne(SEIN, "fc", "learn"); // DESIGN 11.2: the forms choice is level 1a
   assert.deepEqual(badge(), { kind: "level", random: false, n: "1a", name: "fc" });
-  h.app.run.startOne(SEIN, "fs", "random"); // RANDOM of a forms word: its review level
+  h.startOne(SEIN, "fs", "random"); // RANDOM of a forms word: its review level
   assert.deepEqual(badge(), { kind: "level", random: true, n: "5", name: "fs" });
-  h.app.run.startOne(WOHNUNG, "art");
+  h.startOne(WOHNUNG, "art");
   assert.deepEqual(badge(), { kind: "art" });
 });
 
@@ -418,7 +418,7 @@ test("the sheet: the comparison only after a wrong answer with something given, 
   const h = await harness({ storage: BOTH });
   const c = { S: h.S, catalog: catalogOf(h.S) };
   const exOf = (id: string, level: X.ExerciseId): Exercise => {
-    h.app.run.startOne(id, level);
+    h.startOne(id, level);
     return ex(h);
   };
   const sheet = (x: Exercise, fb: Partial<Feedback>, mode: Mode = "learn") =>
@@ -493,7 +493,7 @@ test("the sheet after a sitting: passed with the forms path entered, not all rig
   const h = await harness({ storage: BOTH });
   const c = { S: h.S, catalog: catalogOf(h.S) };
   h.S.learn.progress[SEIN] = word(6);
-  h.app.run.startOne(SEIN, "ft");
+  h.startOne(SEIN, "ft");
   const ft = sitting(h);
   const [a, b] = ft.sit.slots as [F.Slot, F.Slot];
   const sheet = (correct: boolean, res: Feedback["res"]) =>
@@ -531,7 +531,7 @@ test("the sheet after a sitting: passed with the forms path entered, not all rig
 
 test("hints: a sentence's translation opens and closes, and all close at the next exercise (hint, advance)", async () => {
   const h = await harness();
-  h.app.run.startOne(WOHNUNG, "1", "learn");
+  h.startOne(WOHNUNG, "1", "learn");
   const key = `${WOHNUNG}:0`;
   h.app.run.hint(key);
   assert.deepEqual([...view(h)!.hints], [key]);
@@ -543,14 +543,14 @@ test("hints: a sentence's translation opens and closes, and all close at the nex
   h.app.run.next();
   assert.deepEqual([...view(h)!.hints], []);
   h.app.run.hint(key);
-  h.app.run.startOne(WOHNUNG, "1", "learn");
+  h.startOne(WOHNUNG, "1", "learn");
   assert.deepEqual([...view(h)!.hints], []);
 });
 
 test("showing home during a run wakes nothing; back in the foreground during a run notifies nothing (viewHome, visibilitychange)", async () => {
   const h = await harness();
   const id = h.app.debug!.order().find((x) => x !== WOHNUNG)!;
-  h.app.run.startOne(WOHNUNG, "1", "learn");
+  h.startOne(WOHNUNG, "1", "learn");
   h.S.learn.progress[id] = word(5, { iv: 3, due: TODAY, ...memory(ago(3)) });
   let n = -1;
   const stop = h.app.shell.state.subscribe(() => n++);

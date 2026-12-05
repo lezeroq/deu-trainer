@@ -73,7 +73,6 @@ export interface Run {
   startDrill(topicId: string): void; // drill: a topic's button on the Drills screen
   setOn(setId: string): Promise<void>; // set-on: the done screen switches the set it offers on and learns
   openSets(): void; // open-sets: the done screen's Sets button ends the run
-  startOne(id: string, level: ExerciseId, mode?: "try" | "learn" | "random"): void; // one exercise of one word
   close(): void; // close-run
   next(): void; // A.next: the sheet's "next"
   cardNext(): void; // card-next: the level-0 card's "next"
@@ -105,13 +104,20 @@ export interface Run {
   formsHint(): void; // hint-forms: the next stage of the verb's bulb (openFormsHint)
 }
 
+// The run with app.js's startOne, which no button of ui calls: the word card's debug button tries a noun's article
+// exercise through it (da1.tryArt, mode "try"), and the tests open one exercise of a word in any mode. app.run is a
+// Run; the debug helpers get this.
+export interface RunInternal extends Run {
+  startOne(id: string, level: ExerciseId, mode?: "try" | "learn" | "random"): void; // one exercise of one word
+}
+
 const isSitting = (ex: Exercise): ex is SittingExercise => "sit" in ex;
 // An index of a button that is there: one of `n`.
 const has = (i: number, n: number): boolean => Number.isInteger(i) && i >= 0 && i < n;
 type Of<S extends Exercise["screen"]> = Extract<Exercise, { screen: S }>;
 
 // `go` routes to a tab (the shell's go).
-export function createRun(c: Ctx, go: (tab: Tab) => void): Run {
+export function createRun(c: Ctx, go: (tab: Tab) => void): RunInternal {
   const { state, S, hub, deps } = c;
   let seq = 0; // exercises built
   let drillTimer = (): void => {}; // cancels the pause after a drill's right answer

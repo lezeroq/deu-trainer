@@ -7,6 +7,7 @@ import { createApp } from "../../src/app/app.ts";
 import type { App } from "../../src/app/app.ts";
 import type { Readable } from "../../src/app/observable.ts";
 import type { Timers } from "../../src/app/ports.ts";
+import type { RunInternal } from "../../src/app/run.ts";
 import { createAddedSets } from "../../src/data/addedSets.ts";
 import type { Fetch, FetchResponse, RecordStore } from "../../src/data/ports.ts";
 import { createSetFiles } from "../../src/data/setFiles.ts";
@@ -43,6 +44,9 @@ export interface H {
   timers: { advance(ms: number): void }; // runs the timers due within `ms`, in time order
   updates: { calls: string[]; registered: boolean }; // the service worker's calls ("update", "apply")
   voices(on: boolean): void; // the browser's voices change: a German one is there or not (voiceschanged)
+  // app.js's startOne: one exercise of one word, "try" (the debug button's one-off run) unless told; ui has no such
+  // command (app.run is a Run), so the tests open an exercise at a level through the run's internal startOne
+  startOne: RunInternal["startOne"];
   value<T>(s: Readable<T>): T; // a store's value now
 }
 
@@ -190,6 +194,7 @@ export async function harness(o: HarnessOptions = {}): Promise<H> {
     clock,
     timers: { advance: (ms) => timers.advance(ms) },
     updates,
+    startOne: (id, level, mode) => (app.run as RunInternal).startOne(id, level, mode),
     voices(on) {
       voice = on;
       for (const fn of voiceListeners) fn();

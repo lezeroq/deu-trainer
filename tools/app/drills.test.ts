@@ -84,7 +84,7 @@ test("a right answer: no sheet, the item's record and the day, never learn; the 
   const h = await drills(NOUNS);
   // "I know this" in learn leaves its undo; a drill's answer does not clear it (drillAnswer)
   h.app.shell.route("#learn");
-  h.app.run.startOne(NOUNS[0]!, "1", "learn");
+  h.startOne(NOUNS[0]!, "1", "learn");
   h.app.run.knowNow();
   h.app.shell.route("#drills");
   h.app.run.startDrill("articles");

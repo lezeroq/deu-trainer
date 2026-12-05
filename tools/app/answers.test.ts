@@ -61,7 +61,7 @@ const snapshot = (h: H): string => JSON.stringify([h.S, h.writes, view(h).ex, vi
 
 test("typed: the article first, then not empty; both keep the field (submitTyped)", async () => {
   const h = await open();
-  h.app.run.startOne(WOHNUNG, "5a", "learn");
+  h.startOne(WOHNUNG, "5a", "learn");
   const x = ex(h, "5a");
   assert.equal(x.askArticle, true);
   const before = JSON.stringify(h.S);
@@ -81,7 +81,7 @@ test("typed: the article first, then not empty; both keep the field (submitTyped
 
 test("typed: a form or a synonym gets one retry with the field cleared, the second answer is judged (submitTyped)", async () => {
   const h = await open();
-  h.app.run.startOne(WOHNUNG, "5a", "learn");
+  h.startOne(WOHNUNG, "5a", "learn");
   h.app.run.article("die");
   assert.equal(h.app.run.submitTyped("Wohnungen"), ""); // the plural: a form
   assert.equal(ex(h, "5a").note, "ex.form");
@@ -94,7 +94,7 @@ test("typed: a form or a synonym gets one retry with the field cleared, the seco
   assert.equal(h.S.learn.progress[WOHNUNG]!.w, 1);
 
   const s = await open();
-  s.app.run.startOne(WOHNUNG, "5a", "learn");
+  s.startOne(WOHNUNG, "5a", "learn");
   s.app.run.article("die");
   assert.equal(s.app.run.submitTyped(APARTMENT), "");
   assert.equal(ex(s, "5a").note, "ex.synonym");
@@ -108,7 +108,7 @@ test("level 5: another word of the sets that fits gets one retry with its transl
   const ru = h.app.debug!.translations()[WOHNUNG]!;
   // the two sentences take turns (pickGapSentence avoids the last one): one translated, one not
   for (let k = 0; k < 2; k++) {
-    h.app.run.startOne(WOHNUNG, "5", "learn");
+    h.startOne(WOHNUNG, "5", "learn");
     const x = ex(h, "5");
     const key = `${WOHNUNG}:${x.sentence.idx}`;
     assert.equal(h.app.run.submitTyped("Arbeit"), "");
@@ -126,7 +126,7 @@ test("level 5: another word of the sets that fits gets one retry with its transl
     assert.equal(view(h).fb!.given, "Arbeit");
   }
   // 5a has no sentence: another word there is just wrong
-  h.app.run.startOne(WOHNUNG, "5a", "learn");
+  h.startOne(WOHNUNG, "5a", "learn");
   h.app.run.article("die");
   assert.equal(h.app.run.submitTyped("Arbeit"), null);
   assert.equal(view(h).fb!.correct, false);
@@ -135,7 +135,7 @@ test("level 5: another word of the sets that fits gets one retry with its transl
 
 test("the answer given is the article and the trimmed text (submitTyped)", async () => {
   const h = await open();
-  h.app.run.startOne(WOHNUNG, "5a", "learn");
+  h.startOne(WOHNUNG, "5a", "learn");
   h.app.run.article("die");
   assert.equal(h.app.run.submitTyped("  Wohnung "), null);
   const fb = view(h).fb!;
@@ -143,13 +143,13 @@ test("the answer given is the article and the trimmed text (submitTyped)", async
   assert.equal(fb.given, "die Wohnung");
   assert.equal(ex(h, "5a").typed, "  Wohnung ");
   // the right word with a wrong article is wrong
-  h.app.run.startOne(WOHNUNG, "5a", "learn");
+  h.startOne(WOHNUNG, "5a", "learn");
   h.app.run.article("das");
   h.app.run.submitTyped("Wohnung");
   assert.equal(view(h).fb!.correct, false);
   assert.equal(view(h).fb!.given, "das Wohnung");
   // level 5 asks no article: the text alone
-  h.app.run.startOne(WOHNUNG, "5", "learn");
+  h.startOne(WOHNUNG, "5", "learn");
   h.app.run.submitTyped(" wohnung");
   assert.equal(view(h).fb!.correct, true);
   assert.equal(view(h).fb!.given, "wohnung");
@@ -157,7 +157,7 @@ test("the answer given is the article and the trimmed text (submitTyped)", async
 
 test("vowels: a letter fills the selected blank and the selection moves on; a filled blank tapped is cleared and selected; Backspace clears the one before; check judges once (fillVowel, vblank, clearVowel, checkVowels)", async () => {
   const h = await open();
-  h.app.run.startOne(LONG, "2", "learn");
+  h.startOne(LONG, "2", "learn");
   const v = ex(h, "2").vowels;
   assert.equal(v.blanks.length, 4);
   assert.equal(v.sel, 0);
@@ -191,7 +191,7 @@ test("vowels: a letter fills the selected blank and the selection moves on; a fi
   assert.deepEqual(v.filled, [null, null, wrong, null]);
 
   // every blank right: right, nothing given; when all are filled the selection is gone
-  h.app.run.startOne(LONG, "2", "learn");
+  h.startOne(LONG, "2", "learn");
   const r = ex(h, "2").vowels;
   for (const c of r.need) h.app.run.vowel(c);
   assert.equal(r.sel, null);
@@ -205,7 +205,7 @@ test("vowels: a letter fills the selected blank and the selection moves on; a fi
 
 test("letters: a tile fills the first free slot, a placed letter tapped frees its slot, check needs the article (tile, slot, check-tiles)", async () => {
   const h = await open();
-  h.app.run.startOne(WOHNUNG, "3", "learn");
+  h.startOne(WOHNUNG, "3", "learn");
   const x = ex(h, "3");
   const tl = x.tiles;
   assert.equal(x.askArticle, true);
@@ -240,7 +240,7 @@ test("letters: a tile fills the first free slot, a placed letter tapped frees it
   assert.equal(view(h).fb!.correct, false); // the letters right, the article wrong
   assert.equal(view(h).fb!.given, "der Wohnung");
 
-  h.app.run.startOne(WOHNUNG, "4", "learn");
+  h.startOne(WOHNUNG, "4", "learn");
   const t4 = ex(h, "4").tiles;
   h.app.run.article("die");
   const used = new Set<number>();
@@ -257,13 +257,13 @@ test("letters: a tile fills the first free slot, a placed letter tapped frees it
 test("the article exercise: the tap is the answer; either article of a noun with two (art-answer)", async () => {
   const h = await open();
   for (const a of ["der", "die"] as const) {
-    h.app.run.startOne(SEE, "art");
+    h.startOne(SEE, "art");
     h.app.run.artAnswer(a);
     assert.equal(ex(h, "art").article, a);
     assert.equal(view(h).fb!.correct, true);
     assert.equal(view(h).fb!.given, `${a} See`);
   }
-  h.app.run.startOne(SEE, "art");
+  h.startOne(SEE, "art");
   h.app.run.artAnswer("das");
   assert.equal(view(h).fb!.correct, false);
   assert.equal(view(h).fb!.given, "das See");
@@ -276,7 +276,7 @@ test("the article exercise: the tap is the answer; either article of a noun with
 test("forms choice: a pick answers the slot (fchoose)", async () => {
   const h = await open();
   h.S.learn.progress[SEIN] = word(5);
-  h.app.run.startOne(SEIN, "fc", "learn");
+  h.startOne(SEIN, "fc", "learn");
   const x = ex(h, "fc");
   const sit = x.sit;
   const wrong = x.options.findIndex((o) => !o.ok);
@@ -296,7 +296,7 @@ test("forms choice: a pick answers the slot (fchoose)", async () => {
 test("forms typing: another form of the verb is wrong with a note, empty is a note, Enter on a shown slot goes on (submitSlot)", async () => {
   const h = await open();
   h.S.learn.progress[SEIN] = word(6);
-  h.app.run.startOne(SEIN, "ft", "learn");
+  h.startOne(SEIN, "ft", "learn");
   const x = ex(h, "ft");
   const sit = x.sit;
   const days = JSON.stringify(h.S.days);
@@ -330,7 +330,7 @@ test("the gaps: Enter moves to an empty later gap, a gap left empty is a note, a
   // the du slot of aufstehen: "Wann [[stehst]] du [[auf]]?"
   const h = await open();
   h.S.learn.progress[AUF] = word(7, { n: 3 });
-  h.app.run.startOne(AUF, "fs", "learn");
+  h.startOne(AUF, "fs", "learn");
   const x = ex(h, "fs");
   assert.deepEqual(x.targets, ["stehst", "auf"]);
   assert.deepEqual(h.app.run.submitGaps(["stehe", ""], 0), { keep: true, focus: 1 });
@@ -350,7 +350,7 @@ test("the gaps: Enter moves to an empty later gap, a gap left empty is a note, a
   // the right pair
   const r = await open();
   r.S.learn.progress[AUF] = word(7, { n: 3 });
-  r.app.run.startOne(AUF, "fs", "learn");
+  r.startOne(AUF, "fs", "learn");
   r.app.run.submitGaps(["Stehst", "auf"], -1);
   assert.equal(view(r).fb!.correct, true);
   assert.equal(view(r).fb!.wrongForm, false);
@@ -358,7 +358,7 @@ test("the gaps: Enter moves to an empty later gap, a gap left empty is a note, a
   // another verb in the gaps: one retry, the translation open and the bulb at its first stage
   const o = await open();
   o.S.learn.progress[AUF] = word(7, { n: 3 });
-  o.app.run.startOne(AUF, "fs", "learn");
+  o.startOne(AUF, "fs", "learn");
   const y = ex(o, "fs");
   assert.deepEqual(o.app.run.submitGaps(["fährst", "zurück"], 1), { keep: false, focus: 0 });
   assert.equal(y.retried, true);
@@ -372,14 +372,14 @@ test("the gaps: Enter moves to an empty later gap, a gap left empty is a note, a
   // a part of this verb is no other verb: judged at once
   const p = await open();
   p.S.learn.progress[AUF] = word(7, { n: 3 });
-  p.app.run.startOne(AUF, "fs", "learn");
+  p.startOne(AUF, "fs", "learn");
   assert.equal(p.app.run.submitGaps(["fährst", "auf"], 1), null);
   assert.equal(ex(p, "fs").retried, false);
 
   // one gap: an empty one is "empty"
   const s = await open();
   s.S.learn.progress[SEIN] = word(7);
-  s.app.run.startOne(SEIN, "fs", "learn");
+  s.startOne(SEIN, "fs", "learn");
   const z = ex(s, "fs");
   assert.equal(z.targets.length, 1);
   assert.deepEqual(s.app.run.submitGaps([" "], 0), { keep: true, focus: 0 });
@@ -389,7 +389,7 @@ test("the gaps: Enter moves to an empty later gap, a gap left empty is a note, a
 test("the verb's bulb: the translation, then the infinitive, then used up; one stage without a translation (openFormsHint)", async () => {
   const h = await open();
   h.S.learn.progress[SEIN] = word(7);
-  h.app.run.startOne(SEIN, "fs", "learn");
+  h.startOne(SEIN, "fs", "learn");
   const x = ex(h, "fs");
   assert.ok(h.app.debug!.translations()[SEIN]![x.sentence!.idx]);
   assert.equal(x.hintStage, 0);
@@ -401,7 +401,7 @@ test("the verb's bulb: the translation, then the infinitive, then used up; one s
   assert.equal(x.hintStage, 2);
 
   h.S.learn.progress[HABEN] = word(7);
-  h.app.run.startOne(HABEN, "fs", "learn");
+  h.startOne(HABEN, "fs", "learn");
   const y = ex(h, "fs");
   assert.ok(y.sentence);
   assert.equal(h.app.debug!.translations()[HABEN], undefined);
@@ -419,7 +419,7 @@ test("buttons app.js disables do nothing: a used tile, check with nothing filled
     assert.equal(snapshot(h), before);
   };
   // letters: a used tile, a slot with nothing in it or a fixed one, check with a slot empty
-  h.app.run.startOne(WOHNUNG, "3", "learn");
+  h.startOne(WOHNUNG, "3", "learn");
   const tl = ex(h, "3").tiles;
   h.app.run.tile(tl.tiles[0]!.id);
   same(() => h.app.run.tile(tl.tiles[0]!.id));
@@ -429,19 +429,19 @@ test("buttons app.js disables do nothing: a used tile, check with nothing filled
   h.app.run.article("die");
   same(() => h.app.run.checkTiles());
   // vowels: check with nothing filled; a key that is not on the keyboard; a blank that is not there
-  h.app.run.startOne(LONG, "2", "learn");
+  h.startOne(LONG, "2", "learn");
   const v = ex(h, "2").vowels;
   same(() => h.app.run.checkVowels());
   same(() => h.app.run.vowel("q"));
   same(() => h.app.run.vblank(9));
   same(() => h.app.run.vblank(-1));
   // a choice after the answer, and every input of another screen
-  h.app.run.startOne(WOHNUNG, "1", "learn");
+  h.startOne(WOHNUNG, "1", "learn");
   h.app.run.choose(0);
   assert.ok(view(h).fb);
   same(() => h.app.run.choose(1));
   same(() => h.app.run.submitTyped("Wohnung"));
-  h.app.run.startOne(WOHNUNG, "1", "learn");
+  h.startOne(WOHNUNG, "1", "learn");
   same(() => {
     assert.equal(h.app.run.submitTyped("Wohnung"), null);
     assert.equal(h.app.run.submitSlot("bin"), null);
@@ -459,7 +459,7 @@ test("buttons app.js disables do nothing: a used tile, check with nothing filled
     h.app.run.formsHint();
   });
   // the typed answer after the sheet opened
-  h.app.run.startOne(WOHNUNG, "5", "learn");
+  h.startOne(WOHNUNG, "5", "learn");
   h.app.run.dontKnow();
   same(() => {
     assert.equal(h.app.run.submitTyped("Wohnung"), null);
@@ -467,12 +467,12 @@ test("buttons app.js disables do nothing: a used tile, check with nothing filled
   });
   // the gaps after the answer
   h.S.learn.progress[SEIN] = word(7);
-  h.app.run.startOne(SEIN, "fs", "learn");
+  h.startOne(SEIN, "fs", "learn");
   h.app.run.dontKnow();
   same(() => assert.equal(h.app.run.submitGaps([""], 0), null));
   // the forms typing in a sitting's choice
   h.S.learn.progress[SEIN] = word(5);
-  h.app.run.startOne(SEIN, "fc", "learn");
+  h.startOne(SEIN, "fc", "learn");
   same(() => assert.equal(h.app.run.submitSlot("bin"), null));
 });
 
@@ -483,7 +483,7 @@ test("a gap's sentence carries its text and translation, as the screen shows the
   // level 5: the two sentences of Wohnung take turns, the first translated, the second not
   const seen = new Set<number>();
   for (let k = 0; k < 2; k++) {
-    h.app.run.startOne(WOHNUNG, "5", "learn");
+    h.startOne(WOHNUNG, "5", "learn");
     const s = ex(h, "5").sentence;
     seen.add(s.idx);
     assert.equal(s.text, examples[WOHNUNG]![s.idx]);
@@ -494,13 +494,13 @@ test("a gap's sentence carries its text and translation, as the screen shows the
   assert.equal(ru[WOHNUNG]![0], "Квартира большая.");
   // a verb's gaps: translated (sein), and a verb whose sentences have none (haben)
   h.S.learn.progress[SEIN] = word(7);
-  h.app.run.startOne(SEIN, "fs", "learn");
+  h.startOne(SEIN, "fs", "learn");
   const x = ex(h, "fs").sentence!;
   assert.equal(x.text, examples[SEIN]![x.idx]);
   assert.ok(x.ru);
   assert.equal(x.ru, ru[SEIN]![x.idx]);
   h.S.learn.progress[HABEN] = word(7);
-  h.app.run.startOne(HABEN, "fs", "learn");
+  h.startOne(HABEN, "fs", "learn");
   const y = ex(h, "fs").sentence!;
   assert.equal(y.text, examples[HABEN]![y.idx]);
   assert.equal(y.ru, null);

@@ -231,7 +231,7 @@ test("a word's card: dots, status, set and group, examples with their translatio
   k.app.words.open("kurs-herbst:arbeit");
   assert.equal(card(k).word.id, "kurs-herbst:arbeit");
   same(k, () => k.app.words.open("kurs-herbst:arbeit")); // the card is open: no list
-  k.app.run.startOne("kurs-herbst:arbeit", "art"); // ?debug: the article try over the card
+  k.startOne("kurs-herbst:arbeit", "art"); // ?debug: the article try over the card
   same(k, () => k.app.words.close());
   k.app.run.close();
   k.app.words.close();
@@ -605,7 +605,7 @@ test("route and close end the peek (route, closePeek)", async () => {
   assert.equal(peek(h), null);
   assert.equal(h.app.debug!.peek(), null);
   same(h, () => h.app.peek.open("Wohnung", at)); // no sentence on the statistics
-  h.app.run.startOne(WOHNUNG, "5"); // a sentence of an exercise
+  h.startOne(WOHNUNG, "5"); // a sentence of an exercise
   h.app.peek.open("Wohnung", at);
   assert.deepEqual(h.app.debug!.peek(), { word: "Wohnung", ids: [WOHNUNG] });
   h.app.shell.go("learn");
@@ -635,7 +635,7 @@ test("the peek's backdrop covers the card: its buttons and bulbs do nothing whil
   assert.deepEqual([...card(h).hints], [`${WOHNUNG}:0`]);
 
   // in an exercise: the bulb under the sheet does nothing
-  h.app.run.startOne(WOHNUNG, "5");
+  h.startOne(WOHNUNG, "5");
   h.app.peek.open("Wohnung", at);
   const before = JSON.stringify(h.value(h.app.run.state));
   h.app.run.hint(`${WOHNUNG}:1`);
@@ -646,8 +646,8 @@ test("the peek's backdrop covers the run: no button or key of an exercise acts u
   const h = await harness({ storage: BOTH });
   const r = h.app.run;
   const look = (): string => JSON.stringify([h.S, h.writes, h.value(r.state), h.value(h.app.shell.state), peek(h)]);
-  const covered = (id: string, level: Parameters<typeof r.startOne>[1], cmds: (() => unknown)[]): void => {
-    r.startOne(id, level, "learn");
+  const covered = (id: string, level: Parameters<H["startOne"]>[1], cmds: (() => unknown)[]): void => {
+    h.startOne(id, level, "learn");
     h.app.peek.open("Wohnung", { start: false, mark: false, own: id });
     assert.ok(peek(h), `${id} ${level}: the peek is open`);
     for (const fn of cmds) {
@@ -669,7 +669,7 @@ test("the peek's backdrop covers the run: no button or key of an exercise acts u
   covered(SEIN, "fs", [() => r.submitGaps(["bin"], 0), () => r.formsHint(), () => r.hint(`${SEIN}:0`)]);
 
   // the sheet's "next" (a sentence shows on the sheet)
-  r.startOne(WOHNUNG, "1", "learn");
+  h.startOne(WOHNUNG, "1", "learn");
   r.dontKnow();
   assert.ok(h.value(r.state)!.fb);
   h.app.peek.open("Wohnung", { start: false, mark: false, own: WOHNUNG });

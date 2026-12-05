@@ -5,6 +5,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { Readable } from "../../src/app/observable.ts";
+import type { Run } from "../../src/app/run.ts";
 import type { WordsView } from "../../src/app/words.ts";
 import * as E from "../../src/domain/engine.ts";
 import type { Track } from "../../src/domain/engine.ts";
@@ -191,7 +192,7 @@ test("setTranslations replaces them all; it draws again while a sentence is on t
     ["Квартира большая.", null],
   );
   // an exercise on the screen
-  h.app.run.startOne(WOHNUNG, "5");
+  h.startOne(WOHNUNG, "5");
   assert.equal(
     notified(h.app.run.state, () => da1.setTranslations(data)),
     1,
@@ -239,6 +240,27 @@ test("the debug buttons: a level placed with its label in a toast, the article e
   h.app.peek.open("Wohnung", { start: false, mark: false, own: WOHNUNG });
   same(h, () => da1.level(WOHNUNG, 2));
   same(h, () => da1.tryArt(WOHNUNG));
+});
+
+// A type that is `true` exactly when T has the key K.
+type HasKey<T, K extends PropertyKey> = K extends keyof T ? true : false;
+
+test("one exercise of one word is only the debug button's try: ui's run commands have no startOne (startOne, debug-try)", async () => {
+  // checked by the type check: app.run (ui's commands) cannot start one exercise of a word, in any mode
+  const publicStartOne: HasKey<Run, "startOne"> = false;
+  assert.equal(publicStartOne, false);
+  // the one way in is the word card's debug button, a one-off run that stores nothing
+  const h = await harness();
+  h.app.shell.route("#words");
+  h.app.words.open(WOHNUNG);
+  const stored = JSON.stringify(h.S);
+  h.writes.length = 0;
+  h.app.debug!.tryArt(WOHNUNG);
+  assert.equal(h.value(h.app.run.state)!.mode, "try");
+  h.app.run.artAnswer("der"); // wrong: it is "die Wohnung"
+  h.app.run.next();
+  assert.equal(h.value(h.app.run.state), null);
+  assert.equal(JSON.stringify(h.S), stored);
 });
 
 test("without ?debug there is no da1 and no debug section (DEBUG)", async () => {
