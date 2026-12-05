@@ -166,3 +166,14 @@ them). Beyond that:
 
 Kept as on `main`: a `put` that fails in the middle of an import leaves the sets stored before it, though
 `sets.saveFail` says nothing changed; the progress is not applied.
+
+## The screens
+
+### Where the new page differs from `app.js`
+
+`src/ui/` draws what `app.js` draws, with the same texts (the browser test compares them at every screenshot).
+Beyond that:
+
+- A toast still showing when the language changes is drawn again in the new language; `app.js` wrote its text
+  once, so it kept the old language until it went (2.4 s). The browser test takes the English settings shot after
+  the toast has gone.

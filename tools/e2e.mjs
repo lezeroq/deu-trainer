@@ -1578,16 +1578,24 @@ await section("word sets (DESIGN 10)", "settings", "sets");
 
 const order = () => page.evaluate(() => window.da1.order().slice());
 const setsMsg = () => page.$eval("#sets-msg", (el) => el.textContent.trim());
+// The message shown before a file is picked: the next waitMsg waits for another one. (The test leaves the page's
+// own elements alone: next.html keeps them between draws.)
+let msgBefore = null;
 const waitMsg = async (part) => {
   await page.waitForFunction(
-    (p) => document.querySelector("#sets-msg")?.textContent.includes(p),
+    (p, before) => {
+      const msg = document.querySelector("#sets-msg")?.textContent.trim();
+      return !!msg?.includes(p) && msg !== before;
+    },
     { timeout: 8000 },
     part,
+    msgBefore,
   );
+  msgBefore = null;
   return setsMsg();
 };
 const upload = async (file) => {
-  await page.evaluate(() => (document.querySelector("#sets-msg").innerHTML = ""));
+  msgBefore = await setsMsg();
   await (await page.$("#set-file")).uploadFile(file);
 };
 await click('[data-act="go"][data-tab="settings"]');
@@ -1669,6 +1677,16 @@ await click('[data-act="go"][data-tab="sets"]');
 
 // add from a link: a relative address on the same server
 await page.type("#set-link", "sets/e2e-kurs.json");
+// typing in the middle of the link keeps the caret: the screen drawn again at each key leaves the field as it is
+const typedLink = await page.$eval("#set-link", (el) => el.value);
+await page.focus("#set-link");
+await page.$eval("#set-link", (el) => el.setSelectionRange(4, 4));
+await page.keyboard.type("x");
+await page.keyboard.press("Backspace");
+check(
+  await page.$eval("#set-link", (el, v) => el.selectionStart === 4 && el.value === v, typedLink),
+  "typing in the middle of the link keeps the caret",
+);
 await click('.link-form [type="submit"]');
 check((await waitMsg("добавлен")).includes("2 слова"), "a set from a relative link is added");
 check((await text('[data-set-block="e2e-kurs"] .set-head small')).includes("sets/e2e-kurs.json"), "the link is shown");
@@ -2398,6 +2416,9 @@ check(
   (await text(".tabbar")).includes(STR.en["tab.learn"]) && (await page.evaluate(() => window.e2eSamePage === true)),
   "the language changes at once",
 );
+// the foreign file's toast goes first: on next.html a toast still showing follows the language, on the old page it
+// keeps its first one (docs/design/IMPLEMENTATION.md, "The screens")
+await page.waitForFunction(() => !document.querySelector("#toast.show"), { timeout: 5000 });
 await shot("settings-en", true);
 check((await text(".tabbar")).includes("Learn"), "English interface");
 

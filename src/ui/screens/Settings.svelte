@@ -127,10 +127,10 @@
     </button>
     {#if $s.confirmReset}<Confirm
         text={t("confirm.reset")}
-        yesAct="reset-do"
-        yesLabel={t("confirm.yes")}
-        onyes={() => app.settings.reset()}
-        oncancel={() => app.settings.cancelReset()}
+        answers={[
+          { label: t("confirm.yes"), look: "danger", act: "reset-do", onpick: () => app.settings.reset() },
+          { label: t("cancel"), act: "confirm-cancel", onpick: () => app.settings.cancelReset() },
+        ]}
       />{/if}
   </div>
 </section>

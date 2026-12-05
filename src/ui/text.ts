@@ -2,13 +2,16 @@
 // writes at the same call site, through src/i18n/ (no Svelte, so the Node tests import it). Markup calls them with
 // view values, so they run again at every change, after the shell has set the language (i18n.svelte.ts).
 import type { Counts } from "../app/catalog.ts";
-import type { NoteCode, SheetHead, SheetNote, Toast } from "../app/codes.ts";
+import type { NoteCode, SetsMessage, SheetHead, SheetNote, Toast } from "../app/codes.ts";
 import type { Badge } from "../app/feedback.ts";
+import type { SetBlock, Source } from "../app/sets.ts";
 import type { Status } from "../app/words.ts";
 import * as F from "../domain/forms.ts";
 import * as SE from "../domain/sets.ts";
+import type { Problem, SetDiff } from "../domain/sets.ts";
 import type { Slot, Title, Word } from "../domain/types.ts";
 import { fmtDay, getLang, hasKey, t, tn } from "../i18n/i18n.ts";
+import type { Key } from "../i18n/i18n.ts";
 
 // A set's or a group's title in the interface language (app.js's titleOf; setTitle passes the id as `fallback`).
 export const titleOf = (title: Title, fallback: string): string => SE.titleText(title, getLang(), fallback);
@@ -104,4 +107,65 @@ export function statusText(s: Status): string {
 export function posText(pos: string): string {
   const key = `pos.${pos}`;
   return hasKey(key) ? t(key) : pos;
+}
+
+// Where a set comes from (app.js's sourceText): built in, a link's host, a file's name.
+export function sourceText(s: Source): string {
+  if (s.kind === "builtin") return t("sets.builtin");
+  return s.kind === "link" ? t("sets.fromLink", { host: s.host }) : t("sets.fromFile", { name: s.name });
+}
+
+// The line under a set's title on Sets (setBlock): its learned words and where it comes from; only where it comes
+// from when its file has problems; the size of a built-in set still loading.
+export function setLineText(line: SetBlock["line"]): string {
+  if (line.kind === "loaded") return `${learnedOf(line.counts)} · ${sourceText(line.source)}`;
+  if (line.kind === "problems") return sourceText(line.source);
+  return `${tn("words", line.count)} · ${t("sets.waiting")}`;
+}
+
+// A problem of a set file ("setErr.<code>" with the problem's details, app.js's problemText).
+export const problemText = (p: Problem): string => t(`setErr.${p.code}` as Key, p);
+
+// What an update changed ("+100 слов, 1 новая группа"); null when nothing did (app.js's changesText).
+export function changesText(d: SetDiff): string | null {
+  if (d.same) return null;
+  const parts: string[] = [];
+  if (d.added) parts.push("+" + tn("words", d.added));
+  if (d.removed) parts.push("−" + tn("words", d.removed));
+  if (d.changed) parts.push(tn("changedWords", d.changed));
+  if (d.groupsAdded) parts.push(tn("newGroups", d.groupsAdded));
+  if (d.groupsRemoved) parts.push(tn("goneGroups", d.groupsRemoved));
+  if (!parts.length) parts.push(t("sets.change.other"));
+  return parts.join(", ");
+}
+
+// The message on Sets after an add, an update or a delete (app.js's setsMessage at each call site): its text and,
+// for a file that did not load, its problems or the browser's error.
+export function setsMessageText(m: SetsMessage): { text: string; list: string[] } {
+  const only = (text: string): { text: string; list: string[] } => ({ text, list: [] });
+  switch (m.code) {
+    case "sets.bad":
+      return { text: t(m.code), list: [...m.problems.map(problemText), ...m.errors] };
+    case "sets.otherId":
+      return only(t(m.code, { id: m.id, want: m.want }));
+    case "sets.builtinId":
+      return only(t(m.code, { id: m.id }));
+    case "sets.saveFail":
+      return only(t(m.code, { why: m.why }));
+    case "sets.fetchFail":
+      return only(t(m.code, { url: m.url, why: m.why }));
+    case "sets.added": {
+      const words = `${tn("words", m.words)}, ${tn("groups", m.groups)}`;
+      return only(t(m.code, { title: titleOf(m.set.title, m.set.id), words }));
+    }
+    case "sets.updated": {
+      const title = titleOf(m.set.title, m.set.id);
+      const ch = changesText(m.changes);
+      return only(ch ? t(m.code, { title, changes: ch }) : t("sets.same", { title }));
+    }
+    case "sets.same":
+      return only(t(m.code, { title: titleOf(m.set.title, m.set.id) }));
+    default:
+      return only(t(m.code));
+  }
 }

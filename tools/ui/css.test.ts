@@ -22,9 +22,11 @@ const MOVED: [number, number][] = [
   [1673, 1675], // .debug (the word card's debug buttons first; Settings' debug section too)
   [1677, 1689], // the title's media block, reduced motion
   [1690, 1703], // settings: the sets that are on, the button to Sets
+  [1704, 1816], // sets: a set's card, its groups, the message, the link form, the note without IndexedDB
   [1817, 2068], // .done-card .btn.small (home); the table of forms; the sittings and the verb's gaps; a tappable word
   [2069, 2123], // the card of a tapped word (the peek)
   [2124, 2159], // the first-start window
+  [2160, 2168], // sets: the address a set comes from
   [2169, 2188], // drills: the right answer in place, the tap layer over the screen
 ];
 

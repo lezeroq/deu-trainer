@@ -5,11 +5,13 @@ import assert from "node:assert/strict";
 import test, { afterEach } from "node:test";
 import { CODES } from "../../src/app/codes.ts";
 import type { NoteCode, SheetHead, SheetNote } from "../../src/app/codes.ts";
+import type { SetDiff } from "../../src/domain/sets.ts";
 import type { Word } from "../../src/domain/types.ts";
-import { setLang, t } from "../../src/i18n/i18n.ts";
+import { setLang, t, tn } from "../../src/i18n/i18n.ts";
 import { harness } from "../app/harness.ts";
 import {
   badgeText,
+  changesText,
   drillName,
   drillTopicText,
   formsHintLabel,
@@ -18,9 +20,13 @@ import {
   learnedOf,
   noteText,
   posText,
+  problemText,
+  setLineText,
+  setsMessageText,
   sheetHeadText,
   sheetNoteText,
   slotLabel,
+  sourceText,
   statusText,
   titleOf,
   toastText,
@@ -196,4 +202,106 @@ test("a part of speech by its name, else as it is (posText)", () => {
   assert.equal(posText("xyz"), "xyz");
   setLang("en");
   assert.equal(posText("noun"), "noun");
+});
+
+// what diffSets counts when nothing changed
+const NONE: SetDiff = { added: 0, removed: 0, changed: 0, groupsAdded: 0, groupsRemoved: 0, other: false, same: true };
+
+test("what changed in a set (changesText)", () => {
+  assert.equal(changesText(NONE), null);
+  assert.equal(changesText({ ...NONE, same: false, added: 2, removed: 1 }), "+2 слова, −1 слово");
+  assert.equal(
+    changesText({ ...NONE, same: false, added: 5, changed: 1, groupsAdded: 1, groupsRemoved: 2 }),
+    "+5 слов, 1 слово изменено, 1 новая группа, 2 группы удалены",
+  );
+  assert.equal(changesText({ ...NONE, same: false, other: true }), t("sets.change.other"));
+  assert.equal(changesText({ ...NONE, same: false, other: true }), "названия или порядок");
+  setLang("en");
+  assert.equal(changesText({ ...NONE, same: false, added: 1, groupsAdded: 2 }), "+1 word, 2 new groups");
+});
+
+test("where a set comes from (sourceText)", () => {
+  assert.equal(sourceText({ kind: "builtin" }), "встроенный");
+  assert.equal(sourceText({ kind: "link", host: "raw.githubusercontent.com" }), "ссылка raw.githubusercontent.com");
+  assert.equal(sourceText({ kind: "link", host: "x.org" }), t("sets.fromLink", { host: "x.org" }));
+  assert.equal(sourceText({ kind: "file", name: "kurs.json" }), "файл kurs.json");
+  setLang("en");
+  assert.equal(sourceText({ kind: "file", name: "?" }), "file ?");
+});
+
+test("a problem of a set file (problemText)", () => {
+  assert.equal(problemText({ code: "wordMissing", n: 2, word: "c", field: "ru" }), "Слово 2 (c): нет поля «ru»");
+  assert.equal(problemText({ code: "tooBig", mb: 5 }), "Файл больше 5 МБ");
+  assert.equal(problemText({ code: "title" }), "Нет «title»");
+  setLang("en");
+  assert.equal(problemText({ code: "wordMissing", n: 2, word: "c", field: "ru" }), "Word 2 (c): no “ru”");
+});
+
+test("the line under a set's title (setBlock)", () => {
+  const counts = { fresh: 5, learning: 3, learned: 2, mastered: 4, total: 14 };
+  assert.equal(setLineText({ kind: "loaded", counts, source: { kind: "builtin" } }), "выучено 6 из 14 · встроенный");
+  assert.equal(setLineText({ kind: "problems", source: { kind: "file", name: "a.json" } }), "файл a.json");
+  assert.equal(setLineText({ kind: "waiting", count: 1201 }), `${tn("words", 1201)} · загружается…`);
+  setLang("en");
+  assert.equal(setLineText({ kind: "waiting", count: 1 }), "1 word · loading…");
+});
+
+test("the Sets messages (setsMessage)", () => {
+  const set = { id: "kurs-herbst", title: { ru: "Курс: осень", en: "Course: autumn" } };
+  const bad = { text: "Набор не загружен, ничего не изменено:" };
+  assert.deepEqual(
+    setsMessageText({
+      ok: false,
+      code: "sets.bad",
+      problems: [
+        { code: "wordMissing", n: 2, word: "c", field: "ru" },
+        { code: "more", count: 3 },
+      ],
+      errors: [],
+    }),
+    { ...bad, list: ["Слово 2 (c): нет поля «ru»", "…и ещё 3"] },
+  );
+  assert.deepEqual(setsMessageText({ ok: false, code: "sets.bad", problems: [], errors: ["NotReadableError"] }), {
+    ...bad,
+    list: ["NotReadableError"],
+  });
+  const only = (text: string) => ({ text, list: [] });
+  assert.deepEqual(
+    setsMessageText({ ok: false, code: "sets.otherId", id: "a", want: "b" }),
+    only("В файле набор «a», а обновляется «b». Ничего не изменено."),
+  );
+  assert.deepEqual(
+    setsMessageText({ ok: false, code: "sets.builtinId", id: "a1-core" }),
+    only("«a1-core» — встроенный набор, его нельзя заменить."),
+  );
+  assert.deepEqual(setsMessageText({ ok: false, code: "sets.noDb" }), only(t("sets.noDb")));
+  assert.deepEqual(setsMessageText({ ok: false, code: "sets.badLink" }), only("Это не адрес файла в интернете."));
+  assert.deepEqual(
+    setsMessageText({ ok: false, code: "sets.saveFail", why: "QuotaExceededError" }),
+    only("Не удалось сохранить набор (QuotaExceededError). Ничего не изменено."),
+  );
+  assert.deepEqual(
+    setsMessageText({ ok: false, code: "sets.fetchFail", url: "http://x.org/k.json", why: "HTTP 404" }),
+    only("Не удалось загрузить http://x.org/k.json (HTTP 404). Ничего не изменено."),
+  );
+  assert.deepEqual(
+    setsMessageText({ ok: true, code: "sets.added", set, words: 7, groups: 2 }),
+    only("Набор «Курс: осень» добавлен: 7 слов, 2 группы"),
+  );
+  assert.deepEqual(
+    setsMessageText({
+      ok: true,
+      code: "sets.updated",
+      set,
+      changes: { ...NONE, same: false, added: 2, groupsAdded: 1 },
+    }),
+    only("Набор «Курс: осень» обновлён: +2 слова, 1 новая группа"),
+  );
+  assert.deepEqual(setsMessageText({ ok: true, code: "sets.same", set }), only("Набор «Курс: осень»: без изменений"));
+  assert.deepEqual(setsMessageText({ ok: true, code: "sets.deleted" }), only("Набор удалён"));
+  setLang("en");
+  assert.deepEqual(
+    setsMessageText({ ok: true, code: "sets.added", set, words: 1, groups: 1 }),
+    only("Set “Course: autumn” added: 1 word, 1 group"),
+  );
 });
