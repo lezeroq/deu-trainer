@@ -9,6 +9,8 @@ WEB ?= dist
 # the screens next.html has so far (comma-separated keys, tools/e2e.mjs): its pass stops before the first section
 # that needs another one
 NEXT_SCREENS ?= shell,home,exercise,forms,drills,words,stats,settings,sets
+# what `make main-app` builds: main's app, unchanged, the reference of the parity comparison
+MAIN_REF ?= main
 # every Node script of tools/ runs through the .ts hook (tools/ts-hooks.mjs), so it may import src/**/*.ts on any
 # Node 22: Ubuntu's node cannot strip types (docs/design/IMPLEMENTATION.md). The path is absolute: it works from
 # any folder. tools/build_app.py runs tools/check_sets.mjs the same way.
@@ -17,7 +19,8 @@ PYFILES := tools/build_app.py tools/test_build_app.py tools/build_lessons.py too
 	tools/validate_words.py tools/fsrs_vectors.py tools/deploy/test_workflow.py
 
 .DEFAULT_GOAL := app
-.PHONY: app setup lint typecheck format test validate simulate check check-sets serve e2e e2e-run icons clean help
+.PHONY: app setup lint typecheck format test validate simulate check check-sets serve e2e e2e-run main-app icons clean \
+	help
 
 help:  ## list the targets
 	@grep -E '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | sed 's/:.*## /\t/' | expand -t 12
@@ -77,6 +80,18 @@ e2e-run:  ## click through the build in $(WEB) without building: the old page, n
 	$(NODE) tools/e2e.mjs $(WEB) build/e2e $(PORT)
 	$(NODE) tools/e2e.mjs $(WEB) build/e2e/next $(PORT) next.html $(NEXT_SCREENS)
 	$(NODE) tools/e2e_texts.mjs build/e2e build/e2e/next
+
+# main's app as main builds it (Python and node, no Vite): from a detached worktree build/main-src of $(MAIN_REF),
+# removed again whether the build passed or not (the recipe keeps the build's exit status)
+main-app:  ## build $(MAIN_REF)'s app, unchanged, into build/main/deu-trainer (the reference of the parity comparison)
+	git worktree remove --force build/main-src 2>/dev/null || true
+	rm -rf build/main-src
+	git worktree prune
+	rm -rf build/main
+	git worktree add --detach build/main-src $(MAIN_REF)
+	status=0; (cd build/main-src && $(PYTHON) tools/build_app.py $(abspath build/main)/deu-trainer) || status=$$?; \
+		git worktree remove --force build/main-src; git worktree prune; exit $$status
+	@echo "main-app: $(MAIN_REF) is $$(git rev-parse $(MAIN_REF))"
 
 icons:  ## render the PNG icons from app/icons/icon.svg and assets/icon-square.svg
 	$(NODE) tools/render_icons.mjs

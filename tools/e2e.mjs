@@ -11,6 +11,14 @@
 // deu-trainer/sets/e2e-kurs.json whose content the test changes, and a second, cross-origin server at <port>+1.
 // Set CHROME to the browser binary if it is not /usr/bin/google-chrome.
 //
+// Every page the test opens is the same in every run (`prepare`): `new Date()` and `Date.now()` are frozen at
+// E2E_NOW (default 2026-11-28T10:00:00+01:00), Math.random is mulberry32 seeded with E2E_SEED (default 1, again from
+// the seed in every new document), the time zone is E2E_TZ (default Europe/Berlin). E2E_STILL=1 also turns motion
+// off (prefers-reduced-motion) and hides the caret, for screenshots compared pixel by pixel. E2E_REF=1 marks a run
+// against main's build (`make main-app`): the checks of the new page only are skipped, and a failed check does not
+// fail the exit status (only a crash does). Each run also writes <screenshot-dir>/layout.json (the boxes of the
+// visible elements and the rectangles that show the version, at each screenshot) and problems.json.
+//
 // The app is opened with ?debug, which exposes window.da1 (jump a word to a level, shift the clock, fake
 // history, read the current exercise) so that every level can be reached and answered on purpose.
 import puppeteer from "puppeteer-core";
@@ -27,6 +35,14 @@ const PORT = +(process.argv[4] || 8789);
 const PAGE = process.argv[5] || "";
 const SCREENS = new Set((process.argv[6] || "").split(",").filter(Boolean));
 const CHROME = process.env.CHROME || "/usr/bin/google-chrome";
+const NOW = Date.parse(process.env.E2E_NOW || "2026-11-28T10:00:00+01:00");
+const SEED = +(process.env.E2E_SEED || 1);
+const TZ = process.env.E2E_TZ || "Europe/Berlin";
+const STILL = process.env.E2E_STILL === "1";
+const REF = process.env.E2E_REF === "1";
+if (Number.isNaN(NOW) || !Number.isInteger(SEED)) throw new Error("E2E_NOW must be a date-time, E2E_SEED an integer");
+// the build's version: the elements that show it are masked in the pixel comparison (layout.json)
+const VERSION = /VERSION = "([^"]+)"/.exec(fs.readFileSync(path.join(WEB, "deu-trainer/js/version.js"), "utf8"))[1];
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
 
@@ -74,7 +90,8 @@ function serveStatic(req, res) {
   }
   if (url.pathname === "/") {
     res.writeHead(200, { "content-type": "text/html" });
-    return res.end("<!doctype html><title>e2e</title>");
+    // no icon: the browser asks for none (a missing /favicon.ico would be a failed response)
+    return res.end('<!doctype html><title>e2e</title><link rel="icon" href="data:,">');
   }
   const rel = decodeURIComponent(url.pathname);
   let file = path.join(WEB, rel);
@@ -118,20 +135,94 @@ const byAnswer = (w) => words.find((x) => x.w === w);
 const defaultSet = sets.find((s) => s.default);
 const firstWords = words.filter((w) => w.set === defaultSet.id);
 
-const browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ["--no-sandbox"] });
-const page = await browser.newPage();
-await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+/* ---------------- the pages: one clock, one random sequence, one time zone ---------------- */
+
+// Runs in every new document of a prepared page, before the page's own scripts. `Date` becomes a subclass whose
+// `new Date()` and `Date.now()` give `now` (with `tick`, `now` plus the time since the document started); any other
+// use of `Date` is the real one. `Math.random` is mulberry32 from `seed`. With `still` no element shows a caret.
+function determinism({ now, seed, still, tick }) {
+  const Real = Date;
+  const start = performance.now();
+  const clock = tick ? () => now + Math.floor(performance.now() - start) : () => now;
+  class Frozen extends Real {
+    constructor(...args) {
+      if (args.length) super(...args);
+      else super(clock());
+    }
+    static now() {
+      return clock();
+    }
+    // a date made by the browser itself (structuredClone, IndexedDB) is a Date too
+    static [Symbol.hasInstance](x) {
+      return x instanceof Real;
+    }
+  }
+  // `Date()` called as a function gives the current time as a string, as the real one does
+  window.Date = new Proxy(Frozen, { apply: () => new Real(clock()).toString() });
+  let a = seed >>> 0;
+  Math.random = () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  if (still)
+    document.addEventListener("DOMContentLoaded", () => {
+      const style = document.createElement("style");
+      style.textContent = "* { caret-color: transparent !important; }";
+      document.head.append(style);
+    });
+}
+// The media features of every page: with E2E_STILL no motion; `scheme` sets prefers-color-scheme (null: the
+// browser's). Each call replaces all of them, so the dark-theme check goes through this too.
+const media = (p, scheme = null) =>
+  p.emulateMediaFeatures([
+    ...(STILL ? [{ name: "prefers-reduced-motion", value: "reduce" }] : []),
+    ...(scheme ? [{ name: "prefers-color-scheme", value: scheme }] : []),
+  ]);
+// A page as the test opens it: phone size with touch, the time zone, the frozen clock and the seeded random (from
+// E2E_NOW, or `opts.now` for this page; `opts.tick` lets its clock run on from there), still with E2E_STILL.
+async function prepare(p, opts = {}) {
+  await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+  await p.emulateTimezone(TZ);
+  await media(p);
+  await p.evaluateOnNewDocument(determinism, { now: opts.now ?? NOW, seed: SEED, still: STILL, tick: !!opts.tick });
+}
 const problems = [];
-page.on("console", (m) => {
-  // a failed response is reported (or allowed) by the "response" handler below
-  if (m.type() === "error" && !m.text().startsWith("Failed to load resource")) problems.push("console: " + m.text());
+// What every page reports: console errors, crashes and failed responses; `label` names a page other than the main
+// one in its problems.
+function watch(p, label = "") {
+  const at = label ? ` (${label})` : "";
+  p.on("console", (m) => {
+    // a failed response is reported (or allowed) by the "response" handler below
+    if (m.type() === "error" && !m.text().startsWith("Failed to load resource"))
+      problems.push(`console${at}: ${m.text()}`);
+  });
+  p.on("pageerror", (e) => problems.push(`pageerror${at}: ${e.message}`));
+  // the test asks for one missing set file on purpose; any other failed response is a problem
+  p.on("response", (r) => {
+    if (r.status() >= 400 && !r.url().endsWith("/sets/missing.json"))
+      problems.push(`HTTP ${r.status()}${at}: ${r.url()}`);
+  });
+}
+// Still screenshots are drawn whole: with partial raster an edge's anti-aliasing next to what changed just before
+// can keep a pixel of a frame drawn in between, a level or two off, by the machine's speed.
+const browser = await puppeteer.launch({
+  executablePath: CHROME,
+  headless: true,
+  args: ["--no-sandbox", ...(STILL ? ["--disable-partial-raster"] : [])],
 });
-page.on("pageerror", (e) => problems.push("pageerror: " + e.message));
+// A prepared page in a fresh browser context (its own storage and service workers); `opts.name` labels its problems.
+async function newPage(opts = {}) {
+  const p = await (await browser.createBrowserContext()).newPage();
+  await prepare(p, opts);
+  watch(p, opts.name ?? "page");
+  return p;
+}
+const page = await browser.newPage();
+await prepare(page);
+watch(page);
 page.on("requestfailed", (r) => problems.push("requestfailed: " + r.url()));
-// the test asks for one missing set file on purpose; any other failed response is a problem
-page.on("response", (r) => {
-  if (r.status() >= 400 && !r.url().endsWith("/sets/missing.json")) problems.push(`HTTP ${r.status()}: ${r.url()}`);
-});
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -178,10 +269,42 @@ function a11yProblems() {
   return bad;
 }
 
+// The layout at a screenshot, in the page: every visible element of the body (a client rect that is not empty, not
+// `visibility: hidden`) outside svg, script, style and noscript, in document order, as its key
+// (tag#id.class[data-act="…"]), its text (trimmed, 80 characters) and its box; and the rectangles of the elements
+// whose own text shows `version` (masked in the pixel comparison). Boxes in page coordinates, whole pixels.
+function layoutOf(version) {
+  const box = (r) => ({
+    x: Math.round(r.left + scrollX),
+    y: Math.round(r.top + scrollY),
+    w: Math.round(r.width),
+    h: Math.round(r.height),
+  });
+  const visible = (el) => {
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden";
+  };
+  const keyOf = (el) =>
+    el.tagName.toLowerCase() +
+    (el.id ? "#" + el.id : "") +
+    [...el.classList].map((c) => "." + c).join("") +
+    (el.dataset?.act ? `[data-act="${el.dataset.act}"]` : "");
+  const boxes = [];
+  const masks = [];
+  for (const el of document.body.querySelectorAll("*")) {
+    if (el.closest("svg, script, style, noscript") || !visible(el)) continue;
+    boxes.push({ key: keyOf(el), text: el.textContent.trim().slice(0, 80), ...box(el.getBoundingClientRect()) });
+    const own = [...el.childNodes].filter((c) => c.nodeType === Node.TEXT_NODE).map((c) => c.textContent);
+    if (own.join("").includes(version)) masks.push(box(el.getBoundingClientRect()));
+  }
+  return { boxes, masks };
+}
+
 let n = 0;
 // The visible text of the page at each screenshot, by "<name>#<k>" (the k-th shot of that name), compared with the
-// other pass by tools/e2e_texts.mjs.
+// other pass by tools/e2e_texts.mjs; its layout (layoutOf) under the same key.
 const texts = {};
+const layouts = {};
 const shots = {};
 const shot = async (name, full = false) => {
   await sleep(250);
@@ -198,6 +321,7 @@ const shot = async (name, full = false) => {
     else if (gone) gone.setAttribute("style", style);
     return visible;
   });
+  layouts[`${name}#${shots[name]}`] = await page.evaluate(layoutOf, VERSION);
   if (PAGE) for (const p of await page.evaluate(a11yProblems)) problems.push(`a11y (${name}): ${p}`);
 };
 const click = async (sel) => {
@@ -212,16 +336,19 @@ const check = (cond, msg) => {
 };
 // The page has every one of these screens (the old page has them all).
 const has = (...keys) => !PAGE || keys.every((k) => SCREENS.has(k));
-// The end of the run: the problems found and the number of screenshots; the exit code says whether there were any.
+// The end of the run: the problems found and the number of screenshots; the exit code says whether there were any
+// (with E2E_REF it is 0: the reference run records its problems, `make parity` compares them).
 async function finish() {
   fs.writeFileSync(`${OUT}/texts.json`, JSON.stringify(texts, null, 1) + "\n");
+  fs.writeFileSync(`${OUT}/layout.json`, JSON.stringify(layouts, null, 1) + "\n");
   await browser.close();
   server.close();
   crossServer.close();
   const real = problems.filter((p) => !(p.startsWith("requestfailed") && p.includes("offline")));
+  fs.writeFileSync(`${OUT}/problems.json`, JSON.stringify(real, null, 1) + "\n");
   console.log(real.length ? "\nPROBLEMS:\n" + real.join("\n") : "\nno problems");
   console.log(`${n} screenshots in ${OUT}`);
-  process.exit(real.length ? 1 : 0);
+  process.exit(real.length && !REF ? 1 : 0);
 }
 // Each section starts with this: when the page lacks a screen it needs, the run ends here.
 async function section(title, ...needs) {
@@ -2586,13 +2713,13 @@ await shot("dark-sets", true);
 // "system" follows the phone
 await click('[data-act="go"][data-tab="settings"]');
 await click('[data-act="set-theme"][data-v="system"]');
-await page.emulateMediaFeatures([{ name: "prefers-color-scheme", value: "dark" }]);
+await media(page, "dark");
 await shot("dark-system-settings");
 check(
   await page.evaluate(() => getComputedStyle(document.body).backgroundColor !== "rgb(242, 245, 244)"),
   "system theme follows prefers-color-scheme: dark",
 );
-await page.emulateMediaFeatures([{ name: "prefers-color-scheme", value: "light" }]);
+await media(page, "light");
 await click('[data-act="set-lang"][data-v="ru"]');
 
 /* ---------------- persistence and offline ---------------- */
@@ -2640,9 +2767,7 @@ await section("stored progress, and an imported backup", "settings", "sets", "wo
 // A fresh device (no storage) gets the first-start window, which is answered with "switch on" unless
 // `welcome` is "keep".
 async function freshProfile(name, storage = {}, { welcome = "on" } = {}) {
-  const p = await (await browser.createBrowserContext()).newPage();
-  await p.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
-  p.on("pageerror", (e) => problems.push(`pageerror (${name}): ${e.message}`));
+  const p = await newPage({ name });
   await p.goto(new URL("/", BASE).href);
   await p.evaluate((raw) => {
     localStorage.clear();
@@ -2835,7 +2960,8 @@ const storageOf = (p) => p.evaluate(() => ({ ...localStorage }));
 
 /* ---------------- the page of the new interface ---------------- */
 
-// The old page's run only (the next pass is the other page). next.html (src/main.ts) is built next to the old app.
+// The old page's run only (the next pass is the other page; main's build, E2E_REF, has no next.html). next.html
+// (src/main.ts) is built next to the old app.
 // Each page in a fresh profile seeded with the stored progress of tools/fixtures/progress-v2.json (as freshProfile
 // seeds it). With ?debug both pages give the same `da1` helpers; once every built-in set is loaded on both, they
 // must read the same (the fixture has a due word, so `state` also shows that the new home wakes due words as the
@@ -2843,12 +2969,10 @@ const storageOf = (p) => p.evaluate(() => ({ ...localStorage }));
 // exports. A console error or a crash on either page is a problem. Then the main page, which the old app's service
 // worker controls, opens next.html, online and offline: the service worker answers it with next.html itself, not
 // with the old page.
-if (!PAGE) {
+if (!PAGE && !REF) {
   const fixture = JSON.parse(fs.readFileSync(new URL("fixtures/progress-v2.json", import.meta.url)));
   const open = async (path) => {
-    const p = await (await browser.createBrowserContext()).newPage();
-    p.on("console", (m) => m.type() === "error" && problems.push(`console (${path}): ${m.text()}`));
-    p.on("pageerror", (e) => problems.push(`pageerror (${path}): ${e.message}`));
+    const p = await newPage({ name: path });
     await p.goto(new URL("/", BASE).href);
     await p.evaluate((raw) => {
       localStorage.clear();
@@ -2881,32 +3005,25 @@ if (!PAGE) {
     check(a[k] === b[k], `next.html?debug: da1.${k} as on the old page${diff}`);
   }
   // The writing helpers on both pages: the first word of the order at level 5 and next, a day later every word
-  // resting. The pages' clocks are pinned to one time so the words' `t` match; the export's `exported` is real time
-  // on both (not the shifted day), so it is compared within an hour.
-  const at = Date.now();
+  // resting. Both pages' clocks are frozen at the same time, so the words' `t` match; the export's `exported` is
+  // that time on both (not the shifted day), compared within an hour.
   const write = (p) =>
-    p.evaluate((now) => {
+    p.evaluate(() => {
       const da1 = window.da1;
-      const realNow = Date.now;
-      Date.now = () => now;
-      try {
-        const id = da1.order()[0];
-        da1.setLevel(id, 5);
-        da1.again(id);
-        da1.shiftDays(1);
-        da1.restAll();
-        const { exported, ...data } = da1.exportData();
-        return {
-          state: JSON.stringify(da1.state),
-          today: JSON.stringify(da1.today()),
-          exportData: JSON.stringify(data),
-          updateChecks: JSON.stringify(da1.updateChecks()),
-          exported,
-        };
-      } finally {
-        Date.now = realNow;
-      }
-    }, at);
+      const id = da1.order()[0];
+      da1.setLevel(id, 5);
+      da1.again(id);
+      da1.shiftDays(1);
+      da1.restAll();
+      const { exported, ...data } = da1.exportData();
+      return {
+        state: JSON.stringify(da1.state),
+        today: JSON.stringify(da1.today()),
+        exportData: JSON.stringify(data),
+        updateChecks: JSON.stringify(da1.updateChecks()),
+        exported,
+      };
+    });
   const { exported: a1, ...c } = await write(old);
   const { exported: b1, ...d } = await write(next);
   check(
