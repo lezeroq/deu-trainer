@@ -7,6 +7,7 @@ import * as X from "../domain/exercises.ts";
 import type { ExerciseId, SentencePart, Verdict } from "../domain/exercises.ts";
 import * as F from "../domain/forms.ts";
 import type { Article, Conj, Slot, Word, WordState } from "../domain/types.ts";
+import type { Sentence } from "./catalog.ts";
 import type { NoteCode } from "./codes.ts";
 import type { Ctx } from "./context.ts";
 import type { Rng } from "./ports.ts";
@@ -44,7 +45,9 @@ export interface ExerciseBase {
   note: NoteCode | null;
 }
 
-export type GapSentence = { idx: number; parts: SentencePart[] };
+// The sentence of a gap exercise (levels 5 and the verb's step 8) as views carry a sentence (Decision 12): its text,
+// index and translation (read when the exercise is built), and its parts with the gaps marked.
+export type GapSentence = Sentence & { parts: SentencePart[] };
 
 export type Exercise = ExerciseBase &
   (
@@ -134,7 +137,8 @@ export function buildExercise(c: Ctx, id: string, level: ExerciseId, item: Drill
     else {
       c.state.lastSentence.set(id, i);
       const parts = X.parseSentence(list[i]!);
-      ex = { ...base, screen: "5", sentence: { idx: i, parts }, target: parts.find((p) => p.mark)!.mark!, typed: null };
+      const sentence = { text: list[i]!, idx: i, ru: c.catalog.translation(id, i), parts };
+      ex = { ...base, screen: "5", sentence, target: parts.find((p) => p.mark)!.mark!, typed: null };
     }
   } else if (level === "5a") ex = { ...base, screen: "5a", target: word.w, typed: null };
   else if (level === X.ART)
@@ -187,7 +191,7 @@ function buildFormGap(c: Ctx, base: ExerciseBase, e: WordState | undefined): Exe
   return {
     ...base,
     screen: "fs",
-    sentence: { idx: pick.idx, parts },
+    sentence: { text: list[pick.idx]!, idx: pick.idx, ru: c.catalog.translation(id, pick.idx), parts },
     slot: pick.slot,
     targets,
     target: targets.join(" … "),

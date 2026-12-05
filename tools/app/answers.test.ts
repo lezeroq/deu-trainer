@@ -475,3 +475,33 @@ test("buttons app.js disables do nothing: a used tile, check with nothing filled
   h.app.run.startOne(SEIN, "fc", "learn");
   same(() => assert.equal(h.app.run.submitSlot("bin"), null));
 });
+
+test("a gap's sentence carries its text and translation, as the screen shows them (sentenceBlock, formsHintBlock, ruOf)", async () => {
+  const h = await open();
+  const examples = h.app.debug!.examples();
+  const ru = h.app.debug!.translations();
+  // level 5: the two sentences of Wohnung take turns, the first translated, the second not
+  const seen = new Set<number>();
+  for (let k = 0; k < 2; k++) {
+    h.app.run.startOne(WOHNUNG, "5", "learn");
+    const s = ex(h, "5").sentence;
+    seen.add(s.idx);
+    assert.equal(s.text, examples[WOHNUNG]![s.idx]);
+    assert.equal(s.ru, ru[WOHNUNG]![s.idx] ?? null);
+    assert.deepEqual(s.parts, X.parseSentence(s.text));
+  }
+  assert.deepEqual([...seen].sort(), [0, 1]);
+  assert.equal(ru[WOHNUNG]![0], "Квартира большая.");
+  // a verb's gaps: translated (sein), and a verb whose sentences have none (haben)
+  h.S.learn.progress[SEIN] = word(7);
+  h.app.run.startOne(SEIN, "fs", "learn");
+  const x = ex(h, "fs").sentence!;
+  assert.equal(x.text, examples[SEIN]![x.idx]);
+  assert.ok(x.ru);
+  assert.equal(x.ru, ru[SEIN]![x.idx]);
+  h.S.learn.progress[HABEN] = word(7);
+  h.app.run.startOne(HABEN, "fs", "learn");
+  const y = ex(h, "fs").sentence!;
+  assert.equal(y.text, examples[HABEN]![y.idx]);
+  assert.equal(y.ru, null);
+});
