@@ -132,19 +132,22 @@ function pure(name) {
 }
 
 // ---- ui reads and writes through the app (docs/design/ARCHITECTURE.md, Layers) --------------------------------
-// ui keeps no stored state and asks the network for nothing: the app's commands do (through data and platform). And
-// a binding (`bind:value={…}`) reaches only the component's own state: a view is the app's, never written by ui.
+// ui keeps no stored state and asks the network for nothing: the app's commands do (through data and platform), by
+// name or through window, self or globalThis. And a binding (`bind:value={…}`) reaches only the component's own
+// state: a view is the app's, never written by ui.
 const UI_MESSAGE = "src/ui/ reads and writes through the app's commands (docs/design/ARCHITECTURE.md, Layers)";
+const UI_STORAGE = ["localStorage", "sessionStorage", "indexedDB", "caches", "fetch", "XMLHttpRequest"];
 const UI = {
-  globals: ["localStorage", "sessionStorage", "indexedDB", "caches", "fetch", "XMLHttpRequest"].map((name) => ({
-    name,
-    message: UI_MESSAGE,
-  })),
+  globals: UI_STORAGE.map((name) => ({ name, message: UI_MESSAGE })),
+  // window.localStorage, self.caches, globalThis.fetch, window["fetch"], const { fetch } = window
+  properties: ["window", "self", "globalThis"].flatMap((object) =>
+    UI_STORAGE.map((property) => ({ object, property, message: UI_MESSAGE })),
+  ),
   syntax: [
     {
       selector: "SvelteDirective[kind='Binding'][expression.type='MemberExpression']",
       message:
-        "A component binds only its own state ($state), never a part of a view: the app changes its views through its commands (docs/design/ARCHITECTURE.md, Layers)",
+        "A binding to a property (bind:value={a.b}, bind:this={a[i]}) is refused: a component binds only a variable of its own ($state), never a part of a view, which the app changes through its commands (docs/design/ARCHITECTURE.md, Layers)",
     },
   ],
 };
@@ -152,9 +155,14 @@ const UI = {
 /**
  * `src/<name>/` imports nothing from the `others` layers nor from src/main.ts, the composition root; with `svelte`
  * nothing from svelte either; from the `typesOnly` layers only types; with `isPure` no browser API, timer, clock or
- * randomness (pure()); `globals` and `syntax` add restricted globals and syntax of the layer's own.
+ * randomness (pure()); `globals`, `properties` and `syntax` add restricted globals, properties and syntax of the
+ * layer's own.
  */
-function layer(name, others, { svelte = false, typesOnly = [], isPure = false, globals = [], syntax = [] } = {}) {
+function layer(
+  name,
+  others,
+  { svelte = false, typesOnly = [], isPure = false, globals = [], properties = [], syntax = [] } = {},
+) {
   const what = [...others, ...(svelte ? ["svelte"] : []), "main.ts"].join(", ");
   const message = `src/${name}/ imports nothing from ${what} (docs/design/ARCHITECTURE.md, Layers)`;
   const rules = [{ selector: importsOf(into(others, true)), message }];
@@ -171,6 +179,7 @@ function layer(name, others, { svelte = false, typesOnly = [], isPure = false, g
       rules: {
         "no-restricted-syntax": ["error", ...HTML_SYNTAX, ...rules, ...syntax],
         ...(globals.length ? { "no-restricted-globals": ["error", ...globals] } : {}),
+        ...(properties.length ? { "no-restricted-properties": ["error", ...HTML_PROPERTIES, ...properties] } : {}),
       },
     };
   const impure = pure(name);
@@ -178,7 +187,7 @@ function layer(name, others, { svelte = false, typesOnly = [], isPure = false, g
     files,
     rules: {
       "no-restricted-syntax": ["error", ...HTML_SYNTAX, ...rules, ...impure.syntax, ...syntax],
-      "no-restricted-properties": ["error", ...HTML_PROPERTIES, ...impure.properties],
+      "no-restricted-properties": ["error", ...HTML_PROPERTIES, ...impure.properties, ...properties],
       "no-restricted-globals": ["error", ...impure.globals, ...globals],
     },
   };

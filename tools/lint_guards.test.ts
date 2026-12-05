@@ -568,12 +568,52 @@ test("ui keeps no storage and fetches nothing", async () => {
   await assertClean("src/ui/x.ts", 'export function f(): void {\n  document.title = "x";\n}\n');
 });
 
+test("ui keeps no storage and fetches nothing through window, self or globalThis either", async () => {
+  const message = "src/ui/ reads and writes through the app";
+  for (const code of [
+    'window.localStorage.getItem("x")',
+    'window.sessionStorage.getItem("x")',
+    'window.fetch("x")',
+    "self.caches.keys()",
+    'globalThis.indexedDB.open("x")',
+    "new window.XMLHttpRequest()",
+    'window["fetch"]("x")',
+  ])
+    await assertError("src/ui/x.ts", `export const f = (): unknown => ${code};\n`, "no-restricted-properties", message);
+  await assertError(
+    "src/ui/x.ts",
+    'export function f(): unknown {\n  const { fetch: get } = window;\n  return get("x");\n}\n',
+    "no-restricted-properties",
+    message,
+  );
+  await assertError(
+    "src/ui/X.svelte",
+    '<script lang="ts">\n  export const f = (): unknown => window.localStorage.getItem("x");\n</script>\n',
+    "no-restricted-properties",
+    message,
+  );
+  // the HTML guards of the rule still hold in ui
+  await assertError(
+    "src/ui/x.ts",
+    "export function f(el: Element, s: string): void {\n  el.innerHTML = s;\n}\n",
+    "no-restricted-properties",
+    "No HTML from strings",
+  );
+  await assertClean("src/ui/x.ts", "export function f(): void {\n  window.scrollTo(0, 0);\n}\n");
+});
+
 test("a binding reaches only local state", async () => {
   await assertError(
     "src/ui/X.svelte",
     '<script lang="ts">\n  import type { RunView } from "../app/run.ts";\n\n  let { view }: { view: RunView } = $props();\n</script>\n\n<input bind:value={view.ex.typed} />\n',
     "no-restricted-syntax",
-    "binds only its own state",
+    "A binding to a property (bind:value={a.b}, bind:this={a[i]}) is refused",
+  );
+  await assertError(
+    "src/ui/X.svelte",
+    '<script lang="ts">\n  const refs: HTMLElement[] = [];\n</script>\n\n<p bind:this={refs[0]}></p>\n',
+    "no-restricted-syntax",
+    "A binding to a property",
   );
   await assertClean(
     "src/ui/X.svelte",
