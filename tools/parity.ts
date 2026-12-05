@@ -151,7 +151,24 @@ export interface Accepted {
 export const ACCEPTED_BY = /^(IMPLEMENTATION: .+, ".+"|owner: (pending|\d{4}-\d{2}-\d{2}))$/;
 
 /** The differences accepted so far; each must match one, or it is stale. */
-export const ACCEPTED: readonly Accepted[] = [];
+export const ACCEPTED: readonly Accepted[] = [
+  // one cause, two differences of the one shot: where the rows are, and so which rows' text is in view
+  {
+    kind: "pixels",
+    key: /^words-swipe-deep#1$/,
+    why:
+      "After a swipe's action deep in the word list, app.js drew the list anew and the rows above the viewport took " +
+      "the placeholder height of content-visibility, so the list in view jumped down; next.html keeps the rows " +
+      "where they were.",
+    by: "owner: pending",
+  },
+  {
+    kind: "text",
+    key: /^words-swipe-deep#1$/,
+    why: "The same jump of the word list after a swipe deep in it: other rows are in view on main.",
+    by: "owner: pending",
+  },
+];
 
 /**
  * The differences sorted (Decision 4): open (no entry of `accepted` matches), for the owner (the first matching

@@ -1843,6 +1843,25 @@ await section("swiping a row of the word list (DESIGN 7)", "words");
     localStorage.setItem("da1:v2:learn", JSON.stringify(learn));
   }, madeNew);
 
+  // A full swipe deep in the list (all words, scrolled well down): app.js drew the list anew, and the rows above
+  // the viewport, never drawn since, took the placeholder height of `content-visibility` instead of the height
+  // Chrome had remembered, so what was in view moved down; next.html keeps the rows (for the owner, ACCEPTED).
+  {
+    await setFilter("all");
+    await setSearch("");
+    await page.evaluate(() => window.scrollTo(0, 2000));
+    await sleep(300);
+    const deep = await rowAtMiddle();
+    const deepBefore = JSON.stringify(await progressOf(deep));
+    await swipeRow(deep, 300);
+    await page.waitForSelector('#toast.show [data-act="undo-reset"]');
+    check((await progressOf(deep)) === null, "swipe: a full swipe right deep in the list makes the word new");
+    await shot("words-swipe-deep");
+    await click('#toast [data-act="undo-reset"]');
+    check(JSON.stringify(await progressOf(deep)) === deepBefore, "swipe: … and its undo puts it back");
+    await toastGone();
+  }
+
   // dark theme, a long word
   await pickTheme("dark");
   await click('[data-act="go"][data-tab="words"]');
