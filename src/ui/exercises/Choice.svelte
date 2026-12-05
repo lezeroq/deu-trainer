@@ -18,6 +18,14 @@
     if (!v.fb || ex?.screen !== "1") return "";
     return ex.options[i]!.ok ? " is-correct" : ex.picked === i ? " is-wrong" : " dim";
   };
+  // A pick: app.js draws the screen anew, which leaves the focus on nothing, so Enter goes on from the answer (the
+  // keyboard map acts only on a key outside a button); a locked option does nothing and keeps it.
+  function pick(e: MouseEvent, i: number): void {
+    if (view.ex?.screen !== "1") return;
+    const open = !view.fb;
+    app.run.choose(i);
+    if (open) (e.currentTarget as HTMLElement).blur();
+  }
 </script>
 
 {#if view.ex?.screen === "1"}<p class="ex-title">{t("ex.choose")}</p>
@@ -30,7 +38,7 @@
         data-i={i}
         lang="de"
         aria-disabled={view.fb ? "true" : undefined}
-        onclick={() => app.run.choose(i)}
+        onclick={(e) => pick(e, i)}
       >
         {o.text}
       </button>{/each}

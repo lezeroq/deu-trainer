@@ -478,13 +478,21 @@ ex = await exerciseFor(tag.id, 1);
 await levelIs("1");
 check(ex.options.length === 2 && ex.options.some((o) => o.text === "der Tag"), "two options, nouns with article");
 await shot("level1-choice");
-await click(`[data-act="choose"][data-i="${ex.options.findIndex((o) => o.ok)}"]`);
+// picked from the keyboard: the option does not keep the focus, so Enter goes on from the sheet below
+await page.focus(`[data-act="choose"][data-i="${ex.options.findIndex((o) => o.ok)}"]`);
+await page.keyboard.press("Enter");
 await page.waitForSelector(".sheet.good");
+check(
+  !(await page.evaluate(() => document.activeElement?.matches("button, input"))),
+  "an option picked with Enter keeps no focus",
+);
 await click(".sheet .hint-btn");
 check(await trShown(".sheet"), "light bulb in the feedback sheet shows the translation");
 await shot("level1-right");
 check((await text(".sheet")).includes("der Tag"), "feedback shows the word with its article");
-await click("#fb-next");
+await page.keyboard.press("Enter");
+await page.waitForFunction(() => !document.querySelector(".sheet"), { timeout: 5000 });
+check(true, "… and Enter goes on from the sheet");
 
 /* ---------------- level 2: vowels, a long word ---------------- */
 
@@ -2168,6 +2176,10 @@ for (let round = 0; round < 2; round++) {
   const before = JSON.stringify(await progressOf(V("zurückfahren")));
   await page.type(".gap-in[data-i='0']", ex.targets[0]);
   await click('[data-act="hint-forms"]');
+  check(
+    (await page.evaluate(() => document.activeElement?.dataset.i)) === "0",
+    "the bulb leaves the focus in the gap being typed",
+  );
   hs = await hintState();
   if (hs.tr !== null) {
     hintCases.add("translated");

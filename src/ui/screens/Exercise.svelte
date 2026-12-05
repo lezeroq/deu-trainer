@@ -6,6 +6,7 @@
   // (Decision 4).
   import type { Tiles, Vowels } from "../../app/exercise.ts";
   import type { RunView } from "../../app/run.ts";
+  import { untrack } from "svelte";
   import { DAY_GOAL } from "../../app/home.ts";
   import { focusAnswer } from "../actions/focus.ts";
   import { useUi } from "../context.ts";
@@ -27,9 +28,22 @@
   const { app } = useUi();
   const r = app.run.state;
 
-  // after each view, the answer field keeps the keyboard up
+  // The answer field keeps the keyboard up where app.js draws the screen anew (its render ends with focusAnswer): a
+  // new exercise or person, an answer, a sitting's right form shown, a note, a retry, an article picked. Not after a
+  // light bulb (app.js opens a translation or the verb's hint without a render: the focus stays where it is).
+  const focusAt = (v: RunView | null): string => {
+    const ex = v?.ex;
+    if (!v || !ex) return "";
+    const sit = ex.screen === "fc" || ex.screen === "ft" ? `${ex.sit.i}.${ex.sit.shown}` : "";
+    return [v.seq, sit, !!v.fb, v.fb?.quiet ?? "", ex.note ?? "", ex.retried, ex.article ?? ""].join("|");
+  };
+  const focusKey = $derived(focusAt($r));
   $effect(() => {
-    focusAnswer($r, document);
+    void focusKey;
+    focusAnswer(
+      untrack(() => $r),
+      document,
+    );
   });
 
   // the day's exercises on the meter, in per cent of the day's goal. The day's line is drawn anew when the count

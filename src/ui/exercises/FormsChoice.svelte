@@ -22,6 +22,14 @@
     if (ex?.screen !== "fc" || !ex.sit.shown) return "";
     return ex.options[i]!.ok ? " is-correct" : ex.picked === i ? " is-wrong" : " dim";
   };
+  // A pick: app.js draws the screen anew, which leaves the focus on nothing, so Enter goes on from the answer (the
+  // keyboard map acts only on a key outside a button); a locked option does nothing and keeps it.
+  function pick(e: MouseEvent, i: number): void {
+    if (view.ex?.screen !== "fc") return;
+    const open = !view.fb && !view.ex.sit.shown;
+    app.run.fchoose(i);
+    if (open) (e.currentTarget as HTMLElement).blur();
+  }
 </script>
 
 {#if view.ex?.screen === "fc"}<p class="ex-title">{t("ex.forms.choose")}</p>
@@ -36,7 +44,7 @@
         data-i={i}
         lang="de"
         aria-disabled={view.ex.sit.shown ? "true" : undefined}
-        onclick={() => app.run.fchoose(i)}
+        onclick={(e) => pick(e, i)}
       >
         {o.text}
       </button>{/each}

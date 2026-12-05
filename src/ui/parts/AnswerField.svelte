@@ -3,7 +3,9 @@
   // "don't know" and "check"), and a sitting's typed form (`data-form="slot"`: the person asked, the field, the right
   // form after a wrong answer, then "next"). The field is not drawn from the view (Decision 9): the exercise is keyed
   // on `seq` and a sitting's person, so a new one gets an empty field; `submit`'s result writes it (what it keeps
-  // after a note, "" for a retry); once answered it shows what was typed. So a redraw keeps the text and the caret.
+  // after a note, "" for a retry); once answered, or once a sitting shows the right form, it is written once with
+  // what app.js draws then (what was typed, or nothing after "don't know"). So a redraw keeps the text and the caret.
+  import { untrack } from "svelte";
   import type { RunView } from "../../app/run.ts";
   import { useUi } from "../context.ts";
   import { t } from "../i18n.svelte.ts";
@@ -30,6 +32,22 @@
   // the sitting's field once answered: the right form shown, or a drill's answer
   const locked = (v: RunView): boolean => (v.ex?.screen === "ft" && v.ex.sit.shown) || drilled(v);
   const slotClass = (v: RunView): string => (drilled(v) && v.fb?.correct ? " ok" : locked(v) ? " bad" : "");
+  // What app.js draws in the field once the answer is in (null while it is asked): levels 5 and 5a what was typed
+  // after the answer; a sitting what was typed while it is locked, otherwise nothing (a third mistake ends it).
+  const drawnText = (v: RunView): string | null => {
+    const ex = v.ex;
+    if (ex?.screen === "5" || ex?.screen === "5a") return v.fb ? (ex.typed ?? "") : null;
+    if (ex?.screen !== "ft") return null;
+    return locked(v) ? (ex.typed ?? "") : v.fb ? "" : null;
+  };
+  // a string from the view (not a part changed in place): the field is written when it changes
+  const drawn = $derived(drawnText(view));
+  $effect(() => {
+    if (!field || drawn === null) return;
+    field.value = drawn;
+    // with the sheet app.js draws the screen anew, which leaves the field without the focus (the keyboard goes down)
+    if (untrack(() => !!view.fb && !view.fb.quiet) && document.activeElement === field) field.blur();
+  });
 </script>
 
 {#snippet dontKnow()}<button
@@ -53,7 +71,6 @@
       class="answer"
       type="text"
       lang="de"
-      value={view.fb ? (view.ex.typed ?? "") : ""}
       aria-label={t("ex.input")}
       autocapitalize="off"
       autocomplete="off"
@@ -74,7 +91,6 @@
       class="answer{slotClass(view)}"
       type="text"
       lang="de"
-      value={locked(view) ? (view.ex.typed ?? "") : ""}
       aria-label={t("ex.forms.input")}
       autocapitalize="off"
       autocomplete="off"
