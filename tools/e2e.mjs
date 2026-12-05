@@ -2514,14 +2514,14 @@ const storageOf = (p) => p.evaluate(() => ({ ...localStorage }));
 // progress of tools/fixtures/progress-v2.json (as freshProfile seeds it): the old app's service worker answers
 // every navigation inside its scope with the old page. With ?debug both pages give the same `da1` helpers; once
 // every built-in set is loaded on both, they must read the same (the fixture has a due word, so `state` also
-// shows that the new home wakes due words as the old one does).
+// shows that the new home wakes due words as the old one does). A console error or a crash on either page is a
+// problem.
 {
   const fixture = JSON.parse(fs.readFileSync(new URL("fixtures/progress-v2.json", import.meta.url)));
   const open = async (path) => {
     const p = await (await browser.createBrowserContext()).newPage();
-    const errors = [];
-    p.on("console", (m) => m.type() === "error" && errors.push(m.text()));
-    p.on("pageerror", (e) => errors.push(e.message));
+    p.on("console", (m) => m.type() === "error" && problems.push(`console (${path}): ${m.text()}`));
+    p.on("pageerror", (e) => problems.push(`pageerror (${path}): ${e.message}`));
     await p.goto(new URL("/", BASE).href);
     await p.evaluate((raw) => {
       localStorage.clear();
@@ -2529,7 +2529,7 @@ const storageOf = (p) => p.evaluate(() => ({ ...localStorage }));
     }, fixture.localStorage);
     await p.goto(BASE + path, { waitUntil: "networkidle0" });
     await p.waitForFunction(() => window.da1 && window.da1.allLoaded(), { timeout: 10000 });
-    return { p, errors };
+    return p;
   };
   const old = await open("?debug");
   const next = await open("next.html?debug");
@@ -2547,20 +2547,16 @@ const storageOf = (p) => p.evaluate(() => ({ ...localStorage }));
         "byId(order()[0])": JSON.stringify(da1.byId(da1.order()[0])),
       };
     });
-  const a = await read(old.p);
-  const b = await read(next.p);
+  const a = await read(old);
+  const b = await read(next);
   for (const k of Object.keys(a)) {
     const diff = a[k] === b[k] ? "" : ` (old ${a[k].slice(0, 300)}, new ${b[k].slice(0, 300)})`;
     check(a[k] === b[k], `next.html?debug: da1.${k} as on the old page${diff}`);
   }
-  const h1 = await next.p.$eval("h1", (el) => el.textContent.trim()).catch(() => null);
+  const h1 = await next.$eval("h1", (el) => el.textContent.trim()).catch(() => null);
   check(h1 === "deu-trainer", `next.html shows the new interface (h1: ${h1})`);
-  check(
-    !next.errors.length,
-    `next.html logs no console error${next.errors.length ? ": " + next.errors.join("; ") : ""}`,
-  );
-  await old.p.close();
-  await next.p.close();
+  await old.close();
+  await next.close();
 }
 
 await browser.close();
