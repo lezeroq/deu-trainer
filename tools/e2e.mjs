@@ -404,6 +404,20 @@ const sheetGone = () =>
       () => false,
     );
 const noFocus = () => page.evaluate(() => !document.activeElement?.matches("button, input"));
+// Enter presses nothing: a button or link that kept the focus would get a click from it. Whether none did.
+const enterPressesNothing = async () => {
+  await page.evaluate(() => {
+    window.e2eClicks = [];
+    window.e2eOnClick = (e) => window.e2eClicks.push(e.target);
+    addEventListener("click", window.e2eOnClick, true);
+  });
+  await page.keyboard.press("Enter");
+  await sleep(100);
+  return page.evaluate(() => {
+    removeEventListener("click", window.e2eOnClick, true);
+    return window.e2eClicks.length === 0;
+  });
+};
 // The toast has gone (it shows 2.4 s, 6 s with an undo). A screenshot taken near its end would show it or not by
 // the machine's speed, so its text would differ between the passes: such a shot waits for this first.
 const toastGone = () => page.waitForFunction(() => !document.querySelector("#toast.show"), { timeout: 8000 });
@@ -2256,27 +2270,37 @@ check(
   "the group stays off after an update",
 );
 
-// delete a set, keeping its progress
+// delete a set, keeping its progress. A real tap on its Delete, scrolled into view below the message of the replace:
+// app.js drew the screen anew at the same scroll, so what was below the message moved up by its height; the tapped
+// command lets go of the focus (app.js drew the screen anew), so Enter does not press it again (which would close
+// the question)
 await page.evaluate(() => window.da1.setLevel("e2e-cross:haus", 1));
-await click('[data-act="set-ask-delete"][data-set="e2e-cross"]');
+{
+  const del = '[data-act="set-ask-delete"][data-set="e2e-cross"]';
+  await page.$eval(del, (el) => el.scrollIntoView({ block: "center" }));
+  const before = await page.evaluate(() => ({ y: scrollY, msg: !!document.querySelector("#sets-msg .set-msg") }));
+  await tap(del);
+  const y = await page.evaluate(() => scrollY);
+  check(
+    before.y > 0 && before.msg && !(await page.$("#sets-msg .set-msg")) && y === before.y,
+    `a Delete tapped below a message keeps the page's scroll (${before.y} → ${y})`,
+  );
+}
+check(
+  (await noFocus()) && !!(await page.$('[data-act="set-delete"][data-keep="1"]')),
+  "a tapped command of Sets keeps no focus",
+);
+check(
+  (await enterPressesNothing()) && (await page.$$('[data-act="set-delete"][data-keep="1"]')).length === 1,
+  "… Enter after it presses nothing",
+);
 await shot("sets-confirm-delete");
 await click('[data-act="set-delete"][data-keep="1"]');
 await waitMsg("удалён");
 check(!(await page.$('[data-set-block="e2e-cross"]')), "a deleted set is gone");
 check(!!(await progressOf("e2e-cross:haus")), "its progress is kept when asked to");
 check(!(await order()).some((id) => id.startsWith("e2e-cross:")), "its words left the order");
-// a tapped command of Sets lets go of the focus (app.js drew the screen anew): Enter does not tap it again
 await tap('[data-act="set-ask-delete"][data-set="e2e-kurs"]');
-check(
-  (await noFocus()) && !!(await page.$('[data-act="set-delete"][data-keep="1"]')),
-  "a tapped command of Sets keeps no focus",
-);
-await page.keyboard.press("Enter");
-await sleep(100);
-check(
-  (await noFocus()) && (await page.$$('[data-act="set-delete"][data-keep="1"]')).length === 1,
-  "… Enter after it changes nothing",
-);
 await tap('[data-act="sets-cancel"]');
 check((await noFocus()) && !(await page.$('[data-act="set-delete"]')), "… nor does its question's Cancel");
 
