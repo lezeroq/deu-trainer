@@ -10,7 +10,8 @@ import { createToaster, TOAST_ACTION_MS, TOAST_MS } from "../../src/app/shell.ts
 import * as E from "../../src/domain/engine.ts";
 import type { Settings } from "../../src/domain/types.ts";
 import { ago, formsSet, memory, sample, TODAY, word } from "../test-helpers.ts";
-import { harness, NOON, queueTimers } from "./harness.ts";
+import { harness, NOON, queueTimers, settle } from "./harness.ts";
+import type { H } from "./harness.ts";
 
 test('route: a known tab, else learn, from "#tab" or "tab" (route)', async () => {
   const h = await harness();
@@ -136,6 +137,54 @@ test("welcome: switching on turns on every default built-in set and loads it; cl
   assert.deepEqual(off.writes, ["da1:v2:settings"]);
   assert.deepEqual((JSON.parse(off.kv.get("da1:v2:settings")!) as Settings).sets, { "kurs-herbst": false });
   assert.deepEqual(off.app.debug!.order(), []);
+});
+
+test("welcome: without the window, or during a run, its buttons do nothing (Decision 10; render's ui.welcome && !ui.run)", async () => {
+  // What the window's buttons must leave as they are when the window is not drawn.
+  const same = async (h: H, fn: () => unknown): Promise<void> => {
+    const look = (): string => JSON.stringify([h.S, h.writes, h.fetched, h.value(h.app.shell.state)]);
+    const before = look();
+    await fn();
+    await settle();
+    assert.equal(look(), before);
+  };
+  // answered: the window is gone
+  const answered = await harness({ storage: {} });
+  answered.app.shell.welcomeClose();
+  await same(answered, () => answered.app.shell.welcomeOn());
+  await same(answered, () => answered.app.shell.welcomeClose());
+  // never open: a device that has chosen its sets
+  const chosen = await harness();
+  await same(chosen, () => chosen.app.shell.welcomeOn());
+  await same(chosen, () => chosen.app.shell.welcomeClose());
+  // open, under a run (the debug button's try on a word of a set still off): app.js draws no window
+  const h = await harness({ storage: {} });
+  h.timers.advance(300);
+  await settle();
+  h.app.run.startOne("kurs-herbst:wohnung", "1");
+  assert.equal(h.value(h.app.shell.state).focus, true);
+  assert.ok(h.value(h.app.shell.state).welcome);
+  await same(h, () => h.app.shell.welcomeOn());
+  await same(h, () => h.app.shell.welcomeClose());
+  h.app.run.close();
+  h.app.shell.welcomeClose(); // after the run the window is there again
+  assert.equal(h.value(h.app.shell.state).welcome, null);
+});
+
+test("speak: a word heading's or an example sentence's button speaks its text, nothing without a voice; nothing else changes (speak)", async () => {
+  const h = await harness();
+  const seen: unknown[] = [];
+  const stop = h.app.shell.state.subscribe((v) => seen.push(v));
+  const before = JSON.stringify([h.S, h.writes]);
+  h.app.shell.speak("die Wohnung");
+  h.app.shell.speak("Ich suche eine Wohnung.");
+  assert.deepEqual(h.spoken, ["die Wohnung", "Ich suche eine Wohnung."]);
+  assert.equal(seen.length, 1); // app.js's speak draws nothing
+  assert.equal(JSON.stringify([h.S, h.writes]), before);
+  stop();
+  const mute = await harness({ voice: false });
+  mute.app.shell.speak("die Wohnung");
+  assert.deepEqual(mute.spoken, []);
 });
 
 test("showing home or the statistics wakes due words; another tab does not; nothing is saved (viewHome, viewStats)", async () => {

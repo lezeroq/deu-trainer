@@ -1,5 +1,5 @@
 // The shell: tabs and routing (app.js's route and A.go), the toast, the first-start window (DESIGN 10.6), the
-// start's status, the update banner and the voice. ui draws the view and keeps the address bar: it calls
+// start's status, the update banner and the voice with its speak buttons. ui draws the view and keeps the address bar: it calls
 // `route(location.hash)` on hashchange, and `route` may be called again for the same tab.
 import type { BuiltinEntry } from "./catalog.ts";
 import type { Toast } from "./codes.ts";
@@ -33,9 +33,9 @@ export interface Shell {
   state: Readable<ShellView>;
   route(hash: string): void; // "#words" or "words"; anything else is learn
   go(tab: Tab): void; // A.go: routes at once; Words on Words closes the word's card
-  welcomeOn(): Promise<void>;
-  welcomeClose(): void;
-  hideToast(): void;
+  welcomeOn(): Promise<void>; // welcome-on: the first-start window's button
+  welcomeClose(): void; // welcome-close: its close button
+  speak(text: string): void; // speak: a word heading's or an example sentence's button
   visibility(visible: boolean): void; // the page is shown or hidden (visibilitychange)
   updateReady(): void; // a new version waits: the banner shows (showUpdate)
   applyUpdate(): void; // the banner's button (update-reload)
@@ -126,19 +126,22 @@ export function createShell(c: Ctx, time: TimeTracker, updateCheck: UpdateCheck)
       if (tab === "words" && state.tab === "words") state.wordId = null;
       route(tab);
     },
+    // The window shows only outside a run (app.js's render: ui.welcome && !ui.run); its buttons with it (Decision 10).
     async welcomeOn() {
+      if (!state.welcome || state.run) return;
       state.welcome = false;
       for (const e of defaults()) await catalog.switchSet(e.id, true);
       hub.changed();
     },
     welcomeClose() {
+      if (!state.welcome || state.run) return;
       state.welcome = false;
       c.save("settings");
       hub.changed();
     },
-    hideToast() {
-      c.hideToast();
-      hub.changed();
+    // app.js's speak action: the voice says it, nothing without one (the port); nothing is drawn again.
+    speak(text) {
+      c.deps.speech.speak(text);
     },
     // app.js's two visibilitychange listeners in their order: hidden, time tracking saves and starts a new gap;
     // visible, the service worker is asked each time, then the counted check, then the views are drawn again

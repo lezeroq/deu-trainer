@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { SettingsView } from "../../src/app/settings.ts";
+import { TOAST_MS } from "../../src/app/shell.ts";
 import { DEFAULT_SETTINGS } from "../../src/data/store.ts";
 import * as E from "../../src/domain/engine.ts";
 import type { AddedSet, Backup } from "../../src/domain/types.ts";
@@ -231,7 +232,8 @@ test("import: not JSON, or a failed check, is refused with one toast and changes
   assert.equal(first!.arguments[0], "import rejected:");
   assert.match(first!.arguments[1] as string, /^SyntaxError: /);
 
-  h.app.shell.hideToast();
+  h.timers.advance(TOAST_MS); // the toast is gone before the next import
+  assert.equal(toast(h), null);
   const builtin = backup([{ ...entry("kurs-herbst"), file: sample() }]); // a built-in set cannot come with a backup
   await h.app.settings.importBackup(JSON.stringify(builtin));
   assert.deepEqual(toast(h), { code: "set.import.bad" });
