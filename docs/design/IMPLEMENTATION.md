@@ -216,3 +216,7 @@ Beyond that:
   acted when their time was up, whatever happened meanwhile, and its screen was drawn anew after them. Only the order
   within those 200 ms differs, which nobody sees; the toast's undo is the exception that waits, as on `app.js`. The
   browser test checks the send at the press on `next.html` only (Decision 11 of the phase-6 plan).
+- After a swipe's action or its undo deep in the word list, the list stays where it was. `app.js` drew the list
+  anew, and the rows above the view took the 77 px placeholder size of `content-visibility` instead of their real
+  64 px, so the list in view jumped down by 13 px for each row above it. The jump is not copied; the owner accepted
+  this on 2026-12-06 (`words-swipe-deep#1` in `tools/parity.ts`).

@@ -160,13 +160,13 @@ export const ACCEPTED: readonly Accepted[] = [
       "After a swipe's action deep in the word list, app.js drew the list anew and the rows above the viewport took " +
       "the placeholder height of content-visibility, so the list in view jumped down; next.html keeps the rows " +
       "where they were.",
-    by: "owner: pending",
+    by: "owner: 2026-12-06",
   },
   {
     kind: "text",
     key: /^words-swipe-deep#1$/,
     why: "The same jump of the word list after a swipe deep in it: other rows are in view on main.",
-    by: "owner: pending",
+    by: "owner: 2026-12-06",
   },
 ];
 
