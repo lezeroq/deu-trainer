@@ -2,7 +2,8 @@
   // The tab bar (app.js's tabbarHTML): four tabs, the one shown marked as the page (Sets under Settings, Drills
   // under Learn); empty while a run fills the screen or the app has not started.
   import type { Tab } from "../../app/context.ts";
-  import { goTab, useUi } from "../context.ts";
+  import { goTab } from "../actions/nav.ts";
+  import { useUi } from "../context.ts";
   import { t } from "../i18n.svelte.ts";
   import Icon from "./Icon.svelte";
 

@@ -12,9 +12,11 @@
 
   let { toast }: Props = $props();
   const { app } = useUi();
-  let kept: Toast | null = null;
   // the toast shown, else the last one
-  const last = $derived.by(() => (kept = toast ?? kept));
+  let last = $state<Toast | null>(null);
+  $effect.pre(() => {
+    if (toast) last = toast;
+  });
 </script>
 
 <div class="toast" id="toast" role="status" aria-live="polite" class:show={!!toast} class:has-action={!!toast?.undo}>

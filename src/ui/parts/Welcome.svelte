@@ -2,7 +2,8 @@
   // The window of the first start (app.js's welcomeHTML, DESIGN 10.6): the default sets with their size, one
   // button that switches them on, a close button.
   import type { Title } from "../../domain/types.ts";
-  import { toTop, useUi } from "../context.ts";
+  import { toTop } from "../actions/nav.ts";
+  import { useUi } from "../context.ts";
   import { t, tn } from "../i18n.svelte.ts";
   import { titleOf } from "../text.ts";
   import Icon from "./Icon.svelte";

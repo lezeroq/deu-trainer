@@ -1,7 +1,8 @@
 <script lang="ts">
   // Home (app.js's viewHome): today's numbers, "learn" or the done card, RANDOM, the drills, each enabled set with
   // its learned words, the queue with the six levels.
-  import { goTab, useUi } from "../context.ts";
+  import { goTab } from "../actions/nav.ts";
+  import { useUi } from "../context.ts";
   import { fmtDuration, t } from "../i18n.svelte.ts";
   import Icon from "../parts/Icon.svelte";
   import StackBar from "../parts/StackBar.svelte";

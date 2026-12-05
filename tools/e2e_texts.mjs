@@ -18,6 +18,8 @@ const read = (dir) => JSON.parse(fs.readFileSync(path.join(dir, "texts.json"), "
 const before = read(oldDir);
 const after = read(nextDir);
 
+// every shot of the next pass is one of the old pass's (the next pass is a prefix of the script)
+const missing = Object.keys(after).filter((k) => !(k in before));
 const keys = Object.keys(after).filter((k) => k in before && !RANDOM_SHOTS.test(k));
 const diffs = [];
 for (const k of keys) {
@@ -31,5 +33,7 @@ for (const k of keys) {
   );
 }
 for (const d of diffs) console.log(d);
+for (const k of missing) console.log(`${k}: not in the old pass`);
 console.log(`texts: ${keys.length} shots compared, ${diffs.length} differences`);
-process.exit(diffs.length ? 1 : 0);
+if (!keys.length) console.log("texts: no shot compared");
+process.exit(diffs.length || missing.length || !keys.length ? 1 : 0);

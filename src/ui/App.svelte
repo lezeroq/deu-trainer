@@ -5,7 +5,8 @@
   import { onDestroy, onMount } from "svelte";
   import type { App } from "../app/app.ts";
   import type { ShellView } from "../app/shell.ts";
-  import { provideUi, toTop } from "./context.ts";
+  import { toTop } from "./actions/nav.ts";
+  import { provideUi } from "./context.ts";
   import { setLanguage, t } from "./i18n.svelte.ts";
   import TabBar from "./parts/TabBar.svelte";
   import Toast from "./parts/Toast.svelte";
