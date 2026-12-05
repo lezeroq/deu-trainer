@@ -6,7 +6,7 @@ import type { SetFiles } from "../data/setFiles.ts";
 import type { Store, Stored } from "../data/store.ts";
 import type { EngineCtx } from "../domain/engine.ts";
 import type { Catalog } from "./catalog.ts";
-import type { Toast } from "./codes.ts";
+import type { SetsConfirm, SetsMessage, Toast } from "./codes.ts";
 import type { Undo } from "./marks.ts";
 import type { Hub } from "./observable.ts";
 import type { Clock, DebugShift, Rng, Speech, Timers, Updates } from "./ports.ts";
@@ -39,7 +39,9 @@ export type Tab = "learn" | "words" | "stats" | "settings" | "sets" | "drills";
 // -> the index of the gap sentence shown last; `calSel` the day picked in the statistics' calendar (it stays picked
 // across routes); `wordId` the word whose card is open on Words (it stays open across routes); `words` the list's
 // filter, search and length; `peek` the card of a word tapped in an example: the token and the words it can be;
-// `confirm` the question open on Settings ("reset": reset the progress?), closed by routing.
+// `confirm` the question open on Settings ("reset": reset the progress?), closed by routing; `sets` the Sets screen:
+// the message after an add, an update or a delete (gone on another tab), the question open (closed by routing), the
+// address typed and whether a link is being fetched.
 export interface AppState {
   status: "loading" | "failed" | "ready";
   tab: Tab;
@@ -56,6 +58,7 @@ export interface AppState {
   words: { filter: Filter; term: string; limit: number };
   peek: { word: string; ids: string[] } | null;
   confirm: "reset" | null;
+  sets: { msg: SetsMessage | null; confirm: SetsConfirm | null; link: string; busy: boolean };
 }
 
 export interface Ctx {

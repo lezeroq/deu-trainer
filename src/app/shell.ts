@@ -111,6 +111,8 @@ export function createShell(c: Ctx, time: TimeTracker, updateCheck: UpdateCheck)
     const tab = hash.replace("#", "");
     state.tab = TABS.includes(tab as Tab) ? (tab as Tab) : "learn";
     state.confirm = null;
+    state.sets.confirm = null;
+    if (state.tab !== "sets") state.sets.msg = null;
     state.run = null; // a run ends without saving (close-run saves)
     state.peek = null; // closePeek
     hub.changed();
