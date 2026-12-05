@@ -1,10 +1,10 @@
 // The lint guards of src/ (docs/design/ARCHITECTURE.md, "Layers" and "Tooling and CI"): no HTML from strings,
 // imports follow the layers, and domain, data, app and i18n use no browser API, timer, clock or randomness of their
 // own (no DOM global but a short allow-list); ui touches no storage or network and binds only its own state; rune
-// modules (*.svelte.ts) get eslint-plugin-svelte's parser and rules; src/ holds no .js file. Each case lints an in-memory snippet at a path under src/ with the repository's
-// eslint.config.js. Type-aware rules are switched off here: the snippets are not on disk, so they have no
-// TypeScript program, and the guards do not depend on types (`npx eslint .` runs the type-aware rules on the real
-// files).
+// modules (*.svelte.ts) get eslint-plugin-svelte's parser and rules; src/ holds no .js file. Each case lints an
+// in-memory snippet at a path under src/ with the repository's eslint.config.js. Type-aware rules are switched off
+// here: the snippets are not on disk, so they have no TypeScript program, and the guards do not depend on types
+// (`npx eslint .` runs the type-aware rules on the real files).
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import { test } from "node:test";

@@ -256,6 +256,9 @@ const sheetGone = () =>
       () => false,
     );
 const noFocus = () => page.evaluate(() => !document.activeElement?.matches("button, input"));
+// The toast has gone (it shows 2.4 s, 6 s with an undo). A screenshot taken near its end would show it or not by
+// the machine's speed, so its text would differ between the passes: such a shot waits for this first.
+const toastGone = () => page.waitForFunction(() => !document.querySelector("#toast.show"), { timeout: 8000 });
 // Elements that stick out of the 390 px viewport (long words, tiles, calendar outside its scroller).
 const overflow = () =>
   page.evaluate(() => {
@@ -526,10 +529,15 @@ check(!!(await page.$('[data-act="check-vowels"][disabled]')), "Check is off unt
 await shot("level2-vowels");
 await noOverflow("level 2 long word");
 const vs = ex.vowels;
-// fill every blank, the first one wrong: nothing is judged while filling
+// fill every blank, the first one wrong: nothing is judged while filling. Real taps (a tapped button gets the
+// focus): the keys and blanks keep none, as app.js drew the screen anew, so the keyboard goes on from them
+const tap = async (sel) => {
+  await page.click(sel);
+  await sleep(60);
+};
 const wrongFirst = vs.options.find((c) => c !== vs.need[0]);
-await click(`[data-act="vowel"][data-c="${wrongFirst}"]`);
-for (const c of vs.need.slice(1)) await click(`[data-act="vowel"][data-c="${c}"]`);
+await tap(`[data-act="vowel"][data-c="${wrongFirst}"]`);
+for (const c of vs.need.slice(1)) await tap(`[data-act="vowel"][data-c="${c}"]`);
 check(
   !(await page.$(".sheet")) && !(await page.$(".boxes .cell.ok, .boxes .cell.bad, .boxes .cell.shown")),
   "a wrong letter is not judged while filling, and nothing is coloured right or wrong",
@@ -539,14 +547,16 @@ check(
   "every blank filled, in order",
 );
 await shot("level2-filled");
-// one tap on the wrong blank clears and selects it; the next letter goes there
-await click('[data-act="vblank"][data-b="0"]');
+// one tap on the wrong blank clears and selects it; the next letter, typed, goes there, and Enter checks (the
+// blank keeps no focus: Enter on it would clear the letter again)
+await tap('[data-act="vblank"][data-b="0"]');
 let cur = await current();
 check(cur.vowels.filled[0] === null && cur.vowels.sel === 0, "tapping a filled blank clears and selects it");
-await click(`[data-act="vowel"][data-c="${vs.need[0]}"]`);
+check(await noFocus(), "a tapped blank keeps no focus");
+await page.keyboard.press(vs.need[0]);
 check((await current()).vowels.filled.join("") === vs.need.join(""), "the right letter replaces it");
-await click('[data-act="check-vowels"]');
-await page.waitForSelector(".sheet.good");
+await page.keyboard.press("Enter");
+await page.waitForSelector(".sheet.good", { timeout: 3000 });
 check((await page.$$(".boxes .cell.ok")).length === 4, "after Check every blank is marked right");
 await shot("level2-right");
 await click("#fb-next");
@@ -554,13 +564,14 @@ await click("#fb-next");
 const name = byAnswer("Name");
 ex = await exerciseFor(name.id, 2);
 const nv = ex.vowels;
-await page.keyboard.press(nv.need[0]);
+await tap(`[data-act="vowel"][data-c="${nv.need[0]}"]`);
+check(await noFocus(), "a tapped letter key keeps no focus");
 await page.keyboard.press(nv.options.find((c) => c !== nv.need[1]) || nv.need[1]);
 await page.keyboard.press("Backspace");
 cur = await current();
 check(cur.vowels.filled[1] === null && cur.vowels.filled[0] === nv.need[0], "Backspace clears the blank before");
 await page.keyboard.press("Enter");
-await page.waitForSelector(".sheet.bad");
+await page.waitForSelector(".sheet.bad", { timeout: 3000 });
 check(
   (await text(".compare .yours")).includes("_") && (await page.$$(".boxes .cell.shown")).length === 1,
   "Check with a blank left empty: wrong, the empty blank shown as _ and then with its letter",
@@ -1123,11 +1134,20 @@ check(
 );
 await click('[data-act="relearn"]');
 check((await text('[data-act="know"]')) === "Уже знаю", "the word page's button has the exercise button's name");
-await click('[data-act="know"]');
+await page.click('[data-act="know"]');
+await sleep(60);
 const sehensKnown = await progressOf(sehens.id);
 check(
   sehensKnown.iv >= 2 && sehensKnown.iv <= 4 && sehensKnown.st === 8.2956,
   "I know this on the word card does the same",
+);
+// the tapped button keeps no focus (app.js drew the card anew): Enter does not mark the word again with a new
+// rest, which would also leave the toast's undo with the first mark
+await page.keyboard.press("Enter");
+await sleep(100);
+check(
+  JSON.stringify(await progressOf(sehens.id)) === JSON.stringify(sehensKnown),
+  "Enter after “I know this” on the word card marks nothing again",
 );
 check((await text(".wcard")).includes("выучено · отдыхает до"), "the card shows it learned, resting until its day");
 // mastered from a rest of three weeks (DESIGN 14.4)
@@ -1151,7 +1171,7 @@ await section("swiping a row of the word list (DESIGN 7)", "words");
 {
   const row = (id) => `.wrow[data-id="${id}"]`;
   const offset = (id) => page.$eval(row(id), (el) => el.style.transform);
-  const has = async (sel) => !!(await page.$(sel));
+  const exists = async (sel) => !!(await page.$(sel));
   const scrollY = () => page.evaluate(() => window.scrollY);
   const setFilter = async (f) => {
     await click(`[data-act="word-filter"][data-f="${f}"]`);
@@ -1211,7 +1231,7 @@ await section("swiping a row of the word list (DESIGN 7)", "words");
     localStorage.setItem("da1:v2:learn", JSON.stringify(learn));
     return saved;
   });
-  await page.waitForFunction(() => !document.querySelector("#toast.show"), { timeout: 8000 }); // the card toast is gone
+  await toastGone(); // the card toast
   await click('[data-act="go"][data-tab="words"]');
   await setSearch("");
   await setFilter("new");
@@ -1231,7 +1251,7 @@ await section("swiping a row of the word list (DESIGN 7)", "words");
       (await page.$eval(knowBtn, (el) => Math.round(el.getBoundingClientRect().width))) === 96,
     "swipe: the green Уже знаю button is in view at the right edge",
   );
-  check(!(await has(".wcard")) && (await scrollY()) === y0, "swipe: the word does not open, the list stays put");
+  check(!(await exists(".wcard")) && (await scrollY()) === y0, "swipe: the word does not open, the list stays put");
   await noSideScroll("open row");
   await shot("words-swipe-know");
   // a tap on the button marks the word learned; the row leaves the "new" list, the list keeps its place
@@ -1240,7 +1260,7 @@ await section("swiping a row of the word list (DESIGN 7)", "words");
   check(knownEntry?.iv >= 1, "swipe: a tap on Уже знаю marks the word learned");
   await page.waitForSelector('#toast.show [data-act="undo-known"]');
   check(
-    !(await has(row(fresh))) && (await count()) !== countBefore,
+    !(await exists(row(fresh))) && (await count()) !== countBefore,
     "swipe: the word leaves the list of new words (the filter no longer matches)",
   );
   check(
@@ -1250,7 +1270,7 @@ await section("swiping a row of the word list (DESIGN 7)", "words");
   );
   await click('#toast [data-act="undo-known"]');
   check(
-    (await progressOf(fresh)) === null && (await has(row(fresh))) && (await count()) === countBefore,
+    (await progressOf(fresh)) === null && (await exists(row(fresh))) && (await count()) === countBefore,
     "swipe: undo makes the word new again, back in the list",
   );
   check((await scrollY()) === y0, "swipe: undo keeps the scroll position");
@@ -1258,15 +1278,15 @@ await section("swiping a row of the word list (DESIGN 7)", "words");
   // a new word does not move to the right
   await swipeRow(fresh, 150);
   check(
-    (await offset(fresh)) === "" && !(await has(".wact.reset")) && (await progressOf(fresh)) === null,
+    (await offset(fresh)) === "" && !(await exists(".wact.reset")) && (await progressOf(fresh)) === null,
     "swipe: a new word cannot be swiped right",
   );
   // a move more up than sideways scrolls the list and swipes nothing
   await swipeRow(fresh, -40, { dy: -160 });
   check(
     (await offset(fresh)) === "" &&
-      !(await has(".wrows li.swiped")) &&
-      !(await has(".wcard")) &&
+      !(await exists(".wrows li.swiped")) &&
+      !(await exists(".wcard")) &&
       (await progressOf(fresh)) === null,
     "swipe: a move more up than sideways swipes nothing",
   );
@@ -1283,7 +1303,7 @@ await section("swiping a row of the word list (DESIGN 7)", "words");
   await swipeRow(tapped, -130);
   await tapOn(row(tapped), -60);
   check(
-    (await offset(tapped)) === "" && !(await has(".wcard")),
+    (await offset(tapped)) === "" && !(await exists(".wcard")),
     "swipe: a tap on the open row closes it, the word does not open",
   );
   // a swipe of another row closes the open one
@@ -1297,10 +1317,13 @@ await section("swiping a row of the word list (DESIGN 7)", "words");
   // a tap on a closed row opens the word as before
   const y1 = await scrollY();
   await tapOn(row(tapped));
-  check((await has(".wcard")) && (await text(".wcard .wde")).length > 0, "swipe: a tap on a closed row opens the word");
+  check(
+    (await exists(".wcard")) && (await text(".wcard .wde")).length > 0,
+    "swipe: a tap on a closed row opens the word",
+  );
   await click('[data-act="close-word"]');
   check((await scrollY()) === y1, "swipe: back from the word, the list is where it was");
-  check(!(await has(".wrows .wact")), "swipe: back from the word, no row keeps its swipe buttons");
+  check(!(await exists(".wrows .wact")), "swipe: back from the word, no row keeps its swipe buttons");
   // with the mouse: a drag opens the row, and the click after the drag does not open the word
   {
     const b = await (await page.$(row(tapped))).boundingBox();
@@ -1311,12 +1334,12 @@ await section("swiping a row of the word list (DESIGN 7)", "words");
     await page.mouse.up();
     await sleep(350);
     check(
-      (await offset(tapped)) === "translateX(-96px)" && !(await has(".wcard")),
+      (await offset(tapped)) === "translateX(-96px)" && !(await exists(".wcard")),
       "swipe: a mouse drag opens the row and does not open the word",
     );
     await page.mouse.click(b.x + 60, y);
     await sleep(350);
-    check((await offset(tapped)) === "" && !(await has(".wcard")), "swipe: a click on the open row closes it");
+    check((await offset(tapped)) === "" && !(await exists(".wcard")), "swipe: a click on the open row closes it");
   }
 
   // a long swipe right on a learned word: the red button fills the row, letting go makes the word new at once
@@ -1334,19 +1357,19 @@ await section("swiping a row of the word list (DESIGN 7)", "words");
   check((await text(resetBtn)) === "Учить заново", "swipe: the red Учить заново button is at the left edge");
   await shot("words-swipe-reset");
   await swipeRow(learned, 300 - 96, { end: false }); // from the open row on: past half the row
-  check(await has(`${resetBtn}.full`), "swipe: past half the row the button fills it");
+  check(await exists(`${resetBtn}.full`), "swipe: past half the row the button fills it");
   await shot("words-swipe-full");
   await page.touchscreen.touchEnd();
   await sleep(450);
   check((await progressOf(learned)) === null, "swipe: letting go there makes the word new at once");
   await page.waitForSelector('#toast.show [data-act="undo-reset"]');
   check(
-    !(await has(row(learned))) && (await count()) !== learnedCount,
+    !(await exists(row(learned))) && (await count()) !== learnedCount,
     "swipe: the word leaves the list of learned words",
   );
   await click('#toast [data-act="undo-reset"]');
   check(
-    JSON.stringify(await progressOf(learned)) === learnedBefore && (await has(row(learned))),
+    JSON.stringify(await progressOf(learned)) === learnedBefore && (await exists(row(learned))),
     "swipe: undo puts the word back exactly as it was",
   );
   // a tab tapped while the row slides out: the word is still made new
@@ -1445,7 +1468,7 @@ await section("the article exercise (DESIGN 13)", "words", "drills");
   check(!!tisch && !!mail, `test nouns: Tisch and ${mail?.a.join("/")} ${mail?.w} (two articles)`);
 
   // right answer: nothing in the stored progress or the statistics changes
-  await page.waitForFunction(() => !document.querySelector("#toast.show"), { timeout: 8000 }); // the undo before
+  await toastGone(); // the undo before
   await openArt(tisch);
   const before = await stored();
   check((await text(".badge.lv")) === "Артикль", "article exercise: the badge reads Артикль, no level");
@@ -1577,6 +1600,29 @@ check((await page.$$(".cal .sq:not(.none)")).length > 170, "calendar shows 26 we
 check((await page.$$(".cal .sq.today")).length === 1, "today is outlined");
 await shot("stats");
 await noOverflow("statistics");
+// The calendar shows its end where app.js drew the screen: a toast that goes draws nothing, so the learner's
+// scroll stays; back in the foreground the screen is drawn and the calendar shows its end again. The toast: a file
+// that is no backup, refused on Settings (it changes nothing).
+if (has("settings")) {
+  const calLeft = () => page.$eval("#cal-scroll", (el) => el.scrollLeft);
+  const notBackup = `${OUT}/not-a-backup.json`;
+  fs.writeFileSync(notBackup, "{}");
+  await click('[data-act="go"][data-tab="settings"]');
+  await (await page.$("#import-file")).uploadFile(notBackup);
+  await page.waitForSelector("#toast.show");
+  fs.rmSync(notBackup);
+  await click('[data-act="go"][data-tab="stats"]');
+  await page.waitForSelector(".cal");
+  const end = await calLeft();
+  await page.$eval("#cal-scroll", (el) => (el.scrollLeft = 0));
+  const showing = !!(await page.$("#toast.show"));
+  await toastGone();
+  await sleep(100);
+  check(end > 0 && showing && (await calLeft()) === 0, `the calendar keeps its scroll when a toast goes (${end})`);
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await sleep(100);
+  check((await calLeft()) === end, "back in the foreground the calendar shows its end again");
+}
 const sq = await page.$$('.cal [data-act="cal"]');
 await sq[sq.length - 10].evaluate((el) => el.click());
 await sleep(100);
@@ -2361,6 +2407,7 @@ await page.waitForSelector("#toast.show");
 check((await text("#toast")).includes("нет в ваших наборах"), "… and a tap says it is not in the sets");
 await shot("forms-word-page", true);
 await noOverflow("word page with forms");
+await toastGone(); // the next word pages and statistics without it
 await click('[data-act="close-word"]');
 await page.$eval("#word-search", (el) => {
   el.value = "können";
@@ -2448,7 +2495,7 @@ check(
 );
 // the foreign file's toast goes first: on next.html a toast still showing follows the language, on the old page it
 // keeps its first one (docs/design/IMPLEMENTATION.md, "The screens")
-await page.waitForFunction(() => !document.querySelector("#toast.show"), { timeout: 5000 });
+await toastGone();
 await shot("settings-en", true);
 check((await text(".tabbar")).includes("Learn"), "English interface");
 
