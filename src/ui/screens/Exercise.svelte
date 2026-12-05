@@ -8,7 +8,7 @@
   import type { RunView } from "../../app/run.ts";
   import { untrack } from "svelte";
   import { DAY_GOAL } from "../../app/home.ts";
-  import { focusAnswer } from "../actions/focus.ts";
+  import { dropFocus, focusAnswer } from "../actions/focus.ts";
   import { useUi } from "../context.ts";
   import { t } from "../i18n.svelte.ts";
   import ArticleExercise from "../exercises/Article.svelte";
@@ -53,6 +53,13 @@
   // "check" waits for a letter (level 2), for every slot (levels 3 and 4)
   const anyFilled = (v: Vowels): boolean => v.filled.some((x) => x != null);
   const full = (tl: Tiles): boolean => tl.used.every((x, i) => x !== null || tl.slots[i] !== null);
+  // "don't know" and "check": with the answer app.js draws the screen anew, which leaves the focus on nothing (the
+  // button turns off too), so Enter goes on from the sheet; "check" without the article only shows a toast and
+  // keeps it. In a sitting "don't know" gives way to "next".
+  function answer(cmd: () => void): void {
+    cmd();
+    if ($r?.fb) dropFocus();
+  }
   // what draws the exercise anew: a new exercise, or the next person of a sitting (`sit.i` changes in place)
   const drawn = (v: RunView): string => {
     const ex = v.ex;
@@ -65,7 +72,7 @@
     class="btn"
     data-act="dont-know"
     disabled={!!$r?.fb}
-    onclick={() => app.run.dontKnow()}
+    onclick={() => answer(() => app.run.dontKnow())}
   >
     {t("dontKnow")}
   </button>{/snippet}
@@ -132,7 +139,7 @@
               class="btn primary"
               data-act="check-vowels"
               disabled={!anyFilled($r.ex.vowels)}
-              onclick={() => app.run.checkVowels()}
+              onclick={() => answer(() => app.run.checkVowels())}
             >
               {t("check")}
             </button>
@@ -142,7 +149,7 @@
               class="btn primary"
               data-act="check-tiles"
               disabled={!full($r.ex.tiles)}
-              onclick={() => app.run.checkTiles()}
+              onclick={() => answer(() => app.run.checkTiles())}
             >
               {t("check")}
             </button>

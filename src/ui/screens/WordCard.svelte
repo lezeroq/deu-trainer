@@ -5,6 +5,7 @@
   import type { At } from "../../app/peek.ts";
   import type { WordCard as CardView } from "../../app/words.ts";
   import * as X from "../../domain/exercises.ts";
+  import { dropFocus } from "../actions/focus.ts";
   import { closeWord } from "../actions/nav.ts";
   import { useUi } from "../context.ts";
   import { t } from "../i18n.svelte.ts";
@@ -29,6 +30,12 @@
     void card;
     return app.peek.knows(word, at);
   };
+  // "I know this", "Learn again" and a level button: app.js draws the screen anew, which leaves the focus on
+  // nothing, so Enter does not mark the word again
+  function act(cmd: () => void): void {
+    cmd();
+    dropFocus();
+  }
 </script>
 
 <div class="subhead">
@@ -57,7 +64,7 @@
     class="btn"
     data-act="know"
     data-id={card.word.id}
-    onclick={() => app.words.markKnown(card.word.id)}
+    onclick={() => act(() => app.words.markKnown(card.word.id))}
   >
     {t("ex.know")}
   </button>
@@ -67,7 +74,7 @@
       class="btn danger-outline"
       data-act="relearn"
       data-id={card.word.id}
-      onclick={() => app.words.relearn(card.word.id)}
+      onclick={() => act(() => app.words.relearn(card.word.id))}
     >
       {t("card.reset")}
     </button>{/if}
@@ -87,7 +94,7 @@
           data-act="debug-level"
           data-id={card.word.id}
           data-s={step.s}
-          onclick={() => app.debug?.level(card.word.id, step.s)}
+          onclick={() => act(() => app.debug?.level(card.word.id, step.s))}
         >
           {step.label}
         </button>{/each}

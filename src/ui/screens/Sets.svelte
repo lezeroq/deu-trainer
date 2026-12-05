@@ -7,6 +7,7 @@
   // learner's own (Decision 9): it shows the view's link when the screen is drawn and after a link is loaded.
   import type { Action } from "svelte/action";
   import { onDestroy } from "svelte";
+  import { dropFocus } from "../actions/focus.ts";
   import { goTab, toTop } from "../actions/nav.ts";
   import { useUi } from "../context.ts";
   import { t } from "../i18n.svelte.ts";
@@ -29,13 +30,23 @@
     node.value = link;
   };
 
-  // After a command of this screen (app.js's renderSets): the page goes to its top while a message or a question
-  // shows, so it is in view; else it stays where it is. Nothing moves once the learner has left the screen.
+  // After a command of this screen (app.js's renderSets): the screen is drawn anew, so nothing on it keeps the focus
+  // (a switch or a button pressed again with Space or Enter would act again); the page goes to its top while a
+  // message or a question shows, so it is in view, else it stays where it is. Nothing moves once the learner has
+  // left the screen.
   function settle(): void {
     if (!shown) return;
+    dropFocus();
     const v = $s;
     const asked = v.blocks.some((b) => b.actions.kind === "added" && b.actions.confirmDelete);
     if (v.msg || v.replace || asked) toTop();
+  }
+
+  // A Resync or a preset's add: app.js drew the screen when the load started (the button busy) and when it ended.
+  async function load(started: Promise<void>): Promise<void> {
+    dropFocus();
+    await started;
+    settle();
   }
 
   function pickFile(expect: string | null): void {
@@ -53,13 +64,13 @@
   }
 
   // The set-link form: the text in the field is loaded; the field then shows the view's link (empty after a set
-  // was added from it). The form lets go of the focus, so the keyboard closes, as app.js's redraw of the screen did.
+  // was added from it). The form lets go of the focus at once, so the keyboard closes, as app.js's redraw of the
+  // screen when the load started did.
   async function addLink(e: SubmitEvent & { currentTarget: HTMLFormElement }): Promise<void> {
     e.preventDefault();
     const field = linkField;
     if (!field) return;
-    const focused = document.activeElement;
-    if (focused instanceof HTMLElement && e.currentTarget.contains(focused)) focused.blur();
+    dropFocus();
     await app.sets.addLink(field.value);
     if (!shown) return;
     field.value = $s.link;
@@ -138,7 +149,7 @@
             data-act="set-resync"
             data-set={b.id}
             disabled={b.actions.busy}
-            onclick={() => void app.sets.resync(b.id).then(settle)}
+            onclick={() => void load(app.sets.resync(b.id))}
           >
             {t("sets.resync")}
           </button>{:else}<button
@@ -156,7 +167,10 @@
           class="btn small danger-outline"
           data-act="set-ask-delete"
           data-set={b.id}
-          onclick={() => app.sets.askDelete(b.id)}
+          onclick={() => {
+            app.sets.askDelete(b.id);
+            dropFocus(); // app.js drew the screen anew
+          }}
         >
           {t("sets.delete")}
         </button>
@@ -194,7 +208,7 @@
         data-act="preset-add"
         data-set={p.id}
         disabled={!p.can}
-        onclick={() => void app.sets.addPreset(p.id).then(settle)}
+        onclick={() => void load(app.sets.addPreset(p.id))}
       >
         {t("sets.presetAdd")}
       </button>

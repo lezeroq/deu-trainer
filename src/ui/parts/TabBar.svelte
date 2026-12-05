@@ -2,6 +2,7 @@
   // The tab bar (app.js's tabbarHTML): four tabs, the one shown marked as the page (Sets under Settings, Drills
   // under Learn); empty while a run fills the screen or the app has not started.
   import type { Tab } from "../../app/context.ts";
+  import { dropFocus } from "../actions/focus.ts";
   import { goTab } from "../actions/nav.ts";
   import { useUi } from "../context.ts";
   import { t } from "../i18n.svelte.ts";
@@ -25,7 +26,10 @@
         data-act="go"
         data-tab={k}
         aria-current={current(k) ? "page" : undefined}
-        onclick={() => goTab(app, k)}
+        onclick={() => {
+          goTab(app, k);
+          dropFocus(); // app.js drew the tab bar anew
+        }}
       >
         <Icon name={k} /><span>{t(`tab.${k}`)}</span>
       </button>{/each}{/if}

@@ -8,6 +8,7 @@
   // A drill's right answer stays in place, green.
   import { untrack } from "svelte";
   import type { RunView } from "../../app/run.ts";
+  import { dropFocus } from "../actions/focus.ts";
   import { useUi } from "../context.ts";
   import { t } from "../i18n.svelte.ts";
   import { noteText } from "../text.ts";
@@ -20,7 +21,6 @@
 
   let { view, submit }: Props = $props();
   const { app } = useUi();
-  let form: HTMLFormElement | undefined = $state();
   let field: HTMLInputElement | undefined = $state();
 
   // An answer that leaves the question open (a note, a retry) keeps the field and the keyboard: app.js draws the
@@ -53,9 +53,7 @@
     field.value = drawn;
     // with the sheet app.js draws the screen anew, which leaves the field and its buttons without the focus (the
     // keyboard goes down; Enter goes on from the sheet, as the keyboard map acts only on a key outside a button)
-    const active = document.activeElement;
-    if (untrack(() => !!view.fb && !view.fb.quiet) && active instanceof HTMLElement && form?.contains(active))
-      active.blur();
+    if (untrack(() => !!view.fb && !view.fb.quiet)) dropFocus();
   });
 </script>
 
@@ -69,7 +67,6 @@
     {t("dontKnow")}
   </button>{/snippet}
 {#if view.ex?.screen === "5" || view.ex?.screen === "5a"}<form
-    bind:this={form}
     class="typed"
     data-form="typed"
     autocomplete="off"
@@ -93,13 +90,7 @@
     <div class="row-btns typed-btns">
       {@render dontKnow()}<button type="submit" class="btn primary" disabled={!!view.fb}>{t("check")}</button>
     </div>
-  </form>{:else if view.ex?.screen === "ft"}<form
-    bind:this={form}
-    class="typed"
-    data-form="slot"
-    autocomplete="off"
-    {onsubmit}
-  >
+  </form>{:else if view.ex?.screen === "ft"}<form class="typed" data-form="slot" autocomplete="off" {onsubmit}>
     <SlotPrompt {view} />
     <input
       bind:this={field}

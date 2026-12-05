@@ -7,6 +7,7 @@
   import type { Theme } from "../../domain/types.ts";
   import { LANGS } from "../../i18n/i18n.ts";
   import { saveExport } from "../actions/files.ts";
+  import { dropFocus } from "../actions/focus.ts";
   import { goTab, toTop } from "../actions/nav.ts";
   import { useUi } from "../context.ts";
   import { t } from "../i18n.svelte.ts";
@@ -22,6 +23,14 @@
 
   let importField: HTMLInputElement | undefined = $state();
 
+  // A segment button, the reset question and the debug buttons: app.js draws the screen anew, which leaves the
+  // focus on nothing (Enter would ask again, or move the clock another day). Export and the switches keep it, as
+  // app.js does not draw after them.
+  function act(cmd: () => void): void {
+    cmd();
+    dropFocus();
+  }
+
   // The file picked for an import (app.js's change on #import-file): the field is emptied, so the same file can be
   // picked again. A backup taken in draws from the top, as app.js's importBackup renders with toTop; a refused one
   // (only a toast) leaves the page where it is.
@@ -31,7 +40,10 @@
     field.value = "";
     await app.settings.importBackup(await file.text());
     const code = $shell.toast?.code;
-    if (code === "set.import.ok" || code === "set.import.sets" || code === "set.import.noDb") toTop();
+    if (code === "set.import.ok" || code === "set.import.sets" || code === "set.import.noDb") {
+      dropFocus();
+      toTop();
+    }
   }
 </script>
 
@@ -69,7 +81,7 @@
         data-act="set-retention"
         data-v={v}
         aria-pressed={$s.retention === v}
-        onclick={() => app.settings.setRetention(v)}
+        onclick={() => act(() => app.settings.setRetention(v))}
       >
         {t("set.retention.v", { n: Math.round(v * 100) })}
       </button>{/each}
@@ -85,7 +97,7 @@
         data-v={k}
         aria-pressed={$s.lang === k}
         lang={k}
-        onclick={() => app.settings.setLang(k)}
+        onclick={() => act(() => app.settings.setLang(k))}
       >
         {LANGS[k].name}
       </button>{/each}
@@ -100,7 +112,7 @@
         data-act="set-theme"
         data-v={k}
         aria-pressed={$s.theme === k}
-        onclick={() => app.settings.setTheme(k)}
+        onclick={() => act(() => app.settings.setTheme(k))}
       >
         {t(`theme.${k}`)}
       </button>{/each}
@@ -122,7 +134,12 @@
       bind:this={importField}
       onchange={(e) => void importFile(e.currentTarget)}
     />
-    <button type="button" class="btn danger-outline" data-act="ask-reset" onclick={() => app.settings.askReset()}>
+    <button
+      type="button"
+      class="btn danger-outline"
+      data-act="ask-reset"
+      onclick={() => act(() => app.settings.askReset())}
+    >
       {t("set.reset")}
     </button>
     {#if $s.confirmReset}<Confirm
@@ -138,13 +155,18 @@
     <h2>{t("debug.title")}</h2>
     <p class="note">{t("debug.shift", { n: $s.debug.shift, today: $s.debug.today })}</p>
     <div class="row-btns">
-      <button type="button" class="btn small" data-act="debug-day" onclick={() => app.debug?.shiftDays(1)}>
+      <button type="button" class="btn small" data-act="debug-day" onclick={() => act(() => app.debug?.shiftDays(1))}>
         {t("debug.plusDay")}
       </button>
-      <button type="button" class="btn small" data-act="debug-rest" onclick={() => app.debug?.restAll()}>
+      <button type="button" class="btn small" data-act="debug-rest" onclick={() => act(() => app.debug?.restAll())}>
         {t("debug.restAll")}
       </button>
-      <button type="button" class="btn small" data-act="debug-history" onclick={() => app.debug?.fakeHistory()}>
+      <button
+        type="button"
+        class="btn small"
+        data-act="debug-history"
+        onclick={() => act(() => app.debug?.fakeHistory())}
+      >
         {t("debug.history")}
       </button>
     </div>

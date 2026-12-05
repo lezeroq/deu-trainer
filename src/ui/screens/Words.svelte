@@ -10,6 +10,7 @@
   import type { Filter } from "../../app/words.ts";
   import * as X from "../../domain/exercises.ts";
   import { SEARCH_MS, debounce } from "../actions/debounce.ts";
+  import { dropFocus } from "../actions/focus.ts";
   import { openWord } from "../actions/nav.ts";
   import { swipeRows } from "../actions/swipeRows.ts";
   import type { SwipeParams } from "../actions/swipeRows.ts";
@@ -79,7 +80,10 @@
           data-act="word-filter"
           data-f={k}
           aria-pressed={$s.filter === k}
-          onclick={() => app.words.filter(k)}
+          onclick={() => {
+            app.words.filter(k);
+            dropFocus(); // app.js drew the screen anew
+          }}
         >
           {t(`words.${k}`)}
         </button>{/each}
@@ -119,7 +123,15 @@
             </button>
           </li>{/each}
       </ul>
-      {#if $s.more}<button type="button" class="btn wide" data-act="words-more" onclick={() => app.words.more()}>
+      {#if $s.more}<button
+          type="button"
+          class="btn wide"
+          data-act="words-more"
+          onclick={() => {
+            app.words.more();
+            dropFocus(); // app.js drew the list anew
+          }}
+        >
           {t("words.more")}
         </button>{/if}{:else}<p class="empty">{t("words.empty")}</p>{/if}
   </div>{/if}

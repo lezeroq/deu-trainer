@@ -5,6 +5,7 @@
   import type { Vowels } from "../../app/exercise.ts";
   import type { RunView } from "../../app/run.ts";
   import * as X from "../../domain/exercises.ts";
+  import { dropFocus } from "../actions/focus.ts";
   import { useUi } from "../context.ts";
   import { t } from "../i18n.svelte.ts";
   import { boxesClass, charGroups, glossClass } from "../layout.ts";
@@ -24,6 +25,18 @@
     const mark = X.judgeBlanks(v.filled, v.need).marks[bi];
     return mark === true ? " ok" : mark === false ? " bad" : " shown";
   };
+  // A key or a blank tapped: app.js draws the screen anew, which leaves the focus on nothing, so Enter checks and
+  // the letter keys fill (the keyboard map acts on Enter only outside a button). A key with no blank to fill does
+  // nothing there (no new view) and keeps it; the keys and blanks are off once answered.
+  function vowel(c: string): void {
+    const before = view;
+    app.run.vowel(c);
+    if (view !== before) dropFocus();
+  }
+  function vblank(bi: number): void {
+    app.run.vblank(bi);
+    dropFocus();
+  }
 </script>
 
 {#if view.ex?.screen === "2"}<p class="ex-title">{t("ex.vowels")}</p>
@@ -40,7 +53,7 @@
               disabled={!!view.fb}
               aria-pressed={bi === view.ex.vowels.sel}
               aria-label={shown(view.ex.vowels, i, !!view.fb) ? undefined : t("ex.forms.gapInput", { n: bi + 1 })}
-              onclick={() => app.run.vblank(bi)}
+              onclick={() => vblank(bi)}
             >
               {shown(view.ex.vowels, i, !!view.fb)}
             </button>{/if}{/each}
@@ -54,7 +67,7 @@
         data-c={c}
         disabled={!!view.fb}
         lang="de"
-        onclick={() => app.run.vowel(c)}
+        onclick={() => vowel(c)}
       >
         {c}
       </button>{/each}

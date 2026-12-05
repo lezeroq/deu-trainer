@@ -4,6 +4,7 @@
   import type { RunView } from "../../app/run.ts";
   import * as X from "../../domain/exercises.ts";
   import type { Article } from "../../domain/types.ts";
+  import { dropFocus } from "../actions/focus.ts";
   import { useUi } from "../context.ts";
   import { t } from "../i18n.svelte.ts";
 
@@ -23,13 +24,13 @@
   };
   // A pick draws the screen anew in app.js: with a typed answer the field gets the focus back with its text (also
   // when the same article is picked again), with the letters (levels 3 and 4) the focus is left on nothing.
-  function pick(e: MouseEvent, a: Article): void {
+  function pick(a: Article): void {
     const open = !view.fb;
     app.run.article(a);
     if (!open) return;
     const field = document.getElementById("answer");
     if (field) field.focus();
-    else (e.currentTarget as HTMLElement).blur();
+    else dropFocus();
   }
 </script>
 
@@ -41,7 +42,7 @@
         data-a={a}
         aria-pressed={view.ex.article === a}
         lang="de"
-        onclick={(e) => pick(e, a)}
+        onclick={() => pick(a)}
       >
         {a}
       </button>{/each}

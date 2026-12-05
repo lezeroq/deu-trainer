@@ -6,6 +6,7 @@
   import type { Tiles } from "../../app/exercise.ts";
   import type { RunView } from "../../app/run.ts";
   import * as X from "../../domain/exercises.ts";
+  import { dropFocus } from "../actions/focus.ts";
   import { useUi } from "../context.ts";
   import { t } from "../i18n.svelte.ts";
   import { boxesClass, charGroups, glossClass } from "../layout.ts";
@@ -27,6 +28,17 @@
     (tl.used[i] === null ? "" : " filled") + (answered ? (X.same(placed(tl, i), tl.chars[i]!) ? " ok" : " bad") : "");
   // the number of slot `i` among the word's slots (an empty slot's name)
   const slotNumber = (tl: Tiles, i: number): number => tl.slots.slice(0, i).filter((s) => s === null).length + 1;
+  // A tile or a filled slot tapped: app.js draws the screen anew, which leaves the focus on nothing (the button
+  // turns off too). A tile with every slot full does nothing there (no new view) and keeps it.
+  function place(id: number): void {
+    const before = view;
+    app.run.tile(id);
+    if (view !== before) dropFocus();
+  }
+  function slot(i: number): void {
+    app.run.slot(i);
+    dropFocus();
+  }
 </script>
 
 {#if view.ex?.screen === "3" || view.ex?.screen === "4"}<p class="ex-title">{t("ex.letters")}</p>
@@ -45,7 +57,7 @@
               aria-label={placed(view.ex.tiles, i)
                 ? undefined
                 : t("ex.forms.gapInput", { n: slotNumber(view.ex.tiles, i) })}
-              onclick={() => app.run.slot(i)}
+              onclick={() => slot(i)}
             >
               {placed(view.ex.tiles, i)}
             </button>{/if}{/each}
@@ -59,7 +71,7 @@
         data-id={tile.id}
         disabled={view.ex.tiles.used.includes(tile.id) || !!view.fb}
         lang="de"
-        onclick={() => app.run.tile(tile.id)}
+        onclick={() => place(tile.id)}
       >
         {tile.ch}
       </button>{/each}

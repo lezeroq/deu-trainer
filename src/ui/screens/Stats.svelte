@@ -1,8 +1,11 @@
 <script lang="ts">
   // The statistics screen (app.js's viewStats and the `cal` action): today's numbers with the accuracy, the enabled
   // sets by state, the streaks and the total time, the calendar of the last weeks with the day picked in it, the
-  // active words by level. The calendar shows its right end (this week) after each view without a picked day; a
-  // picked day keeps its scroll, as the squares stay in place.
+  // active words by level. The calendar shows its right end (this week) where app.js drew the screen without a
+  // picked day; a picked day keeps its scroll, as the squares stay in place.
+  import { onMount } from "svelte";
+  import type { StatsView } from "../../app/statistics.ts";
+  import { dropFocus } from "../actions/focus.ts";
   import { useUi } from "../context.ts";
   import { fmtDay, fmtDuration, t } from "../i18n.svelte.ts";
   import StackBar from "../parts/StackBar.svelte";
@@ -10,10 +13,50 @@
 
   const { app } = useUi();
   const s = app.stats.state;
+  const shell = app.shell.state;
 
+  // app.js drew this screen when it opened, after a command started by a tap or a key (the toast's undo, a tab),
+  // after the ?debug clock or history, when the voice came or went and when the app came back to the foreground;
+  // not when a toast went, the update banner showed or the other sets loaded in the background, though every view
+  // of the app follows those too. So the calendar goes to its end after a view that follows a tap, a key or the
+  // foreground, and after one whose content changed; the time, which grows with every tap without a draw (today's
+  // square too, on its first tap), is left out of the content.
+  const contentOf = (v: StatsView, voice: boolean): string =>
+    JSON.stringify({
+      ...v,
+      today: { ...v.today, ms: 0 },
+      totalMs: 0,
+      calendar: v.calendar.map((w) => w.days.map((x) => x && (x.today ? x.day : `${x.day}:${x.shade}`))),
+      voice,
+    });
   let scroller: HTMLDivElement | undefined = $state();
+  let drawn: string | null = null; // the content the calendar was last put to its end for
+  let started = false; // a tap, a key or the foreground: the views it brings are drawn ones
   $effect(() => {
-    if (scroller && !$s.selected) scroller.scrollLeft = scroller.scrollWidth;
+    const now = contentOf($s, $shell.voice);
+    if (!scroller || (now === drawn && !started)) return;
+    drawn = now;
+    started = false;
+    if (!$s.selected) scroller.scrollLeft = scroller.scrollWidth;
+  });
+  // The views a tap, a key or the foreground brings come within the event (App's listeners and the buttons' run
+  // before or after this one); the event's task ends after the effect above has run.
+  onMount(() => {
+    const start = (): void => {
+      started = true;
+      setTimeout(() => (started = false));
+    };
+    const back = (): void => {
+      if (document.visibilityState === "visible") start();
+    };
+    document.addEventListener("click", start, true);
+    document.addEventListener("keydown", start, true);
+    document.addEventListener("visibilitychange", back);
+    return () => {
+      document.removeEventListener("click", start, true);
+      document.removeEventListener("keydown", start, true);
+      document.removeEventListener("visibilitychange", back);
+    };
   });
 
   const maxLv = $derived(Math.max(1, ...$s.steps));
@@ -60,7 +103,10 @@
                 aria-label={fmtDay(x.day)}
                 aria-pressed={$s.selected?.day === x.day}
                 aria-current={x.today ? "date" : undefined}
-                onclick={() => app.stats.select(x.day)}
+                onclick={() => {
+                  app.stats.select(x.day);
+                  dropFocus(); // app.js drew the screen anew, at the same scroll
+                }}
               ></button>{:else}<span class="sq none"></span>{/if}{/each}{/each}
       </div>
     </div>

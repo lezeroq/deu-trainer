@@ -183,7 +183,8 @@ Beyond that:
   technology (`aria-hidden`): Enter, Escape and the close button do what a tap on them does.
 - Names for assistive technology where `app.js` has none: an empty letter box (level 2's blanks, the slots of
   levels 3 and 4) is "Пропуск N" (`ex.forms.gapInput`). In the calendar the picked day has `aria-pressed` and today
-  `aria-current="date"`. There are no new strings and no `a11y.*` keys: every name is an existing string.
+  `aria-current="date"`. The search field of Words is named by its placeholder (`aria-label`, `words.search`).
+  There are no new strings and no `a11y.*` keys: every name is an existing string.
 - The typed fields (the answer, a verb's gaps, a sitting's field, the search, the set link) are not drawn from the
   view. A field gets text only where `app.js` writes one: a new exercise or person empties it, an answer shows what
   was typed, and a command's result writes what the field keeps. Otherwise the field keeps its text and its caret.
@@ -191,9 +192,14 @@ Beyond that:
 - The service worker answers a navigation with the cached copy of the page asked for: `next.html` (also at `next`,
   where the host redirects it) opens as itself, also offline. `index.html`, which is not precached (the host
   redirects it to the folder), and any address without a copy get the cached `./`, as on `main`. A navigation to
-  another precached file (`sw.js`, a data file) shows that file; `main` answered it with the app.
-- Sets: a set's or a group's switch and Resync keep the focus after a tap; `app.js` drew the screen again, which
-  dropped it. The link form drops it on submit, as `app.js` did (a phone's keyboard closes).
+  another precached file (a data file, `set-format.txt`) shows that file; `main` answered it with the app. `sw.js`
+  is not precached, so a navigation to it gets the cached `./`, as on `main`.
+- The focus: where `app.js` drew the screen again after a tap or a key (its `render`, `renderWordList`,
+  `renderSets`), its new markup had no focus. Svelte keeps the controls in place, so after each such command the
+  control that has the focus in the bars or the view lets go of it (`dropFocus` in `src/ui/actions/focus.ts`), also
+  when the app comes back to the foreground outside a run; Enter or Space then does what the keyboard map says, not
+  the control's action again. Two draws of `app.js` that no tap or key started are not followed: the German voice
+  found or lost (`voiceschanged`) and `?debug`'s helpers called from the console leave the focus where it is.
 - Sets: a Resync or the add of a link started while a delete question is open scrolls to the top when it ends (its
   message replaces the question); `app.js` also scrolled when it started. The end state is the same. The built-in
   sets that load in the background after the first screen do not scroll Sets to the top; `app.js`'s draw after

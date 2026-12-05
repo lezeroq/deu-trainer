@@ -3,6 +3,7 @@
   // person asked with its gap, the forms to choose from. A wrong pick shows the right one until "next" (the bar's
   // sit-next); a right one moves on to the next person.
   import type { RunView } from "../../app/run.ts";
+  import { dropFocus } from "../actions/focus.ts";
   import { useUi } from "../context.ts";
   import { t } from "../i18n.svelte.ts";
   import { glossClass, lenClass } from "../layout.ts";
@@ -24,11 +25,11 @@
   };
   // A pick: app.js draws the screen anew, which leaves the focus on nothing, so Enter goes on from the answer (the
   // keyboard map acts only on a key outside a button); a locked option does nothing and keeps it.
-  function pick(e: MouseEvent, i: number): void {
+  function pick(i: number): void {
     if (view.ex?.screen !== "fc") return;
     const open = !view.fb && !view.ex.sit.shown;
     app.run.fchoose(i);
-    if (open) (e.currentTarget as HTMLElement).blur();
+    if (open) dropFocus();
   }
 </script>
 
@@ -44,7 +45,7 @@
         data-i={i}
         lang="de"
         aria-disabled={view.ex.sit.shown ? "true" : undefined}
-        onclick={(e) => pick(e, i)}
+        onclick={() => pick(i)}
       >
         {o.text}
       </button>{/each}

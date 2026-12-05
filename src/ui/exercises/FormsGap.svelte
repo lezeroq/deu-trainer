@@ -6,6 +6,7 @@
   // (not after a retry); no redraw writes them, so a note, the bulb or a set loaded keep the text and the caret.
   import type { At } from "../../app/peek.ts";
   import type { RunView } from "../../app/run.ts";
+  import { dropFocus } from "../actions/focus.ts";
   import { useUi } from "../context.ts";
   import { t } from "../i18n.svelte.ts";
   import Example from "../parts/Example.svelte";
@@ -45,7 +46,13 @@
     const out = app.run.submitGaps(typed, fields.indexOf(document.activeElement as HTMLInputElement));
     if (!out) return;
     if (!out.keep) values = typed.map(() => "");
-    fields[out.focus]?.focus();
+    if (view.fb) dropFocus();
+    else fields[out.focus]?.focus();
+  }
+  // "don't know": app.js draws the screen with the answer, which leaves the focus on nothing
+  function dontKnow(): void {
+    app.run.dontKnow();
+    dropFocus();
   }
 </script>
 
@@ -84,7 +91,7 @@
       />{:else}<SlotPrompt {view} />{@render field(0)}{/if}
     {#if view.ex.note}<p class="fb-note warn" role="status">{noteText(view.ex.note)}</p>{/if}
     <div class="row-btns typed-btns">
-      <button type="button" class="btn" data-act="dont-know" disabled={!!view.fb} onclick={() => app.run.dontKnow()}>
+      <button type="button" class="btn" data-act="dont-know" disabled={!!view.fb} onclick={dontKnow}>
         {t("dontKnow")}
       </button><button type="submit" class="btn primary" disabled={!!view.fb}>{t("check")}</button>
     </div>

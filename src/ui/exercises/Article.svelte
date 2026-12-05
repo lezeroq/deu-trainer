@@ -4,6 +4,7 @@
   // others dim.
   import type { RunView } from "../../app/run.ts";
   import type { Article } from "../../domain/types.ts";
+  import { dropFocus } from "../actions/focus.ts";
   import { useUi } from "../context.ts";
   import { t } from "../i18n.svelte.ts";
   import { glossClass, lenClass } from "../layout.ts";
@@ -22,11 +23,11 @@
   };
   // A tap: app.js draws the screen anew, which leaves the focus on nothing, so Enter goes on from the answer (the
   // keyboard map acts only on a key outside a button); a locked button does nothing and keeps it.
-  function pick(e: MouseEvent, a: Article): void {
+  function pick(a: Article): void {
     if (view.ex?.screen !== "art") return;
     const open = !view.fb;
     app.run.artAnswer(a);
-    if (open) (e.currentTarget as HTMLElement).blur();
+    if (open) dropFocus();
   }
 </script>
 
@@ -45,7 +46,7 @@
         data-a={o}
         lang="de"
         aria-disabled={view.fb ? "true" : undefined}
-        onclick={(e) => pick(e, o)}
+        onclick={() => pick(o)}
       >
         {o}
       </button>{/each}

@@ -5,6 +5,7 @@
   import { onDestroy, onMount } from "svelte";
   import type { App } from "../app/app.ts";
   import type { ShellView } from "../app/shell.ts";
+  import { dropFocus } from "./actions/focus.ts";
   import { applyKey, keyCommand } from "./actions/keys.ts";
   import type { KeyTarget } from "./actions/keys.ts";
   import { toTop } from "./actions/nav.ts";
@@ -85,12 +86,20 @@
     const hit = keyCommand(press, $run, $peek !== null);
     if (!hit) return;
     if (hit.prevent) e.preventDefault();
+    const before = $run;
     applyKey(hit.cmd, app.run, app.peek);
+    // app.js drew the screen anew after each of these (a key that tapped a button: its click), unless the command
+    // did nothing (a letter with no blank left); closing the peek redraws only the peek
+    if (hit.cmd.kind !== "peekClose" && $run !== before) dropFocus();
   }
 
   onMount(() => {
     const interacted = (): void => app.time.interacted();
-    const visibility = (): void => app.shell.visibility(document.visibilityState === "visible");
+    const visibility = (): void => {
+      const visible = document.visibilityState === "visible";
+      app.shell.visibility(visible);
+      if (visible && !$run) dropFocus(); // app.js drew the screen again, outside a run
+    };
     const routed = (): void => {
       app.shell.route(location.hash);
       toTop();
