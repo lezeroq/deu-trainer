@@ -6,7 +6,7 @@ import type { NoteCode, SheetHead, SheetNote, Toast } from "../app/codes.ts";
 import type { Badge } from "../app/feedback.ts";
 import * as F from "../domain/forms.ts";
 import * as SE from "../domain/sets.ts";
-import type { Title, Word } from "../domain/types.ts";
+import type { Slot, Title, Word } from "../domain/types.ts";
 import { getLang, hasKey, t, tn } from "../i18n/i18n.ts";
 
 // A set's or a group's title in the interface language (app.js's titleOf; setTitle passes the id as `fallback`).
@@ -59,6 +59,24 @@ export const sheetHeadText = (h: SheetHead): string => t(h);
 // A note of the feedback sheet: a word just learned counts its rest in days.
 export const sheetNoteText = (n: SheetNote): string =>
   n.code === "fb.completed" ? t(n.code, { days: tn("days", n.days) }) : t(n.code);
+
+// A person of a sitting, on its chip and before the gap of the slot prompt (app.js's F.SLOT_LABEL): "er/sie/es".
+export const slotLabel = (s: Slot): string => F.SLOT_LABEL[s];
+
+// The infinitive after the gap of the slot prompt (slotPrompt): "(sein)".
+export const infinitiveText = (w: Word): string => `(${w.w})`;
+
+// The name of gap `i` of a verb's `n` gaps: two by number, one as the form of the verb (the fs case's field).
+export const gapLabel = (i: number, n: number): string =>
+  n > 1 ? t("ex.forms.gapInput", { n: i + 1 }) : t("ex.forms.input");
+
+// The name of a verb sentence's bulb at `stage` (formsHintBlock): the translation first where there is one, then
+// the verb, then used up.
+export function formsHintLabel(stage: number, translated: boolean): string {
+  const stages = translated ? 2 : 1;
+  const st = Math.min(stage, stages);
+  return t(st >= stages ? "hint.used" : translated && st === 0 ? "hint.label" : "hint.verb");
+}
 
 // The quiet marker after a verb's infinitive where no table of forms says it (app.js's wordHead with `reg`): a
 // regular verb "(прав.)", a vowel-change verb its pattern, any other word nothing.

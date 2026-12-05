@@ -3,6 +3,9 @@
   // word tappable (DESIGN 11.4), and where there is a translation the light bulb that shows it. `gap(mark, i)` draws
   // the i-th mark instead (an exercise before its answer). A tappable word is a span with the role of a button, so
   // lines still break between a word and its punctuation; one that matches no word of the loaded sets looks plain.
+  // `forms`: a verb's sentence with its two-stage bulb instead (formsHintBlock, DESIGN 11.2): the first tap shows the
+  // translation, the second adds the infinitive, then the bulb is used up; without a translation the first tap shows
+  // the infinitive. `stage` is how many stages are open (`ex.hintStage`).
   import type { Snippet } from "svelte";
   import type { Sentence } from "../../app/catalog.ts";
   import type { At } from "../../app/peek.ts";
@@ -10,6 +13,7 @@
   import * as F from "../../domain/forms.ts";
   import { useUi } from "../context.ts";
   import { t } from "../i18n.svelte.ts";
+  import { formsHintLabel } from "../text.ts";
   import Icon from "./Icon.svelte";
 
   interface Props {
@@ -19,15 +23,22 @@
     hints: ReadonlySet<string>;
     knows: (word: string, at: At) => boolean;
     gap?: Snippet<[mark: string, i: number]>;
+    forms?: { stage: number; infinitive: string };
   }
 
-  let { wordId, sentence, cls, hints, knows, gap }: Props = $props();
+  let { wordId, sentence, cls, hints, knows, gap, forms }: Props = $props();
   const { app } = useUi();
 
   // the sentence's parts with its marks, and its tokens by part (the sentence is a value of the view, never changed)
   const parts = $derived(X.parseSentence(sentence.text));
   const tokens = $derived(F.sentenceTokens(sentence.text));
   const key = $derived(`${wordId}:${sentence.idx}`);
+  // the verb's bulb: the stages open of its stages (two with a translation), and whether it is used up
+  const bulb = $derived.by(() => {
+    const stages = sentence.ru ? 2 : 1;
+    const open = Math.min(forms?.stage ?? 0, stages);
+    return { open, used: open >= stages };
+  });
   // the number of the mark of part `part`
   const markIndex = (part: number): number => parts.slice(0, part).filter((p) => p.mark !== undefined).length;
   const at = (x: { start: boolean; mark: boolean }): At => ({ start: x.start, mark: x.mark, own: wordId });
@@ -57,7 +68,24 @@
         p.mark,
         markIndex(part),
       )}{:else if p.mark !== undefined}<b>{@render words(part)}</b>{:else}{@render words(part)}{/if}{/each}{/snippet}
-{#if sentence.ru}<div class="sent">
+{#if forms}<div class="sent">
+    <div class="sent-row">
+      <p class={cls} lang="de">{@render text()}</p>
+      <button
+        type="button"
+        class="hint-btn{bulb.used ? ' used' : ''}"
+        data-act="hint-forms"
+        aria-pressed={bulb.open > 0}
+        aria-label={formsHintLabel(forms.stage, !!sentence.ru)}
+        disabled={bulb.used}
+        onclick={() => app.run.formsHint()}
+      >
+        <Icon name="bulb" />
+      </button>
+    </div>
+    {#if sentence.ru}<p class="tr" lang="ru" data-hint="tr" hidden={bulb.open < 1}>{sentence.ru}</p>{/if}
+    <p class="hint-inf" lang="de" data-hint="inf" hidden={!bulb.used}>{forms.infinitive}</p>
+  </div>{:else if sentence.ru}<div class="sent">
     <div class="sent-row">
       <p class={cls} lang="de">{@render text()}</p>
       <button
@@ -90,6 +118,13 @@
     font-size: 22px;
     font-weight: 600;
   }
+  /* the second stage of a verb sentence's bulb: the infinitive, German, set apart from the translation */
+  .hint-inf {
+    margin: 4px 0 0;
+    font: 700 19px/1.3 var(--round);
+    color: var(--accent);
+    overflow-wrap: anywhere;
+  }
   .tw {
     cursor: pointer;
     border-radius: 4px;
@@ -102,5 +137,9 @@
   }
   .tw:active {
     background: var(--accent-soft);
+  }
+  /* step 7: the gaps are fields inside the sentence */
+  .fsent {
+    line-height: 1.75;
   }
 </style>

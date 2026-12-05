@@ -1,15 +1,20 @@
 <script lang="ts">
   // The run's screen (app.js's viewExercise, runTop and badge): the day's line with the close button and the meter,
   // the badge with "I know this", the exercise of view.ex.screen with its bar, the feedback sheet; the done screen
-  // when nothing is left. An exercise is drawn anew when its `seq` changes (Decision 9): a new one gets empty fields.
-  // The parts the run changes in place are read through the view (Decision 4).
+  // when nothing is left. An exercise is drawn anew when its `seq` changes, and in a sitting when the person asked
+  // changes (Decision 9): a new one gets empty fields. The parts the run changes in place are read through the view
+  // (Decision 4).
   import type { Tiles, Vowels } from "../../app/exercise.ts";
+  import type { RunView } from "../../app/run.ts";
   import { DAY_GOAL } from "../../app/home.ts";
   import { focusAnswer } from "../actions/focus.ts";
   import { useUi } from "../context.ts";
   import { t } from "../i18n.svelte.ts";
   import Card from "../exercises/Card.svelte";
   import Choice from "../exercises/Choice.svelte";
+  import FormsChoice from "../exercises/FormsChoice.svelte";
+  import FormsGap from "../exercises/FormsGap.svelte";
+  import FormsTyping from "../exercises/FormsTyping.svelte";
   import Gap from "../exercises/Gap.svelte";
   import Recall from "../exercises/Recall.svelte";
   import TilesExercise from "../exercises/Tiles.svelte";
@@ -33,6 +38,11 @@
   // "check" waits for a letter (level 2), for every slot (levels 3 and 4)
   const anyFilled = (v: Vowels): boolean => v.filled.some((x) => x != null);
   const full = (tl: Tiles): boolean => tl.used.every((x, i) => x !== null || tl.slots[i] !== null);
+  // what draws the exercise anew: a new exercise, or the next person of a sitting (`sit.i` changes in place)
+  const drawn = (v: RunView): string => {
+    const ex = v.ex;
+    return ex?.screen === "fc" || ex?.screen === "ft" ? `${v.seq}:${ex.sit.i}` : `${v.seq}`;
+  };
 </script>
 
 {#snippet dontKnow()}<button
@@ -65,7 +75,7 @@
       </div>
     </div>
     <p class="run-meta">{t("run.progress", { ex: $r.day.ex, learned: $r.day.learned })}</p>{/key}
-  {#if $r.done}<Done view={$r} />{:else if $r.ex}{#key $r.seq}<div class="ex-badges">
+  {#if $r.done}<Done view={$r} />{:else if $r.ex}{#key drawn($r)}<div class="ex-badges">
         {#if $r.badge}<LevelBadge badge={$r.badge} />{/if}{#if $r.canKnow}<button
             type="button"
             class="know-btn"
@@ -87,7 +97,11 @@
             view={$r}
           />{:else if $r.ex.screen === "3" || $r.ex.screen === "4"}<TilesExercise
             view={$r}
-          />{:else if $r.ex.screen === "5"}<Gap view={$r} />{:else if $r.ex.screen === "5a"}<Recall view={$r} />{/if}
+          />{:else if $r.ex.screen === "5"}<Gap view={$r} />{:else if $r.ex.screen === "5a"}<Recall
+            view={$r}
+          />{:else if $r.ex.screen === "fc"}<FormsChoice view={$r} />{:else if $r.ex.screen === "ft"}<FormsTyping
+            view={$r}
+          />{:else if $r.ex.screen === "fs"}<FormsGap view={$r} />{/if}
       </div>
       {#if !$r.fb}{#if $r.ex.screen === "0"}<div class="actionbar">
             <button type="button" class="btn primary" data-act="card-next" onclick={() => app.run.cardNext()}>
@@ -115,6 +129,15 @@
             >
               {t("check")}
             </button>
+          </div>{:else if $r.ex.screen === "fc"}<div class="actionbar">
+            {#if $r.ex.sit.shown}<button
+                type="button"
+                class="btn primary"
+                data-act="sit-next"
+                onclick={() => app.run.sitNext()}
+              >
+                {t("next")}
+              </button>{:else}{@render dontKnow()}{/if}
           </div>{/if}{/if}
       {#if $r.fb && !$r.fb.quiet}<FeedbackSheet view={$r} />{/if}{/key}{/if}{/if}
 

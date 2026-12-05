@@ -11,10 +11,14 @@ import { harness } from "../app/harness.ts";
 import {
   badgeText,
   drillName,
+  formsHintLabel,
+  gapLabel,
+  infinitiveText,
   learnedOf,
   noteText,
   sheetHeadText,
   sheetNoteText,
+  slotLabel,
   titleOf,
   toastText,
   verbTag,
@@ -100,6 +104,56 @@ test("the badge, the notes and the sheet as app.js writes them (badge, feedbackH
   assert.equal(badgeText({ kind: "level", random: false, n: "5a", name: "5a" }), "Level 5a · Recall");
   assert.equal(sheetNoteText({ code: "fb.completed", days: 1 }), "Word learned: it comes back in 1 day.");
   assert.equal(noteText("ex.empty"), t("ex.empty"));
+});
+
+test("the sitting's sheet and the slot prompt as app.js writes them (sittingFeedbackHTML, slotPrompt)", async () => {
+  // the heads and notes sittingFeedbackHTML writes
+  assert.equal(sheetHeadText("sit.right"), "Все формы верно!");
+  assert.equal(sheetHeadText("sit.wrong"), "Не все формы верно");
+  assert.equal(sheetHeadText("fb.wrong"), "Неверно"); // the third mistake of the step
+  assert.equal(sheetNoteText({ code: "sit.passed" }), "Уровень пройден.");
+  assert.equal(sheetNoteText({ code: "fb.formsEntered" }), "Дальше — формы в предложениях.");
+  assert.equal(sheetNoteText({ code: "sit.again" }), "Слово вернётся, и эти формы нужно будет пройти ещё раз.");
+  assert.equal(sheetNoteText({ code: "fb.dropped" }), "Слово вернулось на уровень ниже.");
+
+  // a sitting of sein answered all right: the sheet's head and notes as the old page shows them
+  const h = await harness({ storage: { "da1:v2:settings": '{"sets":{"kurs-herbst":true,"verben-test":true}}' } });
+  const sein = h.app.debug!.words().find((x) => x.w === "sein")!;
+  h.app.debug!.setLevel(sein.id, 5);
+  h.app.run.start("learn");
+  for (let ex = h.value(h.app.run.state)!.ex; ex?.screen === "fc"; ex = h.value(h.app.run.state)!.ex) {
+    if (h.value(h.app.run.state)!.fb) break;
+    h.app.run.fchoose(ex.options.findIndex((o) => o.ok));
+  }
+  const sheet = h.value(h.app.run.state)!.sheet!;
+  assert.equal(sheetHeadText(sheet.head), "Все формы верно!");
+  assert.deepEqual(sheet.notes.map(sheetNoteText), ["Уровень пройден."]);
+
+  // "du ___ (sein)": the person, the gap, the infinitive; the chips name the persons alike
+  assert.deepEqual((["ich", "du", "er", "wir", "ihr"] as const).map(slotLabel), [
+    "ich",
+    "du",
+    "er/sie/es",
+    "wir / sie / Sie",
+    "ihr",
+  ]);
+  assert.equal(infinitiveText(sein), "(sein)");
+  // the fields of a verb's sentence: two gaps by number, one as the form of the verb
+  assert.equal(gapLabel(0, 2), "Пропуск 1");
+  assert.equal(gapLabel(1, 2), "Пропуск 2");
+  assert.equal(gapLabel(0, 1), "Форма глагола");
+  // the verb's bulb: the translation, then the verb, then used up; without a translation the verb at once
+  assert.equal(formsHintLabel(0, true), "Перевод предложения");
+  assert.equal(formsHintLabel(1, true), "Какой глагол");
+  assert.equal(formsHintLabel(2, true), "Подсказки открыты");
+  assert.equal(formsHintLabel(0, false), "Какой глагол");
+  assert.equal(formsHintLabel(1, false), "Подсказки открыты");
+
+  setLang("en");
+  assert.equal(sheetHeadText("sit.right"), "Every form right!");
+  assert.equal(sheetNoteText({ code: "sit.again" }), t("sit.again"));
+  assert.equal(gapLabel(1, 2), "Gap 2");
+  assert.equal(formsHintLabel(0, true), "Translation of the sentence");
 });
 
 test("the marker of a regular or a vowel-change verb after its infinitive (wordHead)", async () => {

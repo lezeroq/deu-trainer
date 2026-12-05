@@ -2035,6 +2035,10 @@ await keyboardCheck("forms-gap2", ".fsent");
 await page.type(".gap-in[data-i='0']", ex.targets[0]);
 await page.keyboard.press("Enter");
 check((await page.evaluate(() => document.activeElement?.dataset.i)) === "1", "Enter in the first gap moves on");
+check(
+  (await page.$eval(".gap-in[data-i='0']", (el) => el.value)) === ex.targets[0],
+  "… and the first gap keeps what was typed",
+);
 await shot("forms-gap2");
 await noOverflow("two gaps");
 await page.type(".gap-in[data-i='1']", ex.targets[1]);

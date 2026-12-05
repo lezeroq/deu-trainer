@@ -15,11 +15,9 @@ const MOVED: [number, number][] = [
   [618, 778], // .pc-top … .done-mark, the done screen's .summary-card
   [780, 1100], // the exercise screen: the run's top, the badge, levels 0–4, the letter boxes, the articles
   [1135, 1188], // the typed answer, the bar, the notes (the article exercise's 1101–1134 joins with it)
-  [1190, 1232], // an example sentence with its light bulb (the verb's .hint-inf joins with the verbs' exercises)
-  [1239, 1337], // the translation, the feedback sheet, @keyframes up
+  [1190, 1337], // an example sentence with its light bulb (a verb's too), the translation, the sheet, @keyframes up
   [1677, 1689], // the title's media block, reduced motion
-  [1817, 1945], // .done-card .btn.small (home); the table of forms
-  [2055, 2068], // a tappable word of a sentence (the peek's sheet joins with it)
+  [1817, 2068], // .done-card .btn.small (home); the table of forms; the sittings and the verb's gaps; a tappable word
   [2124, 2159], // the first-start window
 ];
 
