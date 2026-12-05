@@ -73,9 +73,19 @@ function serveStatic(req, res) {
     res.writeHead(200, { "content-type": "text/html" });
     return res.end("<!doctype html><title>e2e</title>");
   }
-  let file = path.join(WEB, decodeURIComponent(url.pathname));
+  const rel = decodeURIComponent(url.pathname);
+  let file = path.join(WEB, rel);
   if (!file.startsWith(WEB)) return res.writeHead(403).end();
-  if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, "index.html");
+  // HTML as the host serves it (wrangler.jsonc, "html_handling": "auto-trailing-slash"): x.html redirects to x
+  // (dir/index.html to dir/), a folder without its slash to dir/, and x is served from x.html
+  const isFile = (f) => fs.existsSync(f) && fs.statSync(f).isFile();
+  const redirect = (to) => res.writeHead(307, { location: to + url.search }).end();
+  if (rel.endsWith(".html") && isFile(file))
+    return redirect(url.pathname.replace(/\/index\.html$/, "/").replace(/\.html$/, ""));
+  if (fs.existsSync(file) && fs.statSync(file).isDirectory()) {
+    if (!rel.endsWith("/")) return redirect(url.pathname + "/");
+    file = path.join(file, "index.html");
+  } else if (!path.extname(rel) && isFile(file + ".html")) file += ".html";
   if (!fs.existsSync(file)) return res.writeHead(404).end("not found");
   res.writeHead(200, { "content-type": TYPES[path.extname(file)] || "application/octet-stream" });
   fs.createReadStream(file).pipe(res);
@@ -2677,12 +2687,27 @@ if (!PAGE) {
   await old.close();
   await next.close();
 
-  const controlled = () => page.evaluate(() => !!navigator.serviceWorker.controller);
-  await page.goto(BASE + "next.html?debug", { waitUntil: "networkidle0" });
-  check((await controlled()) && (await isNext(page)), "next.html under the service worker is the new interface");
+  // The test server redirects next.html to next as the host does, so the service worker precached a redirected
+  // copy; a navigation that fails (a redirected answer is a network error) is a failed check, not a crash.
+  const nextUnderSw = async (go) => {
+    const loaded = await go().then(
+      () => true,
+      () => false,
+    );
+    // Chrome's error page has no navigator.serviceWorker
+    const controlled = await page.evaluate(() => !!navigator.serviceWorker?.controller).catch(() => false);
+    return loaded && controlled && (await isNext(page));
+  };
+  check(
+    await nextUnderSw(() => page.goto(BASE + "next.html?debug", { waitUntil: "networkidle0" })),
+    "next.html under the service worker is the new interface",
+  );
   await page.setOfflineMode(true);
-  await page.reload({ waitUntil: "domcontentloaded" });
-  check((await controlled()) && (await isNext(page)), "… also offline");
+  check(await nextUnderSw(() => page.reload({ waitUntil: "domcontentloaded" })), "… also offline");
+  check(
+    await nextUnderSw(() => page.goto(BASE + "next?debug", { waitUntil: "domcontentloaded" })),
+    "… also at next, where the host redirects next.html to",
+  );
   await page.setOfflineMode(false);
 }
 

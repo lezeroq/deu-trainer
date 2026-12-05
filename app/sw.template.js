@@ -34,11 +34,21 @@ self.addEventListener("fetch", (event) => {
   if (url.pathname.startsWith(scope + "sets/") || req.cache === "no-store") return;
 
   // A navigation inside the scope gets the cached copy of the page it asks for (index.html's is "./", next.html
-  // is its own), else the app shell, else the network: so every page opens as itself, also offline.
+  // is its own), else the app shell, else the network: so every page opens as itself, also offline. The host
+  // redirects x.html to x and serves x from x.html (wrangler.jsonc, "auto-trailing-slash"): so a page is also
+  // looked up as x.html, and a copy precached through that redirect is answered as a plain response (a navigation
+  // may not be answered with a redirected one).
   if (req.mode === "navigate") {
+    const page = { ignoreSearch: true, ignoreVary: true };
     event.respondWith(
       caches
-        .match(req, { ignoreSearch: true })
+        .match(req, page)
+        .then((hit) => hit || caches.match(url.pathname + ".html", page))
+        .then((hit) =>
+          hit && hit.redirected
+            ? new Response(hit.body, { status: hit.status, statusText: hit.statusText, headers: hit.headers })
+            : hit,
+        )
         .then((hit) => hit || caches.match("./", { ignoreSearch: true }))
         .then((hit) => hit || fetch(req)),
     );
