@@ -1782,6 +1782,8 @@ await section("swiping a row of the word list (DESIGN 7)", "words");
     const tabBox = await (await page.$('[data-act="go"][data-tab="learn"]')).boundingBox();
     let press = null;
     for (let i = 0; i < 3 && !press?.waiting; i++) {
+      await swipeRow(learned, 300, { end: false });
+      // the listeners after the swipe's own press, the finger still down
       await page.evaluate((id) => {
         const learnedNow = () => !!window.da1.state.learn.progress[id];
         window.e2ePress = null;
@@ -1791,7 +1793,6 @@ await section("swiping a row of the word list (DESIGN 7)", "words");
         });
         addEventListener("pointerdown", () => (window.e2ePress.acted = !learnedNow()), { once: true });
       }, learned);
-      await swipeRow(learned, 300, { end: false });
       await page.touchscreen.touchEnd();
       await page.touchscreen.touchStart(tabBox.x + tabBox.width / 2, tabBox.y + tabBox.height / 2);
       press = await page.evaluate(() => window.e2ePress);
