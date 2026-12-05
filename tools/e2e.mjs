@@ -18,6 +18,7 @@ import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import { orderedWords } from "../src/domain/sets.ts";
+import { STR } from "../src/i18n/i18n.ts";
 import { loadBuiltinSets } from "./builtin_sets.mjs";
 
 const WEB = path.resolve(process.argv[2] || "dist");
@@ -2391,7 +2392,12 @@ await sleep(400);
 check((await text("#toast")).includes("не подходит"), "a foreign file is rejected");
 fs.rmSync(file);
 
+await page.evaluate(() => (window.e2eSamePage = true));
 await click('[data-act="set-lang"][data-v="en"]');
+check(
+  (await text(".tabbar")).includes(STR.en["tab.learn"]) && (await page.evaluate(() => window.e2eSamePage === true)),
+  "the language changes at once",
+);
 await shot("settings-en", true);
 check((await text(".tabbar")).includes("Learn"), "English interface");
 

@@ -21,6 +21,7 @@ const MOVED: [number, number][] = [
   [1544, 1672], // statistics: the calendar and its legend, the levels
   [1673, 1675], // .debug (the word card's debug buttons first; Settings' debug section too)
   [1677, 1689], // the title's media block, reduced motion
+  [1690, 1703], // settings: the sets that are on, the button to Sets
   [1817, 2068], // .done-card .btn.small (home); the table of forms; the sittings and the verb's gaps; a tappable word
   [2069, 2123], // the card of a tapped word (the peek)
   [2124, 2159], // the first-start window

@@ -1,0 +1,176 @@
+<script lang="ts">
+  // Settings (app.js's viewSettings with its set-*, ask-reset, confirm-cancel, reset-do, export, import and debug-*
+  // actions): the sets that are on with the way to Sets, the exercise switches and the review target, the language
+  // and the theme, the data (export, import, reset with its question), with ?debug the clock and test helpers, and
+  // About with the version. A language or theme picked shows at once: App applies both from the shell's view.
+  import { LANG_IDS } from "../../domain/types.ts";
+  import type { Theme } from "../../domain/types.ts";
+  import { LANGS } from "../../i18n/i18n.ts";
+  import { saveExport } from "../actions/files.ts";
+  import { goTab, toTop } from "../actions/nav.ts";
+  import { useUi } from "../context.ts";
+  import { t } from "../i18n.svelte.ts";
+  import Confirm from "../parts/Confirm.svelte";
+  import Icon from "../parts/Icon.svelte";
+  import SwitchRow from "../parts/SwitchRow.svelte";
+  import { titleOf } from "../text.ts";
+
+  const { app, version } = useUi();
+  const s = app.settings.state;
+  const shell = app.shell.state;
+  const THEMES: readonly Theme[] = ["system", "light", "dark"];
+
+  let importField: HTMLInputElement | undefined = $state();
+
+  // The file picked for an import (app.js's change on #import-file): the field is emptied, so the same file can be
+  // picked again. A backup taken in draws from the top, as app.js's importBackup renders with toTop; a refused one
+  // (only a toast) leaves the page where it is.
+  async function importFile(field: HTMLInputElement): Promise<void> {
+    const file = field.files?.[0];
+    if (!file) return;
+    field.value = "";
+    await app.settings.importBackup(await file.text());
+    const code = $shell.toast?.code;
+    if (code === "set.import.ok" || code === "set.import.sets" || code === "set.import.noDb") toTop();
+  }
+</script>
+
+<section class="group">
+  <h2>{t("set.sets")}</h2>
+  <ul class="set-summary">
+    {#each $s.setsOn as set (set.id)}<li>{titleOf(set.title, set.id)}</li>{/each}
+  </ul>
+  <button type="button" class="btn wide" data-act="go" data-tab="sets" onclick={() => goTab(app, "sets")}>
+    {t("sets.open")}<Icon name="right" />
+  </button>
+</section>
+<section class="group">
+  <h2>{t("set.learning")}</h2>
+  <SwitchRow
+    id="set-articles"
+    label={t("set.articles")}
+    note={t("set.articles.note")}
+    on={!!$s.articles}
+    onchange={(on) => app.settings.setArticles(on)}
+  />
+  <SwitchRow
+    id="set-autoplay"
+    label={t("set.autoplay")}
+    note={$s.voice ? t("set.autoplay.note") : t("set.autoplay.none")}
+    on={$s.autoplay}
+    disabled={!$s.voice}
+    onchange={(on) => app.settings.setAutoplay(on)}
+  />
+  <p class="label">{t("set.retention")}</p>
+  <div class="seg" role="group">
+    {#each $s.targets as v (v)}<button
+        type="button"
+        class="seg-btn"
+        data-act="set-retention"
+        data-v={v}
+        aria-pressed={$s.retention === v}
+        onclick={() => app.settings.setRetention(v)}
+      >
+        {t("set.retention.v", { n: Math.round(v * 100) })}
+      </button>{/each}
+  </div>
+</section>
+<section class="group">
+  <h2>{t("set.language")}</h2>
+  <div class="seg" role="group">
+    {#each LANG_IDS as k (k)}<button
+        type="button"
+        class="seg-btn"
+        data-act="set-lang"
+        data-v={k}
+        aria-pressed={$s.lang === k}
+        lang={k}
+        onclick={() => app.settings.setLang(k)}
+      >
+        {LANGS[k].name}
+      </button>{/each}
+  </div>
+</section>
+<section class="group">
+  <h2>{t("set.theme")}</h2>
+  <div class="seg" role="group">
+    {#each THEMES as k (k)}<button
+        type="button"
+        class="seg-btn"
+        data-act="set-theme"
+        data-v={k}
+        aria-pressed={$s.theme === k}
+        onclick={() => app.settings.setTheme(k)}
+      >
+        {t(`theme.${k}`)}
+      </button>{/each}
+  </div>
+</section>
+<section class="group">
+  <h2>{t("set.data")}</h2>
+  <p class="note">{t("set.data.note")}</p>
+  <div class="stack">
+    <button type="button" class="btn" data-act="export" onclick={() => void saveExport(app.settings.exportFile())}>
+      {t("set.export")}
+    </button>
+    <button type="button" class="btn" data-act="import" onclick={() => importField?.click()}>{t("set.import")}</button>
+    <input
+      type="file"
+      id="import-file"
+      accept="application/json,.json"
+      hidden
+      bind:this={importField}
+      onchange={(e) => void importFile(e.currentTarget)}
+    />
+    <button type="button" class="btn danger-outline" data-act="ask-reset" onclick={() => app.settings.askReset()}>
+      {t("set.reset")}
+    </button>
+    {#if $s.confirmReset}<Confirm
+        text={t("confirm.reset")}
+        yesAct="reset-do"
+        yesLabel={t("confirm.yes")}
+        onyes={() => app.settings.reset()}
+        oncancel={() => app.settings.cancelReset()}
+      />{/if}
+  </div>
+</section>
+{#if $s.debug}<section class="group debug">
+    <h2>{t("debug.title")}</h2>
+    <p class="note">{t("debug.shift", { n: $s.debug.shift, today: $s.debug.today })}</p>
+    <div class="row-btns">
+      <button type="button" class="btn small" data-act="debug-day" onclick={() => app.debug?.shiftDays(1)}>
+        {t("debug.plusDay")}
+      </button>
+      <button type="button" class="btn small" data-act="debug-rest" onclick={() => app.debug?.restAll()}>
+        {t("debug.restAll")}
+      </button>
+      <button type="button" class="btn small" data-act="debug-history" onclick={() => app.debug?.fakeHistory()}>
+        {t("debug.history")}
+      </button>
+    </div>
+  </section>{/if}
+<section class="group about">
+  <h2>{t("about.title")}</h2>
+  <p class="note">{t("about.source")}</p>
+  <p class="note">{t("about.licence")}</p>
+  <p class="note">{t("about.schedule")}</p>
+  <p class="note">{t("about.privacy")}</p>
+  <p class="note mono">{t("about.version", { v: version })}</p>
+</section>
+
+<style>
+  /* ---------- word sets (Settings → Sets) ---------- */
+  .set-summary {
+    margin: 0;
+    padding: 0 0 0 18px;
+    overflow-wrap: anywhere;
+  }
+  .group > .btn :global(svg) {
+    width: 20px;
+    height: 20px;
+    margin-left: auto;
+  }
+  .group > .btn {
+    justify-content: flex-start;
+  }
+</style>
