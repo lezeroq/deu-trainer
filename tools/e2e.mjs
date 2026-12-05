@@ -175,7 +175,14 @@ const shot = async (name, full = false) => {
   await sleep(250);
   await page.screenshot({ path: `${OUT}/${String(++n).padStart(2, "0")}-${name}.png`, fullPage: full });
   shots[name] = (shots[name] || 0) + 1;
-  texts[`${name}#${shots[name]}`] = await page.evaluate(() => document.body.innerText);
+  // a toast that has gone keeps its last message, invisible (opacity 0), which the visible text leaves out
+  texts[`${name}#${shots[name]}`] = await page.evaluate(() => {
+    const gone = document.querySelector("#toast:not(.show)");
+    if (gone) gone.style.display = "none";
+    const visible = document.body.innerText;
+    if (gone) gone.style.display = "";
+    return visible;
+  });
   if (PAGE) for (const p of await page.evaluate(a11yProblems)) problems.push(`a11y (${name}): ${p}`);
 };
 const click = async (sel) => {
@@ -658,7 +665,9 @@ await shot("level5a-recall");
 await page.keyboard.press("Enter");
 await page.waitForSelector(".fb-note.warn");
 check((await text(".fb-note.warn")).includes("артикль"), "asks for the article before checking");
+check((await page.$eval("#answer", (el) => el.value)) === "Straße", "… and keeps what was typed");
 await click('[data-act="article"][data-a="die"]');
+check((await page.$eval("#answer", (el) => el.value)) === "Straße", "picking the article keeps what was typed");
 await page.$eval("#answer", (el) => (el.value = "STRASSE"));
 await page.keyboard.press("Enter");
 await page.waitForSelector(".sheet.good");

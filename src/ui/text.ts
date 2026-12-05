@@ -2,9 +2,11 @@
 // writes at the same call site, through src/i18n/ (no Svelte, so the Node tests import it). Markup calls them with
 // view values, so they run again at every change, after the shell has set the language (i18n.svelte.ts).
 import type { Counts } from "../app/catalog.ts";
-import type { Toast } from "../app/codes.ts";
+import type { NoteCode, SheetHead, SheetNote, Toast } from "../app/codes.ts";
+import type { Badge } from "../app/feedback.ts";
+import * as F from "../domain/forms.ts";
 import * as SE from "../domain/sets.ts";
-import type { Title } from "../domain/types.ts";
+import type { Title, Word } from "../domain/types.ts";
 import { getLang, hasKey, t, tn } from "../i18n/i18n.ts";
 
 // A set's or a group's title in the interface language (app.js's titleOf; setTitle passes the id as `fallback`).
@@ -37,4 +39,30 @@ export const learnedOf = (c: Counts): string => t("home.setLearned", { n: c.lear
 export function drillName(id: string): string {
   const key = `drill.${id}`;
   return hasKey(key) ? t(key) : key;
+}
+
+// The note under an exercise (app.js's ex.note, written with t where it was set).
+export const noteText = (n: NoteCode): string => t(n);
+
+// The badge over an exercise (app.js's badge): a drill's topic, the article exercise, RANDOM with the level, or the
+// level with the name of its exercise.
+export function badgeText(b: Badge): string {
+  if (b.kind === "drill") return drillName(b.topic);
+  if (b.kind === "art") return t("level.art");
+  const num = t("level.badge", { n: b.n });
+  return b.random ? `${t("level.random")} · ${num}` : `${num} · ${t(`level.${b.name}`)}`;
+}
+
+// The head of the feedback sheet (feedbackHTML, sittingFeedbackHTML).
+export const sheetHeadText = (h: SheetHead): string => t(h);
+
+// A note of the feedback sheet: a word just learned counts its rest in days.
+export const sheetNoteText = (n: SheetNote): string =>
+  n.code === "fb.completed" ? t(n.code, { days: tn("days", n.days) }) : t(n.code);
+
+// The quiet marker after a verb's infinitive where no table of forms says it (app.js's wordHead with `reg`): a
+// regular verb "(прав.)", a vowel-change verb its pattern, any other word nothing.
+export function verbTag(w: Word): string {
+  if (F.isFormsWord(w) && !w.irr.length) return t("forms.reg");
+  return w.vc ? t("forms.vowel", { pattern: w.vc.pattern }) : "";
 }

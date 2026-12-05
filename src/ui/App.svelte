@@ -5,13 +5,17 @@
   import { onDestroy, onMount } from "svelte";
   import type { App } from "../app/app.ts";
   import type { ShellView } from "../app/shell.ts";
+  import { applyKey, keyCommand } from "./actions/keys.ts";
+  import type { KeyTarget } from "./actions/keys.ts";
   import { toTop } from "./actions/nav.ts";
+  import { watchViewport } from "./actions/viewport.ts";
   import { provideUi } from "./context.ts";
   import { setLanguage, t } from "./i18n.svelte.ts";
   import TabBar from "./parts/TabBar.svelte";
   import Toast from "./parts/Toast.svelte";
   import UpdateBanner from "./parts/UpdateBanner.svelte";
   import Welcome from "./parts/Welcome.svelte";
+  import Exercise from "./screens/Exercise.svelte";
   import Home from "./screens/Home.svelte";
 
   interface Props {
@@ -40,6 +44,7 @@
 
   const shell = app.shell.state;
   const run = app.run.state;
+  const peek = app.peek.state;
 
   const ready = $derived($shell.status === "ready");
   const bars = $derived(ready && !$shell.focus);
@@ -59,6 +64,24 @@
     if (screen) scrollTo(0, 0);
   });
 
+  // What a key was pressed on (Decision 10): a button, or a tappable word of a sentence, which acts as one; a field.
+  const targetOf = (el: EventTarget | null): KeyTarget =>
+    !(el instanceof Element)
+      ? "other"
+      : el.matches('button, [role="button"]')
+        ? "button"
+        : el.matches("input")
+          ? "input"
+          : "other";
+  // app.js's keydown listener through the keyboard map
+  function keydown(e: KeyboardEvent): void {
+    const press = { key: e.key, meta: e.metaKey, ctrl: e.ctrlKey, alt: e.altKey, target: targetOf(e.target) };
+    const hit = keyCommand(press, $run, $peek !== null);
+    if (!hit) return;
+    if (hit.prevent) e.preventDefault();
+    applyKey(hit.cmd, app.run, app.peek);
+  }
+
   onMount(() => {
     const interacted = (): void => app.time.interacted();
     const visibility = (): void => app.shell.visibility(document.visibilityState === "visible");
@@ -69,7 +92,11 @@
     for (const ev of ["pointerdown", "keydown", "input"]) document.addEventListener(ev, interacted, { passive: true });
     document.addEventListener("visibilitychange", visibility);
     window.addEventListener("hashchange", routed);
+    document.addEventListener("keydown", keydown);
+    const unwatch = watchViewport();
     return () => {
+      unwatch();
+      document.removeEventListener("keydown", keydown);
       for (const ev of ["pointerdown", "keydown", "input"]) document.removeEventListener(ev, interacted);
       document.removeEventListener("visibilitychange", visibility);
       window.removeEventListener("hashchange", routed);
@@ -86,7 +113,7 @@
         class="empty"
       >
         {t("error.load")}
-      </p>{:else if !$run && $shell.tab === "learn"}<Home />{/if}
+      </p>{:else if $run}<Exercise />{:else if $shell.tab === "learn"}<Home />{/if}
   </main>
   <TabBar tab={$shell.tab} show={bars} />
 </div>

@@ -6,8 +6,9 @@
 import fs from "node:fs";
 import path from "node:path";
 
+// level0-know-toast: "I know this" spreads the word's rest at random (2–4 days), which its toast says
 const RANDOM_SHOTS =
-  /^(dark-)?(level[1-5]|random|drill-|forms-(choice|typing|gap|hint)|keyboard-|dont-know|review|wrong)/;
+  /^(dark-)?(level[1-5]|level0-know-toast|random|drill-|forms-(choice|typing|gap|hint)|keyboard-|dont-know|review|wrong)/;
 
 const [oldDir, nextDir] = process.argv.slice(2);
 if (!oldDir || !nextDir) {

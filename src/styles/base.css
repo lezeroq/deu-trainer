@@ -426,6 +426,299 @@ h3 {
   stroke-width: 2.4;
 }
 
+/* ---------- the exercises: their titles and glosses, the choices, the letter boxes and keys, the articles, the
+   typed answer and its notes, an example sentence with its light bulb, the sheets ---------- */
+.ex-title {
+  margin: 0;
+  font-size: var(--text-s);
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.gloss {
+  margin: 0;
+  font: 700 26px/1.25 var(--round);
+  overflow-wrap: anywhere;
+}
+.gloss.long {
+  font-size: 21px;
+}
+.gloss.small {
+  font-size: var(--text-body);
+  font-weight: 600;
+  color: var(--muted);
+}
+.wcard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-l);
+}
+.wcard .gloss {
+  font-size: 21px;
+  color: var(--muted);
+}
+.sentence .gap {
+  display: inline-block;
+  min-width: 4.5em;
+  border-bottom: 3px solid var(--accent);
+  color: var(--accent);
+  line-height: 1.1;
+  text-align: center;
+}
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-l);
+}
+.choice {
+  min-height: 64px;
+  padding: 12px 16px;
+  border-radius: var(--radius-m);
+  border: 1.5px solid var(--line);
+  background: var(--surface);
+  font: 700 23px/1.2 var(--round);
+  text-align: left;
+  overflow-wrap: anywhere;
+  box-shadow: var(--shadow);
+}
+.choice.len-l {
+  font-size: 20px;
+}
+.choice.len-xl {
+  font-size: var(--text-l);
+}
+.choice:active {
+  background: var(--surface-2);
+}
+.is-correct {
+  border-color: var(--ok);
+  background: var(--ok-soft);
+}
+.is-wrong {
+  border-color: var(--bad);
+  background: var(--bad-soft);
+}
+.dim {
+  opacity: 0.5;
+}
+
+/* letter boxes: vowels (level 2) and tile slots (levels 3–4); phrases wrap at spaces, long words anywhere */
+.boxes {
+  --cell: 34px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  justify-content: center;
+}
+.boxes.small {
+  --cell: 28px;
+}
+.bgroup {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-xs);
+  justify-content: center;
+  max-width: 100%;
+}
+.cell {
+  width: var(--cell);
+  height: calc(var(--cell) * 1.3);
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  font: 700 calc(var(--cell) * 0.72) / 1 var(--round);
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--ink);
+}
+.cell.blank,
+.cell.slot {
+  background: var(--surface);
+  border: 1.5px dashed var(--muted);
+}
+.cell.ok {
+  border: 1.5px solid var(--ok);
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.cell.bad {
+  border: 1.5px solid var(--bad);
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+.cell:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.keys {
+  display: grid;
+  gap: var(--gap-m);
+}
+.key {
+  min-height: 52px;
+  min-width: 0;
+  border-radius: var(--radius-s);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font: 700 24px/1 var(--round);
+  box-shadow: var(--shadow);
+  padding: 0;
+}
+.key:active:not(:disabled) {
+  background: var(--accent-soft);
+}
+.key:disabled {
+  cursor: default;
+}
+.articles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gap-m);
+}
+.art {
+  min-height: 48px;
+  border-radius: var(--radius-s);
+  border: 1.5px solid var(--line);
+  background: var(--surface);
+  font: 700 19px/1 var(--round);
+}
+.art.on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.art.ok {
+  border-color: var(--ok);
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.art.bad {
+  border-color: var(--bad);
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+.typed {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-l);
+}
+.answer {
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 14px;
+  border-radius: var(--radius-m);
+  border: 2px solid var(--line);
+  background: var(--surface);
+  font: 600 24px/1.2 var(--round);
+  -webkit-appearance: none;
+  appearance: none;
+}
+.answer:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+.typed-btns .btn {
+  flex: 1;
+}
+.fb-note {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-s);
+  background: var(--surface-2);
+  font-size: var(--text-m);
+}
+.fb-note.warn {
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-weight: 600;
+}
+
+/* example sentence with a light-bulb hint: the 48 px button overlaps the padding, not the sentence */
+.sent {
+  min-width: 0;
+}
+.sent-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--gap-xs);
+  min-width: 0;
+}
+.sent-row > p,
+.sent-row > span {
+  flex: 1;
+  min-width: 0;
+}
+.hint-btn {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  margin: -10px -12px -12px -4px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--gold);
+  display: grid;
+  place-items: center;
+}
+.hint-btn svg {
+  width: 23px;
+  height: 23px;
+}
+.hint-btn[aria-pressed="true"] svg {
+  fill: color-mix(in srgb, var(--gold) 35%, transparent);
+}
+.hint-btn.used {
+  opacity: 0.45;
+  cursor: default;
+}
+.hint-btn.used svg {
+  fill: color-mix(in srgb, var(--gold) 35%, transparent);
+}
+.examples .hint-btn {
+  margin: -12px -10px -12px 0;
+}
+.tr {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 15.5px;
+  line-height: 1.4;
+}
+.sentence + .tr,
+.sent-row:has(.sentence) + .tr {
+  font-size: var(--text-body);
+}
+
+/* a sheet from the bottom: the feedback after an answer, the card of a tapped word */
+.sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  max-height: 82vh;
+  max-height: 82dvh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-l);
+  padding: 18px var(--gutter-r) calc(env(safe-area-inset-bottom) + 14px) var(--gutter-l);
+  background: var(--surface);
+  border-radius: 22px 22px 0 0;
+  box-shadow: 0 -8px 30px rgb(0 0 0 / 18%);
+  border-top: 4px solid var(--ok);
+  animation: up 0.18s ease-out;
+}
+@media (min-width: 700px) {
+  .sheet {
+    left: 50%;
+    width: 680px;
+    margin-left: -340px;
+  }
+}
+
 /* the sheets and the first-start window come up from below */
 @keyframes up {
   from {
