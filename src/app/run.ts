@@ -317,11 +317,12 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): Run {
       });
   }
 
-  // The exercise on the screen when it is one of `screens` and not answered yet (its inputs lock with the sheet).
+  // The exercise on the screen when it is one of `screens` and not answered yet (its inputs lock with the sheet),
+  // and not under the peek's backdrop.
   function asked<S extends Exercise["screen"]>(...screens: S[]): Of<S> | null {
     const r = state.run,
       ex = r?.ex;
-    return ex && !r.fb && (screens as string[]).includes(ex.screen) ? (ex as Of<S>) : null;
+    return ex && !r.fb && !state.peek && (screens as string[]).includes(ex.screen) ? (ex as Of<S>) : null;
   }
 
   // One more try after "another word fits here": the note and, where there is one, the sentence's translation.
@@ -485,23 +486,29 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): Run {
       startDrill(topicId);
       hub.changed();
     },
-    close,
-    next,
+    // While a tapped word's card is open, its backdrop covers the run's screen and app.js's keys stop: no button or
+    // key of the run acts (Decision 10). The drill pause's own end (the timer) goes on, as in app.js.
+    close() {
+      if (!state.peek) close();
+    },
+    next() {
+      if (!state.peek) next();
+    },
     cardNext() {
-      if (state.run?.ex?.screen !== "0") return;
+      if (state.peek || state.run?.ex?.screen !== "0") return;
       finish(true);
       hub.changed();
     },
     dontKnow() {
       const ex = state.run?.ex;
-      if (!ex || ex.screen === "0") return; // the card has no "don't know"
+      if (state.peek || !ex || ex.screen === "0") return; // the card has no "don't know"
       if (isSitting(ex)) sitAnswer(false);
       else finish(false, { unknown: true });
       hub.changed();
     },
     knowNow() {
       const r = state.run;
-      if (!r || !canKnow(r)) return;
+      if (state.peek || !r || !canKnow(r)) return;
       M.markLearned(c, r.ex!.id);
       advance();
       autoPlay();
@@ -516,7 +523,7 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): Run {
     },
     sitNext() {
       const ex = state.run?.ex;
-      if (!ex || !isSitting(ex) || !ex.sit.shown) return; // "next" shows with the right form of a wrong answer
+      if (state.peek || !ex || !isSitting(ex) || !ex.sit.shown) return; // "next" shows with the right form of a wrong answer
       sitNext();
       hub.changed();
     },
@@ -529,7 +536,7 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): Run {
     choose(i) {
       const r = state.run,
         ex = r?.ex;
-      if (ex?.screen !== "1" || r!.fb || !ex.options[i]) return; // the options lock with the sheet
+      if (state.peek || ex?.screen !== "1" || r!.fb || !ex.options[i]) return; // the options lock with the sheet
       ex.picked = i;
       const o = ex.options[i];
       finish(o.ok, { given: o.text });
@@ -538,7 +545,7 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): Run {
     fchoose(i) {
       const r = state.run,
         ex = r?.ex;
-      if (ex?.screen !== "fc" || r!.fb || ex.sit.shown || !ex.options[i]) return;
+      if (state.peek || ex?.screen !== "fc" || r!.fb || ex.sit.shown || !ex.options[i]) return;
       ex.picked = i;
       const o = ex.options[i];
       sitAnswer(o.ok, o.text);
@@ -654,7 +661,7 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): Run {
     // translation. The bulb stays on the sentence under the sheet.
     formsHint() {
       const ex = state.run?.ex;
-      if (ex?.screen !== "fs" || !ex.sentence) return;
+      if (state.peek || ex?.screen !== "fs" || !ex.sentence) return; // the bulb is under the peek's backdrop
       const stages = c.catalog.translation(ex.id, ex.sentence.idx) ? 2 : 1;
       ex.hintStage = Math.min(stages, ex.hintStage + 1);
       hub.changed();

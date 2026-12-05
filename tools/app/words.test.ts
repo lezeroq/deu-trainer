@@ -641,3 +641,43 @@ test("the peek's backdrop covers the card: its buttons and bulbs do nothing whil
   h.app.run.hint(`${WOHNUNG}:1`);
   assert.equal(JSON.stringify(h.value(h.app.run.state)), before);
 });
+
+test("the peek's backdrop covers the run: no button or key of an exercise acts until it is closed (renderPeek, peek-back, keydown)", async () => {
+  const h = await harness({ storage: BOTH });
+  const r = h.app.run;
+  const look = (): string => JSON.stringify([h.S, h.writes, h.value(r.state), h.value(h.app.shell.state), peek(h)]);
+  const covered = (id: string, level: Parameters<typeof r.startOne>[1], cmds: (() => unknown)[]): void => {
+    r.startOne(id, level, "learn");
+    h.app.peek.open("Wohnung", { start: false, mark: false, own: id });
+    assert.ok(peek(h), `${id} ${level}: the peek is open`);
+    for (const fn of cmds) {
+      const before = look();
+      void fn();
+      assert.equal(look(), before, `${id} ${level}: ${String(fn)}`);
+    }
+    h.app.peek.close();
+  };
+
+  covered(WOHNUNG, "0", [() => r.cardNext(), () => r.close()]);
+  covered(WOHNUNG, "1", [() => r.choose(0), () => r.choose(1), () => r.dontKnow(), () => r.knowNow(), () => r.close()]);
+  covered(WOHNUNG, "2", [() => r.vowel("o"), () => r.vblank(0), () => r.clearVowel(), () => r.checkVowels()]);
+  covered(WOHNUNG, "3", [() => r.tile(0), () => r.slot(0), () => r.checkTiles(), () => r.article("die")]);
+  covered(WOHNUNG, "5", [() => r.submitTyped("Wohnung"), () => r.article("die"), () => r.dontKnow()]);
+  covered(WOHNUNG, "art", [() => r.artAnswer("die")]);
+  covered(SEIN, "fc", [() => r.fchoose(0), () => r.dontKnow()]);
+  covered(SEIN, "ft", [() => r.submitSlot("bin")]);
+  covered(SEIN, "fs", [() => r.submitGaps(["bin"], 0), () => r.formsHint(), () => r.hint(`${SEIN}:0`)]);
+
+  // the sheet's "next" (a sentence shows on the sheet)
+  r.startOne(WOHNUNG, "1", "learn");
+  r.dontKnow();
+  assert.ok(h.value(r.state)!.fb);
+  h.app.peek.open("Wohnung", { start: false, mark: false, own: WOHNUNG });
+  const before = look();
+  r.next();
+  r.close();
+  assert.equal(look(), before);
+  h.app.peek.close();
+  r.next(); // closed: "next" acts
+  assert.equal(h.value(r.state)!.fb, null);
+});
