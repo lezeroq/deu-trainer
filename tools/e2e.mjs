@@ -1552,15 +1552,21 @@ await section("swiping a row of the word list (DESIGN 7)", "words");
     await swipeRow(second, -320, { end: false });
     await page.touchscreen.touchEnd();
     await mouseOn('#toast [data-act="undo-known"]');
-    // the click is done, and so is the swipe (its 200 ms), unless it acted before the click and was undone by it
-    await page.waitForFunction(
-      (id) => window.e2eSwipedAtTap !== undefined && (window.e2eSwipedAtTap || !!window.da1.state.learn.progress[id]),
-      { timeout: 5000 },
-      second,
-    );
+    // the click is done, and so is the swipe (its 200 ms), unless it acted before the click and was undone by it;
+    // never so (the undo took back the swipe's word as it acted first): the check fails
+    const settled = await page
+      .waitForFunction(
+        (id) => window.e2eSwipedAtTap !== undefined && (window.e2eSwipedAtTap || !!window.da1.state.learn.progress[id]),
+        { timeout: 3000 },
+        second,
+      )
+      .then(
+        () => true,
+        () => false,
+      );
     const swipedFirst = await page.evaluate(() => window.e2eSwipedAtTap);
     const [undone, kept] = swipedFirst ? [second, first] : [first, second];
-    const ok = (await progressOf(undone)) === null && (await progressOf(kept))?.iv >= 1;
+    const ok = settled && (await progressOf(undone)) === null && (await progressOf(kept))?.iv >= 1;
     check(
       ok,
       `swipe: the toast's undo clicked as a full swipe ends takes back the toast's word (${swipedFirst ? "the swipe's" : "the one before"}), the swipe acts`,
@@ -2363,6 +2369,8 @@ check(
   (await enterPressesNothing()) && (await page.$$('[data-act="set-delete"][data-keep="1"]')).length === 1,
   "… Enter after it presses nothing",
 );
+// a failed check (Enter pressed Delete again) leaves the question closed: it is asked again, so the test goes on
+if (!(await page.$('[data-act="set-delete"]'))) await click('[data-act="set-ask-delete"][data-set="e2e-cross"]');
 await shot("sets-confirm-delete");
 await click('[data-act="set-delete"][data-keep="1"]');
 await waitMsg("удалён");
