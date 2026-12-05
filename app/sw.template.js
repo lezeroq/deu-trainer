@@ -33,9 +33,15 @@ self.addEventListener("fetch", (event) => {
   // set) always go to the network: they are not part of the app and must never come from this cache.
   if (url.pathname.startsWith(scope + "sets/") || req.cache === "no-store") return;
 
-  // The app shell answers every navigation inside the scope, so it opens offline.
+  // A navigation inside the scope gets the cached copy of the page it asks for (index.html's is "./", next.html
+  // is its own), else the app shell, else the network: so every page opens as itself, also offline.
   if (req.mode === "navigate") {
-    event.respondWith(caches.match("./", { ignoreSearch: true }).then((hit) => hit || fetch(req)));
+    event.respondWith(
+      caches
+        .match(req, { ignoreSearch: true })
+        .then((hit) => hit || caches.match("./", { ignoreSearch: true }))
+        .then((hit) => hit || fetch(req)),
+    );
     return;
   }
   event.respondWith(

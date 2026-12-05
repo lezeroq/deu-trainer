@@ -1,7 +1,7 @@
 // The lint guards of src/ (docs/design/ARCHITECTURE.md, "Layers" and "Tooling and CI"): no HTML from strings,
 // imports follow the layers, and domain, data, app and i18n use no browser API, timer, clock or randomness of their
-// own (no DOM global but a short allow-list); rune modules (*.svelte.ts) get eslint-plugin-svelte's parser and rules;
-// src/ holds no .js file. Each case lints an in-memory snippet at a path under src/ with the repository's
+// own (no DOM global but a short allow-list); ui touches no storage or network and binds only its own state; rune
+// modules (*.svelte.ts) get eslint-plugin-svelte's parser and rules; src/ holds no .js file. Each case lints an in-memory snippet at a path under src/ with the repository's
 // eslint.config.js. Type-aware rules are switched off here: the snippets are not on disk, so they have no
 // TypeScript program, and the guards do not depend on types (`npx eslint .` runs the type-aware rules on the real
 // files).
@@ -557,6 +557,28 @@ test("platform and ui may use DOM globals", async () => {
       path,
       'export const f = (g: () => void): boolean => (addEventListener("x", g), matchMedia("(x)").matches);\n',
     );
+});
+
+// ---- ui keeps no state of its own and binds only its own state ---------------------------------------------
+
+test("ui keeps no storage and fetches nothing", async () => {
+  const message = "src/ui/ reads and writes through the app";
+  for (const code of ['localStorage.getItem("x")', 'fetch("x")', 'indexedDB.open("x")', "caches.keys()"])
+    await assertError("src/ui/x.ts", `export const f = (): unknown => ${code};\n`, "no-restricted-globals", message);
+  await assertClean("src/ui/x.ts", 'export function f(): void {\n  document.title = "x";\n}\n');
+});
+
+test("a binding reaches only local state", async () => {
+  await assertError(
+    "src/ui/X.svelte",
+    '<script lang="ts">\n  import type { RunView } from "../app/run.ts";\n\n  let { view }: { view: RunView } = $props();\n</script>\n\n<input bind:value={view.ex.typed} />\n',
+    "no-restricted-syntax",
+    "binds only its own state",
+  );
+  await assertClean(
+    "src/ui/X.svelte",
+    '<script lang="ts">\n  let text = $state("");\n</script>\n\n<input bind:value={text} />\n',
+  );
 });
 
 test("a .js file under src/ is an error", async () => {

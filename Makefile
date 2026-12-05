@@ -6,6 +6,9 @@ UV ?= uv
 PORT ?= 8789
 # the build the e2e test runs against: `make e2e-run WEB=<dir>` after `python3 tools/build_app.py <dir>/deu-trainer`
 WEB ?= dist
+# the screens next.html has so far (comma-separated keys, tools/e2e.mjs): its pass stops before the first section
+# that needs another one
+NEXT_SCREENS ?=
 # every Node script of tools/ runs through the .ts hook (tools/ts-hooks.mjs), so it may import src/**/*.ts on any
 # Node 22: Ubuntu's node cannot strip types (docs/design/IMPLEMENTATION.md). The path is absolute: it works from
 # any folder. tools/build_app.py runs tools/check_sets.mjs the same way.
@@ -70,8 +73,9 @@ serve: app  ## serve dist/ at http://127.0.0.1:8789/deu-trainer/ (PORT=... to ch
 
 e2e: app e2e-run  ## build, then click through the app in headless Chrome (set CHROME=/path/to/chrome)
 
-e2e-run:  ## click through the build in $(WEB) without building (it serves it itself at $(PORT) and $(PORT)+1)
+e2e-run:  ## click through the build in $(WEB) without building: the old page, then next.html (serves it at $(PORT), $(PORT)+1)
 	$(NODE) tools/e2e.mjs $(WEB) build/e2e $(PORT)
+	$(NODE) tools/e2e.mjs $(WEB) build/e2e/next $(PORT) next.html $(NEXT_SCREENS)
 
 icons:  ## render the PNG icons from app/icons/icon.svg and assets/icon-square.svg
 	$(NODE) tools/render_icons.mjs

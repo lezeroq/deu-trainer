@@ -1,6 +1,10 @@
 // End-to-end test: drives the built app in headless Chrome at phone size (390×844), light and dark.
-// Usage: node --import ./tools/ts-register.mjs tools/e2e.mjs [web-dir] [screenshot-dir] [port]
-//   (or `make e2e`, which builds dist/ first; `make e2e-run WEB=<dir>` tests another build)
+// Usage: node --import ./tools/ts-register.mjs tools/e2e.mjs [web-dir] [screenshot-dir] [port] [page] [screens]
+//   (or `make e2e`, which builds dist/ first; `make e2e-run WEB=<dir>` tests another build, both pages)
+// <page> is the page the test opens: "" (the default) the old page, index.html; "next.html" the new interface's,
+// with <screens>, the comma-separated keys of the screens built so far (shell home exercise forms drills words
+// stats settings sets). The old page has every screen. The run stops before the first section that needs a screen
+// the page does not have yet, as if the script ended there (`section`).
 // It serves <web-dir> itself at http://127.0.0.1:<port>/ (default dist, 8789), with a word set file at
 // deu-trainer/sets/e2e-kurs.json whose content the test changes, and a second, cross-origin server at <port>+1.
 // Set CHROME to the browser binary if it is not /usr/bin/google-chrome.
@@ -17,6 +21,8 @@ import { loadBuiltinSets } from "./builtin_sets.mjs";
 const WEB = path.resolve(process.argv[2] || "dist");
 const OUT = process.argv[3] || "build/e2e";
 const PORT = +(process.argv[4] || 8789);
+const PAGE = process.argv[5] || "";
+const SCREENS = new Set((process.argv[6] || "").split(",").filter(Boolean));
 const CHROME = process.env.CHROME || "/usr/bin/google-chrome";
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
@@ -85,6 +91,8 @@ const crossServer = http
   })
   .listen(PORT + 1, "127.0.0.1");
 const BASE = `http://127.0.0.1:${PORT}/deu-trainer/`;
+// the page under test; every navigation to the app opens it
+const APP = BASE + PAGE;
 const CROSS = `http://127.0.0.1:${PORT + 1}/kurs-x.json`;
 
 /* ---------------- the built-in words, as the app orders them ---------------- */
@@ -128,6 +136,31 @@ const check = (cond, msg) => {
   if (!cond) problems.push("check failed: " + msg);
   else console.log("ok  " + msg);
 };
+// The page has every one of these screens (the old page has them all).
+const has = (...keys) => !PAGE || keys.every((k) => SCREENS.has(k));
+// The end of the run: the problems found and the number of screenshots; the exit code says whether there were any.
+async function finish() {
+  await browser.close();
+  server.close();
+  crossServer.close();
+  const real = problems.filter((p) => !(p.startsWith("requestfailed") && p.includes("offline")));
+  console.log(real.length ? "\nPROBLEMS:\n" + real.join("\n") : "\nno problems");
+  console.log(`${n} screenshots in ${OUT}`);
+  process.exit(real.length ? 1 : 0);
+}
+// Each section starts with this: when the page lacks a screen it needs, the run ends here.
+async function section(title, ...needs) {
+  const missing = needs.filter((k) => !has(k));
+  if (!missing.length) return;
+  console.log(`stopped before "${title}": ${PAGE} has no ${missing.join(", ")} yet`);
+  await finish();
+}
+// Settings, then a theme ("dark" or "system"), where the page has the settings screen.
+async function pickTheme(v) {
+  if (!has("settings")) return;
+  await click('[data-act="go"][data-tab="settings"]');
+  await click(`[data-act="set-theme"][data-v="${v}"]`);
+}
 process.on("unhandledRejection", async (e) => {
   console.log("FAILED:", e.message);
   try {
@@ -202,7 +235,9 @@ const cardBarOnlyNext = async (where) => {
 
 /* ---------------- first start ---------------- */
 
-await page.goto(BASE + "?debug", { waitUntil: "networkidle0" });
+await section("first start", "shell", "home");
+
+await page.goto(APP + "?debug", { waitUntil: "networkidle0" });
 // a fresh device: the first-start window over a home screen with no set on (DESIGN 10.6)
 await page.waitForSelector("#modal .welcome");
 check(
@@ -231,6 +266,8 @@ check((await text(".btn.big.primary small")).includes(String(defaultSet.count)),
 check((await text(".tabbar")).includes("Учить"), "Russian interface by default");
 
 /* ---------------- translations of example sentences ---------------- */
+
+await section("translations of example sentences", "shell", "home");
 
 // The translations come inside the set files; the sets that are off load after the first screen. The test then
 // adds made-up translations for a few words, so the hint steps do not depend on how much the content agents
@@ -265,6 +302,8 @@ const trShown = (scope) => page.$eval(scope, (el) => [...el.querySelectorAll(".t
 
 /* ---------------- level 0: card ---------------- */
 
+await section("level 0: card", "exercise");
+
 await click('[data-act="start"][data-mode="learn"]');
 let ex = await current();
 check(ex.level === "0" && ex.id === firstWords[0].id, "first exercise is the card of the most frequent word");
@@ -284,6 +323,8 @@ ex = await current();
 check(ex.level === "0" && ex.id === firstWords[1].id, "the next card follows straight away");
 
 /* ---------------- "I know this" on the card, with undo ---------------- */
+
+await section('"I know this" on the card, with undo', "exercise");
 
 const day = await page.evaluate(() => window.da1.today());
 const learnedToday = () => page.evaluate((d) => window.da1.state.days[d]?.learned ?? 0, day);
@@ -330,8 +371,9 @@ check(
 );
 check((await learnedToday()) === dayBefore.learned, "undo restores the day's counter");
 check(!!(await progressOf(replacement[0])), "the word that took its place stays: it is on the screen");
-// on the word page: a young word marked as known is replaced; undo takes the replacement back out
-{
+// on the word page: a young word marked as known is replaced; undo takes the replacement back out (where the page
+// has the word list)
+if (has("words")) {
   const youngId = firstWords[3].id;
   await click('[data-act="close-run"]');
   await click('[data-act="go"][data-tab="words"]');
@@ -369,6 +411,8 @@ check(!!(await progressOf(replacement[0])), "the word that took its place stays:
 
 /* ---------------- level 1: choice ---------------- */
 
+await section("level 1: choice", "exercise");
+
 const tag = byAnswer("Tag");
 ex = await exerciseFor(tag.id, 1);
 await levelIs("1");
@@ -383,6 +427,8 @@ check((await text(".sheet")).includes("der Tag"), "feedback shows the word with 
 await click("#fb-next");
 
 /* ---------------- level 2: vowels, a long word ---------------- */
+
+await section("level 2: vowels, a long word", "exercise");
 
 const long = byAnswer("siebenundzwanzigst");
 ex = await exerciseFor(long.id, 2);
@@ -438,6 +484,8 @@ await click("#fb-next");
 
 /* ---------------- level 3: letters with the article question ---------------- */
 
+await section("level 3: letters with the article question", "exercise");
+
 const sehens = byAnswer("Sehenswürdigkeit");
 await exerciseFor(sehens.id, 0);
 await cardBarOnlyNext("card of a long word");
@@ -476,6 +524,8 @@ await click("#fb-next");
 
 /* ---------------- level 4: letters plus wrong ones, a phrase, answered wrong ---------------- */
 
+await section("level 4: letters plus wrong ones, a phrase, answered wrong", "exercise");
+
 const phrase = byAnswer("Auf Wiederhören");
 ex = await exerciseFor(phrase.id, 4);
 await levelIs("4");
@@ -491,6 +541,8 @@ await shot("level4-wrong");
 await click("#fb-next");
 
 /* ---------------- level 5: gap in a sentence ---------------- */
+
+await section("level 5: gap in a sentence", "exercise");
 
 const single = (s) => (s.match(/\[\[.+?\]\]/g) || []).length === 1;
 // a word of the default set, preferably one whose gap sentences all want another form than the base form
@@ -541,6 +593,8 @@ check(!(await trShown(".exercise")), "the hint is closed again in the next exerc
 
 /* ---------------- level 5a: recall with article ---------------- */
 
+await section("level 5a: recall with article", "exercise");
+
 const strasse = byAnswer("Straße");
 ex = await exerciseFor(strasse.id, 5, 1);
 await levelIs("5a");
@@ -562,6 +616,8 @@ await shot("level5a-right");
 await click("#fb-next");
 
 /* ---------------- a review of a learned word: one exercise (DESIGN 14.3) ---------------- */
+
+await section("a review of a learned word: one exercise (DESIGN 14.3)", "exercise");
 
 await click('[data-act="close-run"]');
 const reviewDay = await page.evaluate(() => window.da1.today());
@@ -594,6 +650,8 @@ await click("#fb-next");
 
 /* ---------------- "don't know" ---------------- */
 
+await section('"don\'t know"', "exercise");
+
 ex = await exerciseFor(name.id, 1);
 await click('[data-act="dont-know"]');
 await page.waitForSelector(".sheet.bad");
@@ -602,6 +660,8 @@ await click("#fb-next");
 await click('[data-act="close-run"]');
 
 /* ---------------- done for today, RANDOM ---------------- */
+
+await section("done for today, RANDOM", "exercise", "forms");
 
 await page.evaluate(() => window.da1.restAll());
 await page.waitForSelector(".done-card");
@@ -638,6 +698,8 @@ await shot("home-after", true);
 check((await text(".qrows")).includes("Отдыхают"), "queue summary on the home screen");
 
 /* ---------------- drills: practice by topic (DESIGN 12) ---------------- */
+
+await section("drills: practice by topic (DESIGN 12)", "drills", "forms");
 
 // Every word of the default set is learned (restAll above), its verbs with forms among them: the forms topic is
 // open. A drill counts in the day's statistics and keeps the learning state as it is.
@@ -737,8 +799,7 @@ check((await text(".qrows")).includes("Отдыхают"), "queue summary on the
   await shot("drills-missed");
 
   // dark
-  await click('[data-act="go"][data-tab="settings"]');
-  await click('[data-act="set-theme"][data-v="dark"]');
+  await pickTheme("dark");
   await page.evaluate(() => (location.hash = "drills"));
   await page.waitForSelector(".drill-topic");
   await shot("dark-drills");
@@ -755,8 +816,7 @@ check((await text(".qrows")).includes("Отдыхают"), "queue summary on the
   await shot("dark-drill-wrong");
   await click("#fb-next");
   await click('[data-act="close-run"]');
-  await click('[data-act="go"][data-tab="settings"]');
-  await click('[data-act="set-theme"][data-v="system"]');
+  await pickTheme("system");
   await click('[data-act="go"][data-tab="learn"]');
 }
 
@@ -866,8 +926,7 @@ check((await text(".qrows")).includes("Отдыхают"), "queue summary on the
   check((await learnNow()) === learnBefore, "articles drill: the learning state, st, df and lr included, is unchanged");
 
   // dark
-  await click('[data-act="go"][data-tab="settings"]');
-  await click('[data-act="set-theme"][data-v="dark"]');
+  await pickTheme("dark");
   await page.evaluate(() => (location.hash = "drills"));
   await page.waitForSelector('.drill-topic[data-topic="articles"]');
   await shot("dark-drills-both");
@@ -883,12 +942,13 @@ check((await text(".qrows")).includes("Отдыхают"), "queue summary on the
   await shot("dark-drill-articles-wrong");
   await click("#fb-next");
   await click('[data-act="close-run"]');
-  await click('[data-act="go"][data-tab="settings"]');
-  await click('[data-act="set-theme"][data-v="system"]');
+  await pickTheme("system");
   await click('[data-act="go"][data-tab="learn"]');
 }
 
 /* ---------------- words ---------------- */
+
+await section("words", "words");
 
 await click('[data-act="go"][data-tab="words"]');
 await page.waitForSelector(".wrow");
@@ -941,6 +1001,8 @@ check((await text(".wcard")).includes("освоено"), "a rest of 21 days: mas
 await click('[data-act="close-word"]');
 
 /* ---------------- swiping a row of the word list (DESIGN 7) ---------------- */
+
+await section("swiping a row of the word list (DESIGN 7)", "words");
 
 // Real touch input (Chrome's own gesture handling): a sideways move swipes the row, an upward one scrolls.
 {
@@ -1160,8 +1222,7 @@ await click('[data-act="close-word"]');
   }, madeNew);
 
   // dark theme, a long word
-  await click('[data-act="go"][data-tab="settings"]');
-  await click('[data-act="set-theme"][data-v="dark"]');
+  await pickTheme("dark");
   await click('[data-act="go"][data-tab="words"]');
   await setFilter("all");
   await setSearch("sehens");
@@ -1175,8 +1236,7 @@ await click('[data-act="close-word"]');
   await swipeRow(darkRow, -130);
   check((await offset(darkRow)) === "translateX(-96px)", "swipe (dark): open with Уже знаю");
   await shot("dark-words-swipe-know");
-  await click('[data-act="go"][data-tab="settings"]');
-  await click('[data-act="set-theme"][data-v="system"]');
+  await pickTheme("system");
   await click('[data-act="go"][data-tab="words"]');
   check(
     JSON.stringify(await progressOf(darkRow)) === darkBefore && (await offset(darkRow)) === "",
@@ -1185,6 +1245,8 @@ await click('[data-act="close-word"]');
 }
 
 /* ---------------- the article exercise (DESIGN 13) ---------------- */
+
+await section("the article exercise (DESIGN 13)", "words", "drills");
 
 // Under ?debug the word page of a noun opens the exercise for that word as a one-off run ("try"): one exercise,
 // nothing stored or counted, back to the word page.
@@ -1330,8 +1392,7 @@ await click('[data-act="close-word"]');
   check(!(await page.$('[data-act="debug-try"]')), "no article exercise on the page of a verb");
 
   // dark
-  await click('[data-act="go"][data-tab="settings"]');
-  await click('[data-act="set-theme"][data-v="dark"]');
+  await pickTheme("dark");
   await openArt(sehens);
   await shot("dark-art-long");
   await click('[data-act="art-answer"][data-a="das"]');
@@ -1344,8 +1405,7 @@ await click('[data-act="close-word"]');
   await shot("dark-art-two-right");
   await click("#fb-next");
   check(JSON.stringify(await stored()) === JSON.stringify(before), "article exercises (try): still nothing stored");
-  await click('[data-act="go"][data-tab="settings"]');
-  await click('[data-act="set-theme"][data-v="system"]');
+  await pickTheme("system");
   // leave the word list as the test found it
   await searchWords("sehens");
   await sleep(400);
@@ -1353,6 +1413,8 @@ await click('[data-act="close-word"]');
 }
 
 /* ---------------- statistics ---------------- */
+
+await section("statistics", "stats");
 
 await page.evaluate(() => window.da1.fakeHistory());
 await click('[data-act="go"][data-tab="stats"]');
@@ -1371,6 +1433,8 @@ await (await page.$(".bars")).evaluate((e) => e.scrollIntoView({ block: "center"
 await shot("stats-levels");
 
 /* ---------------- word sets (DESIGN 10) ---------------- */
+
+await section("word sets (DESIGN 10)", "settings", "sets");
 
 const order = () => page.evaluate(() => window.da1.order().slice());
 const setsMsg = () => page.$eval("#sets-msg", (el) => el.textContent.trim());
@@ -1553,6 +1617,8 @@ check(
 await shot("sets-extra-on", true);
 
 /* ---------------- verbs with forms, tappable words (DESIGN 11) ---------------- */
+
+await section("verbs with forms, tappable words (DESIGN 11)", "settings", "sets", "words", "forms");
 
 // tools/fixtures/forms-set.json: sein (irregular), arbeiten (regular), aufstehen (separable), fahren
 const FX = JSON.parse(fs.readFileSync(new URL("fixtures/forms-set.json", import.meta.url)));
@@ -2137,6 +2203,8 @@ await shot("stats-levels-forms");
 
 /* ---------------- settings: export, reset, import ---------------- */
 
+await section("settings: export, reset, import", "settings", "sets", "words", "stats", "drills");
+
 await click('[data-act="go"][data-tab="settings"]');
 const exported = await page.evaluate(() => window.da1.exportData());
 check(
@@ -2181,6 +2249,8 @@ await shot("settings-en", true);
 check((await text(".tabbar")).includes("Learn"), "English interface");
 
 /* ---------------- dark theme ---------------- */
+
+await section("dark theme", "settings", "sets", "words", "stats", "drills");
 
 await click('[data-act="set-theme"][data-v="dark"]');
 await click('[data-act="go"][data-tab="learn"]');
@@ -2276,6 +2346,8 @@ await click('[data-act="set-lang"][data-v="ru"]');
 
 /* ---------------- persistence and offline ---------------- */
 
+await section("persistence and offline", "settings", "sets", "words", "stats", "drills");
+
 await click('[data-act="go"][data-tab="learn"]');
 const before = await page.evaluate(() => window.da1.state.learn.tick);
 await page.reload({ waitUntil: "networkidle0" });
@@ -2310,6 +2382,8 @@ await page.setOfflineMode(false);
 
 /* ---------------- stored progress, and an imported backup ---------------- */
 
+await section("stored progress, and an imported backup", "settings", "sets", "words", "stats", "drills");
+
 // A fresh browser profile; `storage` (raw localStorage entries) is written from a page of the same origin
 // outside the app, so no app code runs in between.
 // A fresh device (no storage) gets the first-start window, which is answered with "switch on" unless
@@ -2323,7 +2397,7 @@ async function freshProfile(name, storage = {}, { welcome = "on" } = {}) {
     localStorage.clear();
     for (const [k, v] of Object.entries(raw)) localStorage.setItem(k, v);
   }, storage);
-  await p.goto(BASE + "?debug", { waitUntil: "networkidle0" });
+  await p.goto(APP + "?debug", { waitUntil: "networkidle0" });
   await p.waitForSelector(".kpis");
   if (welcome === "on" && (await p.$("#modal .welcome"))) {
     await p.$eval('[data-act="welcome-on"]', (el) => el.click());
@@ -2510,14 +2584,15 @@ const storageOf = (p) => p.evaluate(() => ({ ...localStorage }));
 
 /* ---------------- the page of the new interface ---------------- */
 
-// next.html (src/main.ts) is built next to the old app. Each page in a fresh profile seeded with the stored
-// progress of tools/fixtures/progress-v2.json (as freshProfile seeds it): the old app's service worker answers
-// every navigation inside its scope with the old page. With ?debug both pages give the same `da1` helpers; once
-// every built-in set is loaded on both, they must read the same (the fixture has a due word, so `state` also
-// shows that the new home wakes due words as the old one does), and again after the same writing helpers on both
-// (setLevel, again, shiftDays, restAll), with their exports. A console error or a crash on either page is a
-// problem.
-{
+// The old page's run only (the next pass is the other page). next.html (src/main.ts) is built next to the old app.
+// Each page in a fresh profile seeded with the stored progress of tools/fixtures/progress-v2.json (as freshProfile
+// seeds it). With ?debug both pages give the same `da1` helpers; once every built-in set is loaded on both, they
+// must read the same (the fixture has a due word, so `state` also shows that the new home wakes due words as the
+// old one does), and again after the same writing helpers on both (setLevel, again, shiftDays, restAll), with their
+// exports. A console error or a crash on either page is a problem. Then the main page, which the old app's service
+// worker controls, opens next.html, online and offline: the service worker answers it with next.html itself, not
+// with the old page.
+if (!PAGE) {
   const fixture = JSON.parse(fs.readFileSync(new URL("fixtures/progress-v2.json", import.meta.url)));
   const open = async (path) => {
     const p = await (await browser.createBrowserContext()).newPage();
@@ -2595,16 +2670,20 @@ const storageOf = (p) => p.evaluate(() => ({ ...localStorage }));
       `next.html?debug: after setLevel, again, shiftDays and restAll, da1.${k} as on the old page${diff}`,
     );
   }
-  const h1 = await next.$eval("h1", (el) => el.textContent.trim()).catch(() => null);
-  check(h1 === "deu-trainer", `next.html shows the new interface (h1: ${h1})`);
+  // the new interface's page loads its own bundle (js/next-*.js), the old one js/index-*.js
+  const isNext = (p) =>
+    p.$$eval('script[type="module"]', (els) => els.some((el) => el.src.includes("/js/next-"))).catch(() => false);
+  check(await isNext(next), "next.html is the new interface's page");
   await old.close();
   await next.close();
+
+  const controlled = () => page.evaluate(() => !!navigator.serviceWorker.controller);
+  await page.goto(BASE + "next.html?debug", { waitUntil: "networkidle0" });
+  check((await controlled()) && (await isNext(page)), "next.html under the service worker is the new interface");
+  await page.setOfflineMode(true);
+  await page.reload({ waitUntil: "domcontentloaded" });
+  check((await controlled()) && (await isNext(page)), "… also offline");
+  await page.setOfflineMode(false);
 }
 
-await browser.close();
-server.close();
-crossServer.close();
-const real = problems.filter((p) => !(p.startsWith("requestfailed") && p.includes("offline")));
-console.log(real.length ? "\nPROBLEMS:\n" + real.join("\n") : "\nno problems");
-console.log(`${n} screenshots in ${OUT}`);
-process.exitCode = real.length ? 1 : 0;
+await finish();

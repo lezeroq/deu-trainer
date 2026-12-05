@@ -131,12 +131,30 @@ function pure(name) {
   };
 }
 
+// ---- ui reads and writes through the app (docs/design/ARCHITECTURE.md, Layers) --------------------------------
+// ui keeps no stored state and asks the network for nothing: the app's commands do (through data and platform). And
+// a binding (`bind:value={…}`) reaches only the component's own state: a view is the app's, never written by ui.
+const UI_MESSAGE = "src/ui/ reads and writes through the app's commands (docs/design/ARCHITECTURE.md, Layers)";
+const UI = {
+  globals: ["localStorage", "sessionStorage", "indexedDB", "caches", "fetch", "XMLHttpRequest"].map((name) => ({
+    name,
+    message: UI_MESSAGE,
+  })),
+  syntax: [
+    {
+      selector: "SvelteDirective[kind='Binding'][expression.type='MemberExpression']",
+      message:
+        "A component binds only its own state ($state), never a part of a view: the app changes its views through its commands (docs/design/ARCHITECTURE.md, Layers)",
+    },
+  ],
+};
+
 /**
  * `src/<name>/` imports nothing from the `others` layers nor from src/main.ts, the composition root; with `svelte`
  * nothing from svelte either; from the `typesOnly` layers only types; with `isPure` no browser API, timer, clock or
- * randomness (pure()).
+ * randomness (pure()); `globals` and `syntax` add restricted globals and syntax of the layer's own.
  */
-function layer(name, others, { svelte = false, typesOnly = [], isPure = false } = {}) {
+function layer(name, others, { svelte = false, typesOnly = [], isPure = false, globals = [], syntax = [] } = {}) {
   const what = [...others, ...(svelte ? ["svelte"] : []), "main.ts"].join(", ");
   const message = `src/${name}/ imports nothing from ${what} (docs/design/ARCHITECTURE.md, Layers)`;
   const rules = [{ selector: importsOf(into(others, true)), message }];
@@ -147,14 +165,21 @@ function layer(name, others, { svelte = false, typesOnly = [], isPure = false } 
       message: `src/${name}/ imports only types from ${typesOnly.join(" and ")} (docs/design/ARCHITECTURE.md, Layers)`,
     });
   const files = [`src/${name}/**/*.ts`, `src/${name}/**/*.svelte`];
-  if (!isPure) return { files, rules: { "no-restricted-syntax": ["error", ...HTML_SYNTAX, ...rules] } };
-  const { globals, properties, syntax } = pure(name);
+  if (!isPure)
+    return {
+      files,
+      rules: {
+        "no-restricted-syntax": ["error", ...HTML_SYNTAX, ...rules, ...syntax],
+        ...(globals.length ? { "no-restricted-globals": ["error", ...globals] } : {}),
+      },
+    };
+  const impure = pure(name);
   return {
     files,
     rules: {
-      "no-restricted-syntax": ["error", ...HTML_SYNTAX, ...rules, ...syntax],
-      "no-restricted-properties": ["error", ...HTML_PROPERTIES, ...properties],
-      "no-restricted-globals": ["error", ...globals],
+      "no-restricted-syntax": ["error", ...HTML_SYNTAX, ...rules, ...impure.syntax, ...syntax],
+      "no-restricted-properties": ["error", ...HTML_PROPERTIES, ...impure.properties],
+      "no-restricted-globals": ["error", ...impure.globals, ...globals],
     },
   };
 }
@@ -242,7 +267,7 @@ export default [
   layer("app", ["platform", "ui", "i18n"], { svelte: true, isPure: true }),
   layer("i18n", ["data", "app", "platform", "ui"], { svelte: true, typesOnly: ["domain"], isPure: true }),
   layer("platform", ["ui"], { typesOnly: ["data", "app"] }),
-  layer("ui", ["data", "platform"]),
+  layer("ui", ["data", "platform"], UI),
 
   // src/ is TypeScript: a .js, .mjs or .cjs file there (a *.svelte.js rune module too) is an error. Each is read as
   // a module, so that `export` in a .cjs file gets this message rather than a parsing error.
