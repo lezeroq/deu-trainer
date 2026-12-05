@@ -1,0 +1,192 @@
+// A booted app over stand-ins for every data object and port (Decision 17 of the phase-4 plan): the store on a
+// Map, the added sets on a Map (or no IndexedDB), the set files through the real check over a fetch that serves the
+// built-in sets from fixtures and answers links as told, both clocks, timers on a queue the test advances, speech
+// that records, and the service worker's calls. Not a test file itself (it does not match *.test.ts).
+import { createApp } from "../../src/app/app.ts";
+import type { App } from "../../src/app/app.ts";
+import type { Readable } from "../../src/app/observable.ts";
+import type { Timers } from "../../src/app/ports.ts";
+import { createAddedSets } from "../../src/data/addedSets.ts";
+import type { Fetch, FetchResponse, RecordStore } from "../../src/data/ports.ts";
+import { createSetFiles } from "../../src/data/setFiles.ts";
+import type { FetchedSet, SetIndexEntry } from "../../src/data/setFiles.ts";
+import { createStore } from "../../src/data/store.ts";
+import type { Stored } from "../../src/data/store.ts";
+import * as E from "../../src/domain/engine.ts";
+import type { AddedSet } from "../../src/domain/types.ts";
+import { fakeKv, formsSet, sample, TODAY } from "../test-helpers.ts";
+import type { SetFileJson } from "../test-helpers.ts";
+
+export interface HarnessOptions {
+  storage?: Record<string, string>; // localStorage entries (default: the sample set switched on)
+  builtins?: { file: SetFileJson; default: boolean }[]; // the built-in sets, served as data/sets/<id>.json
+  added?: AddedSet[]; // the records in IndexedDB
+  db?: boolean; // IndexedDB is there (default true)
+  seed?: number; // rng = E.seeded(seed) (default 1)
+  debug?: boolean; // ?debug (default true)
+  voice?: boolean; // a German voice (default true)
+  links?: Record<string, FetchedSet>; // what a fetch of a URL or path answers, before the built-in files
+}
+
+export interface H {
+  app: App;
+  S: Stored;
+  kv: Map<string, string>; // localStorage
+  writes: string[]; // the keys written or removed, in order
+  db: Map<string, AddedSet> | null; // IndexedDB's records by id; null without IndexedDB
+  fetched: string[]; // every URL fetched, in order
+  spoken: string[]; // every text spoken
+  clock: { shifted: number; real: number }; // deps.clock and deps.realClock read these at every call
+  timers: { advance(ms: number): void }; // runs the timers due within `ms`, in time order
+  updates: { calls: string[]; registered: boolean }; // the service worker's calls ("update", "apply")
+  voices(on: boolean): void; // the browser's voices change: a German one is there or not (voiceschanged)
+  value<T>(s: Readable<T>): T; // a store's value now
+}
+
+export const NOON = new Date(`${TODAY}T12:00:00`).getTime(); // TODAY 12:00 local
+const DAY = 864e5;
+
+// A response with `text`, or with a status that is not ok.
+const response = (status: number, text = ""): FetchResponse => ({
+  ok: status >= 200 && status < 300,
+  status,
+  text: () => Promise.resolve(text),
+  json: () => Promise.resolve(JSON.parse(text) as unknown),
+});
+
+// A request that fails with `error` as it is (offline, a blocked origin).
+const fail = async (error: unknown): Promise<never> => {
+  await Promise.resolve();
+  throw error;
+};
+
+// Timers on a queue: `advance` runs what falls due, also what a timer starts within the time advanced.
+export function queueTimers(): Timers & { advance(ms: number): void } {
+  let now = 0;
+  let seq = 0;
+  const queue: { at: number; seq: number; fn: () => void }[] = [];
+  return {
+    after(ms, fn) {
+      const t = { at: now + ms, seq: seq++, fn };
+      queue.push(t);
+      return () => {
+        const i = queue.indexOf(t);
+        if (i >= 0) queue.splice(i, 1);
+      };
+    },
+    advance(ms) {
+      const end = now + ms;
+      for (;;) {
+        const due = queue.filter((t) => t.at <= end).sort((a, b) => a.at - b.at || a.seq - b.seq)[0];
+        if (!due) break;
+        queue.splice(queue.indexOf(due), 1);
+        now = due.at;
+        due.fn();
+      }
+      now = end;
+    },
+  };
+}
+
+export async function harness(o: HarnessOptions = {}): Promise<H> {
+  const { kv, mem, writes } = fakeKv(o.storage ?? { "da1:v2:settings": '{"sets":{"kurs-herbst":true}}' });
+  const builtins = o.builtins ?? [
+    { file: sample(), default: true },
+    { file: formsSet(), default: false },
+  ];
+  const index: SetIndexEntry[] = builtins.map(({ file, default: def }) => ({
+    id: file.id,
+    default: def,
+    title: file.title,
+    count: file.words.length,
+    file: `${file.id}.json`,
+  }));
+  const files = new Map<string, string>([["data/sets/index.json", JSON.stringify(index)]]);
+  for (const { file } of builtins) files.set(`data/sets/${file.id}.json`, JSON.stringify(file));
+  const links = o.links ?? {};
+  const fetched: string[] = [];
+  const fetch: Fetch = (url) => {
+    fetched.push(url);
+    const link = links[url];
+    if (link?.kind === "network") return fail(link.error);
+    if (link?.kind === "http") return Promise.resolve(response(link.status));
+    if (link?.kind === "text") return Promise.resolve(response(200, link.text));
+    const text = files.get(url);
+    return Promise.resolve(text === undefined ? response(404) : response(200, text));
+  };
+
+  const db = o.db === false ? null : new Map((o.added ?? []).map((rec) => [rec.id, rec]));
+  const records: RecordStore<AddedSet> = {
+    available: () => !!db,
+    getAll: () => (db ? Promise.resolve([...db.values()]) : Promise.reject(new Error("no IndexedDB"))),
+    put: (rec) => (db ? Promise.resolve(void db.set(rec.id, rec)) : Promise.reject(new Error("no IndexedDB"))),
+    delete: (id) => (db ? Promise.resolve(void db.delete(id)) : Promise.reject(new Error("no IndexedDB"))),
+  };
+
+  const clock = { shifted: NOON, real: NOON };
+  let shiftDays = 0;
+  const timers = queueTimers();
+  const spoken: string[] = [];
+  let voice = o.voice ?? true;
+  const voiceListeners: (() => void)[] = [];
+  const updates = { calls: [] as string[], registered: false };
+
+  const store = createStore(kv);
+  const app = createApp({
+    store,
+    addedSets: createAddedSets(records),
+    setFiles: createSetFiles(fetch),
+    clock: { now: () => clock.shifted },
+    realClock: { now: () => clock.real },
+    rng: E.seeded(o.seed ?? 1),
+    timers,
+    speech: {
+      hasVoice: () => voice,
+      speak: (text) => void (voice && text && spoken.push(text)),
+      onVoicesChanged: (fn) => void voiceListeners.push(fn),
+    },
+    updates: {
+      registered: () => updates.registered,
+      update: () => void updates.calls.push("update"),
+      apply: () => void updates.calls.push("apply"),
+    },
+    page: { href: "http://127.0.0.1:8789/deu-trainer/", baseURI: "http://127.0.0.1:8789/deu-trainer/" },
+    debug:
+      o.debug === false
+        ? null
+        : {
+            shiftDays: () => shiftDays,
+            shift(n) {
+              shiftDays += n;
+              clock.shifted += n * DAY;
+            },
+          },
+  });
+  await app.boot();
+  app.shell.route("");
+
+  return {
+    app,
+    S: store.S,
+    kv: mem,
+    writes,
+    db,
+    fetched,
+    spoken,
+    clock,
+    timers: { advance: (ms) => timers.advance(ms) },
+    updates,
+    voices(on) {
+      voice = on;
+      for (const fn of voiceListeners) fn();
+    },
+    value<T>(s: Readable<T>): T {
+      let v!: T;
+      s.subscribe((x) => (v = x))();
+      return v;
+    },
+  };
+}
+
+// Lets the promises that are ready run (a load the timer started, a fetch answered at once).
+export const settle = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));

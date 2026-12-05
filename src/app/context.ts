@@ -1,0 +1,54 @@
+// What every module of the app gets (Decision 3 of the phase-4 plan): the ports and data objects the app runs over
+// (AppDeps), the state app.js keeps in `ui` (AppState, the same field names), and the context (Ctx) that carries
+// both with the stored progress, the catalog and the change signal.
+import type { AddedSets } from "../data/addedSets.ts";
+import type { SetFiles } from "../data/setFiles.ts";
+import type { Store, Stored } from "../data/store.ts";
+import type { EngineCtx } from "../domain/engine.ts";
+import type { Catalog } from "./catalog.ts";
+import type { Toast } from "./codes.ts";
+import type { Hub } from "./observable.ts";
+import type { Clock, DebugShift, Rng, Speech, Timers, Updates } from "./ports.ts";
+
+// `clock` is the ?debug-shiftable clock (the day, the engine, time tracking), `realClock` real time (the export's
+// time, the stamps of an added set, the hourly update check); `page` holds location.href and document.baseURI at
+// the start; `debug` is the day shift, non-null exactly with ?debug.
+export interface AppDeps {
+  store: Store;
+  addedSets: AddedSets;
+  setFiles: SetFiles;
+  clock: Clock;
+  realClock: Clock;
+  rng: Rng;
+  timers: Timers;
+  speech: Speech;
+  updates: Updates;
+  page: { href: string; baseURI: string };
+  debug: DebugShift | null;
+}
+
+export type Tab = "learn" | "words" | "stats" | "settings" | "sets" | "drills";
+
+// app.js's `ui` and the start's status: `welcome` the first-start window (DESIGN 10.6) is open; `toast` the message
+// shown; `update` a new version waits (the banner); `voice` a German voice is there (the speak buttons).
+export interface AppState {
+  status: "loading" | "failed" | "ready";
+  tab: Tab;
+  welcome: boolean;
+  toast: Toast | null;
+  update: boolean;
+  voice: boolean;
+}
+
+export interface Ctx {
+  deps: AppDeps;
+  S: Stored;
+  save: Store["save"];
+  state: AppState;
+  catalog: Catalog;
+  hub: Hub;
+  today(): string; // the day of the ?debug-shiftable clock
+  engineCtx(): EngineCtx; // the engine's context for the learning flow
+  toast(t: Toast): void; // shows a toast (no notification: the command that shows it ends with changed())
+  hideToast(): void;
+}

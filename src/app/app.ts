@@ -1,0 +1,132 @@
+// The app over data and the ports (Decision 3 of the phase-4 plan): createApp builds the context every module gets
+// and the modules; `boot` is app.js's boot without the browser's part (theme, language, navigator.storage.persist,
+// the service worker and the first route, which main.ts and ui do).
+import * as E from "../domain/engine.ts";
+import * as SE from "../domain/sets.ts";
+import { createCatalog, fileTitle } from "./catalog.ts";
+import type { BuiltinEntry } from "./catalog.ts";
+import type { AppDeps, AppState, Ctx } from "./context.ts";
+import { createDebug } from "./debug.ts";
+import type { DebugApi } from "./debug.ts";
+import { createHub } from "./observable.ts";
+import { createShell, createToaster } from "./shell.ts";
+import type { Shell } from "./shell.ts";
+
+export interface App {
+  boot(): Promise<void>;
+  shell: Shell;
+  debug: DebugApi | null; // the `da1` helpers, with ?debug only
+}
+
+export function createApp(deps: AppDeps): App {
+  const { store } = deps;
+  const S = store.S;
+  const save: Ctx["save"] = (...keys) => store.save(...keys);
+  const state: AppState = { status: "loading", tab: "learn", welcome: false, toast: null, update: false, voice: false };
+  const today = (): string => E.dayKey(new Date(deps.clock.now()));
+  const catalog = createCatalog({ S, save, setFiles: deps.setFiles, toast: (t) => toaster.toast(t) });
+  // Showing home or the statistics wakes due words (Decision 9): app.js's viewHome and viewStats wake while drawing.
+  const hub = createHub(() => {
+    if (state.tab === "learn" || state.tab === "stats")
+      E.wake(S.learn, today(), catalog.order, (id) => catalog.trackOf(id));
+  });
+  const toaster = createToaster({ state, timers: deps.timers, changed: () => hub.changed() });
+
+  const c: Ctx = {
+    deps,
+    S,
+    save,
+    state,
+    catalog,
+    hub,
+    today,
+    engineCtx: () => ({
+      order: catalog.order,
+      today: today(),
+      rng: deps.rng,
+      now: deps.clock.now(),
+      track: (id) => catalog.trackOf(id),
+      target: S.settings.retention,
+    }),
+    toast: (t) => toaster.toast(t),
+    hideToast: () => toaster.hide(),
+  };
+
+  const failed = (): void => {
+    state.status = "failed";
+    hub.changed();
+  };
+
+  async function boot(): Promise<void> {
+    let index, added;
+    try {
+      [index, added] = await Promise.all([deps.setFiles.loadIndex(), deps.addedSets.loadAddedSets()]);
+    } catch {
+      return failed();
+    }
+    catalog.sets = index.map((e): BuiltinEntry => ({
+      id: e.id,
+      builtin: true,
+      default: !!e.default,
+      title: e.title,
+      count: e.count,
+      file: e.file,
+      set: null,
+      loading: null,
+    }));
+    for (const rec of added) {
+      if (catalog.setById(rec.id)) continue; // a built-in set with the same id wins
+      const res = SE.checkSet(rec.file);
+      catalog.sets.push({
+        id: rec.id,
+        builtin: false,
+        default: true,
+        title: res.set?.title ?? fileTitle(rec.file) ?? rec.id,
+        set: res.set,
+        rec,
+        problems: res.set ? null : res.problems,
+      });
+    }
+    // First start (DESIGN 10.6): no set is on until the learner switches the default set on in the window. The
+    // choice is stored only when the window is answered, so a device that leaves the app first gets it again.
+    const defaults = catalog.sets.filter((e) => e.builtin && e.default).map((e) => e.id);
+    if (defaults.length && store.isFirstStart(defaults)) {
+      for (const id of defaults) S.settings.sets = { ...S.settings.sets, [id]: false };
+      state.welcome = true;
+    }
+    // The enabled built-in sets load now, the others 300 ms later.
+    try {
+      await Promise.all(
+        catalog.sets.filter((e): e is BuiltinEntry => e.builtin && catalog.setOn(e)).map((e) => catalog.loadBuiltin(e)),
+      );
+    } catch {
+      return failed();
+    }
+    catalog.rebuild();
+    state.voice = deps.speech.hasVoice();
+    deps.speech.onVoicesChanged(() => {
+      const had = state.voice;
+      state.voice = deps.speech.hasVoice();
+      if (had !== state.voice) hub.changed();
+    });
+    state.status = "ready";
+    if (!catalog.allLoaded)
+      deps.timers.after(300, () => {
+        catalog
+          .loadAllBuiltins()
+          .catch(() => {})
+          .finally(() => {
+            catalog.allLoaded = true;
+            catalog.rebuild();
+            hub.changed();
+          });
+      });
+    hub.changed();
+  }
+
+  return {
+    boot,
+    shell: createShell(c),
+    debug: deps.debug ? createDebug(c, deps.debug) : null,
+  };
+}

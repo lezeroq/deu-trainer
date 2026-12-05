@@ -15,7 +15,8 @@ During the rewrite this is no longer exact: on this branch the app is being move
 (engine, fsrs, exercises, forms, drills, stats, sets) are TypeScript in `src/domain/`, the interface strings in
 `src/i18n/`, and the stored progress, the added sets, the backup check and the set files in `src/data/`
 (localStorage, IndexedDB and fetch through `src/platform/`); the old `app.js` imports them. `app/js/` keeps only
-`app.js`.
+`app.js`. The app layer, what `app.js` does without the screens, is being built in `src/app/` next to it; it runs on
+`app/next.html` (`src/main.ts`) and `app.js` uses nothing of it.
 
 ## Who does what (owner's rule)
 
@@ -48,8 +49,10 @@ The lead reviews every result before it goes live and sends it back to the same 
 | `src/platform/indexeddb.ts`                             | IndexedDB as data's `RecordStore`: opens on the first call, and again after a failed or blocked open             |
 | `src/platform/fetch.ts`                                 | The browser's `fetch` as data's `Fetch`                                                                          |
 | `src/platform/clock.ts`                                 | The clock, shiftable by days with `?debug`; the shift stored under `da1:debug:shift` through `KeyValue`          |
+| `src/platform/timers.ts`, `src/platform/speech.ts`      | `setTimeout` as the app's `Timers`; the German voice of speech synthesis as its `Speech`                         |
 | `src/i18n/ru.ts`, `src/i18n/en.ts`                      | Every interface string, Russian and English; English has exactly Russian's keys (the type `Strings`)             |
 | `src/i18n/i18n.ts`                                      | The interface languages (`LANGS`), `t`/`tn` with the keys as a type, number, day and duration formats            |
+| `src/app/`                                              | The app layer (ARCHITECTURE): start-up, tabs, toast, sets and words, as stores over one change signal; no DOM    |
 | `app/js/app.js`                                         | UI, routing, Sets screen, time tracking, speech, service worker, `?debug` helpers                                |
 | `app/next.html`                                         | The page of the new interface: loads `src/main.ts`; `app/index.html` stays the old app until phase 7             |
 | `app/sw.template.js`                                    | Service worker; `tools/build_app.py` fills in the version and the precache list                                  |
@@ -64,6 +67,7 @@ The lead reviews every result before it goes live and sends it back to the same 
 | `tools/test-helpers.ts`, `tools/test-built.ts`          | What the unit tests share: word states, fixtures, stand-in storage; the built-in sets, built once per test file  |
 | `tools/i18n/strings.test.ts`                            | Tests of the interface strings: keys, placeholders, plural forms, fallbacks, formats                             |
 | `tools/platform/clock.test.ts`                          | Test of the `?debug` clock: real time without it, the stored shift with it, failing storage                      |
+| `tools/app/*.test.ts`, `tools/app/harness.ts`           | Tests of the app layer over `harness.ts`: a booted app over stand-ins for data and every port                    |
 | `tools/ts-hooks.mjs`, `tools/ts-register.mjs`           | The `.ts` hook every Node script of `tools/` runs with (the Makefile's `NODE`; IMPLEMENTATION.md)                |
 | `tools/lint_guards.test.ts`                             | Tests that the ESLint rules for `src/` reject what they must                                                     |
 | `tools/node_hook.test.ts`                               | Tests that every Node script of `tools/` runs through the `.ts` hook                                             |

@@ -6,5 +6,6 @@ export const CODES = ["error.load"] as const;
 
 export type Code = (typeof CODES)[number];
 
-// A short message at the bottom of the screen (app.js's toast).
-export type Toast = { code: "error.load" };
+// A short message at the bottom of the screen (app.js's toast). One with a button (app.js's `action`) names what
+// it undoes in `undo` and stays longer (shell.ts); the toasts with one come with "I know this" and "Learn again".
+export type Toast = { code: "error.load"; undo?: undefined };
