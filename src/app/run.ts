@@ -1,6 +1,7 @@
 // The run: learning (learn), RANDOM, a drill and a one-off exercise (try), with app.js's startRun, startOne,
 // advance, finish, the sittings of a forms word and the input commands. ui shows the exercise and the feedback
 // sheet from the view; `seq` grows with every exercise built, so ui knows when a new one is on the screen.
+import * as D from "../domain/drills.ts";
 import type { DrillItem, DrillRun, Topic } from "../domain/drills.ts";
 import * as E from "../domain/engine.ts";
 import type { Outcome } from "../domain/engine.ts";
@@ -21,6 +22,8 @@ import * as M from "./marks.ts";
 import type { Readable } from "./observable.ts";
 
 export type Mode = "learn" | "random" | "drill" | "try";
+
+export const DRILL_PAUSE = 700; // a drill moves on by itself this long after a right answer (DESIGN 12.5)
 
 // An answer: right or wrong, what the engine said (`res`), what was given, "don't know" (`unknown`), another form
 // of the verb (`wrongForm`); `quiet` a drill's right answer (no sheet), `sitting` the end of a sitting.
@@ -67,6 +70,7 @@ export interface RunView {
 export interface Run {
   state: Readable<RunView | null>;
   start(mode: "learn" | "random"): void; // A.start: the home screen's and the done screen's buttons
+  startDrill(topicId: string): void; // drill: a topic's button on the Drills screen
   setOn(setId: string): Promise<void>; // set-on: the done screen switches the set it offers on and learns
   openSets(): void; // open-sets: the done screen's Sets button ends the run
   startOne(id: string, level: ExerciseId, mode?: "try" | "learn" | "random"): void; // one exercise of one word
@@ -110,10 +114,11 @@ type Of<S extends Exercise["screen"]> = Extract<Exercise, { screen: S }>;
 export function createRun(c: Ctx, go: (tab: Tab) => void): Run {
   const { state, S, hub, deps } = c;
   let seq = 0; // exercises built
+  let drillTimer = (): void => {}; // cancels the pause after a drill's right answer
 
-  const build = (id: string, level: ExerciseId): Exercise => {
+  const build = (id: string, level: ExerciseId, item: DrillItem | null = null): Exercise => {
     seq++;
-    return buildExercise(c, id, level);
+    return buildExercise(c, id, level, item);
   };
   // the article exercise has no "I know this", nor has a drill (badge)
   const canKnow = (r: RunState): boolean => !!r.ex && !r.fb && r.mode !== "drill" && r.ex.screen !== "art";
@@ -162,6 +167,7 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): Run {
     const r = state.run!;
     r.fb = null;
     state.hints = new Set();
+    if (r.mode === "drill") return drillAdvance(r);
     const ctx = c.engineCtx();
     const pick = r.mode === "random" ? E.randomNext(S.learn, ctx) : E.next(S.learn, ctx);
     c.save("learn");
@@ -182,6 +188,7 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): Run {
     const r = state.run!,
       ex = r.ex;
     if (!ex || r.fb) return;
+    if (r.mode === "drill") return drillAnswer(correct, extra);
     if (state.undo) {
       state.undo = null; // undo is offered until the next answer
       c.hideToast();
@@ -215,6 +222,12 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): Run {
     const r = state.run!,
       ex = r.ex;
     if (!ex || !isSitting(ex) || r.fb || ex.sit.shown) return;
+    if (r.mode === "drill")
+      return drillAnswer(correct, {
+        given,
+        unknown: given === null,
+        wrongForm: ex.screen === "ft" && ex.verdict === "form",
+      });
     if (state.undo) {
       state.undo = null;
       c.hideToast();
@@ -245,6 +258,63 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): Run {
     c.save("learn");
     r.fb = { correct: allRight, res, given: null, unknown: false, wrongForm: false, sitting: true };
     if (S.settings.autoplay) deps.speech.speak(ex.word.w);
+  }
+
+  /* ---------------- drills (DESIGN 12) ---------------- */
+
+  // A topic of the Drills screen with enough items of the enabled words (startDrill).
+  function startDrill(topicId: string): void {
+    const topic = D.topicById(topicId);
+    const items = topic ? topic.items(c.catalog.enabledWords, S.learn.progress) : [];
+    if (items.length < D.DRILL_MIN) return;
+    state.run = {
+      mode: "drill",
+      ex: null,
+      fb: null,
+      done: false,
+      relearned: 0,
+      drill: { topic: topic!, items, run: D.newRun() },
+    };
+    advance();
+  }
+
+  // The next item (12.2), shown by the exercise its topic names, built as in learning; none left ends the run.
+  function drillAdvance(r: RunState): void {
+    drillTimer();
+    const d = r.drill!;
+    d.item = D.nextItem(d.items, S.drills[d.topic.id] || {}, d.run, deps.rng);
+    r.ex = d.item ? build(d.item.id, d.topic.exercise(d.item), d.item) : null;
+    if (!r.ex) state.run = null;
+  }
+
+  // An answer in a drill (12.3): the item's record and the day's statistics as in RANDOM; the learning state stays
+  // as it is, and so does the undo. Right: confirmed in place (no sheet), the next exercise after DRILL_PAUSE or on
+  // a tap; wrong: the feedback sheet, which waits for "next".
+  function drillAnswer(
+    correct: boolean,
+    extra: { given?: string | null; unknown?: boolean; wrongForm?: boolean },
+  ): void {
+    const r = state.run!,
+      ex = r.ex!,
+      d = r.drill!,
+      item = d.item!;
+    D.record(S.drills, d.topic.id, item.key, correct, c.today());
+    D.noteAnswer(d.run, item, correct, deps.rng);
+    ST.countAnswer(S.days, c.today(), correct, {});
+    c.save("drills", "days");
+    r.fb = {
+      correct,
+      res: {},
+      quiet: correct,
+      given: extra.given ?? null,
+      unknown: !!extra.unknown,
+      wrongForm: !!extra.wrongForm,
+    };
+    if (S.settings.autoplay) deps.speech.speak(isSitting(ex) ? ex.target : X.withArticle(ex.word));
+    if (correct)
+      drillTimer = deps.timers.after(DRILL_PAUSE, () => {
+        if (state.run === r && r.fb?.quiet) next();
+      });
   }
 
   // The exercise on the screen when it is one of `screens` and not answered yet (its inputs lock with the sheet).
@@ -354,6 +424,16 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): Run {
     return null;
   }
 
+  // A.next: the sheet's "next", a tap during a drill's pause, or the pause's end.
+  function next(): void {
+    const r = state.run;
+    if (!r?.fb) return; // "next" is on the sheet, or a drill's right answer
+    if (r.mode === "try") return close(); // a one-off run ends after its one exercise
+    advance();
+    autoPlay();
+    hub.changed();
+  }
+
   function close(): void {
     if (!state.run) return; // the button is only on a run's screens
     state.run = null;
@@ -399,15 +479,14 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): Run {
       state.run.ex = build(id, level);
       hub.changed();
     },
-    close,
-    next() {
-      const r = state.run;
-      if (!r?.fb) return; // "next" is on the sheet, or a drill's right answer
-      if (r.mode === "try") return close(); // a one-off run ends after its one exercise
-      advance();
-      autoPlay();
+    // The topics' buttons are on the Drills screen (no run), enabled with enough items.
+    startDrill(topicId) {
+      if (state.run || state.tab !== "drills") return;
+      startDrill(topicId);
       hub.changed();
     },
+    close,
+    next,
     cardNext() {
       if (state.run?.ex?.screen !== "0") return;
       finish(true);

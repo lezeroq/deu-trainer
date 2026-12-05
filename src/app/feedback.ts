@@ -35,6 +35,8 @@ export interface Sheet {
 export function badgeOf(c: Pick<Ctx, "catalog">, run: RunState): Badge | null {
   const ex = run.ex;
   if (!ex) return null;
+  // a drill: the topic's name, whatever its exercise (also before the article exercise's own badge)
+  if (run.mode === "drill") return { kind: "drill", topic: run.drill!.topic.id };
   // the article exercise has no level and no "I know this" (it asks the article, not the word)
   if (ex.screen === "art") return { kind: "art" };
   const random = run.mode === "random";
