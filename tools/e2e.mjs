@@ -1377,6 +1377,11 @@ await section("swiping a row of the word list (DESIGN 7)", "words");
       await sleep(350);
     }
   };
+  // a click with the mouse (pointerdown, then click): Chrome sends no click for a touch tap this soon after a swipe
+  const mouseOn = async (sel) => {
+    const b = await (await page.$(sel)).boundingBox();
+    await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+  };
   const tapOn = async (sel, dx = 0) => {
     const b = await (await page.$(sel)).boundingBox();
     await page.touchscreen.tap(b.x + b.width / 2 + dx, b.y + b.height / 2);
@@ -1444,6 +1449,61 @@ await section("swiping a row of the word list (DESIGN 7)", "words");
     "swipe: undo makes the word new again, back in the list",
   );
   check((await scrollY()) === y0, "swipe: undo keeps the scroll position");
+  // the toast's undo clicked as a full swipe's row slides out (200 ms, with motion): app.js's timer acts after the
+  // click, so the undo takes back the word of the toast clicked (the swipe before), and then the swipe acts. Which
+  // toast showed at the click is read at its pointerdown (a slow machine may let the swipe act first).
+  {
+    await page.emulateMediaFeatures([]); // motion, also with E2E_STILL
+    const first = await rowAtMiddle();
+    const second = await page.$eval(`.wrows li:has(> ${row(first)}) + li .wrow`, (el) => el.dataset.id);
+    const stateOf = () =>
+      page.evaluate(
+        (ids) => JSON.stringify([ids.map((id) => window.da1.state.learn.progress[id]), window.da1.state.days]),
+        [first, second],
+      );
+    const stateBefore = await stateOf();
+    await swipeRow(first, -320);
+    await page.waitForSelector('#toast.show [data-act="undo-known"]');
+    check((await progressOf(first))?.iv >= 1, "swipe: a full swipe left marks the word learned");
+    await page.evaluate((id) => {
+      addEventListener(
+        "pointerdown",
+        (e) => {
+          if (e.target.closest?.("#toast")) window.e2eSwipedAtTap ??= !!window.da1.state.learn.progress[id];
+        },
+        true,
+      );
+    }, second);
+    await swipeRow(second, -320, { end: false });
+    await page.touchscreen.touchEnd();
+    await mouseOn('#toast [data-act="undo-known"]');
+    await sleep(450);
+    const swipedFirst = await page.evaluate(() => window.e2eSwipedAtTap);
+    const [undone, kept] = swipedFirst ? [second, first] : [first, second];
+    check(
+      (await progressOf(undone)) === null && (await progressOf(kept))?.iv >= 1,
+      `swipe: the toast's undo clicked as a full swipe ends takes back the toast's word (${swipedFirst ? "the swipe's" : "the one before"}), the swipe acts`,
+    );
+    if (await page.$('#toast.show [data-act="undo-known"]')) await click('#toast [data-act="undo-known"]');
+    // what a failed check leaves (a word still learned, the day's count) is put back, so the test goes on
+    if ((await stateOf()) !== stateBefore) {
+      await page.evaluate(
+        (ids, saved) => {
+          const S = window.da1.state;
+          const [entries, days] = JSON.parse(saved);
+          ids.forEach((id, i) => (entries[i] ? (S.learn.progress[id] = entries[i]) : delete S.learn.progress[id]));
+          for (const d of Object.keys(S.days)) delete S.days[d];
+          Object.assign(S.days, days);
+          localStorage.setItem("da1:v2:learn", JSON.stringify(S.learn));
+          localStorage.setItem("da1:v2:days", JSON.stringify(S.days));
+        },
+        [first, second],
+        stateBefore,
+      );
+      await setFilter("new");
+    }
+    await media(page);
+  }
 
   // a new word does not move to the right
   await swipeRow(fresh, 150);

@@ -41,8 +41,10 @@ export function swipeRows(node: HTMLElement, params: SwipeParams): ActionReturn<
     timers.add(timer);
   };
   // The action of a full swipe, waiting for the row to slide out: it is done at once when anything else happens
-  // first (a tap, a click, the address bar, the list going), as app.js's timer acts whatever the screen.
+  // first (a tap, a click, the address bar, the list going), as app.js's timer acts whatever the screen. Not before
+  // the toast's undo: app.js's timer acted after it, so the undo takes back the toast's own word, not the swipe's.
   let pending: { timer: ReturnType<typeof setTimeout>; done: () => void } | null = null;
+  const onToast = (t: EventTarget | null): boolean => t instanceof Element && !!t.closest("#toast");
   const flushAct = (): void => {
     const q = pending;
     pending = null;
@@ -128,7 +130,7 @@ export function swipeRows(node: HTMLElement, params: SwipeParams): ActionReturn<
   }
 
   function down(e: PointerEvent): void {
-    flushAct();
+    if (!onToast(e.target)) flushAct();
     if (open && !open.li.isConnected) open = null;
     const row = rowAt(e.target);
     const li = row?.parentElement ?? null;
@@ -206,7 +208,7 @@ export function swipeRows(node: HTMLElement, params: SwipeParams): ActionReturn<
   // an open row at once, as app.js draws the list anew after every command: one that a tap did not start (a key,
   // Enter on a tab); a tap has already closed it on pointerdown.
   function clicked(e: MouseEvent): void {
-    flushAct();
+    if (!onToast(e.target)) flushAct();
     if (performance.now() <= quietUntil && rowAt(e.target)) {
       quietUntil = 0;
       e.preventDefault();
