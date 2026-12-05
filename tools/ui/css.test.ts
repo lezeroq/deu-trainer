@@ -10,8 +10,7 @@ import test from "node:test";
 // The lines of app/app.css whose rules have moved so far: each task adds the sections it names.
 const MOVED: [number, number][] = [
   [4, 592], // tokens; reset, page and typography; the shell; the generic pieces with the toast and the banner
-  [594, 598], // home: .kpis (Home and Statistics), .kpis.five and .kpis.inset are Statistics'
-  [602, 612],
+  [594, 617], // home: .kpis (Home and Statistics); .kpis.five and .kpis.inset (Statistics)
   [618, 778], // .pc-top … .done-mark, the done screen's .summary-card
   [780, 1100], // the exercise screen: the run's top, the badge, levels 0–4, the letter boxes, the articles
   [1101, 1337], // the article exercise; the typed answer, the bar, the notes; an example sentence with its light
@@ -19,6 +18,7 @@ const MOVED: [number, number][] = [
   [1338, 1490], // words: the list, its rows and their swipe buttons, the dots, the frequency bar
   [1491, 1507], // .subhead and .back (Drills first; a word's page and Sets too)
   [1508, 1543], // the word's card: its facts and examples
+  [1544, 1672], // statistics: the calendar and its legend, the levels
   [1673, 1675], // .debug (the word card's debug buttons first; Settings' debug section too)
   [1677, 1689], // the title's media block, reduced motion
   [1817, 2068], // .done-card .btn.small (home); the table of forms; the sittings and the verb's gaps; a tappable word

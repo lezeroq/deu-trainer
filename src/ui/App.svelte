@@ -19,6 +19,7 @@
   import Drills from "./screens/Drills.svelte";
   import Exercise from "./screens/Exercise.svelte";
   import Home from "./screens/Home.svelte";
+  import Stats from "./screens/Stats.svelte";
   import Words from "./screens/Words.svelte";
 
   interface Props {
@@ -117,7 +118,7 @@
       >
         {t("error.load")}
       </p>{:else if $run}<Exercise />{:else if $shell.tab === "learn"}<Home />{:else if $shell.tab === "drills"}<Drills
-      />{:else if $shell.tab === "words"}<Words />{/if}
+      />{:else if $shell.tab === "words"}<Words />{:else if $shell.tab === "stats"}<Stats />{/if}
   </main>
   <TabBar tab={$shell.tab} show={bars} />
 </div>
