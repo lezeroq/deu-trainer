@@ -12,6 +12,7 @@ import { harness } from "../app/harness.ts";
 import {
   accuracyText,
   badgeText,
+  bulbStage,
   calendarNoteText,
   changesText,
   drillName,
@@ -163,6 +164,13 @@ test("the sitting's sheet and the slot prompt as app.js writes them (sittingFeed
   assert.equal(gapLabel(1, 2), "Пропуск 2");
   assert.equal(gapLabel(0, 1), "Форма глагола");
   // the verb's bulb: the translation, then the verb, then used up; without a translation the verb at once
+  assert.deepEqual(bulbStage(0, true), { open: 0, used: false });
+  assert.deepEqual(bulbStage(1, true), { open: 1, used: false });
+  assert.deepEqual(bulbStage(2, true), { open: 2, used: true });
+  assert.deepEqual(bulbStage(3, true), { open: 2, used: true });
+  assert.deepEqual(bulbStage(0, false), { open: 0, used: false });
+  assert.deepEqual(bulbStage(1, false), { open: 1, used: true });
+  assert.deepEqual(bulbStage(2, false), { open: 1, used: true });
   assert.equal(formsHintLabel(0, true), "Перевод предложения");
   assert.equal(formsHintLabel(1, true), "Какой глагол");
   assert.equal(formsHintLabel(2, true), "Подсказки открыты");

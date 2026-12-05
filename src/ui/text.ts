@@ -79,12 +79,19 @@ export const infinitiveText = (w: Word): string => `(${w.w})`;
 export const gapLabel = (i: number, n: number): string =>
   n > 1 ? t("ex.forms.gapInput", { n: i + 1 }) : t("ex.forms.input");
 
+// A verb sentence's bulb at `stage` (formsHintBlock): the stages open of its stages (two with a translation: the
+// translation, then the verb; one without: the verb), and whether it is used up.
+export function bulbStage(stage: number, translated: boolean): { open: number; used: boolean } {
+  const stages = translated ? 2 : 1;
+  const open = Math.min(stage, stages);
+  return { open, used: open >= stages };
+}
+
 // The name of a verb sentence's bulb at `stage` (formsHintBlock): the translation first where there is one, then
 // the verb, then used up.
 export function formsHintLabel(stage: number, translated: boolean): string {
-  const stages = translated ? 2 : 1;
-  const st = Math.min(stage, stages);
-  return t(st >= stages ? "hint.used" : translated && st === 0 ? "hint.label" : "hint.verb");
+  const { open, used } = bulbStage(stage, translated);
+  return t(used ? "hint.used" : translated && open === 0 ? "hint.label" : "hint.verb");
 }
 
 // The quiet marker after a verb's infinitive where no table of forms says it (app.js's wordHead with `reg`): a

@@ -14,7 +14,7 @@
   import * as F from "../../domain/forms.ts";
   import { useUi } from "../context.ts";
   import { t } from "../i18n.svelte.ts";
-  import { formsHintLabel } from "../text.ts";
+  import { bulbStage, formsHintLabel } from "../text.ts";
   import Icon from "./Icon.svelte";
   import SpeakButton from "./SpeakButton.svelte";
 
@@ -37,11 +37,7 @@
   const tokens = $derived(F.sentenceTokens(sentence.text));
   const key = $derived(`${wordId}:${sentence.idx}`);
   // the verb's bulb: the stages open of its stages (two with a translation), and whether it is used up
-  const bulb = $derived.by(() => {
-    const stages = sentence.ru ? 2 : 1;
-    const open = Math.min(forms?.stage ?? 0, stages);
-    return { open, used: open >= stages };
-  });
+  const bulb = $derived(bulbStage(forms?.stage ?? 0, !!sentence.ru));
   // the number of the mark of part `part`
   const markIndex = (part: number): number => parts.slice(0, part).filter((p) => p.mark !== undefined).length;
   const at = (x: { start: boolean; mark: boolean }): At => ({ start: x.start, mark: x.mark, own: wordId });
