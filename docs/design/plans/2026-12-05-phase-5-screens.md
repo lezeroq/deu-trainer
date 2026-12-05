@@ -41,11 +41,13 @@ Stated once here; tasks refer to them by number.
    | `icons.ts`                                                                                                            | `app.js`'s `ICONS` as data: `type IconName`, `ICONS: Record<IconName, readonly IconShape[]>`                    |
    | `screens/` `Home`, `Exercise`, `Done`, `Drills`, `Words`, `WordCard`, `Stats`, `Settings`, `Sets`                     | One per screen; `Exercise` picks the component of `view.ex.screen`, or `Done` when `view.done`                  |
    | `exercises/` `Card` (0), `Choice` (1), `Vowels` (2), `Tiles` (3, 4), `Gap` (5), `Recall` (5a), `FormsChoice` (fc), `FormsTyping` (ft), `FormsGap` (fs), `Article` (art) | One per exercise type; props `{ view: RunView }` (Decision 4)                                                   |
-   | `parts/`                                                                                                              | `Icon`, `TabBar`, `Toast`, `UpdateBanner`, `Welcome`, `LevelBadge`, `WordHead`, `SpeakButton`, `Example`, `FormsTable`, `FeedbackSheet`, `ArticlePicker`, `AnswerField`, `SitBar`, `PeekSheet`, `Dots`, `FreqBar`, `StackBar`, `SwitchRow`, `Confirm` |
+   | `parts/`                                                                                                              | `Icon`, `TabBar`, `Toast`, `UpdateBanner`, `Welcome`, `LevelBadge`, `WordHead`, `SpeakButton`, `Example`, `FormsTable`, `FeedbackSheet`, `ArticlePicker`, `AnswerField`, `SitBar`, `PeekSheet`, `Dots`, `FreqBar`, `StackBar`, `SwitchRow`, `Confirm`, `SlotPrompt` |
+   | `layout.ts`                                                                                                           | Classes made from what an exercise shows: a long word's or gloss's smaller type, the letter boxes by words     |
    | `actions/keys.ts`                                                                                                     | The keyboard map (Decision 10)                                                                                  |
    | `actions/swipe.ts`, `actions/swipeRows.ts`                                                                            | The swipe's geometry (pure) and its pointer handling (a Svelte action) (Decision 11)                            |
    | `actions/debounce.ts`                                                                                                 | The search's 150 ms debounce (Decision 12)                                                                      |
    | `actions/focus.ts`, `actions/viewport.ts`, `actions/files.ts`                                                         | `focusAnswer`, `keepFieldVisible`, sharing or downloading the export                                            |
+   | `actions/nav.ts`                                                                                                      | The page's moves after a command: to the top, the tab in the address bar, the word list's place                               |
 
    `ARCHITECTURE`'s example parts "button" and "card" are not components: they are classes on native elements
    (`<button class="btn …">`, `<section class="card">`) styled by `base.css` (Decision 7); a component would only
@@ -150,8 +152,10 @@ Stated once here; tasks refer to them by number.
      mounts and after `addLink` resolves. No other redraw writes a field, so the caret stays and a focus-only
      `submitGaps` keeps what was typed. A gap grows with its text (`growGap`) from its own local state.
    - `actions/focus.ts`: `focusAnswer(view: RunView | null, root: ParentNode): void` is `app.js`'s `focusAnswer`;
-     `Exercise` calls it after each view, and `PeekSheet` after the peek closes. `actions/viewport.ts`:
-     `watchViewport(): () => void` installs `keepFieldVisible` as `app.js` does (`visualViewport` resize after
+     `Exercise` calls it where `app.js` renders the exercise (a key of the view: `seq`, a sitting's person and its
+     shown form, the answer, the note, the retry, the picked article; not a light bulb, which `app.js` opens
+     without a render), and `PeekSheet` after the peek closes. `actions/viewport.ts`: `watchViewport(): () => void`
+     installs `keepFieldVisible` as `app.js` does (`visualViewport` resize after
      50 ms, `focusin` after 300 ms). The peek sheet takes the focus when it opens, as `renderPeek` does. No other
      focus moves (a programmatic focus after a key shows a `:focus-visible` ring the old page does not).
    - The address bar: `App` calls `shell.route(location.hash)` on `hashchange`; after `shell.go(tab)` and the done

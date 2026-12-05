@@ -75,7 +75,8 @@ Tests hand in simple fakes.
 **Where tests live.** Unit tests of `domain`, `data` and `app` live in `tools/` (`tools/<layer>/*.test.ts`) and run
 in Node through the test hook. Because those layers use no browser globals, the same files type-check both in the
 `src` program (DOM types) and in the tools program (Node types). `platform` and `ui` are covered by the browser
-test; the clock, which needs no DOM, also by `tools/platform/clock.test.ts`.
+test; the clock, which needs no DOM, also by `tools/platform/clock.test.ts`, and ui's modules without the DOM
+(texts, the keyboard map, the swipe's geometry, the debounce, layout classes, the moved CSS) by `tools/ui/*.test.ts`.
 
 | Layer        | Folder          | What it holds                                                                                                                                                                                              | Rules                                                                                     |
 | ------------ | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
@@ -95,13 +96,20 @@ plain `node:test`. Components use runes (`$props`, `$state`, `$derived`, `$effec
 
 ### Components
 
-- `ui/App.svelte`: the shell, the tab bar, the update banner, the toast.
-- `ui/screens/`: `Home`, `Exercise`, `Words`, `WordCard`, `Drills`, `Stats`, `Settings`, `Sets`.
+- `ui/App.svelte`: the shell, the tab bar, the update banner, the toast, the peek; `ui/context.ts` hands the app
+  to every screen, `ui/i18n.svelte.ts` makes the interface language reactive.
+- `ui/text.ts`: the texts made from the app's codes and values; `ui/layout.ts`: classes made from what an exercise
+  shows (a long word's smaller type, the letter boxes grouped by words); `ui/icons.ts`: the icons as data.
+- `ui/screens/`: `Home`, `Exercise`, `Done`, `Drills`, `Words`, `WordCard`, `Stats`, `Settings`, `Sets`.
 - `ui/exercises/`: one component per exercise type: the card, the choice, the vowels, the letter tiles, the gap,
-  recall, the article, the forms choice and forms typing. `Exercise.svelte` picks one by the exercise's type.
-- `ui/parts/`: small pieces used on several screens: level badge, level dots, frequency bar, table of forms,
-  feedback sheet, example sentence with its light bulb, button, card, sheet.
-- `ui/actions/`: behaviour attached to an element, such as the swipe of a word row.
+  recall, the article, the forms choice, forms typing and the verb's gaps. `Exercise.svelte` picks one by the
+  exercise's type.
+- `ui/parts/`: small pieces used on several screens: level badge, level dots, frequency bar, stacked bar, table of
+  forms, feedback sheet, example sentence with its light bulb, the slot's prompt, the answer field, the article
+  picker, the sitting's bar, the peek's sheet, switch row, confirm question. A button and a card are classes on
+  native elements (`base.css`), not components.
+- `ui/actions/`: behaviour attached to an element or the page: the keyboard map, the swipe of a word row, the
+  search's debounce, focus, the viewport above an on-screen keyboard, the page's moves, the export's file.
 
 Every component declares its props with a TypeScript interface. A component that grows a second job is split.
 
@@ -109,7 +117,8 @@ Every component declares its props with a TypeScript interface. A component that
 
 - `src/styles/tokens.css`: colours (light and dark), spacing, radii, font sizes, as custom properties. The values
   are today's.
-- `src/styles/base.css`: the page, the typography, the few global rules.
+- `src/styles/base.css`: the page, the typography, the few global rules, and the rules of classes that more than
+  one component draws (kept global, in `app.css`'s order, so the cascade picks the same winners).
 - Everything else is scoped inside its component.
 
 A redesign then means new tokens and new or changed components in `ui/`. The `app`, `data` and `domain` layers do
@@ -288,7 +297,20 @@ over to the branch by hand, into the `.ts` file for a moved module.
    Known for this phase: the service worker answers every navigation in its scope with the cached `index.html`, so on a browser
    that already runs the app `next.html` shows the old app until the service worker serves each page as itself;
    and the new interface needs `js/version.js` at run time as `app.js` does (`vite.config.ts` marks it external
-   for `app.js` only).
+   for `app.js` only). Both are in place.
+   Done: every screen is a Svelte 5 component in `src/ui/` on `next.html` (the shell and home, the exercise screen
+   with every exercise type, the feedback sheet, the done screen and the keyboard, drills, the word list with its
+   swipe and search, a word's card and the card of a tapped word, statistics, settings with export and import, sets),
+   over the app layer's stores and commands, with no logic of its own beyond local view state; texts come from codes
+   through `src/ui/text.ts`, tested in `tools/ui/`. Every rule of `app/app.css` has moved, byte for byte but for the
+   radius, text and gap tokens, to `src/styles/tokens.css`, `base.css` or the `<style>` of the component that draws
+   its element (`tools/ui/css.test.ts` finds each one); where a scoped rule now wins over a global one that won in
+   `app.css`, both set the same value. `src/platform/updates.ts` registers the service worker and shows the update
+   banner as `app.js` does, and the service worker answers a navigation with the page asked for, also behind the
+   host's redirect of `x.html` to `x`. The browser test runs twice, on the old page and on `next.html`, both in full
+   (146 screenshots each), with the same checks; `tools/e2e_texts.mjs` finds the same visible text at every
+   screenshot whose text is not a random draw, and the next pass finds every button and field named. Where the new
+   page differs from `app.js`: IMPLEMENTATION.md, "The screens".
 6. **Parity.** Screenshot comparison with `main`, service worker, `?debug`, the phone checked by the owner on a
    local build. It also takes over from phase 3: a browser-test case with `indexedDB` missing or throwing (set
    before load): added sets are `[]` and the Sets screen shows `sets.noDb`.

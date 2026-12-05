@@ -167,8 +167,10 @@ test("a modifier key, or no run, does nothing (keydown)", async () => {
   }
   assert.equal(keyCommand(press("Enter"), null, false), null);
   assert.equal(keyCommand(press("1"), null, false), null);
-  h.app.run.close();
+  h.app.run.close(); // back home: the run's view is gone, and with it every key
   assert.equal(h.value(h.app.run.state), null);
+  assert.equal(keyCommand(press("1"), h.value(h.app.run.state), false), null);
+  assert.equal(keyCommand(press("Enter"), h.value(h.app.run.state), false), null);
 });
 
 test("applyKey calls the run's command", async () => {

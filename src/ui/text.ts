@@ -5,12 +5,13 @@ import type { Counts } from "../app/catalog.ts";
 import type { NoteCode, SetsMessage, SheetHead, SheetNote, Toast } from "../app/codes.ts";
 import type { Badge } from "../app/feedback.ts";
 import type { SetBlock, Source } from "../app/sets.ts";
+import type { StatsView } from "../app/statistics.ts";
 import type { Status } from "../app/words.ts";
 import * as F from "../domain/forms.ts";
 import * as SE from "../domain/sets.ts";
 import type { Problem, SetDiff } from "../domain/sets.ts";
 import type { Slot, Title, Word } from "../domain/types.ts";
-import { fmtDay, getLang, hasKey, t, tn } from "../i18n/i18n.ts";
+import { fmtDay, fmtDuration, getLang, hasKey, t, tn } from "../i18n/i18n.ts";
 import type { Key } from "../i18n/i18n.ts";
 
 // A set's or a group's title in the interface language (app.js's titleOf; setTitle passes the id as `fallback`).
@@ -102,6 +103,23 @@ export function statusText(s: Status): string {
   const level = t("status.learning", { level: s.level });
   return s.learned ? `${t("status.learned")} · ${level}` : level;
 }
+
+// Today's accuracy on the statistics (app.js's viewStats): the right answers in percent, "–" without an exercise.
+export const accuracyText = (acc: number | null): string => (acc === null ? "–" : `${acc}%`);
+
+// The note under the calendar (viewStats): the picked day's numbers, "no practice" for a day without any, or the
+// hint while no day is picked.
+export function calendarNoteText(sel: StatsView["selected"]): string {
+  if (!sel) return t("stats.calendar.hint");
+  const date = fmtDay(sel.day);
+  const d = sel.stats;
+  return d
+    ? t("stats.calendar.day", { date, time: fmtDuration(d.ms), ex: d.ex, learned: d.learned, reviewed: d.reviewed })
+    : t("stats.calendar.empty", { date });
+}
+
+// The label under a level's bar on the statistics (viewStats): the level, the last bar "5/5a".
+export const levelBarText = (i: number): string => (i === 5 ? "5/5a" : String(i));
 
 // A part of speech by its name ("pos.<pos>"), else as the set file writes it (app.js's posText).
 export function posText(pos: string): string {

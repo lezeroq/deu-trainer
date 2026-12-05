@@ -3,11 +3,10 @@
   // sets by state, the streaks and the total time, the calendar of the last weeks with the day picked in it, the
   // active words by level. The calendar shows its right end (this week) after each view without a picked day; a
   // picked day keeps its scroll, as the squares stay in place.
-  import type { StatsView } from "../../app/statistics.ts";
   import { useUi } from "../context.ts";
   import { fmtDay, fmtDuration, t } from "../i18n.svelte.ts";
   import StackBar from "../parts/StackBar.svelte";
-  import { titleOf } from "../text.ts";
+  import { accuracyText, calendarNoteText, levelBarText, titleOf } from "../text.ts";
 
   const { app } = useUi();
   const s = app.stats.state;
@@ -17,16 +16,6 @@
     if (scroller && !$s.selected) scroller.scrollLeft = scroller.scrollWidth;
   });
 
-  // The note under the calendar: the picked day's numbers, "nothing that day", or the hint.
-  function selText(sel: StatsView["selected"]): string {
-    if (!sel) return t("stats.calendar.hint");
-    const date = fmtDay(sel.day);
-    const d = sel.stats;
-    return d
-      ? t("stats.calendar.day", { date, time: fmtDuration(d.ms), ex: d.ex, learned: d.learned, reviewed: d.reviewed })
-      : t("stats.calendar.empty", { date });
-  }
-
   const maxLv = $derived(Math.max(1, ...$s.steps));
 </script>
 
@@ -35,7 +24,7 @@
   <div class="kpis inset five">
     <div><b>{fmtDuration($s.today.ms)}</b><span>{t("kpi.time")}</span></div>
     <div><b>{$s.today.ex}</b><span>{t("kpi.exercises")}</span></div>
-    <div><b>{$s.accuracy === null ? "–" : `${$s.accuracy}%`}</b><span>{t("stats.accuracy")}</span></div>
+    <div><b>{accuracyText($s.accuracy)}</b><span>{t("stats.accuracy")}</span></div>
     <div><b>{$s.today.new}</b><span>{t("stats.new")}</span></div>
     <div><b>{$s.today.learned}</b><span>{t("stats.learned")}</span></div>
   </div>
@@ -69,6 +58,8 @@
                 data-act="cal"
                 data-day={x.day}
                 aria-label={fmtDay(x.day)}
+                aria-pressed={$s.selected?.day === x.day}
+                aria-current={x.today ? "date" : undefined}
                 onclick={() => app.stats.select(x.day)}
               ></button>{:else}<span class="sq none"></span>{/if}{/each}{/each}
       </div>
@@ -77,14 +68,14 @@
   <div class="cal-legend">
     <span>{t("less")}</span>{#each [0, 1, 2, 3, 4] as n (n)}<i class="sq s{n}"></i>{/each}<span>{t("more")}</span>
   </div>
-  <p class="note" id="cal-sel" aria-live="polite">{selText($s.selected)}</p>
+  <p class="note" id="cal-sel" aria-live="polite">{calendarNoteText($s.selected)}</p>
 </section>
 <section class="group">
   <h2>{t("stats.levels")}</h2>
   <div class="bars">
     {#each $s.steps as n, i (i)}<div class="bar">
         <b>{n}</b><span class="col"><i style:height={`${((n / maxLv) * 100).toFixed(1)}%`}></i></span><em>
-          {i === 5 ? "5/5a" : i}
+          {levelBarText(i)}
         </em>
       </div>{/each}
   </div>

@@ -7,28 +7,8 @@ import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 
-// The lines of app/app.css whose rules have moved so far: each task adds the sections it names.
-const MOVED: [number, number][] = [
-  [4, 592], // tokens; reset, page and typography; the shell; the generic pieces with the toast and the banner
-  [594, 617], // home: .kpis (Home and Statistics); .kpis.five and .kpis.inset (Statistics)
-  [618, 778], // .pc-top … .done-mark, the done screen's .summary-card
-  [780, 1100], // the exercise screen: the run's top, the badge, levels 0–4, the letter boxes, the articles
-  [1101, 1337], // the article exercise; the typed answer, the bar, the notes; an example sentence with its light
-  // bulb (a verb's too), the translation, the sheet, @keyframes up
-  [1338, 1490], // words: the list, its rows and their swipe buttons, the dots, the frequency bar
-  [1491, 1507], // .subhead and .back (Drills first; a word's page and Sets too)
-  [1508, 1543], // the word's card: its facts and examples
-  [1544, 1672], // statistics: the calendar and its legend, the levels
-  [1673, 1675], // .debug (the word card's debug buttons first; Settings' debug section too)
-  [1677, 1689], // the title's media block, reduced motion
-  [1690, 1703], // settings: the sets that are on, the button to Sets
-  [1704, 1816], // sets: a set's card, its groups, the message, the link form, the note without IndexedDB
-  [1817, 2068], // .done-card .btn.small (home); the table of forms; the sittings and the verb's gaps; a tappable word
-  [2069, 2123], // the card of a tapped word (the peek)
-  [2124, 2159], // the first-start window
-  [2160, 2168], // sets: the address a set comes from
-  [2169, 2188], // drills: the right answer in place, the tap layer over the screen
-];
+// The lines of app/app.css whose rules have moved: the whole file (phase 5 moved every rule, task by task).
+const MOVED: [number, number][] = [[1, 2188]];
 
 // The tokens Decision 7 adds: each stands for its value in a border-radius, font-size or gap declaration.
 const TOKENS: Record<string, string> = {

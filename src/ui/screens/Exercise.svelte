@@ -36,7 +36,7 @@
     const ex = v?.ex;
     if (!v || !ex) return "";
     const sit = ex.screen === "fc" || ex.screen === "ft" ? `${ex.sit.i}.${ex.sit.shown}` : "";
-    return [v.seq, sit, !!v.fb, v.fb?.quiet ?? "", ex.note ?? "", ex.retried, ex.article ?? ""].join("|");
+    return [v.seq, sit, !!v.fb, ex.note ?? "", ex.retried, ex.article ?? ""].join("|");
   };
   const focusKey = $derived(focusAt($r));
   $effect(() => {

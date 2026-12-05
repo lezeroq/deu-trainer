@@ -15,8 +15,10 @@ During the rewrite this is no longer exact: on this branch the app is being move
 (engine, fsrs, exercises, forms, drills, stats, sets) are TypeScript in `src/domain/`, the interface strings in
 `src/i18n/`, and the stored progress, the added sets, the backup check and the set files in `src/data/`
 (localStorage, IndexedDB and fetch through `src/platform/`); the old `app.js` imports them. `app/js/` keeps only
-`app.js`. The app layer, what `app.js` does without the screens, is in `src/app/` next to it; it runs on
-`app/next.html` (`src/main.ts`) and `app.js` uses nothing of it.
+`app.js`. The app layer, what `app.js` does without the screens, is in `src/app/` next to it, and the screens on it
+are Svelte 5 components in `src/ui/` (home, the exercise screen with every exercise and the done screen, drills,
+the word list and a word's card, statistics, settings, sets), styled by `src/styles/` and their own `<style>`. They
+run on `app/next.html` (`src/main.ts`), which looks and behaves as the old page; `app.js` uses nothing of them.
 
 ## Who does what (owner's rule)
 
@@ -50,6 +52,7 @@ The lead reviews every result before it goes live and sends it back to the same 
 | `src/platform/fetch.ts`                                 | The browser's `fetch` as data's `Fetch`                                                                          |
 | `src/platform/clock.ts`                                 | The clock, shiftable by days with `?debug`; the shift stored under `da1:debug:shift` through `KeyValue`          |
 | `src/platform/timers.ts`, `src/platform/speech.ts`      | `setTimeout` as the app's `Timers`; the German voice of speech synthesis as its `Speech`                         |
+| `src/platform/updates.ts`                               | The service worker as the app's `Updates`: registration, the waiting version, the update check, the reload       |
 | `src/i18n/ru.ts`, `src/i18n/en.ts`                      | Every interface string, Russian and English; English has exactly Russian's keys (the type `Strings`)             |
 | `src/i18n/i18n.ts`                                      | The interface languages (`LANGS`), `t`/`tn` with the keys as a type, number, day and duration formats            |
 | `src/app/app.ts`, `context.ts`, `ports.ts`              | `createApp` over data and the ports (clocks, timers, speech, updates, `?debug` shift); the shared state          |
@@ -61,10 +64,15 @@ The lead reviews every result before it goes live and sends it back to the same 
 | `src/app/home.ts`, `statistics.ts`                      | Home, the done screen and the Drills screen; the statistics, as views                                            |
 | `src/app/words.ts`, `peek.ts`                           | The word list and card, the swipe's action; the card of a word tapped in an example                              |
 | `src/app/settings.ts`, `sets.ts`, `debug.ts`            | Settings, export and import; the Sets screen; `?debug`'s `da1` helpers and the card's debug buttons              |
-| `src/main.ts`                                           | Composes data, platform and app for `next.html`; `window.da1` with `?debug`                                      |
+| `src/ui/App.svelte`, `context.ts`, `i18n.svelte.ts`     | The shell: bars, view, toast, banner, modal, peek, document listeners; the app as context; the live language     |
+| `src/ui/text.ts`, `layout.ts`, `icons.ts`               | Text from the app's codes and values; classes from what an exercise shows; the icons as data                     |
+| `src/ui/screens/`, `exercises/`, `parts/`               | One component per screen, per exercise type, per piece shared by screens (badge, sheet, example, forms…)         |
+| `src/ui/actions/`                                       | The keyboard map, the swipe, the search's debounce, focus, the viewport, the page's moves, the export's file     |
+| `src/styles/tokens.css`, `base.css`                     | Colours, radii, text sizes and gaps as custom properties; the page and the pieces several components share       |
+| `src/main.ts`, `src/version.d.ts`                       | Composes data, platform, app and ui for `next.html`; `window.da1` with `?debug`; `js/version.js` at run time     |
 | `app/js/app.js`                                         | UI, routing, Sets screen, time tracking, speech, service worker, `?debug` helpers                                |
 | `app/next.html`                                         | The page of the new interface: loads `src/main.ts`; `app/index.html` stays the old app until phase 7             |
-| `app/sw.template.js`                                    | Service worker; `tools/build_app.py` fills in the version and the precache list                                  |
+| `app/sw.template.js`                                    | Service worker; answers a navigation with the page asked for; `build_app.py` fills in version and precache list  |
 | `src/`                                                  | The new app, Svelte 5 and TypeScript (ARCHITECTURE): `main.ts`, `ui/`, `domain/`, `data/`, `platform/`, `i18n/`  |
 | `vite.config.ts`, `svelte.config.js`                    | Vite builds `app/index.html` and `app/next.html`; `build_app.py` runs it                                         |
 | `tsconfig.json`, `tsconfig.tools.json`                  | `src/` without Node types; `tools/**/*.ts` and `vite.config.ts` with them (`make typecheck`)                     |
@@ -77,11 +85,13 @@ The lead reviews every result before it goes live and sends it back to the same 
 | `tools/i18n/strings.test.ts`                            | Tests of the interface strings: keys, placeholders, plural forms, fallbacks, formats                             |
 | `tools/platform/clock.test.ts`                          | Test of the `?debug` clock: real time without it, the stored shift with it, failing storage                      |
 | `tools/app/*.test.ts`, `tools/app/harness.ts`           | Tests of the app layer over `harness.ts`: a booted app over stand-ins for data and every port                    |
+| `tools/ui/*.test.ts`                                    | Tests of ui's modules without the DOM: texts, keys, swipe, debounce, layout; every app.css rule in `src/`        |
 | `tools/ts-hooks.mjs`, `tools/ts-register.mjs`           | The `.ts` hook every Node script of `tools/` runs with (the Makefile's `NODE`; IMPLEMENTATION.md)                |
 | `tools/lint_guards.test.ts`                             | Tests that the ESLint rules for `src/` reject what they must                                                     |
 | `tools/node_hook.test.ts`                               | Tests that every Node script of `tools/` runs through the `.ts` hook                                             |
 | `tools/simulate.mjs`                                    | Virtual learner against the engine and the built sets (`make simulate`)                                          |
-| `tools/e2e.mjs`                                         | Headless Chrome run through every screen, light and dark, with its own test server (`make e2e`)                  |
+| `tools/e2e.mjs`                                         | Headless Chrome through every screen, light and dark, own test server: old page, then `next.html` (`make e2e`)   |
+| `tools/e2e_texts.mjs`                                   | Compares the visible text of both pages at every screenshot of the two passes (`make e2e-run`)                   |
 | `tools/render_icons.mjs`                                | PNG icons from `app/icons/icon.svg` and `assets/icon-square.svg` (`make icons`)                                  |
 | `tools/fsrs_vectors.py`                                 | Test vectors of the reference FSRS (py-fsrs) for `fsrs.ts`; needs the package, so not part of `make check`       |
 | `tools/fixtures/`                                       | Stored progress, a synthetic learner backup (format 2), a sample set, a set of verbs with forms, FSRS vectors    |
@@ -104,7 +114,7 @@ make            # build dist/deu-trainer/
 make serve      # http://127.0.0.1:8789/deu-trainer/  (?debug: jump words to levels, shift the clock)
 make typecheck  # tsc on both tsconfigs + svelte-check (part of make lint and make check)
 make check      # lint, type check, unit tests, data validators; run before every commit
-make e2e        # screenshots in build/e2e/ (CHROME=/path/to/chrome if not /usr/bin/google-chrome)
+make e2e        # both pages: screenshots in build/e2e/ and build/e2e/next/, texts compared (CHROME=/path/to/chrome)
 make e2e-run WEB=<dir>   # the same against a build in <dir>/deu-trainer, without building (no deploy)
 make check-sets # the app's set check on sets/*.json
 make validate   # word list, glosses, forms, conj, sentences and translations (part of make check)

@@ -307,6 +307,7 @@ The page shows:
   - `stats.ts` (`src/domain/`), the interface strings (`src/i18n/`) and `app.js` (UI and routing).
   - `fsrs.ts` (`src/domain/`, 14.1), `forms.ts` (`src/domain/`, section 11) and `drills.ts` (`src/domain/`, section 12) are described in their sections.
   - `src/app/` is the app layer of the rewrite: what `app.js` decides (the run, the screens' data, sets, settings, `?debug`), without the DOM; `next.html` runs it (`src/main.ts`).
+  - `src/ui/` holds the screens of the rewrite: Svelte 5 components over the app layer that draw what `app.js` draws, styled by `src/styles/` (the tokens and the shared rules) and their own scoped styles; `next.html` shows them.
 - **`tools/domain/*.test.ts`** (`node --test`) test the engine rules of 6.2–6.4 one by one, answer comparison (umlauts, case, forms, synonyms), vowel blanking, tile building, and date arithmetic over month and DST edges. The tests of the stored progress, the backup check and the set files are in `tools/data/`, those of the interface strings in `tools/i18n/` and those of the clock in `tools/platform/`.
 - **`tools/simulate.mjs`** plays a virtual learner over many days against the real engine and data. Its parameters are the exercises per day and the accuracy per level. It prints the exercises per learned word, the new words per 100 exercises, the longest run without a new word, the queue size over time, and the days until the default set is learned at 150 exercises a day. Its targets:
   - With 90 % accuracy a word needs 8–10 exercises to its first rest.

@@ -6,9 +6,16 @@
 import fs from "node:fs";
 import path from "node:path";
 
-// level0-know-toast: "I know this" spreads the word's rest at random (2–4 days), which its toast says
 const RANDOM_SHOTS =
-  /^(dark-)?(level[1-5]|level0-know-toast|random|drill-|forms-(choice|typing|gap|hint)|keyboard-|dont-know|review|wrong)/;
+  /^(dark-)?(level[1-5]|random|drill-|forms-(choice|typing|gap|hint)|keyboard-|dont-know|review|wrong)/;
+// The parts of a shot's text that come from a random draw, masked in both passes: "I know this" spreads the word's
+// rest at random (2–4 days), which its toast says; a drill topic's items last answered wrong depend on the drills
+// drawn before.
+const MASKS = [
+  [/^(dark-)?level0-know-toast#/, /(вернётся через) \d+ \S+/g, "$1 …"],
+  [/^(dark-)?drills-both#/, /(с ошибкой:) \d+/g, "$1 …"],
+];
+const mask = (k, s) => MASKS.reduce((v, [key, part, by]) => (key.test(k) ? v.replace(part, by) : v), s);
 
 const [oldDir, nextDir] = process.argv.slice(2);
 if (!oldDir || !nextDir) {
@@ -16,8 +23,9 @@ if (!oldDir || !nextDir) {
   process.exit(2);
 }
 const read = (dir) => JSON.parse(fs.readFileSync(path.join(dir, "texts.json"), "utf8"));
-const before = read(oldDir);
-const after = read(nextDir);
+const masked = (texts) => Object.fromEntries(Object.entries(texts).map(([k, v]) => [k, mask(k, v)]));
+const before = masked(read(oldDir));
+const after = masked(read(nextDir));
 
 // every shot of the next pass is one of the old pass's (the next pass is a prefix of the script)
 const missing = Object.keys(after).filter((k) => !(k in before));

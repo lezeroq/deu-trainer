@@ -1,5 +1,6 @@
 // Keeps the keyboard up between typed questions (Decision 9 of the phase-5 plan, app.js's focusAnswer): the answer
-// field, or the first empty gap, gets the focus. Exercise calls it after each view, the peek's sheet after it closes.
+// field, or the first empty gap, gets the focus. Exercise calls it where app.js renders the exercise (not after a
+// light bulb), the peek's sheet after it closes.
 import type { RunView } from "../../app/run.ts";
 
 const TYPED = ["5", "5a", "ft", "fs"];

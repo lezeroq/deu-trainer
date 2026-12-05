@@ -175,5 +175,26 @@ Kept as on `main`: a `put` that fails in the middle of an import leaves the sets
 Beyond that:
 
 - A toast still showing when the language changes is drawn again in the new language; `app.js` wrote its text
-  once, so it kept the old language until it went (2.4 s). The browser test takes the English settings shot after
-  the toast has gone.
+  once, so it kept the old language until it went (2.4 s, or 6 s for a toast with an undo). The browser test takes
+  the English settings shot after the toast has gone.
+- A tappable word of a sentence (`.tw`) is a `<span>` with `role="button"` and `tabindex="0"`, and Enter or Space
+  taps it; in `app.js` it could only be tapped. It stays a `<span>`, because a button would let a line break
+  between the word and its punctuation. The drill's tap layer and the peek's backdrop are hidden from assistive
+  technology (`aria-hidden`): Enter, Escape and the close button do what a tap on them does.
+- Names for assistive technology where `app.js` has none: an empty letter box (level 2's blanks, the slots of
+  levels 3 and 4) is "Пропуск N" (`ex.forms.gapInput`). In the calendar the picked day has `aria-pressed` and today
+  `aria-current="date"`. There are no new strings and no `a11y.*` keys: every name is an existing string.
+- The typed fields (the answer, a verb's gaps, a sitting's field, the search, the set link) are not drawn from the
+  view. A field gets text only where `app.js` writes one: a new exercise or person empties it, an answer shows what
+  was typed, and a command's result writes what the field keeps. Otherwise the field keeps its text and its caret.
+  `app.js` drew the screen again and put the text back with the caret at its end (`renderKeepInput`).
+- The service worker answers a navigation with the cached copy of the page asked for: `next.html` (also at `next`,
+  where the host redirects it) opens as itself, also offline. `index.html`, which is not precached (the host
+  redirects it to the folder), and any address without a copy get the cached `./`, as on `main`. A navigation to
+  another precached file (`sw.js`, a data file) shows that file; `main` answered it with the app.
+- Sets: a set's or a group's switch and Resync keep the focus after a tap; `app.js` drew the screen again, which
+  dropped it. The link form drops it on submit, as `app.js` did (a phone's keyboard closes).
+- Sets: a Resync or the add of a link started while a delete question is open scrolls to the top when it ends (its
+  message replaces the question); `app.js` also scrolled when it started. The end state is the same. The built-in
+  sets that load in the background after the first screen do not scroll Sets to the top; `app.js`'s draw after
+  them did, while a message showed.

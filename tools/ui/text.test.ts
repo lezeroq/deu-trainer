@@ -7,10 +7,12 @@ import { CODES } from "../../src/app/codes.ts";
 import type { NoteCode, SheetHead, SheetNote } from "../../src/app/codes.ts";
 import type { SetDiff } from "../../src/domain/sets.ts";
 import type { Word } from "../../src/domain/types.ts";
-import { setLang, t, tn } from "../../src/i18n/i18n.ts";
+import { setLang, t } from "../../src/i18n/i18n.ts";
 import { harness } from "../app/harness.ts";
 import {
+  accuracyText,
   badgeText,
+  calendarNoteText,
   changesText,
   drillName,
   drillTopicText,
@@ -18,6 +20,7 @@ import {
   gapLabel,
   infinitiveText,
   learnedOf,
+  levelBarText,
   noteText,
   posText,
   problemText,
@@ -229,6 +232,32 @@ test("where a set comes from (sourceText)", () => {
   assert.equal(sourceText({ kind: "file", name: "?" }), "file ?");
 });
 
+test("today's accuracy on the statistics, a dash without an exercise (viewStats)", () => {
+  assert.equal(accuracyText(93), "93%");
+  assert.equal(accuracyText(0), "0%");
+  assert.equal(accuracyText(null), "–");
+});
+
+test("the note under the calendar: the picked day, a day without practice, the hint (viewStats)", () => {
+  const stats = { ms: 754000, ex: 40, ok: 37, new: 5, learned: 3, reviewed: 12 };
+  assert.equal(
+    calendarNoteText({ day: "2026-11-03", stats }),
+    "3 ноября 2026 г.: 12 мин, упражнений: 40, выучено: 3, повторено: 12",
+  );
+  assert.equal(calendarNoteText({ day: "2026-11-03", stats: null }), "3 ноября 2026 г.: занятий не было");
+  assert.equal(calendarNoteText(null), "Цвет — сколько слов выучено и повторено за день.");
+  setLang("en");
+  assert.equal(
+    calendarNoteText({ day: "2026-11-03", stats }),
+    "3 November 2026: 12 min, exercises: 40, learned: 3, reviewed: 12",
+  );
+  assert.equal(calendarNoteText({ day: "2026-11-03", stats: null }), "3 November 2026: no practice");
+});
+
+test("the labels under the levels' bars, the last one 5/5a (viewStats)", () => {
+  assert.deepEqual([0, 1, 2, 3, 4, 5].map(levelBarText), ["0", "1", "2", "3", "4", "5/5a"]);
+});
+
 test("a problem of a set file (problemText)", () => {
   assert.equal(problemText({ code: "wordMissing", n: 2, word: "c", field: "ru" }), "Слово 2 (c): нет поля «ru»");
   assert.equal(problemText({ code: "tooBig", mb: 5 }), "Файл больше 5 МБ");
@@ -241,7 +270,7 @@ test("the line under a set's title (setBlock)", () => {
   const counts = { fresh: 5, learning: 3, learned: 2, mastered: 4, total: 14 };
   assert.equal(setLineText({ kind: "loaded", counts, source: { kind: "builtin" } }), "выучено 6 из 14 · встроенный");
   assert.equal(setLineText({ kind: "problems", source: { kind: "file", name: "a.json" } }), "файл a.json");
-  assert.equal(setLineText({ kind: "waiting", count: 1201 }), `${tn("words", 1201)} · загружается…`);
+  assert.equal(setLineText({ kind: "waiting", count: 1201 }), "1\u00a0201 слово · загружается…");
   setLang("en");
   assert.equal(setLineText({ kind: "waiting", count: 1 }), "1 word · loading…");
 });

@@ -144,7 +144,18 @@ function a11yProblems() {
     (el.id ? "#" + el.id : "") +
     [...el.classList].map((c) => "." + c).join("") +
     (el.dataset.act ? `[data-act="${el.dataset.act}"]` : "");
-  const text = (el) => (el?.textContent || "").trim();
+  // the text an assistive technology reads: without the parts hidden from it (aria-hidden="true")
+  const spoken = (el) =>
+    [...el.childNodes]
+      .map((c) =>
+        c.nodeType === Node.TEXT_NODE
+          ? c.textContent
+          : c.nodeType === Node.ELEMENT_NODE && c.getAttribute("aria-hidden") !== "true"
+            ? spoken(c)
+            : "",
+      )
+      .join("");
+  const text = (el) => (el ? spoken(el) : "").trim();
   const named = (el) =>
     !!(
       el.getAttribute("aria-label")?.trim() ||
@@ -179,9 +190,12 @@ const shot = async (name, full = false) => {
   // a toast that has gone keeps its last message, invisible (opacity 0), which the visible text leaves out
   texts[`${name}#${shots[name]}`] = await page.evaluate(() => {
     const gone = document.querySelector("#toast:not(.show)");
+    const style = gone?.getAttribute("style") ?? null;
     if (gone) gone.style.display = "none";
     const visible = document.body.innerText;
-    if (gone) gone.style.display = "";
+    // the toast as it was, without a style attribute it did not have
+    if (gone && style === null) gone.removeAttribute("style");
+    else if (gone) gone.setAttribute("style", style);
     return visible;
   });
   if (PAGE) for (const p of await page.evaluate(a11yProblems)) problems.push(`a11y (${name}): ${p}`);
@@ -1571,6 +1585,20 @@ await (await page.$("#cal-sel")).evaluate((e) => e.scrollIntoView({ block: "cent
 await shot("stats-day");
 await (await page.$(".bars")).evaluate((e) => e.scrollIntoView({ block: "center" }));
 await shot("stats-levels");
+// a picked day keeps the calendar's scroll (app.js's cal): the squares stay under the finger; then the day picked
+// above again, so the later shots show it as before
+{
+  const calLeft = () => page.$eval("#cal-scroll", (el) => el.scrollLeft);
+  const pick = (i) => page.$$eval('.cal [data-act="cal"]', (els, k) => els.at(k).click(), i);
+  await page.$eval("#cal-scroll", (el) => (el.scrollLeft = 60));
+  const left = await calLeft();
+  await pick(-20);
+  await sleep(100);
+  check(left > 0 && (await calLeft()) === left, `a picked day keeps the calendar's scroll (${left})`);
+  await pick(-10);
+  await sleep(100);
+  check((await calLeft()) === left, "… also at the next pick");
+}
 
 /* ---------------- word sets (DESIGN 10) ---------------- */
 
@@ -1578,9 +1606,10 @@ await section("word sets (DESIGN 10)", "settings", "sets");
 
 const order = () => page.evaluate(() => window.da1.order().slice());
 const setsMsg = () => page.$eval("#sets-msg", (el) => el.textContent.trim());
-// The message shown before a file is picked: the next waitMsg waits for another one. (The test leaves the page's
-// own elements alone: next.html keeps them between draws.)
+// The message shown before a file is picked or a question answered (null when none shows): the next waitMsg waits
+// for another one. (The test leaves the page's own elements alone: next.html keeps them between draws.)
 let msgBefore = null;
+const msgNow = () => page.evaluate(() => document.querySelector("#sets-msg")?.textContent.trim() ?? null);
 const waitMsg = async (part) => {
   await page.waitForFunction(
     (p, before) => {
@@ -1595,7 +1624,7 @@ const waitMsg = async (part) => {
   return setsMsg();
 };
 const upload = async (file) => {
-  msgBefore = await setsMsg();
+  msgBefore = await msgNow();
   await (await page.$("#set-file")).uploadFile(file);
 };
 await click('[data-act="go"][data-tab="settings"]');
@@ -1747,6 +1776,7 @@ fs.rmSync(bad);
 await upload("tools/fixtures/sample-set.json");
 await page.waitForSelector('[data-act="set-replace"]');
 await shot("sets-confirm-replace");
+msgBefore = await msgNow();
 await click('[data-act="set-replace"]');
 check((await waitMsg("без изменений")).length > 0, "re-importing the same file: no changes");
 check(
@@ -2872,6 +2902,14 @@ if (!PAGE) {
     await nextUnderSw(() => page.goto(BASE + "next?debug", { waitUntil: "domcontentloaded" })),
     "… also at next, where the host redirects next.html to",
   );
+  // index.html, which the host redirects to the folder, is the old page under the service worker too
+  const isOld = (p) =>
+    p.$$eval('script[type="module"]', (els) => els.some((el) => el.src.includes("/js/index-"))).catch(() => false);
+  const loaded = await page.goto(BASE + "index.html?debug", { waitUntil: "domcontentloaded" }).then(
+    () => true,
+    () => false,
+  );
+  check(loaded && (await isOld(page)), "… and index.html, offline, is the old page");
   await page.setOfflineMode(false);
 }
 
