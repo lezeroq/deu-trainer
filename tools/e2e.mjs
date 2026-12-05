@@ -2257,8 +2257,15 @@ check(
 
 // delete a set, keeping its progress
 await page.evaluate(() => window.da1.setLevel("e2e-cross:haus", 1));
+await click('[data-act="set-ask-delete"][data-set="e2e-cross"]');
+await shot("sets-confirm-delete");
+await click('[data-act="set-delete"][data-keep="1"]');
+await waitMsg("удалён");
+check(!(await page.$('[data-set-block="e2e-cross"]')), "a deleted set is gone");
+check(!!(await progressOf("e2e-cross:haus")), "its progress is kept when asked to");
+check(!(await order()).some((id) => id.startsWith("e2e-cross:")), "its words left the order");
 // a tapped command of Sets lets go of the focus (app.js drew the screen anew): Enter does not tap it again
-await tap('[data-act="set-ask-delete"][data-set="e2e-cross"]');
+await tap('[data-act="set-ask-delete"][data-set="e2e-kurs"]');
 check(
   (await noFocus()) && !!(await page.$('[data-act="set-delete"][data-keep="1"]')),
   "a tapped command of Sets keeps no focus",
@@ -2269,12 +2276,8 @@ check(
   (await noFocus()) && (await page.$$('[data-act="set-delete"][data-keep="1"]')).length === 1,
   "… Enter after it changes nothing",
 );
-await shot("sets-confirm-delete");
-await click('[data-act="set-delete"][data-keep="1"]');
-await waitMsg("удалён");
-check(!(await page.$('[data-set-block="e2e-cross"]')), "a deleted set is gone");
-check(!!(await progressOf("e2e-cross:haus")), "its progress is kept when asked to");
-check(!(await order()).some((id) => id.startsWith("e2e-cross:")), "its words left the order");
+await tap('[data-act="sets-cancel"]');
+check((await noFocus()) && !(await page.$('[data-act="set-delete"]')), "… nor does its question's Cancel");
 
 // switching the extra set on adds its words
 await click('[data-set="a1-extra"]');
