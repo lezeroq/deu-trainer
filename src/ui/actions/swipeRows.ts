@@ -40,6 +40,23 @@ export function swipeRows(node: HTMLElement, params: SwipeParams): ActionReturn<
     }, ms);
     timers.add(timer);
   };
+  // The action of a full swipe, waiting for the row to slide out: it is done at once when anything else happens
+  // first (a tap, a click, the address bar, the list going), as app.js's timer acts whatever the screen.
+  let pending: { timer: ReturnType<typeof setTimeout>; done: () => void } | null = null;
+  const flushAct = (): void => {
+    const q = pending;
+    pending = null;
+    if (!q) return;
+    clearTimeout(q.timer);
+    q.done();
+  };
+  // the rows whose buttons are drawn: none is left drawn when the list goes (a word's card, another screen)
+  const drawn = new Set<string>();
+  const buttons = (id: string, reset: boolean | null): void => {
+    if (reset === null) drawn.delete(id);
+    else drawn.add(id);
+    p.buttons(id, reset);
+  };
 
   const rowOf = (li: HTMLElement): HTMLElement => li.querySelector<HTMLElement>(".wrow")!;
   const idOf = (li: HTMLElement): string => rowOf(li).dataset.id!;
@@ -53,7 +70,7 @@ export function swipeRows(node: HTMLElement, params: SwipeParams): ActionReturn<
   // the row's buttons, drawn before they are styled
   function showButtons(li: HTMLElement, reset: boolean): void {
     if (li.querySelector(".wact")) return;
-    p.buttons(idOf(li), reset);
+    buttons(idOf(li), reset);
     flushSync();
   }
 
@@ -82,7 +99,7 @@ export function swipeRows(node: HTMLElement, params: SwipeParams): ActionReturn<
     swipeTo(li, 0, true);
     const id = idOf(li);
     later(() => {
-      if (open?.li !== li && ptr?.li !== li) p.buttons(id, null);
+      if (open?.li !== li && ptr?.li !== li) buttons(id, null);
     }, SWIPE_ANIM + 50);
   }
 
@@ -102,14 +119,16 @@ export function swipeRows(node: HTMLElement, params: SwipeParams): ActionReturn<
       p.act(id, side);
       li.classList.remove("snap", "swiped");
       rowOf(li).style.transform = "";
-      p.buttons(id, null);
+      buttons(id, null);
     };
     if (!full || reduceMotion()) return done();
     swipeTo(li, (side === "know" ? -1 : 1) * li.offsetWidth, true);
-    later(done, SWIPE_ANIM);
+    flushAct();
+    pending = { timer: setTimeout(flushAct, SWIPE_ANIM), done };
   }
 
   function down(e: PointerEvent): void {
+    flushAct();
     if (open && !open.li.isConnected) open = null;
     const row = rowAt(e.target);
     const li = row?.parentElement ?? null;
@@ -187,6 +206,7 @@ export function swipeRows(node: HTMLElement, params: SwipeParams): ActionReturn<
   // an open row at once, as app.js draws the list anew after every command: one that a tap did not start (a key,
   // Enter on a tab); a tap has already closed it on pointerdown.
   function clicked(e: MouseEvent): void {
+    flushAct();
     if (performance.now() <= quietUntil && rowAt(e.target)) {
       quietUntil = 0;
       e.preventDefault();
@@ -197,7 +217,7 @@ export function swipeRows(node: HTMLElement, params: SwipeParams): ActionReturn<
     if (!o || (e.target instanceof Element && o.li.contains(e.target) && e.target.closest(".wact"))) return;
     open = null;
     swipeTo(o.li, 0, false);
-    p.buttons(idOf(o.li), null);
+    buttons(idOf(o.li), null);
   }
 
   // A tap on a row's button does its action.
@@ -220,12 +240,15 @@ export function swipeRows(node: HTMLElement, params: SwipeParams): ActionReturn<
   document.addEventListener("click", clicked, true);
   node.addEventListener("click", tapButton);
   addEventListener("scroll", scrolled, { passive: true });
+  addEventListener("popstate", flushAct); // before the hashchange that App routes on
   return {
     update(next) {
       p = next;
     },
     destroy() {
+      flushAct();
       for (const timer of timers) clearTimeout(timer);
+      for (const id of [...drawn]) buttons(id, null);
       document.removeEventListener("pointerdown", down);
       document.removeEventListener("pointermove", move);
       document.removeEventListener("pointerup", up);
@@ -233,6 +256,7 @@ export function swipeRows(node: HTMLElement, params: SwipeParams): ActionReturn<
       document.removeEventListener("click", clicked, true);
       node.removeEventListener("click", tapButton);
       removeEventListener("scroll", scrolled);
+      removeEventListener("popstate", flushAct);
     },
   };
 }

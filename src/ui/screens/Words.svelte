@@ -1,9 +1,9 @@
 <script lang="ts">
   // The word list (app.js's viewWords and renderWordList, DESIGN 7): the search field, the filters, the words found
   // with their dots and frequency, "more"; or the card of the word opened. The search reaches the list 150 ms after
-  // the last key (Decision 12): a click anywhere, a swipe's action and leaving the screen send a search still
-  // waiting first, so every other command acts on the list of what was typed. A row swipes (Decision 11): its
-  // buttons are drawn here for the rows the action names.
+  // the last key (Decision 12): a click anywhere, a change of the address bar, a swipe's action and leaving the screen
+  // send a search still waiting first, so every other command acts on the list of what was typed. A row swipes
+  // (Decision 11): its buttons are drawn here for the rows the action names.
   import type { Action } from "svelte/action";
   import { onDestroy, onMount } from "svelte";
   import { SvelteMap } from "svelte/reactivity";
@@ -29,11 +29,17 @@
   const seed: Action<HTMLInputElement, string> = (node, term) => {
     node.value = term;
   };
-  // A click is about to act (here, on the toast's undo, on a tab): the search still waiting goes first.
+  // A click is about to act (here, on the toast's undo, on a tab), or the address bar to route (the back gesture:
+  // popstate comes before the hashchange that App routes on): the search still waiting goes first, while the list
+  // is on the screen.
   onMount(() => {
     const flush = (): void => search.flush();
     document.addEventListener("click", flush, true);
-    return () => document.removeEventListener("click", flush, true);
+    addEventListener("popstate", flush);
+    return () => {
+      document.removeEventListener("click", flush, true);
+      removeEventListener("popstate", flush);
+    };
   });
   onDestroy(() => search.flush());
 

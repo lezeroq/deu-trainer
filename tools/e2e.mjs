@@ -1060,6 +1060,21 @@ check(
   (await page.$$eval(".wrow", (els) => els.map((el) => el.dataset.id))).join() === sehens.id,
   "a filter tapped right after typing keeps the search",
 );
+// the back gesture within the search's 150 ms: the search is kept for the return
+await page.$eval("#word-search", (el) => {
+  el.value = "sehe";
+  el.dispatchEvent(new Event("input", { bubbles: true }));
+  location.hash = "learn";
+});
+await page.waitForSelector('[data-act="start"]');
+await click('[data-act="go"][data-tab="words"]');
+await page.waitForSelector("#word-search");
+check(
+  (await page.$eval("#word-search", (el) => el.value)) === "sehe" &&
+    (await page.$$eval(".wrow", (els) => els.map((el) => el.dataset.id))).includes(sehens.id) &&
+    (await page.$$eval(".wrow", (els) => els.length)) < 10,
+  "the address bar routing right after typing keeps the search",
+);
 await page.$eval("#word-search", (el) => {
   el.value = "";
   el.dispatchEvent(new Event("input", { bubbles: true }));
@@ -1270,6 +1285,7 @@ await section("swiping a row of the word list (DESIGN 7)", "words");
   check((await has(".wcard")) && (await text(".wcard .wde")).length > 0, "swipe: a tap on a closed row opens the word");
   await click('[data-act="close-word"]');
   check((await scrollY()) === y1, "swipe: back from the word, the list is where it was");
+  check(!(await has(".wrows .wact")), "swipe: back from the word, no row keeps its swipe buttons");
   // with the mouse: a drag opens the row, and the click after the drag does not open the word
   {
     const b = await (await page.$(row(tapped))).boundingBox();
@@ -1318,6 +1334,16 @@ await section("swiping a row of the word list (DESIGN 7)", "words");
     JSON.stringify(await progressOf(learned)) === learnedBefore && (await has(row(learned))),
     "swipe: undo puts the word back exactly as it was",
   );
+  // a tab tapped while the row slides out: the word is still made new
+  await swipeRow(learned, 300, { end: false });
+  await page.touchscreen.touchEnd();
+  await click('[data-act="go"][data-tab="learn"]');
+  await sleep(400);
+  check((await progressOf(learned)) === null, "swipe: leaving the screen as the row slides out still acts");
+  if (await page.$('#toast.show [data-act="undo-reset"]')) await click('#toast [data-act="undo-reset"]');
+  check(JSON.stringify(await progressOf(learned)) === learnedBefore, "swipe: … and its undo puts it back");
+  await click('[data-act="go"][data-tab="words"]');
+  await page.waitForSelector(row(learned));
   // letting go before half the row snaps back to the open row
   await swipeRow(learned, 170);
   check(
