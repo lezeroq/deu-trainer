@@ -323,16 +323,17 @@ function layoutOf(version) {
 
 let n = 0;
 // The visible text of the page at each screenshot, by "<name>#<k>" (the k-th shot of that name), compared with the
-// other pass by tools/e2e_texts.mjs; its layout (layoutOf) under the same key.
+// other pass by tools/e2e_texts.mjs; its layout (layoutOf) under the same key. `p` is the main page unless another
+// page (a fresh profile) is shot.
 const texts = {};
 const layouts = {};
 const shots = {};
-const shot = async (name, full = false) => {
+const shot = async (name, full = false, p = page) => {
   await sleep(250);
-  await page.screenshot({ path: `${OUT}/${String(++n).padStart(2, "0")}-${name}.png`, fullPage: full });
+  await p.screenshot({ path: `${OUT}/${String(++n).padStart(2, "0")}-${name}.png`, fullPage: full });
   shots[name] = (shots[name] || 0) + 1;
   // a toast that has gone keeps its last message, invisible (opacity 0), which the visible text leaves out
-  texts[`${name}#${shots[name]}`] = await page.evaluate(() => {
+  texts[`${name}#${shots[name]}`] = await p.evaluate(() => {
     const gone = document.querySelector("#toast:not(.show)");
     const style = gone?.getAttribute("style") ?? null;
     if (gone) gone.style.display = "none";
@@ -342,8 +343,8 @@ const shot = async (name, full = false) => {
     else if (gone) gone.setAttribute("style", style);
     return visible;
   });
-  layouts[`${name}#${shots[name]}`] = { full, version: VERSION, ...(await page.evaluate(layoutOf, VERSION)) };
-  if (PAGE) for (const p of await page.evaluate(a11yProblems)) problems.push(`a11y (${name}): ${p}`);
+  layouts[`${name}#${shots[name]}`] = { full, version: VERSION, ...(await p.evaluate(layoutOf, VERSION)) };
+  if (PAGE) for (const a of await p.evaluate(a11yProblems)) problems.push(`a11y (${name}): ${a}`);
 };
 const click = async (sel) => {
   await page.waitForSelector(sel, { visible: true, timeout: 5000 });
@@ -3199,9 +3200,11 @@ await section("stored progress, and an imported backup", "settings", "sets", "wo
 // A fresh browser profile; `storage` (raw localStorage entries) is written from a page of the same origin
 // outside the app, so no app code runs in between.
 // A fresh device (no storage) gets the first-start window, which is answered with "switch on" unless
-// `welcome` is "keep".
-async function freshProfile(name, storage = {}, { welcome = "on" } = {}) {
-  const p = await newPage({ name });
+// `welcome` is "keep". `init` runs in every new document before the page's scripts (after the frozen clock);
+// `now` is the page's frozen time instead of E2E_NOW.
+async function freshProfile(name, storage = {}, { welcome = "on", init, now } = {}) {
+  const p = await newPage({ name, now });
+  if (init) await p.evaluateOnNewDocument(init);
   await p.goto(new URL("/", BASE).href);
   await p.evaluate((raw) => {
     localStorage.clear();
@@ -3390,6 +3393,103 @@ const storageOf = (p) => p.evaluate(() => ({ ...localStorage }));
     "Resync of it fetches the preset link and switches its source to it",
   );
   await q.close();
+}
+
+/* ---------------- without IndexedDB (set before load) ---------------- */
+
+// A browser that refuses IndexedDB (Decision 8 of the phase-6 plan), in a fresh profile each, set before the app's
+// scripts run: missing (`window.indexedDB` undefined), blocked (reading it throws a SecurityError, as a private
+// window may) and `indexedDB.open` throwing. Each stub checks itself in the same script (`e2eStub`). In all three
+// there are no added sets and learning works; missing or blocked, the Sets screen says it cannot keep added sets
+// and adding one answers that; when only `open` throws the browser has IndexedDB (no note) and the set fails to save.
+{
+  const noDb = STR.ru["sets.noDb"];
+  const saveFail = STR.ru["sets.saveFail"].split("{why}")[0];
+  const cases = [
+    {
+      name: "missing",
+      shot: "nodb-missing",
+      init: () => {
+        Object.defineProperty(window, "indexedDB", { value: undefined, configurable: true });
+        window.e2eStub = typeof indexedDB === "undefined";
+      },
+    },
+    {
+      name: "blocked",
+      shot: "nodb-blocked",
+      init: () => {
+        Object.defineProperty(window, "indexedDB", {
+          get() {
+            throw new DOMException("denied", "SecurityError");
+          },
+          configurable: true,
+        });
+        const read = () => typeof indexedDB;
+        try {
+          read();
+          window.e2eStub = false;
+        } catch (e) {
+          window.e2eStub = e.name === "SecurityError";
+        }
+      },
+    },
+    {
+      name: "open throws",
+      shot: "nodb-open-throws",
+      init: () => {
+        IDBFactory.prototype.open = () => {
+          throw new DOMException("no", "UnknownError");
+        };
+        try {
+          indexedDB.open("e2e");
+          window.e2eStub = false;
+        } catch (e) {
+          window.e2eStub = typeof indexedDB === "object" && e.name === "UnknownError";
+        }
+      },
+    },
+  ];
+  for (const c of cases) {
+    const at = `IndexedDB ${c.name}`;
+    const p = await freshProfile(at, {}, { init: c.init });
+    check(await p.evaluate(() => window.e2eStub === true), `${at}: the stub is in place before the app's scripts run`);
+    const added = () => p.evaluate(() => window.da1.sets().filter((s) => !s.builtin));
+    check(!(await added()).length, `${at}: no added sets`);
+    await p.evaluate(() => (location.hash = "sets"));
+    await p.waitForSelector("#set-link");
+    const notes = await p.$$eval(".warn-note", (els) => els.map((el) => el.textContent.trim()));
+    if (c.name === "open throws") check(!notes.includes(noDb), `${at}: no such note`);
+    else check(notes.includes(noDb), `${at}: the Sets screen says it cannot keep added sets`);
+    // Missing or blocked, Add from a file, the link field and its Add button are disabled: no set can be added (main
+    // answers a form sent by a script anyway with sets.noDb; next.html's app layer refuses a command whose control is
+    // disabled, IMPLEMENTATION.md, "The app layer"). When only `open` throws they work, and the set fails to save.
+    const off = await p.evaluate(() =>
+      ['[data-act="set-add-file"]', "#set-link", '[data-form="set-link"] [type="submit"]'].map(
+        (sel) => document.querySelector(sel).disabled,
+      ),
+    );
+    if (c.name !== "open throws") check(off.every(Boolean), `${at}: adding from a file or a link is disabled (${off})`);
+    else {
+      check(!off.some(Boolean), `${at}: adding from a file or a link is there (${off})`);
+      await p.type("#set-link", "sets/e2e-kurs.json");
+      await p.$eval('[data-form="set-link"] [type="submit"]', (el) => el.click());
+      await p
+        .waitForFunction(
+          (w) => document.querySelector("#sets-msg").textContent.trim().startsWith(w),
+          { timeout: 5000 },
+          saveFail,
+        )
+        .catch(() => {});
+      const said = await p.$eval("#sets-msg", (el) => el.textContent.trim());
+      check(said.startsWith(saveFail), `${at}: adding a set fails to save (${said})`);
+    }
+    check(!(await added()).length, `${at}: still no added set`);
+    await shot(c.shot, true, p);
+    await p.$eval('[data-act="go"][data-tab="learn"]', (el) => el.click());
+    await p.waitForSelector(".kpis");
+    await nextIsSensible(p, at);
+    await p.close();
+  }
 }
 
 /* ---------------- the page of the new interface ---------------- */
