@@ -52,6 +52,7 @@ export function createApp(deps: AppDeps): App {
     tab: "learn",
     welcome: false,
     toast: null,
+    toastUndo: null,
     update: false,
     voice: false,
     run: null,

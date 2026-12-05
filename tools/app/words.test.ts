@@ -377,17 +377,29 @@ test('"I know this" and "Learn again" on the card, each with an undo (know, rele
   assert.deepEqual(h.S.learn.progress[WOHNUNG], prev);
   assert.equal(h.S.learn.last, VERMIETER);
 
-  // the undo's button lasts as long as its toast (TOAST_ACTION_MS), and goes when another toast replaces it
+  // the undo's button stays in the toast when it hides after TOAST_ACTION_MS (hideToast keeps the toast's markup),
+  // where the keyboard still reaches it: it acts after the toast's end, also on another screen, until another toast
+  // replaces it
   h.app.words.markKnown(WOHNUNG);
   h.timers.advance(TOAST_ACTION_MS);
   assert.equal(toast(h), null);
-  same(h, () => h.app.words.undoKnown());
-  same(h, () => h.app.run.undoKnown());
+  same(h, () => h.app.words.undoReset()); // not the undo on offer
+  h.app.words.undoKnown();
+  assert.deepEqual(h.S.learn.progress[WOHNUNG], prev);
+  same(h, () => h.app.words.undoKnown()); // once
+  h.app.words.markKnown(WOHNUNG);
+  h.timers.advance(TOAST_ACTION_MS);
+  h.app.shell.route("#stats");
+  h.app.run.undoKnown();
+  assert.deepEqual(h.S.learn.progress[WOHNUNG], prev);
+  h.app.shell.route("#words"); // the card is still open
   h.app.words.relearn(WOHNUNG);
-  h.timers.advance(TOAST_ACTION_MS - 1);
-  assert.equal((toast(h) as { undo?: string }).undo, "reset");
-  h.timers.advance(1);
-  same(h, () => h.app.words.undoReset());
+  h.timers.advance(TOAST_ACTION_MS);
+  assert.equal(toast(h), null);
+  h.app.shell.route("#settings");
+  h.app.words.undoReset();
+  assert.deepEqual(h.S.learn.progress[WOHNUNG], prev);
+  h.app.shell.route("#words");
   h.app.words.markKnown(WOHNUNG);
   h.app.words.relearn(WOHNUNG); // the "reset" toast replaces the "known" one
   same(h, () => h.app.words.undoKnown());

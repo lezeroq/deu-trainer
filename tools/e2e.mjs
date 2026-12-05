@@ -406,6 +406,17 @@ const noFocus = () => page.evaluate(() => !document.activeElement?.matches("butt
 // The toast has gone (it shows 2.4 s, 6 s with an undo). A screenshot taken near its end would show it or not by
 // the machine's speed, so its text would differ between the passes: such a shot waits for this first.
 const toastGone = () => page.waitForFunction(() => !document.querySelector("#toast.show"), { timeout: 8000 });
+// The keyboard on a toast that has gone: hideToast leaves its markup, so Tab from the last tab still reaches its
+// button (`act`), and Enter presses it; whether it got there. The focus is let go after it.
+const keyToToast = async (act) => {
+  await page.evaluate(() => [...document.querySelectorAll("#tabbar button")].at(-1).focus());
+  await page.keyboard.press("Tab");
+  const there = await page.evaluate((a) => document.activeElement?.matches(`#toast [data-act="${a}"]`), act);
+  if (there) await page.keyboard.press("Enter");
+  await sleep(100);
+  await page.evaluate(() => document.activeElement?.blur());
+  return there;
+};
 // Elements that stick out of the 390 px viewport (long words, tiles, calendar outside its scroller).
 const overflow = () =>
   page.evaluate(() => {
@@ -635,6 +646,18 @@ if (has("words")) {
     !(await progressOf(added[0])) && (await progressOf(youngId)).s === 0,
     "undo: the word back at its level, the replacement out of the queue again",
   );
+  // the toast has gone and another tab is shown: its undo, reached from the keyboard, still undoes
+  await click('[data-act="know"]');
+  check((await progressOf(youngId)).iv >= 1, "word page: marked as known again");
+  await toastGone();
+  await click('[data-act="go"][data-tab="settings"]');
+  check(await keyToToast("undo-known"), "the keyboard reaches the undo of a toast that has gone");
+  check(
+    !(await progressOf(added[0])) && (await progressOf(youngId)).s === 0,
+    "the undo of a toast that has gone, on another tab, puts the word back",
+  );
+  await click('[data-act="go"][data-tab="words"]');
+  await page.waitForSelector('[data-act="close-word"]');
   await click('[data-act="close-word"]');
   await page.$eval("#word-search", (el) => {
     el.value = "";

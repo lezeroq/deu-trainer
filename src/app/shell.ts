@@ -66,8 +66,8 @@ export function createUpdateCheck(c: { updates: Updates; realClock: Clock }): Up
   };
 }
 
-// app.js's toast and hideToast over the state: a new toast replaces the one shown and its timer; the timer's end
-// hides it and notifies.
+// app.js's toast and hideToast over the state: a new toast replaces the one shown, its timer and its button; the
+// timer's end hides it and notifies. Hidden, a toast keeps its button (`toastUndo`), as hideToast left the markup.
 export function createToaster(c: { state: AppState; timers: Timers; changed(): void }): {
   toast(t: Toast): void;
   hide(): void;
@@ -80,6 +80,7 @@ export function createToaster(c: { state: AppState; timers: Timers; changed(): v
   }
   function toast(t: Toast): void {
     c.state.toast = t;
+    c.state.toastUndo = t.undo ?? null;
     cancel?.();
     cancel = c.timers.after(t.undo ? TOAST_ACTION_MS : TOAST_MS, () => {
       hide();

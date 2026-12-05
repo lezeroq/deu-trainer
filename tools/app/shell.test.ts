@@ -75,6 +75,7 @@ test("a toast lasts 2.4 s, one with an action 6 s; a new one replaces it and its
     tab: "learn",
     welcome: false,
     toast: null,
+    toastUndo: null,
     update: false,
     voice: true,
     run: null,
@@ -92,14 +93,20 @@ test("a toast lasts 2.4 s, one with an action 6 s; a new one replaces it and its
   const t = createToaster({ state, timers, changed: () => changed++ });
   const plain: Toast = { code: "error.load" };
   t.toast(action);
+  assert.equal(state.toastUndo, "known");
   timers.advance(TOAST_MS);
   assert.equal(state.toast, action);
   timers.advance(TOAST_ACTION_MS - TOAST_MS);
   assert.equal(state.toast, null);
   assert.equal(changed, 1);
+  // hideToast takes only the toast's classes away: its markup, and the undo's button in it, stays
+  assert.equal(state.toastUndo, "known");
+  t.hide();
+  assert.equal(state.toastUndo, "known");
   t.toast(action);
   timers.advance(5000);
   t.toast(plain); // replaces it, and the action's timer with its own
+  assert.equal(state.toastUndo, null); // and its markup: no button
   timers.advance(1000); // the action's 6 s are over
   assert.equal(state.toast, plain);
   timers.advance(TOAST_MS - 1000);
