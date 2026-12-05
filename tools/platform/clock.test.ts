@@ -3,6 +3,7 @@
 // Usage: node --import ./tools/ts-register.mjs --test tools/platform/clock.test.ts   (or `make test`)
 import assert from "node:assert/strict";
 import test from "node:test";
+import type { Clock, DebugShift } from "../../src/app/ports.ts";
 import type { KeyValue } from "../../src/data/ports.ts";
 import { debugClock, SHIFT_KEY } from "../../src/platform/clock.ts";
 import { fakeKv } from "../test-helpers.ts";
@@ -60,4 +61,10 @@ test("the clock reads Date.now at every call, not when it is made", () => {
   } finally {
     Date.now = dateNow;
   }
+});
+
+test("the clock is the app's Clock and DebugShift", () => {
+  const { kv } = fakeKv({ "da1:debug:shift": "2" });
+  const c: Clock & DebugShift = debugClock(kv, true);
+  assert.equal(c.shiftDays(), 2);
 });
