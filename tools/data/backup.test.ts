@@ -6,7 +6,7 @@ process.env.TZ = "Europe/Berlin"; // as the domain's tests (tools/domain/), with
 
 import assert from "node:assert/strict";
 import test from "node:test";
-import { checkBackup } from "../../src/data/backup.ts";
+import { checkBackup, readBackup } from "../../src/data/backup.ts";
 import { APP_ID, DEFAULT_SETTINGS } from "../../src/data/store.ts";
 import * as E from "../../src/domain/engine.ts";
 import * as SE from "../../src/domain/sets.ts";
@@ -276,4 +276,16 @@ test("checkBackup: drills are optional, any topic id, every record checked stric
     breakIt(b);
     assert.notDeepEqual(checkBackup(b, BUILTIN), [], name);
   }
+});
+
+test("readBackup: the backup when the check passes, its problems otherwise", () => {
+  const fx = learnerBackup();
+  const read = readBackup(fx, BUILT.builtinSets);
+  assert.deepEqual(read, { backup: learnerBackup() });
+  assert.equal("backup" in read && read.backup, fx, "the object itself, not a copy");
+  const broken = { ...learnerBackup(), format: 1, exported: 7 };
+  const problems = checkBackup(broken, BUILT.builtinSets);
+  assert.ok(problems.length);
+  assert.deepEqual(readBackup(broken, BUILT.builtinSets), { problems });
+  assert.deepEqual(readBackup("{}", BUILT.builtinSets), { problems: ["not a JSON object"] });
 });

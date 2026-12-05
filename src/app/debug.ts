@@ -3,7 +3,7 @@
 import type { Stored } from "../data/store.ts";
 import * as F from "../domain/forms.ts";
 import type { Problem } from "../domain/sets.ts";
-import type { Conj, SetSource, Word } from "../domain/types.ts";
+import type { Backup, Conj, SetSource, Word } from "../domain/types.ts";
 import type { AddedEntry } from "./catalog.ts";
 import type { AppState, Ctx } from "./context.ts";
 import type { DebugShift } from "./ports.ts";
@@ -34,6 +34,7 @@ export interface DebugApi {
   lookup(word: string, opts?: Parameters<typeof F.lookupWord>[2]): string[];
   shiftDays(n: number): void;
   updateChecks(back?: number): number; // the update checks made on returning to the foreground
+  exportData(): Backup; // the backup as the export writes it, stamped with real time
 }
 
 export function createDebug(c: Ctx, shift: DebugShift, updateCheck: UpdateCheck): DebugApi {
@@ -66,5 +67,6 @@ export function createDebug(c: Ctx, shift: DebugShift, updateCheck: UpdateCheck)
     },
     // `back` (ms) moves the last check into the past
     updateChecks: (back) => updateCheck.checks(back),
+    exportData: () => c.deps.store.exportData(catalog.addedRecords(), new Date(c.deps.realClock.now())),
   };
 }

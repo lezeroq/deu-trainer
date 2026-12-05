@@ -1,7 +1,8 @@
 // A booted app over stand-ins for every data object and port (Decision 17 of the phase-4 plan): the store on a
-// Map, the added sets on a Map (or no IndexedDB), the set files through the real check over a fetch that serves the
-// built-in sets from fixtures and answers links as told, both clocks, timers on a queue the test advances, speech
-// that records, and the service worker's calls. Not a test file itself (it does not match *.test.ts).
+// Map, the added sets on a Map (or no IndexedDB) whose puts and deletes can be made to fail, the set files through
+// the real check over a fetch that serves the built-in sets from fixtures and answers links as told, both clocks,
+// timers on a queue the test advances, speech that records, and the service worker's calls. Not a test file itself
+// (it does not match *.test.ts).
 import { createApp } from "../../src/app/app.ts";
 import type { App } from "../../src/app/app.ts";
 import type { Readable } from "../../src/app/observable.ts";
@@ -34,6 +35,7 @@ export interface H {
   kv: Map<string, string>; // localStorage
   writes: string[]; // the keys written or removed, in order
   db: Map<string, AddedSet> | null; // IndexedDB's records by id; null without IndexedDB
+  dbErrors: Map<string, unknown>; // a put or delete of a record with this id rejects with this error
   fetched: string[]; // every URL fetched, in order
   spoken: string[]; // every text spoken
   clock: { shifted: number; real: number }; // deps.clock and deps.realClock read these at every call
@@ -116,11 +118,22 @@ export async function harness(o: HarnessOptions = {}): Promise<H> {
   };
 
   const db = o.db === false ? null : new Map((o.added ?? []).map((rec) => [rec.id, rec]));
+  const dbErrors = new Map<string, unknown>();
   const records: RecordStore<AddedSet> = {
     available: () => !!db,
     getAll: () => (db ? Promise.resolve([...db.values()]) : Promise.reject(new Error("no IndexedDB"))),
-    put: (rec) => (db ? Promise.resolve(void db.set(rec.id, rec)) : Promise.reject(new Error("no IndexedDB"))),
-    delete: (id) => (db ? Promise.resolve(void db.delete(id)) : Promise.reject(new Error("no IndexedDB"))),
+    put: (rec) =>
+      !db
+        ? Promise.reject(new Error("no IndexedDB"))
+        : dbErrors.has(rec.id)
+          ? fail(dbErrors.get(rec.id))
+          : Promise.resolve(void db.set(rec.id, rec)),
+    delete: (id) =>
+      !db
+        ? Promise.reject(new Error("no IndexedDB"))
+        : dbErrors.has(id)
+          ? fail(dbErrors.get(id))
+          : Promise.resolve(void db.delete(id)),
   };
 
   const clock = { shifted: NOON, real: NOON };
@@ -171,6 +184,7 @@ export async function harness(o: HarnessOptions = {}): Promise<H> {
     kv: mem,
     writes,
     db,
+    dbErrors,
     fetched,
     spoken,
     clock,

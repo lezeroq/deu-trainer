@@ -84,6 +84,7 @@ test("a toast lasts 2.4 s, one with an action 6 s; a new one replaces it and its
     wordId: null,
     words: { filter: "all", term: "", limit: 300 },
     peek: null,
+    confirm: null,
   };
   let changed = 0;
   const t = createToaster({ state, timers, changed: () => changed++ });

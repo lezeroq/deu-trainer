@@ -110,6 +110,7 @@ export function createShell(c: Ctx, time: TimeTracker, updateCheck: UpdateCheck)
   function route(hash: string): void {
     const tab = hash.replace("#", "");
     state.tab = TABS.includes(tab as Tab) ? (tab as Tab) : "learn";
+    state.confirm = null;
     state.run = null; // a run ends without saving (close-run saves)
     state.peek = null; // closePeek
     hub.changed();

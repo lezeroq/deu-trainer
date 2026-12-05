@@ -3,6 +3,7 @@
 import { BIT_GAP, BIT_RECALL, FORMS_REVIEW, MAX_IV, TARGETS } from "../domain/engine.ts";
 import { checkSet, ID_RE, isUid } from "../domain/sets.ts";
 import { LANG_IDS } from "../domain/types.ts";
+import type { Backup } from "../domain/types.ts";
 import { APP_ID, DEFAULT_SETTINGS, FORMAT } from "./store.ts";
 
 // What the check reads a JSON object as.
@@ -199,4 +200,11 @@ export function checkBackup(obj: unknown, builtinSets: readonly string[]): strin
     });
   }
   return problems;
+}
+
+// The typed path to an import: the backup itself when the whole of it passes checkBackup, else the problems. The
+// one cast from the parsed JSON to a Backup is here; the check is what makes it hold.
+export function readBackup(obj: unknown, builtinSets: readonly string[]): { backup: Backup } | { problems: string[] } {
+  const problems = checkBackup(obj, builtinSets);
+  return problems.length ? { problems } : { backup: obj as Backup };
 }

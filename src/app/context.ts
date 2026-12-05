@@ -38,7 +38,8 @@ export type Tab = "learn" | "words" | "stats" | "settings" | "sets" | "drills";
 // with every exercise; `undo` the last "I know this" or "Learn again", until the next answer; `lastSentence` word id
 // -> the index of the gap sentence shown last; `calSel` the day picked in the statistics' calendar (it stays picked
 // across routes); `wordId` the word whose card is open on Words (it stays open across routes); `words` the list's
-// filter, search and length; `peek` the card of a word tapped in an example: the token and the words it can be.
+// filter, search and length; `peek` the card of a word tapped in an example: the token and the words it can be;
+// `confirm` the question open on Settings ("reset": reset the progress?), closed by routing.
 export interface AppState {
   status: "loading" | "failed" | "ready";
   tab: Tab;
@@ -54,6 +55,7 @@ export interface AppState {
   wordId: string | null;
   words: { filter: Filter; term: string; limit: number };
   peek: { word: string; ids: string[] } | null;
+  confirm: "reset" | null;
 }
 
 export interface Ctx {

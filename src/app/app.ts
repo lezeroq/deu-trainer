@@ -15,6 +15,8 @@ import { createPeek } from "./peek.ts";
 import type { Peek } from "./peek.ts";
 import { createRun } from "./run.ts";
 import type { Run } from "./run.ts";
+import { createSettings } from "./settings.ts";
+import type { SettingsScreen } from "./settings.ts";
 import { createShell, createToaster, createUpdateCheck } from "./shell.ts";
 import type { Shell } from "./shell.ts";
 import { createStatistics } from "./statistics.ts";
@@ -32,6 +34,7 @@ export interface App {
   words: Words;
   peek: Peek;
   stats: Statistics;
+  settings: SettingsScreen;
   time: Time;
   debug: DebugApi | null; // the `da1` helpers, with ?debug only
 }
@@ -55,6 +58,7 @@ export function createApp(deps: AppDeps): App {
     wordId: null,
     words: { filter: "all", term: "", limit: LIST_PAGE },
     peek: null,
+    confirm: null,
   };
   const today = (): string => E.dayKey(new Date(deps.clock.now()));
   const catalog = createCatalog({ S, save, setFiles: deps.setFiles, toast: (t) => toaster.toast(t) });
@@ -171,6 +175,7 @@ export function createApp(deps: AppDeps): App {
     words: createWords(c, run),
     peek: createPeek(c),
     stats: createStatistics(c),
+    settings: createSettings(c),
     time,
     debug: deps.debug ? createDebug(c, deps.debug, updateCheck) : null,
   };
