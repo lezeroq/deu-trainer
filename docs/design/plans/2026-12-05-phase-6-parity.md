@@ -134,9 +134,9 @@ Stated once here; tasks refer to them by number. Decisions 1–9 are the lead's;
 11. **The reference run.** `E2E_REF=1` marks the run against `main`'s build: its page is the folder (`""`), the
     accessibility audit is off (as on the old page today), checks of the new page only (`next.html`'s navigation
     under the service worker, the last section until Task 8, Words' send of a waiting swipe at the press of a tap
-    elsewhere, which `app.js` does not do: IMPLEMENTATION.md, "The screens") are skipped, and a failed check does not fail the
-    exit status: every problem goes to `problems.json` as on any run, and `make parity` reports each problem that
-    one run has and the other has not as a difference of kind `check`. A crash still fails it.
+    elsewhere, which `app.js` does not do: IMPLEMENTATION.md, "The screens") are skipped, and a failed check does
+    not fail the exit status: every problem goes to `problems.json` as on any run, and `make parity` reports each
+    problem that one run has and the other has not as a difference of kind `check`. A crash still fails it.
 12. **Masks.** The test reads `VERSION` from `<web>/deu-trainer/js/version.js` at start. At each shot it records
     the rectangles of the elements whose own text contains `VERSION` (the About line of Settings, also after the
     update's `VERSION-2`); both builds' versions are 10 hex characters, so only the glyphs differ. No other pixel
