@@ -262,15 +262,6 @@
 </section>
 
 <style>
-  /* app.js drew this screen anew at every command, so the browser's scroll anchoring had nothing to hold: the page
-     kept its scroll, and when a message above went (a Delete tapped further down) what was below moved up by its
-     height. This screen changes in place, so none of its parts is an anchor and the page keeps its scroll too. */
-  .subhead,
-  #sets-msg,
-  .set-block,
-  .group {
-    overflow-anchor: none;
-  }
   .set-block {
     display: flex;
     flex-direction: column;

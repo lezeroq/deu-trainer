@@ -204,3 +204,15 @@ Beyond that:
   message replaces the question); `app.js` also scrolled when it started. The end state is the same. The built-in
   sets that load in the background after the first screen do not scroll Sets to the top; `app.js`'s draw after
   them did, while a message showed.
+- Scroll anchoring is off for the page (`html { overflow-anchor: none }` in `src/styles/base.css`, a rule beyond
+  `app.css`). `app.js` replaced the bars and the view at every draw, so no anchor survived a draw: the page kept its
+  scroll and what was below a part that changed moved with it (a Sets message that went, as a Delete further down is
+  tapped, moved the sets below it up by its height). The screens here change in place, where Chrome's anchoring would
+  hold the content still instead; with it off the page moves as `app.js`'s did. Safari has no scroll anchoring, so
+  there the rule changes nothing.
+- Words sends what is still waiting before the next command: a full swipe's action (waiting 200 ms for the row to
+  slide out) at the press of a tap elsewhere (its `pointerdown`), at a click, at the browser's back or when the list
+  goes; a search typed (waiting 150 ms) at a click or the browser's back. `app.js` sent neither early: its timers
+  acted when their time was up, whatever happened meanwhile, and its screen was drawn anew after them. Only the order
+  within those 200 ms differs, which nobody sees; the toast's undo is the exception that waits, as on `app.js`. The
+  browser test checks the send at the press on `next.html` only (Decision 11 of the phase-6 plan).
