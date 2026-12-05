@@ -2000,38 +2000,51 @@ if (has("settings")) {
     );
   check(atEnd, "back in the foreground the calendar shows its end again");
 }
-// The time on the statistics is read when the screen is drawn (app.js's viewStats): time spent since (a tap on a
-// heading, which draws nothing) shows only at the next draw, not when a toast goes. A page whose clock moves; the
-// day's time is put just short of a minute, so the tap's half second goes over it.
-if (has("words")) {
-  const p = await newPage({ tick: true, name: "statistics' time" });
+// The time on Home and on the statistics is read when the screen is drawn (app.js's viewHome, viewStats): time spent
+// since (a tap on a heading, which draws nothing) shows only at the next draw, not when a toast goes. A page whose
+// clock moves: a word marked known raises a toast for 6 s, the screen is drawn from its tab with the day's time at 0,
+// then the time is put just short of a minute, so the tap's half second goes over it. Again with the next word, at
+// most three times, until the toast still shows at the tap (a slow machine).
+async function timeStays(name, tab, ready, heading) {
+  const p = await newPage({ tick: true, name: `${name}'s time` });
   await p.goto(APP + "?debug", { waitUntil: "networkidle0" });
   await p.waitForSelector("#modal .welcome");
   await p.$eval('[data-act="welcome-on"]', (el) => el.click());
   await p.waitForFunction(() => document.querySelector("#modal").hidden && window.da1.order().length > 0);
-  const id = await p.evaluate(() => window.da1.order()[0]);
-  await p.$eval('[data-act="go"][data-tab="words"]', (el) => el.click());
-  await p.waitForSelector(`[data-act="open-word"][data-id="${id}"]`);
-  await p.$eval(`[data-act="open-word"][data-id="${id}"]`, (el) => el.click());
-  await p.waitForSelector('[data-act="know"]');
-  await p.$eval('[data-act="know"]', (el) => el.click()); // a toast for 6 s
-  await p.waitForSelector("#toast.show");
-  await (await p.$('[data-act="go"][data-tab="stats"]')).tap();
-  await p.waitForSelector(".cal");
-  const timeText = () => p.$eval(".kpis b", (el) => el.textContent.trim());
-  const drawn = await timeText();
+  const ids = await p.evaluate(() => window.da1.order().slice(0, 3));
   const td = await p.evaluate(() => window.da1.today());
-  await p.evaluate((d) => (window.da1.state.days[d].ms = 59_800), td);
-  await sleep(500);
-  await (await p.$("h2")).tap();
-  const ms = await p.evaluate((d) => window.da1.state.days[d].ms, td);
-  const showing = !!(await p.$("#toast.show"));
-  await p.waitForFunction(() => !document.querySelector("#toast.show"), { timeout: 8000 });
+  const setTime = (ms) => p.evaluate((d, v) => (window.da1.state.days[d].ms = v), td, ms);
+  const timeText = () => p.$eval(".kpis b", (el) => el.textContent.trim());
+  let r = null;
+  for (const id of ids) {
+    await p.$eval('[data-act="go"][data-tab="words"]', (el) => el.click());
+    if (await p.$('[data-act="close-word"]')) await p.$eval('[data-act="close-word"]', (el) => el.click());
+    await p.waitForSelector(`[data-act="open-word"][data-id="${id}"]`);
+    await p.$eval(`[data-act="open-word"][data-id="${id}"]`, (el) => el.click());
+    await p.waitForSelector('[data-act="know"]');
+    await p.$eval('[data-act="know"]', (el) => el.click()); // a toast for 6 s
+    await p.waitForSelector("#toast.show");
+    await setTime(0);
+    await (await p.$(`[data-act="go"][data-tab="${tab}"]`)).tap();
+    await p.waitForSelector(ready);
+    const drawn = await timeText();
+    await setTime(59_800);
+    await sleep(500);
+    await (await p.$(heading)).tap();
+    const ms = await p.evaluate((d) => window.da1.state.days[d].ms, td);
+    r = { drawn, ms, showing: !!(await p.$("#toast.show")) };
+    await p.waitForFunction(() => !document.querySelector("#toast.show"), { timeout: 8000 });
+    if (r.showing) break;
+  }
   check(
-    showing && ms >= 60_000 && drawn === "0 мин" && (await timeText()) === drawn,
-    `statistics: the time drawn stays when a toast goes (${drawn}, now ${ms} ms)`,
+    r.showing && r.ms >= 60_000 && r.drawn === "0 мин" && (await timeText()) === r.drawn,
+    `${name}: the time drawn stays when a toast goes (${r.drawn}, now ${r.ms} ms)`,
   );
   await p.close();
+}
+if (has("words")) {
+  await timeStays("home", "learn", ".queue", ".queue h2");
+  await timeStays("statistics", "stats", ".cal", "h2");
 }
 const sq = await page.$$('.cal [data-act="cal"]');
 await sq[sq.length - 10].evaluate((el) => el.click());

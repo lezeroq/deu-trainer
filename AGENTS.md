@@ -67,7 +67,7 @@ The lead reviews every result before it goes live and sends it back to the same 
 | `src/ui/App.svelte`, `context.ts`, `i18n.svelte.ts`     | The shell: bars, view, toast, banner, modal, peek, document listeners; the app as context; the live language     |
 | `src/ui/text.ts`, `layout.ts`, `icons.ts`               | Text from the app's codes and values; classes from what an exercise shows; the icons as data                     |
 | `src/ui/screens/`, `exercises/`, `parts/`               | One component per screen, per exercise type, per piece shared by screens (badge, sheet, example, forms…)         |
-| `src/ui/actions/`                                       | The keyboard map, the swipe, the search's debounce, focus, the viewport, the page's moves, the export's file     |
+| `src/ui/actions/`                                       | The keyboard map, the swipe, the search's debounce, focus, the viewport, the page's moves, the export, the draws |
 | `src/styles/tokens.css`, `base.css`                     | Colours, radii, text sizes and gaps as custom properties; the page and the pieces several components share       |
 | `src/main.ts`, `src/version.d.ts`                       | Composes data, platform, app and ui for `next.html`; `window.da1` with `?debug`; `js/version.js` at run time     |
 | `app/js/app.js`                                         | UI, routing, Sets screen, time tracking, speech, service worker, `?debug` helpers                                |
