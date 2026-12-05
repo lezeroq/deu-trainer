@@ -18,7 +18,7 @@
 // against main's build (`make main-app`): the checks of the new page only are skipped, and a failed check does not
 // fail the exit status (only a crash does). Each run also writes <screenshot-dir>/layout.json (the boxes of the
 // visible elements, the rectangles that show the version and the version itself, at each screenshot) and
-// problems.json.
+// problems.json, and da1.json (the readings of every ?debug helper, `dump`).
 //
 // The app is opened with ?debug, which exposes window.da1 (jump a word to a level, shift the clock, fake
 // history, read the current exercise) so that every level can be reached and answered on purpose.
@@ -49,8 +49,9 @@ fs.mkdirSync(OUT, { recursive: true });
 
 /* ---------------- the test servers ---------------- */
 
-// A set file served by the test, same origin (relative link) and cross-origin; `served.v` picks its version.
-const served = { v: 1, hits: 0 };
+// A set file served by the test, same origin (relative link) and cross-origin; `served.v` picks its version. With
+// `served.bump` the build is a new version: sw.js and js/version.js are answered with VERSION-2 for VERSION.
+const served = { v: 1, hits: 0, bump: false };
 function servedSet(v) {
   const words = [
     {
@@ -88,6 +89,10 @@ function serveStatic(req, res) {
     served.hits++;
     res.writeHead(200, { "content-type": "application/json", "cache-control": "max-age=3600" });
     return res.end(servedSet(served.v));
+  }
+  if (served.bump && ["/deu-trainer/sw.js", "/deu-trainer/js/version.js"].includes(url.pathname)) {
+    res.writeHead(200, { "content-type": TYPES[".js"] });
+    return res.end(fs.readFileSync(path.join(WEB, url.pathname), "utf8").replaceAll(VERSION, VERSION + "-2"));
   }
   if (url.pathname === "/") {
     res.writeHead(200, { "content-type": "text/html" });
@@ -3687,6 +3692,149 @@ async function dump(p, label) {
   }
 }
 
+/* ---------------- the service worker: install, offline, navigation, update ---------------- */
+
+// On the main page, which the service worker controls since the first start (Decision 6 of the phase-6 plan): the
+// install (one cache, holding every file of sw.js's list), every address of the app opened under it online and
+// offline, then a new version of the build (`served.bump`): the foreground check finds it, the banner shows, its
+// button reloads into the new version with the progress as it was, which starts offline. On the branch's build
+// the folder and index.html are the old page and next.html and next the new one (until phase 7); main's has no
+// next.html. The last section on the main page: `served.bump` stays set, so whatever follows meets VERSION-2.
+{
+  // a version in a message is the run's own: "<VERSION>", so both runs' messages are the same
+  const unversioned = (v) => String(v).replaceAll(VERSION, "<VERSION>");
+  const list = JSON.parse(
+    /const ASSETS = (\[[\s\S]*?\]);/.exec(fs.readFileSync(path.join(WEB, "deu-trainer/sw.js"), "utf8"))[1],
+  ).map((u) => new URL(u, BASE).href);
+  const cached = await page.evaluate(async (urls) => {
+    const keys = await caches.keys();
+    const cache = keys.length === 1 ? await caches.open(keys[0]) : null;
+    const missing = [];
+    for (const u of urls) if (!(await cache?.match(u))) missing.push(u);
+    return { keys, missing };
+  }, list);
+  check(
+    JSON.stringify(cached.keys) === JSON.stringify(["da1-" + VERSION]) && !cached.missing.length,
+    "the service worker installed one cache, da1-<VERSION>, with every file of its list " +
+      `(${unversioned(cached.keys)}${cached.missing.length ? `; not ${cached.missing}` : ""})`,
+  );
+
+  // the module scripts of the page shown: /js/index-… the old page, /js/next-… the new one (main: js/app.js)
+  const scripts = () => page.$$eval('script[type="module"]', (els) => els.map((el) => el.src)).catch(() => []);
+  const ownScript = PAGE ? "/js/next-" : REF ? "/js/app.js" : "/js/index-";
+  // An address of the app: it opens, the service worker controls it and the home screen shows (Chrome's error page
+  // has no navigator.serviceWorker); whether it did, and its scripts.
+  const opens = async (at) => {
+    const loaded = await page.goto(BASE + at + "?debug", { waitUntil: "domcontentloaded" }).then(
+      () => true,
+      () => false,
+    );
+    const home =
+      loaded &&
+      (await page.waitForSelector(".kpis", { timeout: 8000 }).then(
+        () => true,
+        () => false,
+      ));
+    const controlled = await page.evaluate(() => !!navigator.serviceWorker?.controller).catch(() => false);
+    return { app: home && controlled, scripts: await scripts() };
+  };
+  for (const how of ["online", "offline"]) {
+    await page.setOfflineMode(how === "offline");
+    for (const at of ["", "index.html"]) {
+      const r = await opens(at);
+      const name = at || "the folder";
+      check(r.app, `${name} opens the app under the service worker, ${how}`);
+      if (!REF)
+        check(
+          r.scripts.some((s) => s.includes("/js/index-")),
+          `… ${name} is the old page, ${how}`,
+        );
+    }
+    if (!REF)
+      for (const at of ["next.html", "next"]) {
+        const r = await opens(at);
+        check(
+          r.app && r.scripts.some((s) => s.includes("/js/next-")),
+          `${at} under the service worker is the new interface, ${how}`,
+        );
+      }
+  }
+  await page.setOfflineMode(false);
+  await page.goto(APP + "?debug", { waitUntil: "networkidle0" });
+  await page.waitForSelector(".kpis");
+
+  // the update: the foreground check an hour after the last one asks for sw.js, which is a new version now (the
+  // registration may still be on its way after the load: asked again until the check is counted)
+  served.bump = true;
+  const c0 = await page.evaluate(() => window.da1.updateChecks());
+  await page
+    .waitForFunction(
+      (c) => {
+        if (window.da1.updateChecks() > c) return true;
+        window.da1.updateChecks(61 * 60 * 1000);
+        document.dispatchEvent(new Event("visibilitychange"));
+        return window.da1.updateChecks() > c;
+      },
+      { polling: 250, timeout: 10000 },
+      c0,
+    )
+    .catch(() => {});
+  const banner = await page
+    .waitForFunction(
+      () => {
+        const el = document.querySelector("#update");
+        return !!el && !el.hidden && !!el.querySelector('[data-act="update-reload"]');
+      },
+      { timeout: 10000 },
+    )
+    .then(
+      () => true,
+      () => false,
+    );
+  check(banner, "a new version shows the update banner");
+  await shot("update-banner");
+  const tick = await page.evaluate(() => window.da1.state.learn.tick);
+  if (banner)
+    await Promise.all([
+      page.waitForNavigation({ waitUntil: "networkidle0", timeout: 15000 }),
+      page.$eval('[data-act="update-reload"]', (el) => el.click()),
+    ]);
+  await page.waitForSelector(".kpis");
+  // the old cache goes when the new version activates, which may end just after the reload
+  const newCache = await page
+    .waitForFunction(
+      async (v) => JSON.stringify(await caches.keys()) === JSON.stringify([`da1-${v}-2`]),
+      { polling: 100, timeout: 5000 },
+      VERSION,
+    )
+    .then(
+      () => true,
+      () => false,
+    );
+  check(newCache, `the reload is the new version (${unversioned(await page.evaluate(() => caches.keys()))})`);
+  check(
+    (await scripts()).some((s) => s.includes(ownScript)),
+    `… the same page (${ownScript})`,
+  );
+  check((await page.evaluate(() => window.da1.state.learn.tick)) === tick, "… with the progress as it was");
+  await click('[data-act="go"][data-tab="settings"]');
+  await page.waitForSelector(".about .mono");
+  const about = await text(".about .mono");
+  check(about.includes(VERSION + "-2"), `Settings' about line shows the new version (${unversioned(about)})`);
+  await page.$eval(".about", (el) => el.scrollIntoView({ block: "center" }));
+  await shot("update-settings");
+  await click('[data-act="go"][data-tab="learn"]');
+  await page.setOfflineMode(true);
+  await page.reload({ waitUntil: "domcontentloaded" });
+  const offlineHome = await page.waitForSelector(".kpis", { timeout: 8000 }).then(
+    () => true,
+    () => false,
+  );
+  if (offlineHome) await click('[data-act="start"][data-mode="learn"]');
+  check(offlineHome && !!(await current()), "the new version starts offline");
+  await page.setOfflineMode(false);
+}
+
 /* ---------------- the page of the new interface ---------------- */
 
 // The old page's run only (the next pass is the other page; main's build, E2E_REF, has no next.html). next.html
@@ -3695,9 +3843,8 @@ async function dump(p, label) {
 // seeds it). With ?debug both pages give the same `da1` helpers; once every built-in set is loaded on both, they
 // must read the same (the fixture has a due word, so `state` also shows that the new home wakes due words as the
 // old one does), and again after the same writing helpers on both (setLevel, again, shiftDays, restAll), with their
-// exports. A console error or a crash on either page is a problem. Then the main page, which the old app's service
-// worker controls, opens next.html, online and offline: the service worker answers it with next.html itself, not
-// with the old page.
+// exports. A console error or a crash on either page is a problem. (Which page each address opens under the service
+// worker is the service worker's section's.)
 if (!PAGE && !REF) {
   const fixture = JSON.parse(fs.readFileSync(new URL("fixtures/progress-v2.json", import.meta.url)));
   const open = async (path) => {
@@ -3767,43 +3914,8 @@ if (!PAGE && !REF) {
       `next.html?debug: after setLevel, again, shiftDays and restAll, da1.${k} as on the old page${diff}`,
     );
   }
-  // the new interface's page loads its own bundle (js/next-*.js), the old one js/index-*.js
-  const isNext = (p) =>
-    p.$$eval('script[type="module"]', (els) => els.some((el) => el.src.includes("/js/next-"))).catch(() => false);
-  check(await isNext(next), "next.html is the new interface's page");
   await old.close();
   await next.close();
-
-  // The test server redirects next.html to next as the host does, so the service worker precached a redirected
-  // copy; a navigation that fails (a redirected answer is a network error) is a failed check, not a crash.
-  const nextUnderSw = async (go) => {
-    const loaded = await go().then(
-      () => true,
-      () => false,
-    );
-    // Chrome's error page has no navigator.serviceWorker
-    const controlled = await page.evaluate(() => !!navigator.serviceWorker?.controller).catch(() => false);
-    return loaded && controlled && (await isNext(page));
-  };
-  check(
-    await nextUnderSw(() => page.goto(BASE + "next.html?debug", { waitUntil: "networkidle0" })),
-    "next.html under the service worker is the new interface",
-  );
-  await page.setOfflineMode(true);
-  check(await nextUnderSw(() => page.reload({ waitUntil: "domcontentloaded" })), "… also offline");
-  check(
-    await nextUnderSw(() => page.goto(BASE + "next?debug", { waitUntil: "domcontentloaded" })),
-    "… also at next, where the host redirects next.html to",
-  );
-  // index.html, which the host redirects to the folder, is the old page under the service worker too
-  const isOld = (p) =>
-    p.$$eval('script[type="module"]', (els) => els.some((el) => el.src.includes("/js/index-"))).catch(() => false);
-  const loaded = await page.goto(BASE + "index.html?debug", { waitUntil: "domcontentloaded" }).then(
-    () => true,
-    () => false,
-  );
-  check(loaded && (await isOld(page)), "… and index.html, offline, is the old page");
-  await page.setOfflineMode(false);
 }
 
 await finish();
