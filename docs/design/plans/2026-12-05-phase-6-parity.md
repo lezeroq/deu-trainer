@@ -143,7 +143,9 @@ Stated once here; tasks refer to them by number. Decisions 1–9 are the lead's;
     block then turns transitions and animations off) and hides the caret (`caret-color: transparent` on every
     element, added by the injected script). A shot 250 ms after a tap can catch a fade or a slide mid-way, and the
     caret blinks: both make pixel differences that are timing, not parity. The transitions themselves are rules
-    moved byte for byte (`tools/ui/css.test.ts`). CI's `make e2e-run` runs without it.
+    moved byte for byte (`tools/ui/css.test.ts`). Under `E2E_STILL` Chrome also runs with `--disable-partial-raster`,
+    which changes how frames are rastered, not what is compared, and applies equally to both runs. CI's
+    `make e2e-run` runs without it.
 14. **Determinism is proven before any comparison counts:** two reference runs on `main`'s build, and two runs of
     `next.html`, give byte-identical screenshots and identical `texts.json`, `layout.json` and `problems.json`
     (Task 1), and `e2e_parity.mjs` finds 0 differences between two runs of the same build (Task 2). A shot that

@@ -142,6 +142,7 @@ const firstWords = words.filter((w) => w.set === defaultSet.id);
 // use of `Date` is the real one. `Math.random` is mulberry32 from `seed`. With `still` no element shows a caret.
 function determinism({ now, seed, still, tick }) {
   const Real = Date;
+  // with `tick` the clock restarts at `now` in every new document (a reload or a navigation goes back to it)
   const start = performance.now();
   const clock = tick ? () => now + Math.floor(performance.now() - start) : () => now;
   class Frozen extends Real {
@@ -190,13 +191,16 @@ async function prepare(p, opts = {}) {
 }
 const problems = [];
 // What every page reports: console errors, crashes and failed responses; `label` names a page other than the main
-// one in its problems.
-function watch(p, label = "") {
+// one in its problems. A load that fails without an answer (`net::…`) is the main page's `requestfailed` handler's;
+// on the other pages (`net`) its console line is reported, unless it is a navigation cut short (`net::ERR_ABORTED`).
+function watch(p, label = "", { net = false } = {}) {
   const at = label ? ` (${label})` : "";
   p.on("console", (m) => {
+    const t = m.text();
     // a failed response is reported (or allowed) by the "response" handler below
-    if (m.type() === "error" && !m.text().startsWith("Failed to load resource"))
-      problems.push(`console${at}: ${m.text()}`);
+    const failedLoad = t.startsWith("Failed to load resource");
+    const netFailure = failedLoad && t.includes("net::") && !t.includes("net::ERR_ABORTED");
+    if (m.type() === "error" && (!failedLoad || (net && netFailure))) problems.push(`console${at}: ${t}`);
   });
   p.on("pageerror", (e) => problems.push(`pageerror${at}: ${e.message}`));
   // the test asks for one missing set file on purpose; any other failed response is a problem
@@ -216,7 +220,7 @@ const browser = await puppeteer.launch({
 async function newPage(opts = {}) {
   const p = await (await browser.createBrowserContext()).newPage();
   await prepare(p, opts);
-  watch(p, opts.name ?? "page");
+  watch(p, opts.name ?? "page", { net: true });
   return p;
 }
 const page = await browser.newPage();
@@ -270,9 +274,11 @@ function a11yProblems() {
 }
 
 // The layout at a screenshot, in the page: every visible element of the body (a client rect that is not empty, not
-// `visibility: hidden`) outside svg, script, style and noscript, in document order, as its key
-// (tag#id.class[data-act="…"]), its text (trimmed, 80 characters) and its box; and the rectangles of the elements
-// whose own text shows `version` (masked in the pixel comparison). Boxes in page coordinates, whole pixels.
+// `visibility: hidden`) outside svg, script, style, noscript and a toast that has gone (opacity 0, as the text leaves
+// it out), in document order, as its key (tag#id.class[data-act="…"], the classes sorted), its text (trimmed, 80
+// characters) and its box; and the rectangles of the version's glyphs (`version` in an element's own text; a suffix
+// such as "-2" stays outside), masked in the pixel comparison. Boxes and masks in page coordinates, whole pixels
+// (masks rounded outward); `scrollX`/`scrollY` say where a viewport shot's image starts (a full-page one at 0).
 function layoutOf(version) {
   const box = (r) => ({
     x: Math.round(r.left + scrollX),
@@ -280,6 +286,11 @@ function layoutOf(version) {
     w: Math.round(r.width),
     h: Math.round(r.height),
   });
+  const outward = (r) => {
+    const x = Math.floor(r.left + scrollX);
+    const y = Math.floor(r.top + scrollY);
+    return { x, y, w: Math.ceil(r.right + scrollX) - x, h: Math.ceil(r.bottom + scrollY) - y };
+  };
   const visible = (el) => {
     const r = el.getBoundingClientRect();
     return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden";
@@ -287,17 +298,26 @@ function layoutOf(version) {
   const keyOf = (el) =>
     el.tagName.toLowerCase() +
     (el.id ? "#" + el.id : "") +
-    [...el.classList].map((c) => "." + c).join("") +
+    [...el.classList]
+      .sort()
+      .map((c) => "." + c)
+      .join("") +
     (el.dataset?.act ? `[data-act="${el.dataset.act}"]` : "");
   const boxes = [];
   const masks = [];
   for (const el of document.body.querySelectorAll("*")) {
-    if (el.closest("svg, script, style, noscript") || !visible(el)) continue;
+    if (el.closest("svg, script, style, noscript, #toast:not(.show)") || !visible(el)) continue;
     boxes.push({ key: keyOf(el), text: el.textContent.trim().slice(0, 80), ...box(el.getBoundingClientRect()) });
-    const own = [...el.childNodes].filter((c) => c.nodeType === Node.TEXT_NODE).map((c) => c.textContent);
-    if (own.join("").includes(version)) masks.push(box(el.getBoundingClientRect()));
+    for (const t of el.childNodes) {
+      const at = t.nodeType === Node.TEXT_NODE ? t.data.indexOf(version) : -1;
+      if (at < 0) continue;
+      const range = document.createRange();
+      range.setStart(t, at);
+      range.setEnd(t, at + version.length);
+      for (const r of range.getClientRects()) masks.push(outward(r));
+    }
   }
-  return { boxes, masks };
+  return { scrollX: Math.round(scrollX), scrollY: Math.round(scrollY), boxes, masks };
 }
 
 let n = 0;
@@ -321,7 +341,7 @@ const shot = async (name, full = false) => {
     else if (gone) gone.setAttribute("style", style);
     return visible;
   });
-  layouts[`${name}#${shots[name]}`] = await page.evaluate(layoutOf, VERSION);
+  layouts[`${name}#${shots[name]}`] = { full, ...(await page.evaluate(layoutOf, VERSION)) };
   if (PAGE) for (const p of await page.evaluate(a11yProblems)) problems.push(`a11y (${name}): ${p}`);
 };
 const click = async (sel) => {
