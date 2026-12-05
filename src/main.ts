@@ -30,7 +30,7 @@ const app = createApp({
   debug: DEBUG ? clock : null,
 });
 if (app.debug) (window as Window & { da1?: DebugApi }).da1 = app.debug;
-void app.boot().then(() => app.shell.route(location.hash));
+void app.boot(location.hash); // ui routes on every hashchange after it
 
 const target = document.getElementById("app");
 if (!target) throw new Error("#app is missing");

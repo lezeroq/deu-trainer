@@ -1,6 +1,7 @@
 // The app over data and the ports (Decision 3 of the phase-4 plan): createApp builds the context every module gets
 // and the modules; `boot` is app.js's boot without the browser's part (theme, language, navigator.storage.persist,
-// the service worker and the first route, which main.ts and ui do).
+// the service worker, which main.ts and ui do). It routes to the address it is given where app.js's boot routes, so
+// the first change signal comes on the tab the page opened on (Decision 9: only home and the statistics wake).
 import * as E from "../domain/engine.ts";
 import * as SE from "../domain/sets.ts";
 import { createCatalog, fileTitle } from "./catalog.ts";
@@ -29,7 +30,7 @@ import { createWords, LIST_PAGE } from "./words.ts";
 import type { Words } from "./words.ts";
 
 export interface App {
-  boot(): Promise<void>;
+  boot(hash: string): Promise<void>; // `hash`: location.hash at start; a failed start routes nowhere
   shell: Shell;
   run: Run;
   home: Home;
@@ -102,7 +103,7 @@ export function createApp(deps: AppDeps): App {
     hub.changed();
   };
 
-  async function boot(): Promise<void> {
+  async function boot(hash: string): Promise<void> {
     let index, added;
     try {
       [index, added] = await Promise.all([deps.setFiles.loadIndex(), deps.addedSets.loadAddedSets()]);
@@ -155,6 +156,7 @@ export function createApp(deps: AppDeps): App {
       if (had !== state.voice) hub.changed();
     });
     state.status = "ready";
+    shell.route(hash); // the first change signal
     if (!catalog.allLoaded)
       deps.timers.after(300, () => {
         catalog
@@ -166,7 +168,6 @@ export function createApp(deps: AppDeps): App {
             hub.changed();
           });
       });
-    hub.changed();
   }
 
   const shell = createShell(c, time, updateCheck);

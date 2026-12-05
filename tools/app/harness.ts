@@ -27,6 +27,7 @@ export interface HarnessOptions {
   debug?: boolean; // ?debug (default true)
   voice?: boolean; // a German voice (default true)
   links?: Record<string, FetchedSet>; // what a fetch of a URL or path answers, before the built-in files
+  hash?: string; // the address's hash the app starts on (default "": learn)
 }
 
 export interface H {
@@ -175,8 +176,7 @@ export async function harness(o: HarnessOptions = {}): Promise<H> {
             },
           },
   });
-  await app.boot();
-  app.shell.route("");
+  await app.boot(o.hash ?? "");
 
   return {
     app,

@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import * as SE from "../../src/domain/sets.ts";
 import type { AddedSet } from "../../src/domain/types.ts";
-import { sample } from "../test-helpers.ts";
+import { ago, memory, sample, TODAY, word } from "../test-helpers.ts";
 import type { SetFileJson } from "../test-helpers.ts";
 import { harness, settle } from "./harness.ts";
 
@@ -99,6 +99,29 @@ test("a failing index or enabled set fails the start; a failing other set does n
   assert.equal(other.app.debug!.allLoaded(), true);
   assert.equal(other.app.debug!.sets()[1]!.loaded, false);
   assert.equal(other.value(other.app.shell.state).status, "ready");
+});
+
+test("started on another tab, due words keep their day and nothing is written; home wakes them (boot, route, viewHome)", async () => {
+  const id = "kurs-herbst:wohnung";
+  const learn = { tick: 3, last: null, progress: { [id]: word(5, { iv: 3, due: TODAY, ...memory(ago(3)) }) } };
+  const storage = { "da1:v2:settings": '{"sets":{"kurs-herbst":true}}', "da1:v2:learn": JSON.stringify(learn) };
+  for (const hash of ["#words", "#settings", "#sets", "#drills"]) {
+    const h = await harness({ storage, hash });
+    assert.equal(h.value(h.app.shell.state).tab, hash.slice(1));
+    assert.equal(h.S.learn.progress[id]!.due, TODAY, hash);
+    h.timers.advance(300); // the other sets load and notify
+    await settle();
+    assert.equal(h.S.learn.progress[id]!.due, TODAY, hash);
+    assert.deepEqual(h.writes, [], hash);
+    h.app.shell.route("#learn");
+    assert.equal(h.S.learn.progress[id]!.due, null, hash);
+  }
+  // a failed start routes nowhere (boot returns before route), and no word wakes
+  const index = { "data/sets/index.json": { kind: "http", status: 500 } } as const;
+  const failed = await harness({ storage, hash: "#words", links: index });
+  assert.equal(failed.value(failed.app.shell.state).status, "failed");
+  assert.equal(failed.value(failed.app.shell.state).tab, "learn");
+  assert.equal(failed.S.learn.progress[id]!.due, TODAY);
 });
 
 test("without IndexedDB the start goes on with the built-in sets (boot, loadAddedSets)", async () => {
