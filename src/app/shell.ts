@@ -96,7 +96,7 @@ export function createShell(c: Ctx, time: TimeTracker, updateCheck: UpdateCheck)
   const view = hub.view((): ShellView => ({
     status: state.status,
     tab: state.tab,
-    focus: false,
+    focus: !!state.run,
     welcome: state.welcome
       ? { sets: defaults().map((e) => ({ id: e.id, title: e.title, count: e.count || 0 })) }
       : null,
@@ -110,6 +110,7 @@ export function createShell(c: Ctx, time: TimeTracker, updateCheck: UpdateCheck)
   function route(hash: string): void {
     const tab = hash.replace("#", "");
     state.tab = TABS.includes(tab as Tab) ? (tab as Tab) : "learn";
+    state.run = null; // a run ends without saving (close-run saves)
     hub.changed();
   }
 
@@ -132,12 +133,13 @@ export function createShell(c: Ctx, time: TimeTracker, updateCheck: UpdateCheck)
       hub.changed();
     },
     // app.js's two visibilitychange listeners in their order: hidden, time tracking saves and starts a new gap;
-    // visible, the service worker is asked each time, then the counted check, then the views are drawn again.
+    // visible, the service worker is asked each time, then the counted check, then the views are drawn again
+    // unless a run is open.
     visibility(visible) {
       if (!visible) return time.hidden();
       if (c.deps.updates.registered()) c.deps.updates.update();
       updateCheck.check();
-      hub.changed(); // the run joins in Task 5: no notification while a run is open
+      if (!state.run) hub.changed();
     },
     updateReady() {
       state.update = true;

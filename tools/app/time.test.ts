@@ -114,6 +114,14 @@ test("back in the foreground the views are notified unless a run is open (visibi
   h.app.shell.route("#words");
   h.app.shell.visibility(true);
   assert.equal(seen.count(), 3);
+  // a run is open: nothing is drawn again (app.js: `if (!ui.run) render()`), so nothing wakes either
+  h.app.shell.route("#learn");
+  h.app.run.start("learn");
+  const n = seen.count();
+  h.S.learn.progress[id] = word(5, { iv: 3, due: TODAY, ...memory(ago(3)) });
+  h.app.shell.visibility(true);
+  assert.equal(seen.count(), n);
+  assert.equal(h.S.learn.progress[id].due, TODAY);
   seen.stop();
 });
 

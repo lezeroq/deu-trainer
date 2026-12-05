@@ -62,13 +62,28 @@ test("a toast lasts 2.4 s, one with an action 6 s; a new one replaces it and its
   assert.equal(seen.at(-1), null); // the timer's end is shown
   stop();
 
-  // the toast itself; a toast with a button names it in `undo` (Task 5's "I know this" toast stands in here)
+  // the toast itself; a toast with a button names it in `undo`: the toast of "I know this"
+  const k = await harness();
+  k.app.run.startOne(k.app.debug!.order()[0]!, "1", "learn");
+  k.app.run.knowNow();
+  const action = k.value(k.app.shell.state).toast!;
+  assert.equal(action.undo, "known");
   const timers = queueTimers();
-  const state = { toast: null } as AppState;
+  const state: AppState = {
+    status: "ready",
+    tab: "learn",
+    welcome: false,
+    toast: null,
+    update: false,
+    voice: true,
+    run: null,
+    hints: new Set(),
+    undo: null,
+    lastSentence: new Map(),
+  };
   let changed = 0;
   const t = createToaster({ state, timers, changed: () => changed++ });
   const plain: Toast = { code: "error.load" };
-  const action = { code: "error.load", undo: "known" } as unknown as Toast;
   t.toast(action);
   timers.advance(TOAST_MS);
   assert.equal(state.toast, action);

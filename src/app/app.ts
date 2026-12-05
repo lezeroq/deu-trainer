@@ -9,6 +9,8 @@ import type { AppDeps, AppState, Ctx } from "./context.ts";
 import { createDebug } from "./debug.ts";
 import type { DebugApi } from "./debug.ts";
 import { createHub } from "./observable.ts";
+import { createRun } from "./run.ts";
+import type { Run } from "./run.ts";
 import { createShell, createToaster, createUpdateCheck } from "./shell.ts";
 import type { Shell } from "./shell.ts";
 import { createTime } from "./time.ts";
@@ -17,6 +19,7 @@ import type { Time } from "./time.ts";
 export interface App {
   boot(): Promise<void>;
   shell: Shell;
+  run: Run;
   time: Time;
   debug: DebugApi | null; // the `da1` helpers, with ?debug only
 }
@@ -25,12 +28,24 @@ export function createApp(deps: AppDeps): App {
   const { store } = deps;
   const S = store.S;
   const save: Ctx["save"] = (...keys) => store.save(...keys);
-  const state: AppState = { status: "loading", tab: "learn", welcome: false, toast: null, update: false, voice: false };
+  const state: AppState = {
+    status: "loading",
+    tab: "learn",
+    welcome: false,
+    toast: null,
+    update: false,
+    voice: false,
+    run: null,
+    hints: new Set(),
+    undo: null,
+    lastSentence: new Map(),
+  };
   const today = (): string => E.dayKey(new Date(deps.clock.now()));
   const catalog = createCatalog({ S, save, setFiles: deps.setFiles, toast: (t) => toaster.toast(t) });
-  // Showing home or the statistics wakes due words (Decision 9): app.js's viewHome and viewStats wake while drawing.
+  // Showing home or the statistics wakes due words (Decision 9): app.js's viewHome and viewStats wake while drawing;
+  // a run fills the screen and shows neither.
   const hub = createHub(() => {
-    if (state.tab === "learn" || state.tab === "stats")
+    if (!state.run && (state.tab === "learn" || state.tab === "stats"))
       E.wake(S.learn, today(), catalog.order, (id) => catalog.trackOf(id));
   });
   const toaster = createToaster({ state, timers: deps.timers, changed: () => hub.changed() });
@@ -133,6 +148,7 @@ export function createApp(deps: AppDeps): App {
   return {
     boot,
     shell: createShell(c, time, updateCheck),
+    run: createRun(c),
     time,
     debug: deps.debug ? createDebug(c, deps.debug, updateCheck) : null,
   };

@@ -1,0 +1,196 @@
+// The exercise of a run and its building (app.js's buildExercise, prepSlot and buildFormGap). An exercise is a union
+// on `screen` over a common base, with app.js's field names; the run changes it in place as the learner answers.
+// The rng is drawn exactly where and in the order app.js draws Math.random (Decision 8 of the phase-4 plan), so the
+// run diff can compare exercises built from the same draws.
+import type { DrillItem } from "../domain/drills.ts";
+import * as X from "../domain/exercises.ts";
+import type { ExerciseId, SentencePart, Verdict } from "../domain/exercises.ts";
+import * as F from "../domain/forms.ts";
+import type { Article, Conj, Slot, Word, WordState } from "../domain/types.ts";
+import type { NoteCode } from "./codes.ts";
+import type { Ctx } from "./context.ts";
+import type { Rng } from "./ports.ts";
+
+// An option of the choice (level 1) or of the forms choice (fc).
+export interface Option {
+  text: string;
+  ok: boolean;
+}
+// Level 2: the blanks with what was filled in; `sel` the blank the next letter goes into.
+export type Vowels = ReturnType<typeof X.blankVowels> & { filled: (string | null)[]; sel: number | null };
+// Levels 3 and 4: `used` holds the tile placed in each slot.
+export type Tiles = ReturnType<typeof X.buildTiles> & { used: (number | null)[] };
+// A sitting of a forms word (DESIGN 11.2): its slots in the order asked, the one asked now, the answers so far,
+// and whether the right form of a wrong answer is shown.
+export interface Sitting {
+  slots: Slot[];
+  i: number;
+  results: { slot: Slot; ok: boolean; given: string | null }[];
+  shown: boolean;
+}
+
+// What every exercise has: `level` the exercise asked for, `step` the word's step when it was built, `forms` a verb
+// with forms, `askArticle` the article is asked too, `article` the one picked, `retried` the one free retry used,
+// `note` the note under the exercise.
+export interface ExerciseBase {
+  id: string;
+  level: ExerciseId;
+  word: Word;
+  step: number;
+  forms: boolean;
+  askArticle: boolean;
+  article: Article | null;
+  retried: boolean;
+  note: NoteCode | null;
+}
+
+export type GapSentence = { idx: number; parts: SentencePart[] };
+
+export type Exercise = ExerciseBase &
+  (
+    | { screen: "0" }
+    | { screen: "1"; options: Option[]; picked: number | null }
+    | { screen: "2"; vowels: Vowels }
+    | { screen: "3" | "4"; tiles: Tiles }
+    | { screen: "5"; sentence: GapSentence; target: string; typed: string | null }
+    | { screen: "5a"; target: string; typed: string | null }
+    | { screen: "fc"; sit: Sitting; slot: Slot; target: string; options: Option[]; picked: number | null }
+    | { screen: "ft"; sit: Sitting; slot: Slot; target: string; typed: string | null; verdict: Verdict | null }
+    | {
+        screen: "fs";
+        sentence: GapSentence | null;
+        slot: Slot;
+        targets: string[];
+        target: string;
+        typedGaps: string[] | null;
+        hintStage: number;
+      }
+    | { screen: "art"; art: ReturnType<typeof X.buildArticleExercise> }
+  );
+
+// A sitting's exercise: the forms choice or the forms typing.
+export type SittingExercise = Extract<Exercise, { screen: "fc" | "ft" }>;
+
+// app.js's shuffle with the rng passed in: the same loop, the same draws.
+export function shuffle<T>(arr: readonly T[], rng: Rng): T[] {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [a[i], a[j]] = [a[j]!, a[i]!];
+  }
+  return a;
+}
+
+// The forms of a forms word: only a forms word is asked fc, ft or fs (app.js reads `word.conj` as it is).
+const conjOf = (word: Word): Conj => word.conj!;
+
+// Builds the exercise `level` of word `id`. `item`: the item of a drill (drills.ts), which says what to ask (forms:
+// one slot).
+export function buildExercise(c: Ctx, id: string, level: ExerciseId, item: DrillItem | null = null): Exercise {
+  const rng = c.deps.rng;
+  const word = c.catalog.mustWord(id);
+  const e = c.S.learn.progress[id];
+  const base: ExerciseBase = {
+    id,
+    level,
+    word,
+    step: e ? e.s : 0,
+    forms: F.isFormsWord(word),
+    askArticle: false,
+    article: null,
+    retried: false,
+    note: null,
+  };
+  let ex: Exercise;
+  if (level === "fc" || level === "ft") {
+    // a sitting: every irregular person once, in random order (DESIGN 11.2)
+    const sit: Sitting = { slots: item?.slot ? [item.slot] : shuffle(word.irr, rng), i: 0, results: [], shown: false };
+    const slot = sit.slots[0]!;
+    const target = conjOf(word)[slot]!;
+    const s: SittingExercise =
+      level === "fc"
+        ? { ...base, screen: "fc", sit, slot, target, options: [], picked: null }
+        : { ...base, screen: "ft", sit, slot, target, typed: null, verdict: null };
+    prepSlot(s, rng);
+    ex = s;
+  } else if (level === "fs") ex = buildFormGap(c, base, e);
+  else if (level === "1") {
+    const d = X.distractor(c.catalog.words, c.catalog.mustIndex(id), rng);
+    const options = shuffle(
+      [{ text: X.withArticle(word), ok: true }].concat(d ? [{ text: X.withArticle(d), ok: false }] : []),
+      rng,
+    );
+    ex = { ...base, screen: "1", options, picked: null };
+  } else if (level === "2") {
+    const bv = X.blankVowels(word.w, rng);
+    ex = { ...base, screen: "2", vowels: { ...bv, filled: bv.blanks.map(() => null), sel: 0 } };
+  } else if (level === "3" || level === "4") {
+    const tl = X.buildTiles(word.w, rng, level === "4");
+    ex = { ...base, screen: level, tiles: { ...tl, used: tl.slots.map(() => null) } };
+  } else if (level === "5") {
+    const list = c.catalog.examples[id] || [];
+    const i = X.pickGapSentence(list, c.state.lastSentence.get(id), rng);
+    if (i < 0) ex = { ...base, screen: "5a", target: word.w, typed: null };
+    else {
+      c.state.lastSentence.set(id, i);
+      const parts = X.parseSentence(list[i]!);
+      ex = { ...base, screen: "5", sentence: { idx: i, parts }, target: parts.find((p) => p.mark)!.mark!, typed: null };
+    }
+  } else if (level === "5a") ex = { ...base, screen: "5a", target: word.w, typed: null };
+  else if (level === X.ART)
+    ex = { ...base, screen: "art", art: X.buildArticleExercise(word) }; // DESIGN 13
+  else ex = { ...base, screen: "0" };
+  ex.askArticle = X.asksArticle(word, ex.screen, c.S.settings.articles);
+  return ex;
+}
+
+// The current question of a sitting: its slot, the right form and, for the forms choice, the options.
+export function prepSlot(ex: SittingExercise, rng: Rng): void {
+  const sit = ex.sit;
+  ex.slot = sit.slots[sit.i]!;
+  ex.target = conjOf(ex.word)[ex.slot]!;
+  ex.note = null;
+  if (ex.screen === "fc") {
+    ex.picked = null;
+    ex.options = F.formOptions({ ...ex.word, conj: conjOf(ex.word) }, rng).map((text) => ({
+      text,
+      ok: X.same(text, ex.target),
+    }));
+  } else {
+    ex.typed = null;
+    ex.verdict = null;
+  }
+}
+
+// Step 8: an example with the form missing (two gaps for a separable verb), rotating over slots and sentences; a
+// word without such a sentence gets one typed form instead.
+function buildFormGap(c: Ctx, base: ExerciseBase, e: WordState | undefined): Exercise {
+  const { id, word } = base;
+  const conj = conjOf(word);
+  const list = c.catalog.examples[id] || [];
+  const pick = F.pickFormSentence(list, conj, {
+    right: e ? e.n - e.w : 0,
+    mistakes: e ? e.f : 0,
+    seed: F.hashSeed(id),
+    avoid: c.state.lastSentence.get(id) ?? -1,
+  });
+  const gaps = { typedGaps: null, hintStage: 0 };
+  if (!pick) {
+    const slots = F.conjSlots(conj);
+    const slot = slots[Math.floor(c.deps.rng() * slots.length)]!;
+    const targets = [conj[slot]!];
+    return { ...base, screen: "fs", slot, targets, target: targets[0]!, sentence: null, ...gaps };
+  }
+  c.state.lastSentence.set(id, pick.idx);
+  const parts = X.parseSentence(list[pick.idx]!);
+  const targets = parts.filter((p) => p.mark !== undefined).map((p) => p.mark);
+  return {
+    ...base,
+    screen: "fs",
+    sentence: { idx: pick.idx, parts },
+    slot: pick.slot,
+    targets,
+    target: targets.join(" … "),
+    ...gaps,
+  };
+}

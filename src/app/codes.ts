@@ -2,10 +2,73 @@
 // a key of the interface strings in src/i18n/, which ui turns into text in the learner's language. The app never
 // returns text and never reads the interface language; the values a message needs travel with it as data
 // (tools/app/codes.test.ts holds every code to the keys).
-export const CODES = ["error.load"] as const;
+export const CODES = [
+  "error.load",
+  // toasts with an undo
+  "known.toast",
+  "card.reset.toast",
+  // the notes under an exercise (Task 6 sets them)
+  "ex.pickArticle",
+  "ex.empty",
+  "ex.form",
+  "ex.synonym",
+  "ex.otherWord",
+  "ex.otherWordNoHint",
+  "ex.forms.wrongForm",
+  "ex.forms.fill",
+  // the feedback sheet: heads, then notes
+  "fb.right",
+  "fb.wrong",
+  "fb.unknown",
+  "sit.right",
+  "sit.wrong",
+  "fb.completed",
+  "fb.entered",
+  "fb.formsEntered",
+  "fb.dropped",
+  "fb.relearn",
+  "sit.passed",
+  "sit.again",
+] as const;
 
 export type Code = (typeof CODES)[number];
 
 // A short message at the bottom of the screen (app.js's toast). One with a button (app.js's `action`) names what
-// it undoes in `undo` and stays longer (shell.ts); the toasts with one come with "I know this" and "Learn again".
-export type Toast = { code: "error.load"; undo?: undefined };
+// it undoes in `undo` and stays longer (shell.ts): "I know this" and "Learn again" (marks.ts). `word` is the word
+// with its article, `days` the rest the word got (ui counts it with tn("days", …)).
+export type Toast =
+  | { code: Extract<Code, "error.load">; undo?: undefined }
+  | { code: Extract<Code, "known.toast">; word: string; days: number; undo: "known" }
+  | { code: Extract<Code, "card.reset.toast">; word: string; undo: "reset" };
+
+// The note under an exercise (app.js's `ex.note`): what the learner is asked to fix before the answer counts.
+export type NoteCode = Extract<
+  Code,
+  | "ex.pickArticle"
+  | "ex.empty"
+  | "ex.form"
+  | "ex.synonym"
+  | "ex.otherWord"
+  | "ex.otherWordNoHint"
+  | "ex.forms.wrongForm"
+  | "ex.forms.fill"
+>;
+
+// The head of the feedback sheet: after an answer, and after a sitting.
+export type SheetHead = Extract<Code, "fb.right" | "fb.wrong" | "fb.unknown" | "sit.right" | "sit.wrong">;
+
+// A note of the feedback sheet, in the order the sheet shows them; `days` is the rest of a word just learned.
+export type SheetNote =
+  | { code: Extract<Code, "fb.completed">; days: number }
+  | {
+      code: Extract<
+        Code,
+        | "ex.forms.wrongForm"
+        | "fb.entered"
+        | "fb.formsEntered"
+        | "fb.dropped"
+        | "fb.relearn"
+        | "sit.passed"
+        | "sit.again"
+      >;
+    };

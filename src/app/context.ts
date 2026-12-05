@@ -7,8 +7,10 @@ import type { Store, Stored } from "../data/store.ts";
 import type { EngineCtx } from "../domain/engine.ts";
 import type { Catalog } from "./catalog.ts";
 import type { Toast } from "./codes.ts";
+import type { Undo } from "./marks.ts";
 import type { Hub } from "./observable.ts";
 import type { Clock, DebugShift, Rng, Speech, Timers, Updates } from "./ports.ts";
+import type { RunState } from "./run.ts";
 
 // `clock` is the ?debug-shiftable clock (the day, the engine, time tracking), `realClock` real time (the export's
 // time, the stamps of an added set, the hourly update check); `page` holds location.href and document.baseURI at
@@ -30,7 +32,10 @@ export interface AppDeps {
 export type Tab = "learn" | "words" | "stats" | "settings" | "sets" | "drills";
 
 // app.js's `ui` and the start's status: `welcome` the first-start window (DESIGN 10.6) is open; `toast` the message
-// shown; `update` a new version waits (the banner); `voice` a German voice is there (the speak buttons).
+// shown; `update` a new version waits (the banner); `voice` a German voice is there (the speak buttons); `run` the
+// learning run on the screen; `hints` the example sentences whose translation is open ("<id>:<index>"), closed
+// with every exercise; `undo` the last "I know this" or "Learn again", until the next answer; `lastSentence` word id
+// -> the index of the gap sentence shown last.
 export interface AppState {
   status: "loading" | "failed" | "ready";
   tab: Tab;
@@ -38,6 +43,10 @@ export interface AppState {
   toast: Toast | null;
   update: boolean;
   voice: boolean;
+  run: RunState | null;
+  hints: Set<string>;
+  undo: Undo | null;
+  lastSentence: Map<string, number>;
 }
 
 export interface Ctx {

@@ -1,0 +1,533 @@
+// The learning run (src/app/run.ts, exercise.ts, feedback.ts, marks.ts): learn, RANDOM and a one-off exercise,
+// the answers that count, the sittings of a forms word, "I know this" with its undo, the badge and the feedback
+// sheet. Each test names the app.js function it mirrors in brackets; the expected values come from those functions
+// and DESIGN.
+// Usage: node --import ./tools/ts-register.mjs --test tools/app/run.test.ts   (or `make test`)
+import assert from "node:assert/strict";
+import test from "node:test";
+import { createCatalog } from "../../src/app/catalog.ts";
+import type { BuiltinEntry, Catalog } from "../../src/app/catalog.ts";
+import type { Exercise, SittingExercise } from "../../src/app/exercise.ts";
+import { badgeOf, sheetOf } from "../../src/app/feedback.ts";
+import type { Feedback, Mode, RunView } from "../../src/app/run.ts";
+import { createSetFiles } from "../../src/data/setFiles.ts";
+import type { Stored } from "../../src/data/store.ts";
+import * as E from "../../src/domain/engine.ts";
+import type { Track } from "../../src/domain/engine.ts";
+import * as X from "../../src/domain/exercises.ts";
+import * as F from "../../src/domain/forms.ts";
+import * as SE from "../../src/domain/sets.ts";
+import type { DayStats } from "../../src/domain/types.ts";
+import { ago, formsSet, memory, sample, TODAY, word } from "../test-helpers.ts";
+import { harness } from "./harness.ts";
+import type { H } from "./harness.ts";
+
+const WOHNUNG = "kurs-herbst:wohnung"; // a noun with two sentences, the first translated
+const SEIN = "verben-test:sein"; // a verb with every person irregular
+// both built-in sets of the harness switched on
+const BOTH = { "da1:v2:settings": '{"sets":{"kurs-herbst":true,"verben-test":true}}' };
+const day = (d: Partial<DayStats>): DayStats => ({ ms: 0, ex: 0, ok: 0, new: 0, learned: 0, reviewed: 0, ...d });
+
+const view = (h: H): RunView | null => h.value(h.app.run.state);
+const ex = (h: H): Exercise => view(h)!.ex!;
+const sitting = (h: H): SittingExercise => ex(h) as SittingExercise;
+const idOf = (h: H, w: string): string => h.app.debug!.words().find((x) => x.w === w)!.id;
+// app.js's trackOf over the harness's words
+const trackOf =
+  (h: H) =>
+  (id: string): Track => {
+    const w = h.app.debug!.byId(id);
+    return !F.isFormsWord(w) ? "word" : w.irr.length ? "forms" : "formsRegular";
+  };
+// The forms choice answered right, slot by slot, to the end of the sitting.
+function allRight(h: H): void {
+  for (let x = ex(h); x.screen === "fc" && !view(h)!.fb; x = ex(h)) h.app.run.fchoose(x.options.findIndex((o) => o.ok));
+}
+
+test("learn: the engine's next exercise for its word; learn is saved before it shows (startRun, advance)", async () => {
+  const h = await harness();
+  const da1 = h.app.debug!;
+  const pick = E.next(structuredClone(h.S.learn), {
+    order: da1.order(),
+    today: TODAY,
+    rng: E.seeded(1),
+    track: trackOf(h),
+  });
+  assert.ok(!pick.done);
+  h.writes.length = 0;
+  h.app.run.start("learn");
+  const v = view(h)!;
+  assert.equal(v.ex!.id, pick.id);
+  assert.equal(v.ex!.level, pick.ex);
+  assert.deepEqual(h.writes, ["da1:v2:learn"]);
+  assert.equal(h.kv.get("da1:v2:learn"), JSON.stringify(h.S.learn)); // with the words the engine introduced
+  assert.equal(v.seq, 1);
+  assert.equal(v.mode, "learn");
+  assert.equal(v.done, false);
+  assert.equal(v.fb, null);
+  assert.equal(v.sheet, null);
+  assert.equal(h.value(h.app.shell.state).focus, true); // a run fills the screen
+});
+
+test("level 0 in learn counts the card and goes straight on (finish)", async () => {
+  const h = await harness();
+  h.app.run.startOne(WOHNUNG, "0", "learn");
+  const examples = h.app.debug!.examples()[WOHNUNG]!;
+  const text = X.cardSentence(examples)!;
+  const idx = examples.indexOf(text);
+  assert.deepEqual(view(h)!.card, { text, idx, ru: h.app.debug!.translations()[WOHNUNG]![idx] });
+  assert.equal(view(h)!.seq, 1);
+  h.app.run.cardNext();
+  const v = view(h)!;
+  assert.equal(v.seq, 2);
+  assert.equal(v.fb, null);
+  assert.ok(v.ex);
+  assert.equal(h.S.days[TODAY]!.ex, 1);
+  assert.equal(h.S.learn.progress[WOHNUNG]!.s, 1);
+});
+
+test("an answer in learn: engine answer and the day's count; the sheet opens (finish)", async () => {
+  const h = await harness();
+  h.app.run.startOne(WOHNUNG, "1", "learn");
+  h.writes.length = 0;
+  h.app.run.dontKnow();
+  const v = view(h)!;
+  assert.equal(v.fb!.correct, false);
+  assert.equal(v.fb!.unknown, true);
+  assert.equal(v.fb!.given, null);
+  assert.equal(h.S.learn.progress[WOHNUNG]!.n, 1);
+  assert.equal(h.S.learn.progress[WOHNUNG]!.w, 1);
+  assert.deepEqual(h.S.days[TODAY], day({ ex: 1, ok: 0, new: 1 }));
+  assert.deepEqual(h.writes, ["da1:v2:learn", "da1:v2:days"]);
+  assert.equal(h.kv.get("da1:v2:learn"), JSON.stringify(h.S.learn));
+  assert.equal(h.kv.get("da1:v2:days"), JSON.stringify(h.S.days));
+  assert.equal(v.sheet!.head, "fb.unknown");
+  assert.equal(v.sheet!.tone, "bad");
+  assert.equal(v.canKnow, false); // the badge has no "I know this" with the sheet open
+});
+
+test("an answer while the sheet is open, or a second one, changes nothing (finish)", async () => {
+  const h = await harness();
+  h.app.run.startOne(WOHNUNG, "1", "learn");
+  h.app.run.dontKnow();
+  const before = JSON.stringify(h.S);
+  const writes = h.writes.length;
+  const seq = view(h)!.seq;
+  h.app.run.dontKnow();
+  h.app.run.cardNext();
+  h.app.run.choose(0);
+  h.app.run.knowNow();
+  h.app.run.sitNext();
+  assert.equal(JSON.stringify(h.S), before);
+  assert.equal(h.writes.length, writes);
+  assert.equal(view(h)!.seq, seq);
+
+  // the card has no "don't know"; an exercise has no "next" before its answer (Decision 10)
+  const c = await harness();
+  c.app.run.startOne(WOHNUNG, "0", "learn");
+  const was = JSON.stringify(c.S);
+  c.app.run.dontKnow();
+  c.app.run.next();
+  assert.equal(JSON.stringify(c.S), was);
+  assert.equal(view(c)!.seq, 1);
+  assert.equal(view(c)!.fb, null);
+});
+
+test("RANDOM: a learned word, randomAnswer, and a wrong answer counts a word to learn again (randomNext, finish)", async () => {
+  const h = await harness();
+  h.S.learn.progress[WOHNUNG] = word(5, { iv: 3, due: E.addDays(TODAY, 2), ...memory(ago(1)) });
+  h.app.run.start("random");
+  let v = view(h)!;
+  assert.equal(v.mode, "random");
+  assert.equal(v.ex!.id, WOHNUNG); // the one learned word
+  assert.ok(["5", "5a"].includes(v.ex!.level));
+  h.app.run.dontKnow();
+  v = view(h)!;
+  assert.equal(v.relearned, 1);
+  assert.deepEqual(h.S.days[TODAY], day({ ex: 1 })); // counted with { }: no new word, none learned
+  assert.ok(v.sheet!.notes.some((n) => n.code === "fb.relearn"));
+  const e = h.S.learn.progress[WOHNUNG];
+  assert.equal(e.s, 5);
+  assert.equal(e.due, null);
+  assert.equal(e.iv, 3); // the days of the last rest stay
+});
+
+test("try: one exercise that stores and counts nothing; next ends it (startOne, A.next)", async () => {
+  const h = await harness();
+  h.app.shell.route("#words");
+  const before = JSON.stringify(h.S);
+  h.writes.length = 0;
+  h.app.run.startOne(WOHNUNG, "1");
+  assert.equal(view(h)!.mode, "try");
+  h.app.run.dontKnow();
+  assert.equal(view(h)!.sheet!.head, "fb.unknown");
+  assert.deepEqual(h.writes, []);
+  assert.equal(JSON.stringify(h.S), before);
+  h.app.run.next();
+  assert.equal(view(h), null);
+  assert.deepEqual(h.writes, ["da1:v2:learn", "da1:v2:days"]); // as closing the run (close-run)
+  assert.equal(h.value(h.app.shell.state).tab, "words"); // back where it was opened
+  h.app.run.startOne("nope:x", "1");
+  assert.equal(view(h), null);
+});
+
+test('"I know this": learned at once, the next exercise, a toast with undo; undo restores both words unless the replacement is on screen (know-now, markWordLearned, undo-known)', async () => {
+  // the replacement is not on the screen: the undo takes it back
+  const h = await harness({ storage: BOTH });
+  const o = h.app.debug!.order();
+  h.S.learn.progress[o[0]!] = word(1);
+  h.S.learn.progress[o[1]!] = word(1);
+  h.app.run.startOne(o[1]!, "1", "learn");
+  assert.equal(view(h)!.canKnow, true);
+  h.app.run.knowNow();
+  const e = h.S.learn.progress[o[1]!]!;
+  assert.ok(e.iv >= 1 && e.due !== null);
+  assert.deepEqual(h.value(h.app.shell.state).toast, {
+    code: "known.toast",
+    word: X.withArticle(h.app.debug!.byId(o[1]!)!),
+    days: e.iv,
+    undo: "known",
+  });
+  assert.equal(h.S.days[TODAY]!.learned, 1);
+  assert.equal(h.S.learn.progress[o[2]!]!.n, 0); // the next new word took its place (DESIGN 6.2)
+  assert.equal(view(h)!.seq, 2);
+  assert.equal(view(h)!.ex!.id, o[0]); // the earliest due word, earlier in the order than the new one
+  h.app.run.undoKnown();
+  assert.deepEqual(h.S.learn.progress[o[1]!], word(1));
+  assert.equal(h.S.learn.progress[o[2]!], undefined);
+  assert.equal(h.S.days[TODAY]!.learned, 0);
+  assert.equal(h.value(h.app.shell.state).toast, null);
+  assert.equal(h.kv.get("da1:v2:learn"), JSON.stringify(h.S.learn));
+  assert.equal(h.kv.get("da1:v2:days"), JSON.stringify(h.S.days));
+
+  // the replacement is the exercise on the screen: it stays
+  const k = await harness({ storage: BOTH });
+  const p = k.app.debug!.order();
+  k.S.learn.progress[p[0]!] = word(1);
+  k.app.run.startOne(p[0]!, "1", "learn");
+  k.app.run.knowNow();
+  assert.equal(view(k)!.ex!.id, p[1]);
+  k.app.run.undoKnown();
+  assert.deepEqual(k.S.learn.progress[p[0]!], word(1));
+  assert.ok(k.S.learn.progress[p[1]!]);
+
+  // with the sheet open, and on the article exercise, "I know this" is not offered
+  k.app.run.startOne(WOHNUNG, "1", "learn");
+  k.app.run.dontKnow();
+  assert.equal(view(k)!.canKnow, false);
+  const before = JSON.stringify(k.S);
+  k.app.run.knowNow();
+  assert.equal(JSON.stringify(k.S), before);
+  k.app.run.startOne(WOHNUNG, "art");
+  assert.equal(view(k)!.canKnow, false);
+  k.app.run.knowNow();
+  assert.equal(JSON.stringify(k.S), before);
+});
+
+test("undo is offered until the next answer (finish)", async () => {
+  const h = await harness();
+  h.app.run.startOne(WOHNUNG, "1", "learn");
+  h.app.run.knowNow();
+  assert.equal(h.value(h.app.shell.state).toast?.undo, "known");
+  assert.equal(ex(h).screen, "0"); // the engine introduced the other words
+  h.app.run.cardNext(); // an answer
+  assert.equal(h.value(h.app.shell.state).toast, null);
+  const before = JSON.stringify(h.S);
+  const writes = h.writes.length;
+  h.app.run.undoKnown();
+  assert.equal(JSON.stringify(h.S), before);
+  assert.equal(h.writes.length, writes);
+  assert.ok(h.S.learn.progress[WOHNUNG]!.iv >= 1);
+});
+
+test("a sitting: a wrong slot shows the form until next, the third mistake ends it, all right passes (sitAnswer, sitNext)", async () => {
+  const h = await harness({ storage: BOTH });
+  h.S.learn.progress[SEIN] = word(5, { n: 8 });
+  h.app.run.startOne(SEIN, "fc", "learn");
+  const sit = sitting(h).sit;
+  assert.deepEqual([...sit.slots].sort(), [...h.app.debug!.byId(SEIN)!.irr].sort());
+  h.app.run.sitNext(); // not shown: no "next" yet
+  assert.equal(sit.i, 0);
+  h.app.run.dontKnow();
+  assert.equal(sit.shown, true);
+  assert.equal(view(h)!.sheet, null);
+  assert.deepEqual(sit.results, [{ slot: sit.slots[0], ok: false, given: null }]);
+  assert.deepEqual(h.S.days[TODAY], day({ ex: 1 })); // each question counts at once
+  h.app.run.dontKnow(); // the form is shown: no answer
+  assert.equal(sit.results.length, 1);
+  h.app.run.sitNext();
+  assert.equal(sit.i, 1);
+  assert.equal(sit.shown, false);
+  assert.equal(sitting(h).slot, sit.slots[1]);
+  h.app.run.dontKnow();
+  h.app.run.sitNext();
+  h.app.run.dontKnow(); // the third mistake of the step
+  const v = view(h)!;
+  assert.equal(v.sheet!.head, "fb.wrong");
+  assert.deepEqual(v.sheet!.notes, [{ code: "fb.dropped" }]);
+  assert.equal(v.sheet!.table!.kind, "results");
+  assert.equal(h.S.learn.progress[SEIN].s, 4);
+
+  const r = await harness({ storage: BOTH });
+  r.S.learn.progress[SEIN] = word(5);
+  r.app.run.startOne(SEIN, "fc", "learn");
+  allRight(r);
+  const w = view(r)!;
+  assert.equal(w.sheet!.head, "sit.right");
+  assert.equal(w.sheet!.tone, "good");
+  assert.deepEqual(w.sheet!.notes, [{ code: "sit.passed" }]);
+  assert.equal(r.S.learn.progress[SEIN].s, 6);
+  assert.ok(sitting(r).sit.results.every((x) => x.ok));
+});
+
+test("close and route end the run; learn and days are saved on close (close-run, route)", async () => {
+  const h = await harness();
+  h.app.run.start("learn");
+  h.writes.length = 0;
+  h.app.run.close();
+  assert.equal(view(h), null);
+  assert.deepEqual(h.writes, ["da1:v2:learn", "da1:v2:days"]);
+  assert.equal(h.value(h.app.shell.state).focus, false);
+  h.app.run.start("learn");
+  h.writes.length = 0;
+  h.app.shell.route("#words");
+  assert.equal(view(h), null);
+  assert.deepEqual(h.writes, []);
+  assert.equal(h.value(h.app.shell.state).tab, "words");
+  h.app.run.close(); // nothing open
+  h.app.run.start("learn"); // no start button on Words
+  assert.equal(view(h), null);
+  assert.deepEqual(h.writes, []);
+});
+
+test("done: nothing active left (advance)", async () => {
+  const h = await harness();
+  const tomorrow = E.addDays(TODAY, 1);
+  for (const id of h.app.debug!.order()) h.S.learn.progress[id] = word(5, { iv: 1, due: tomorrow, ...memory(TODAY) });
+  h.app.run.start("learn");
+  const v = view(h)!;
+  assert.equal(v.done, true);
+  assert.equal(v.ex, null);
+  assert.equal(v.badge, null);
+  assert.equal(v.sheet, null);
+  assert.equal(v.canKnow, false);
+  assert.equal(v.seq, 0);
+  h.app.run.start("random"); // the done screen's RANDOM
+  assert.equal(view(h)!.mode, "random");
+  assert.ok(view(h)!.ex);
+});
+
+test("autoplay: the card is spoken when it shows, an answer speaks the word with its article, a sitting's end the infinitive (autoPlay, finish, sitNext)", async () => {
+  const flow = async (autoplay: boolean): Promise<{ h: H; said: string[] }> => {
+    const h = await harness({
+      storage: { "da1:v2:settings": JSON.stringify({ sets: { "kurs-herbst": true, "verben-test": true }, autoplay }) },
+    });
+    const said: string[] = [];
+    h.app.run.start("learn");
+    assert.equal(ex(h).screen, "0");
+    said.push(X.withArticle(ex(h).word));
+    h.app.run.cardNext();
+    assert.equal(ex(h).screen, "0");
+    said.push(X.withArticle(ex(h).word));
+    h.app.run.close();
+    h.app.run.startOne(WOHNUNG, "1", "learn"); // a one-off start is not spoken
+    h.app.run.dontKnow();
+    said.push("die Wohnung");
+    h.app.run.close();
+    h.S.learn.progress[SEIN] = word(5);
+    h.app.run.startOne(SEIN, "fc", "learn");
+    allRight(h);
+    said.push("sein");
+    return { h, said };
+  };
+  const on = await flow(true);
+  assert.deepEqual(on.h.spoken, on.said);
+  const off = await flow(false);
+  assert.deepEqual(off.h.spoken, []);
+});
+
+test("the badge: a level and its name, RANDOM, a forms word's level by its step, the article exercise (badge)", async () => {
+  const h = await harness({ storage: BOTH });
+  const badge = () => view(h)!.badge;
+  h.app.run.startOne(idOf(h, "Vermieter"), "5", "learn"); // no sentence: level 5 shows 5a
+  assert.equal(ex(h).screen, "5a");
+  assert.deepEqual(badge(), { kind: "level", random: false, n: "5a", name: "5a" });
+  h.app.run.startOne(WOHNUNG, "3", "learn");
+  assert.deepEqual(badge(), { kind: "level", random: false, n: "3", name: "3" });
+  h.app.run.startOne(WOHNUNG, "5", "random");
+  assert.deepEqual(badge(), { kind: "level", random: true, n: "5", name: "5" });
+  h.S.learn.progress[SEIN] = word(5);
+  h.app.run.startOne(SEIN, "fc", "learn"); // DESIGN 11.2: the forms choice is level 1a
+  assert.deepEqual(badge(), { kind: "level", random: false, n: "1a", name: "fc" });
+  h.app.run.startOne(SEIN, "fs", "random"); // RANDOM of a forms word: its review level
+  assert.deepEqual(badge(), { kind: "level", random: true, n: "5", name: "fs" });
+  h.app.run.startOne(WOHNUNG, "art");
+  assert.deepEqual(badge(), { kind: "art" });
+});
+
+// The catalog of the harness's two built-in sets over `S`, for the sheets of run states built in a test.
+function catalogOf(S: Stored): Catalog {
+  const cat = createCatalog({
+    S,
+    save: () => {},
+    setFiles: createSetFiles(() => Promise.reject(new Error("offline"))),
+    toast: () => {},
+  });
+  cat.sets = [sample(), formsSet()].map((file): BuiltinEntry => {
+    const set = SE.checkSet(file).set!;
+    const words = set.words.length;
+    return { id: set.id, builtin: true, default: true, title: set.title, count: words, file: "", set, loading: null };
+  });
+  cat.rebuild();
+  return cat;
+}
+
+test("the sheet: the comparison only after a wrong answer with something given, the right text by screen, the sentence, the notes in order (feedbackHTML)", async () => {
+  const h = await harness({ storage: BOTH });
+  const c = { S: h.S, catalog: catalogOf(h.S) };
+  const exOf = (id: string, level: X.ExerciseId): Exercise => {
+    h.app.run.startOne(id, level);
+    return ex(h);
+  };
+  const sheet = (x: Exercise, fb: Partial<Feedback>, mode: Mode = "learn") =>
+    sheetOf(c, {
+      mode,
+      ex: x,
+      fb: { correct: false, res: {}, given: null, unknown: false, wrongForm: false, ...fb },
+      done: false,
+      relearned: 0,
+    });
+  const examples = h.app.debug!.examples()[WOHNUNG]!;
+  const ru = h.app.debug!.translations()[WOHNUNG]!;
+  const card = X.cardSentence(examples)!;
+  const cardSentence = { text: card, idx: examples.indexOf(card), ru: ru[examples.indexOf(card)] ?? null };
+
+  // level 5: the right text is the gap's word; the sentence is the one asked
+  const five = exOf(WOHNUNG, "5") as Extract<Exercise, { screen: "5" }>;
+  const s5 = sheet(five, { given: "Haus" })!;
+  assert.deepEqual(s5.compare, { given: "Haus", right: five.target });
+  assert.equal(s5.tone, "bad");
+  assert.equal(s5.head, "fb.wrong");
+  assert.equal(s5.table, null);
+  assert.deepEqual(s5.sentence, {
+    text: examples[five.sentence.idx],
+    idx: five.sentence.idx,
+    ru: ru[five.sentence.idx] ?? null,
+  });
+  assert.deepEqual(s5.notes, []);
+  // level 3 asking the article: the word with its article; the card's sentence
+  const three = exOf(WOHNUNG, "3");
+  assert.equal(three.askArticle, true);
+  const s3 = sheet(three, { given: "der Wonung" })!;
+  assert.deepEqual(s3.compare, { given: "der Wonung", right: "die Wohnung" });
+  assert.deepEqual(s3.sentence, cardSentence);
+  // level 1: the word alone
+  const one = exOf(WOHNUNG, "1");
+  assert.deepEqual(sheet(one, { given: "Arbeit" })!.compare, { given: "Arbeit", right: "Wohnung" });
+  // right, or nothing given: no comparison
+  const right = sheet(one, { correct: true, given: "Wohnung" })!;
+  assert.equal(right.compare, null);
+  assert.equal(right.head, "fb.right");
+  assert.equal(right.tone, "good");
+  assert.equal(sheet(one, { given: null })!.compare, null);
+  assert.equal(sheet(one, { unknown: true })!.head, "fb.unknown");
+  // the notes in order, the completed one with the word's rest
+  h.S.learn.progress[WOHNUNG] = word(5, { iv: 4, due: E.addDays(TODAY, 4), ...memory(TODAY) });
+  const all = { completed: "first" as const, entered: true, dropped: true, relearn: true };
+  assert.deepEqual(sheet(one, { res: all, wrongForm: true })!.notes, [
+    { code: "ex.forms.wrongForm" },
+    { code: "fb.completed", days: 4 },
+    { code: "fb.entered" },
+    { code: "fb.dropped" },
+    { code: "fb.relearn" },
+  ]);
+  // a forms word: its own note for reaching the last step; a wrong form in a sentence or typed shows its slot
+  h.S.learn.progress[SEIN] = word(7, { iv: 2, due: E.addDays(TODAY, 2), ...memory(TODAY) });
+  const fs = exOf(SEIN, "fs") as Extract<Exercise, { screen: "fs" }>;
+  const sfs = sheet(fs, { given: "war", res: { entered: true } })!;
+  assert.deepEqual(sfs.table, { kind: "slot", need: fs.slot });
+  assert.deepEqual(sfs.compare, { given: "war", right: fs.target });
+  assert.deepEqual(sfs.notes, [{ code: "fb.formsEntered" }]);
+  assert.equal(sheet(fs, { correct: true })!.table, null);
+  const ft = exOf(SEIN, "ft") as Extract<Exercise, { screen: "ft" }>;
+  assert.deepEqual(sheet(ft, { given: "bin" }, "drill")!.table, { kind: "slot", need: ft.slot });
+  // no sheet without an answer, nor for a drill's right answer
+  assert.equal(sheet(one, { correct: true, quiet: true }, "drill"), null);
+  assert.equal(sheetOf(c, { mode: "learn", ex: one, fb: null, done: false, relearned: 0 }), null);
+  assert.equal(badgeOf(c, { mode: "learn", ex: null, fb: null, done: true, relearned: 0 }), null);
+});
+
+test("the sheet after a sitting: passed with the forms path entered, not all right, dropped (sittingFeedbackHTML)", async () => {
+  const h = await harness({ storage: BOTH });
+  const c = { S: h.S, catalog: catalogOf(h.S) };
+  h.S.learn.progress[SEIN] = word(6);
+  h.app.run.startOne(SEIN, "ft");
+  const ft = sitting(h);
+  const [a, b] = ft.sit.slots as [F.Slot, F.Slot];
+  const sheet = (correct: boolean, res: Feedback["res"]) =>
+    sheetOf(c, {
+      mode: "learn",
+      ex: ft,
+      fb: { correct, res, given: null, unknown: false, wrongForm: false, sitting: true },
+      done: false,
+      relearned: 0,
+    })!;
+  ft.sit.results = [
+    { slot: a, ok: true, given: "bin" },
+    { slot: b, ok: true, given: "bist" },
+  ];
+  const passed = sheet(true, { passed: true, entered: true });
+  assert.equal(passed.head, "sit.right");
+  assert.equal(passed.tone, "good");
+  assert.deepEqual(passed.notes, [{ code: "sit.passed" }, { code: "fb.formsEntered" }]);
+  assert.deepEqual(passed.table, {
+    kind: "results",
+    results: { [a]: { ok: true, given: "bin" }, [b]: { ok: true, given: "bist" } },
+  });
+  assert.equal(passed.compare, null);
+  assert.equal(passed.sentence, null);
+  assert.deepEqual(sheet(true, { passed: true, entered: false }).notes, [{ code: "sit.passed" }]);
+  ft.sit.results[1] = { slot: b, ok: false, given: "bin" };
+  const again = sheet(false, { passed: false, entered: false });
+  assert.equal(again.head, "sit.wrong");
+  assert.equal(again.tone, "bad");
+  assert.deepEqual(again.notes, [{ code: "sit.again" }]);
+  const dropped = sheet(false, { dropped: true });
+  assert.equal(dropped.head, "fb.wrong");
+  assert.deepEqual(dropped.notes, [{ code: "fb.dropped" }]);
+});
+
+test("hints: a sentence's translation opens and closes, and all close at the next exercise (hint, advance)", async () => {
+  const h = await harness();
+  h.app.run.startOne(WOHNUNG, "1", "learn");
+  const key = `${WOHNUNG}:0`;
+  h.app.run.hint(key);
+  assert.deepEqual([...view(h)!.hints], [key]);
+  h.app.run.hint(key);
+  assert.deepEqual([...view(h)!.hints], []);
+  h.app.run.hint(key);
+  h.app.run.dontKnow();
+  assert.deepEqual([...view(h)!.hints], [key]); // the sheet shows the sentence as it was
+  h.app.run.next();
+  assert.deepEqual([...view(h)!.hints], []);
+  h.app.run.hint(key);
+  h.app.run.startOne(WOHNUNG, "1", "learn");
+  assert.deepEqual([...view(h)!.hints], []);
+});
+
+test("showing home during a run wakes nothing; back in the foreground during a run notifies nothing (viewHome, visibilitychange)", async () => {
+  const h = await harness();
+  const id = h.app.debug!.order().find((x) => x !== WOHNUNG)!;
+  h.app.run.startOne(WOHNUNG, "1", "learn");
+  h.S.learn.progress[id] = word(5, { iv: 3, due: TODAY, ...memory(ago(3)) });
+  let n = -1;
+  const stop = h.app.shell.state.subscribe(() => n++);
+  h.app.shell.visibility(true);
+  assert.equal(n, 0);
+  h.app.run.hint("x"); // a command during the run: views are drawn, home is not
+  assert.equal(n, 1);
+  assert.equal(h.S.learn.progress[id].due, TODAY);
+  h.app.run.close(); // home shows
+  assert.equal(h.S.learn.progress[id].due, null);
+  stop();
+});
