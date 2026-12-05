@@ -1,0 +1,444 @@
+/* The page and the pieces of more than one screen (Decision 7 of the phase-5 plan), in app/app.css's order: reset,
+   page and typography; the generic pieces (cards, buttons, notes, badges, switches, fields, groups); the classes
+   that several screens draw; the reduced motion. Every other rule is scoped in the component that draws it. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  background: var(--bg);
+}
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--ink);
+  font: 17px/1.45 var(--font);
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.muted {
+  color: var(--muted);
+}
+.small {
+  font-size: var(--text-s);
+}
+.mono {
+  font-family: var(--mono);
+}
+.center {
+  text-align: center;
+}
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+[lang="de"] {
+  hyphens: manual;
+}
+
+/* ---------- generic pieces ---------- */
+.card {
+  background: var(--surface);
+  border-radius: var(--radius-l);
+  padding: 16px;
+  box-shadow: var(--shadow);
+  border: 0.5px solid var(--line);
+}
+.card h2,
+.group h2 {
+  margin: 0 0 4px;
+  font: 700 19px/1.25 var(--round);
+}
+.card p {
+  margin: 0;
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--gap-s);
+  min-height: 48px;
+  padding: 10px 18px;
+  border-radius: 13px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+  text-align: center;
+}
+.btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+.btn.danger {
+  background: var(--bad);
+  border-color: var(--bad);
+  color: #fff;
+}
+.btn.danger-outline {
+  color: var(--bad);
+}
+.btn.small {
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: var(--text-s);
+  border-radius: 10px;
+}
+.btn.wide {
+  width: 100%;
+}
+.btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.btn.big {
+  width: 100%;
+  min-height: 68px;
+  flex-direction: column;
+  gap: 1px;
+  border-radius: var(--radius-l);
+  font-size: 19px;
+}
+.btn.big svg {
+  width: 22px;
+  height: 22px;
+}
+.btn.big small {
+  font-size: 13px;
+  font-weight: 500;
+  opacity: 0.85;
+}
+.btn:active:not(:disabled) {
+  transform: scale(0.985);
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-l);
+}
+.row-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-m);
+}
+.note {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+.label {
+  margin: 8px 0 6px;
+  font-weight: 600;
+  font-size: var(--text-m);
+}
+.empty {
+  margin: 0;
+  padding: 28px 12px;
+  text-align: center;
+  color: var(--muted);
+}
+.section-h {
+  margin: 10px 0 0;
+  font: 700 20px/1.2 var(--round);
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  font: 700 12.5px/1.2 var(--round);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  background: var(--surface-2);
+  color: var(--muted);
+}
+.badge.new {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.seg {
+  display: flex;
+  gap: var(--gap-xs);
+  padding: 3px;
+  border-radius: var(--radius-s);
+  background: var(--surface-2);
+}
+.seg-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 40px;
+  padding: 6px 6px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.seg-btn[aria-pressed="true"] {
+  background: var(--surface);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 12%);
+}
+.switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 10px 0 0;
+  cursor: pointer;
+  min-height: 48px;
+}
+.switch-row span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.switch-row small {
+  color: var(--muted);
+  font-size: 13.5px;
+  line-height: 1.35;
+}
+.switch-row.disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.switch {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  position: relative;
+  margin: 0;
+  width: 51px;
+  height: 31px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  transition: background 0.2s;
+}
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 25%);
+  transition: transform 0.2s;
+}
+.switch:checked {
+  background: var(--learned);
+  border-color: var(--learned);
+}
+.switch:checked::after {
+  transform: translateX(20px);
+}
+.search {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  border-radius: var(--radius-s);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: var(--text-body);
+  -webkit-appearance: none;
+  appearance: none;
+}
+.group {
+  background: var(--surface);
+  border-radius: var(--radius-l);
+  padding: 16px;
+  border: 0.5px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-l);
+  min-width: 0;
+}
+.group h2 {
+  margin: 0;
+}
+.group .label {
+  margin: 4px 0 -4px;
+}
+.confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-l);
+  padding: 14px;
+  border-radius: var(--radius-m);
+  background: var(--bad-soft);
+  border: 1px solid var(--bad);
+}
+.confirm p {
+  margin: 0;
+}
+.icon-btn {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--surface-2);
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+.icon-btn svg {
+  width: 21px;
+  height: 21px;
+}
+.icon-btn.small {
+  width: 34px;
+  height: 34px;
+}
+.icon-btn.small svg {
+  width: 17px;
+  height: 17px;
+}
+.speak {
+  color: var(--accent);
+}
+
+/* ---------- several screens: today's numbers, a set's bar and its legend, the done mark ---------- */
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gap-l);
+}
+.kpis > div {
+  background: var(--surface);
+  border: 0.5px solid var(--line);
+  border-radius: var(--radius-m);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  box-shadow: var(--shadow);
+  min-width: 0;
+}
+.kpis b {
+  font: 700 24px/1.1 var(--round);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.kpis span {
+  font-size: var(--text-xs);
+  color: var(--muted);
+  line-height: 1.25;
+}
+.segbar {
+  display: flex;
+  height: 12px;
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  background: var(--fresh);
+}
+.segbar span {
+  display: block;
+  height: 100%;
+}
+.s-mastered {
+  background: var(--mastered);
+}
+.s-learned {
+  background: var(--learned);
+}
+.s-learning {
+  background: var(--learning);
+}
+.s-new {
+  background: var(--fresh);
+}
+.legend {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gap-s);
+}
+.legend b {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.sw {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  display: inline-block;
+}
+.done-card {
+  display: flex;
+  gap: var(--gap-xl);
+  align-items: flex-start;
+}
+.done-mark {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--ok-soft);
+  color: var(--ok);
+  display: grid;
+  place-items: center;
+}
+.done-mark svg {
+  width: 24px;
+  height: 24px;
+  stroke-width: 2.4;
+}
+
+/* the sheets and the first-start window come up from below */
+@keyframes up {
+  from {
+    transform: translateY(30px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

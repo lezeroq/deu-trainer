@@ -1,0 +1,35 @@
+// The text comparison of the browser test's two passes (the Parity checks of the phase-5 plan): the visible text of
+// the page at each screenshot of the old page and of next.html must be the same. Shots of exercises whose text comes
+// from a random draw (distractors, blanks, tiles, sentences) are skipped.
+// Usage: node --import ./tools/ts-register.mjs tools/e2e_texts.mjs <old out> <next out>   (or `make e2e-run`, which
+//   compares build/e2e and build/e2e/next); each holds the texts.json that tools/e2e.mjs writes
+import fs from "node:fs";
+import path from "node:path";
+
+const RANDOM_SHOTS =
+  /^(dark-)?(level[1-5]|random|drill-|forms-(choice|typing|gap|hint)|keyboard-|dont-know|review|wrong)/;
+
+const [oldDir, nextDir] = process.argv.slice(2);
+if (!oldDir || !nextDir) {
+  console.log("usage: tools/e2e_texts.mjs <old out> <next out>");
+  process.exit(2);
+}
+const read = (dir) => JSON.parse(fs.readFileSync(path.join(dir, "texts.json"), "utf8"));
+const before = read(oldDir);
+const after = read(nextDir);
+
+const keys = Object.keys(after).filter((k) => k in before && !RANDOM_SHOTS.test(k));
+const diffs = [];
+for (const k of keys) {
+  if (before[k] === after[k]) continue;
+  const a = before[k].split("\n");
+  const b = after[k].split("\n");
+  const i = a.findIndex((line, j) => line !== b[j]);
+  const at = i < 0 ? a.length : i;
+  diffs.push(
+    `${k}, line ${at + 1}:\n  old:  ${JSON.stringify(a[at] ?? null)}\n  next: ${JSON.stringify(b[at] ?? null)}`,
+  );
+}
+for (const d of diffs) console.log(d);
+console.log(`texts: ${keys.length} shots compared, ${diffs.length} differences`);
+process.exit(diffs.length ? 1 : 0);

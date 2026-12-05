@@ -1,0 +1,114 @@
+/* The design tokens (Decision 7 of the phase-5 plan): app/app.css's colours, light and dark, fonts and gutters as
+   they are; then the radii, text sizes and gaps the rules use, which a theme does not change. Theme: system by
+   default, or forced with <html data-theme="light|dark"> from Settings. */
+:root {
+  --bg: #f2f5f4;
+  --surface: #ffffff;
+  --surface-2: #e5ebe9;
+  --ink: #13201c;
+  --muted: #596a65;
+  --line: #d3dcd9;
+  --accent: #16775a;
+  --accent-ink: #ffffff;
+  --accent-soft: #dbefe6;
+  --ok: #157a46;
+  --ok-soft: #ddf2e5;
+  --bad: #c0342b;
+  --bad-soft: #fbe4e2;
+  --warn: #9a5c00;
+  --warn-soft: #fdf0d8;
+  --gold: #b07408;
+  --mastered: #16775a;
+  --learned: #3fbf7c;
+  --learning: #e3a21a;
+  --fresh: #cfd8d5;
+  --g0: #e3e9e7;
+  --g1: #b9e5c9;
+  --g2: #74c69d;
+  --g3: #3d9467;
+  --g4: #1d5a3c;
+  --shadow: 0 1px 2px rgb(19 32 28 / 6%), 0 4px 16px rgb(19 32 28 / 5%);
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --round: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --gutter-l: max(16px, env(safe-area-inset-left));
+  --gutter-r: max(16px, env(safe-area-inset-right));
+  --tabbar: 54px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0c1412;
+    --surface: #15201d;
+    --surface-2: #1d2a26;
+    --ink: #e6efec;
+    --muted: #93a6a0;
+    --line: #283934;
+    --accent: #4fd09a;
+    --accent-ink: #06140f;
+    --accent-soft: #143628;
+    --ok: #4fca88;
+    --ok-soft: #10301f;
+    --bad: #f27d75;
+    --bad-soft: #3a1716;
+    --warn: #f0b23a;
+    --warn-soft: #3a2b0d;
+    --gold: #f0b23a;
+    --mastered: #4fd09a;
+    --learned: #2f9c63;
+    --learning: #e8ad2c;
+    --fresh: #2b3a35;
+    --g0: #1b2724;
+    --g1: #1d4a36;
+    --g2: #2c7550;
+    --g3: #45a86f;
+    --g4: #73de98;
+    --shadow: none;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0c1412;
+  --surface: #15201d;
+  --surface-2: #1d2a26;
+  --ink: #e6efec;
+  --muted: #93a6a0;
+  --line: #283934;
+  --accent: #4fd09a;
+  --accent-ink: #06140f;
+  --accent-soft: #143628;
+  --ok: #4fca88;
+  --ok-soft: #10301f;
+  --bad: #f27d75;
+  --bad-soft: #3a1716;
+  --warn: #f0b23a;
+  --warn-soft: #3a2b0d;
+  --gold: #f0b23a;
+  --mastered: #4fd09a;
+  --learned: #2f9c63;
+  --learning: #e8ad2c;
+  --fresh: #2b3a35;
+  --g0: #1b2724;
+  --g1: #1d4a36;
+  --g2: #2c7550;
+  --g3: #45a86f;
+  --g4: #73de98;
+  --shadow: none;
+  color-scheme: dark;
+}
+:root {
+  --radius-s: 12px;
+  --radius-m: 14px;
+  --radius-l: 16px;
+  --radius-pill: 999px;
+  --text-xs: 12.5px;
+  --text-s: 14px;
+  --text-m: 15px;
+  --text-body: 17px;
+  --text-l: 18px;
+  --gap-xs: 4px;
+  --gap-s: 6px;
+  --gap-m: 8px;
+  --gap-l: 10px;
+  --gap-xl: 12px;
+}

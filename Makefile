@@ -8,7 +8,7 @@ PORT ?= 8789
 WEB ?= dist
 # the screens next.html has so far (comma-separated keys, tools/e2e.mjs): its pass stops before the first section
 # that needs another one
-NEXT_SCREENS ?=
+NEXT_SCREENS ?= shell,home
 # every Node script of tools/ runs through the .ts hook (tools/ts-hooks.mjs), so it may import src/**/*.ts on any
 # Node 22: Ubuntu's node cannot strip types (docs/design/IMPLEMENTATION.md). The path is absolute: it works from
 # any folder. tools/build_app.py runs tools/check_sets.mjs the same way.
@@ -73,9 +73,10 @@ serve: app  ## serve dist/ at http://127.0.0.1:8789/deu-trainer/ (PORT=... to ch
 
 e2e: app e2e-run  ## build, then click through the app in headless Chrome (set CHROME=/path/to/chrome)
 
-e2e-run:  ## click through the build in $(WEB) without building: the old page, then next.html (serves it at $(PORT), $(PORT)+1)
+e2e-run:  ## click through the build in $(WEB) without building: the old page, next.html, their texts compared (port $(PORT), $(PORT)+1)
 	$(NODE) tools/e2e.mjs $(WEB) build/e2e $(PORT)
 	$(NODE) tools/e2e.mjs $(WEB) build/e2e/next $(PORT) next.html $(NEXT_SCREENS)
+	$(NODE) tools/e2e_texts.mjs build/e2e build/e2e/next
 
 icons:  ## render the PNG icons from app/icons/icon.svg and assets/icon-square.svg
 	$(NODE) tools/render_icons.mjs

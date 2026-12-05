@@ -100,6 +100,13 @@ test("an unknown language falls back to Russian, an unknown key shows as itself"
   setLang("ru");
 });
 
+test("hasKey knows only the strings' own keys", () => {
+  assert.equal(I18N.hasKey("tab.learn"), true);
+  assert.equal(I18N.hasKey("toString"), false);
+  assert.equal(I18N.hasKey("constructor"), false);
+  assert.equal(I18N.hasKey("__proto__"), false);
+});
+
 test("fmtDuration: zero, minutes, hours and minutes, hours as a decimal where space is tight", () => {
   setLang("ru");
   assert.equal(fmtDuration(0), "0 мин");

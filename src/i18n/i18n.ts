@@ -31,8 +31,9 @@ export function setLang(l: string): void {
 
 export const getLang = (): Lang => lang;
 
-// Whether a string exists (for keys built from data, such as "pos." + a part of speech from a set file).
-export const hasKey = (key: string): key is Key => key in STR.ru;
+// Whether a string exists (for keys built from data, such as "pos." + a part of speech from a set file): the
+// table's own keys, not what every object inherits ("toString", "__proto__").
+export const hasKey = (key: string): key is Key => Object.hasOwn(STR.ru, key);
 
 const fill = (s: string, vars?: Vars): string =>
   vars ? s.replace(/\{(\w+)\}/g, (m: string, k: string) => (k in vars ? String(vars[k]) : m)) : s;

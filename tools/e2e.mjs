@@ -4,7 +4,9 @@
 // <page> is the page the test opens: "" (the default) the old page, index.html; "next.html" the new interface's,
 // with <screens>, the comma-separated keys of the screens built so far (shell home exercise forms drills words
 // stats settings sets). The old page has every screen. The run stops before the first section that needs a screen
-// the page does not have yet, as if the script ended there (`section`).
+// the page does not have yet, as if the script ended there (`section`). The visible text at each screenshot goes to
+// <screenshot-dir>/texts.json, which tools/e2e_texts.mjs compares between the two pages; on next.html each
+// screenshot also runs an accessibility audit (a11yProblems).
 // It serves <web-dir> itself at http://127.0.0.1:<port>/ (default dist, 8789), with a word set file at
 // deu-trainer/sets/e2e-kurs.json whose content the test changes, and a second, cross-origin server at <port>+1.
 // Set CHROME to the browser binary if it is not /usr/bin/google-chrome.
@@ -131,10 +133,50 @@ page.on("response", (r) => {
 });
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// What the next pass checks at every screenshot, in the page (Decision 13 of the phase-5 plan): every button, link
+// and field has an accessible name; every element with an action is a button (or hidden from assistive technology);
+// no positive tabindex; every icon is hidden; the view is main#view. Each problem is a line.
+function a11yProblems() {
+  const what = (el) =>
+    el.tagName.toLowerCase() +
+    (el.id ? "#" + el.id : "") +
+    [...el.classList].map((c) => "." + c).join("") +
+    (el.dataset.act ? `[data-act="${el.dataset.act}"]` : "");
+  const text = (el) => (el?.textContent || "").trim();
+  const named = (el) =>
+    !!(
+      el.getAttribute("aria-label")?.trim() ||
+      (el.getAttribute("aria-labelledby") || "").split(/\s+/).some((id) => text(id && document.getElementById(id))) ||
+      text(el) ||
+      [...(el.labels || [])].some((l) => text(l)) ||
+      el.getAttribute("title")?.trim()
+    );
+  const bad = [];
+  const fields = 'button, [role="button"], a[href], input:not([type="hidden"]):not([hidden]), select, textarea';
+  for (const el of document.querySelectorAll(fields)) if (!named(el)) bad.push(`${what(el)} has no accessible name`);
+  for (const el of document.querySelectorAll("[data-act]"))
+    if (!el.matches('button, a, [role="button"]') && el.getAttribute("aria-hidden") !== "true")
+      bad.push(`${what(el)} has an action but is no button`);
+  for (const el of document.querySelectorAll("[tabindex]"))
+    if (+el.getAttribute("tabindex") > 0) bad.push(`${what(el)} has a positive tabindex`);
+  for (const el of document.querySelectorAll("svg"))
+    if (el.getAttribute("aria-hidden") !== "true") bad.push(`${what(el)} is not hidden from assistive technology`);
+  if (!document.querySelector("main#view")) bad.push("no main#view");
+  return bad;
+}
+
 let n = 0;
+// The visible text of the page at each screenshot, by "<name>#<k>" (the k-th shot of that name), compared with the
+// other pass by tools/e2e_texts.mjs.
+const texts = {};
+const shots = {};
 const shot = async (name, full = false) => {
   await sleep(250);
   await page.screenshot({ path: `${OUT}/${String(++n).padStart(2, "0")}-${name}.png`, fullPage: full });
+  shots[name] = (shots[name] || 0) + 1;
+  texts[`${name}#${shots[name]}`] = await page.evaluate(() => document.body.innerText);
+  if (PAGE) for (const p of await page.evaluate(a11yProblems)) problems.push(`a11y (${name}): ${p}`);
 };
 const click = async (sel) => {
   await page.waitForSelector(sel, { visible: true, timeout: 5000 });
@@ -150,6 +192,7 @@ const check = (cond, msg) => {
 const has = (...keys) => !PAGE || keys.every((k) => SCREENS.has(k));
 // The end of the run: the problems found and the number of screenshots; the exit code says whether there were any.
 async function finish() {
+  fs.writeFileSync(`${OUT}/texts.json`, JSON.stringify(texts, null, 1) + "\n");
   await browser.close();
   server.close();
   crossServer.close();
