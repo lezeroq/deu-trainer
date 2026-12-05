@@ -288,4 +288,11 @@ test("readBackup: the backup when the check passes, its problems otherwise", () 
   assert.ok(problems.length);
   assert.deepEqual(readBackup(broken, BUILT.builtinSets), { problems });
   assert.deepEqual(readBackup("{}", BUILT.builtinSets), { problems: ["not a JSON object"] });
+  // `lang` is judged by key, so a list holding a language passes and comes back as it is (cast, not checked)
+  const odd = learnerBackup();
+  (odd.settings as Record<string, unknown>).lang = ["ru"];
+  const oddRead = readBackup(odd, BUILT.builtinSets);
+  assert.ok("backup" in oddRead);
+  assert.deepEqual(oddRead.backup.settings.lang, ["ru"]);
+  assert.equal(oddRead.backup, odd);
 });

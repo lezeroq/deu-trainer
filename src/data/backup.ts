@@ -203,7 +203,9 @@ export function checkBackup(obj: unknown, builtinSets: readonly string[]): strin
 }
 
 // The typed path to an import: the backup itself when the whole of it passes checkBackup, else the problems. The
-// one cast from the parsed JSON to a Backup is here; the check is what makes it hold.
+// one cast from the parsed JSON to a Backup is here. The check backs the type except for `lang`, which it judges by
+// key as it always did (phase 3 Decision 4: ["ru"] is the key "ru"), so `backup.settings.lang` is cast like a
+// stored setting and every reader treats it as untrusted (Decision 13 of the phase-4 plan).
 export function readBackup(obj: unknown, builtinSets: readonly string[]): { backup: Backup } | { problems: string[] } {
   const problems = checkBackup(obj, builtinSets);
   return problems.length ? { problems } : { backup: obj as Backup };
