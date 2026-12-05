@@ -36,13 +36,14 @@ export type Tab = "learn" | "words" | "stats" | "settings" | "sets" | "drills";
 // shown; `toastUndo` the undo button of the last toast, shown or not (app.js's hideToast keeps the toast's markup, so
 // the keyboard still reaches the button until another toast replaces it); `update` a new version waits (the
 // banner); `voice` a German voice is there (the speak buttons); `run` the learning run on the screen; `hints` the
-// example sentences whose translation is open ("<id>:<index>"), closed with every exercise; `undo` the last "I know this" or "Learn again", until the next answer; `lastSentence` word id
-// -> the index of the gap sentence shown last; `calSel` the day picked in the statistics' calendar (it stays picked
-// across routes); `wordId` the word whose card is open on Words (it stays open across routes); `words` the list's
-// filter, search and length; `peek` the card of a word tapped in an example: the token and the words it can be;
-// `confirm` the question open on Settings ("reset": reset the progress?), closed by routing; `sets` the Sets screen:
-// the message after an add, an update or a delete (gone on another tab), the question open (closed by routing), the
-// address typed and whether a link is being fetched.
+// example sentences whose translation is open ("<id>:<index>"), closed with every exercise; `undo` the last "I know
+// this" or "Learn again", until the next answer; `lastSentence` word id -> the index of the gap sentence shown last;
+// `calSel` the day picked in the statistics' calendar (it stays picked across routes); `wordId` the word whose card
+// is open on Words (it stays open across routes); `words` the list's filter, search and length; `peek` the card of a
+// word tapped in an example: the token and the words it can be; `confirm` the question open on Settings ("reset":
+// reset the progress?), closed by routing; `sets` the Sets screen: the message after an add, an update or a delete
+// (gone on another tab), the question open (closed by routing), the address typed and whether a link is being
+// fetched.
 export interface AppState {
   status: "loading" | "failed" | "ready";
   tab: Tab;
