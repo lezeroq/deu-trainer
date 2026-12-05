@@ -521,6 +521,7 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): Run {
       hub.changed();
     },
     hint(key) {
+      if (state.peek) return; // the bulbs are under the peek's backdrop (Decision 10)
       if (state.hints.has(key)) state.hints.delete(key);
       else state.hints.add(key);
       hub.changed();

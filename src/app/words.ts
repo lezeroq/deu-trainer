@@ -112,7 +112,8 @@ export function createWords(c: Ctx, run: Pick<Run, "undoKnown">): Words {
   const cardWord = (): Word | undefined => (state.wordId ? catalog.word(state.wordId) : undefined);
   const onWords = (): boolean => !state.run && state.tab === "words";
   const listShown = (): boolean => onWords() && !cardWord();
-  const cardShown = (id: string): boolean => onWords() && state.wordId === id && !!cardWord();
+  // the card's buttons: under the peek's backdrop while a tapped word's card is open (Decision 10)
+  const cardShown = (id: string): boolean => onWords() && state.wordId === id && !!cardWord() && !state.peek;
 
   const hits = (): Word[] => {
     const term = state.words.term.trim();

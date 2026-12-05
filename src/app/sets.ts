@@ -307,21 +307,23 @@ export function createSets(c: Ctx): SetsScreen {
       ui.msg = null;
       hub.changed();
     },
+    // The questions' buttons are on the Sets screen: a replace question that arrives after the learner left it
+    // cannot be answered (Decision 10).
     async delete(keep) {
       const conf = ui.confirm;
-      if (conf?.kind !== "delete") return;
+      if (!shown() || conf?.kind !== "delete") return;
       await deleteSet(conf.id, keep);
       hub.changed();
     },
     async replace() {
       const conf = ui.confirm;
-      if (conf?.kind !== "replace") return;
+      if (!shown() || conf?.kind !== "replace") return;
       ui.confirm = null;
       await storeSet(conf.set, conf.file, conf.source);
       hub.changed();
     },
     cancel() {
-      if (!ui.confirm) return; // the button is in a question (Decision 10)
+      if (!shown() || !ui.confirm) return; // the button is in a question (Decision 10)
       ui.confirm = null;
       hub.changed();
     },

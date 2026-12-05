@@ -63,7 +63,9 @@ export function createPeek(c: Ctx): Peek {
     state: view,
     knows: (word, at) => lookup(word, at).length > 0,
     open(word, at) {
-      if (state.peek) return; // the sheet covers the sentences under it (Decision 10)
+      // a word of a sentence on the screen: an exercise's or the word card's; the sheet covers them (Decision 10)
+      const card = !state.run && state.tab === "words" && !!state.wordId && !!catalog.word(state.wordId);
+      if (state.peek || !(state.run?.ex || card)) return;
       const ids = lookup(word, at);
       if (!ids.length) c.toast({ code: "peek.none", word });
       else state.peek = { word, ids };

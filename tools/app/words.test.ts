@@ -513,6 +513,10 @@ test("a tapped word: its own word first, enabled ones preferred, up to six; none
   assert.ok(h.app.debug!.allLoaded());
   const at = { start: false, mark: false, own: null };
   assert.equal(peek(h), null);
+  // a word of a sentence on the screen: none on home
+  same(h, () => h.app.peek.open("Bank", at));
+  h.app.shell.route("#words");
+  h.app.words.open("eins:a2"); // the card's sentences
 
   // the enabled word first, then the others in the words' order
   assert.equal(h.app.peek.knows("Bank", at), true);
@@ -540,8 +544,6 @@ test("a tapped word: its own word first, enabled ones preferred, up to six; none
   h.app.peek.close();
 
   // no match: a toast with the word, no card; it replaces a toast with an undo, whose button is gone with it
-  h.app.shell.route("#words");
-  h.app.words.open("eins:a2");
   h.app.words.markKnown("eins:a2");
   assert.equal(h.app.peek.knows("Haus", at), false);
   h.app.peek.open("Haus", at);
@@ -556,6 +558,8 @@ test("a tapped word's card: set, group when the set has several, off when not en
   const h = await harness({ storage: BANK_STORAGE, builtins: banks() });
   h.timers.advance(300);
   await settle();
+  h.app.shell.route("#words");
+  h.app.words.open("eins:a2");
   h.app.peek.open("Bank", { start: false, mark: false, own: null });
   const byId = (id: string): Word => h.app.debug!.byId(id)!;
   const eins = { id: "eins", title: "Eins" };
@@ -576,6 +580,8 @@ test("a tapped word's card: set, group when the set has several, off when not en
   const k = await harness();
   k.timers.advance(300);
   await settle();
+  k.app.shell.route("#words");
+  k.app.words.open(WOHNUNG);
   k.app.peek.open("ist", { start: false, mark: false, own: WOHNUNG });
   assert.deepEqual(peek(k), {
     word: "ist",
@@ -591,16 +597,47 @@ test("route and close end the peek (route, closePeek)", async () => {
   const at = { start: false, mark: false, own: null };
   assert.equal(h.app.debug!.peek(), null);
   same(h, () => h.app.peek.close());
+  h.app.shell.route("#words");
+  h.app.words.open(WOHNUNG);
   h.app.peek.open("Wohnung", at);
   assert.deepEqual(h.app.debug!.peek(), { word: "Wohnung", ids: [WOHNUNG] });
   h.app.shell.route("#stats");
   assert.equal(peek(h), null);
   assert.equal(h.app.debug!.peek(), null);
+  same(h, () => h.app.peek.open("Wohnung", at)); // no sentence on the statistics
+  h.app.run.startOne(WOHNUNG, "5"); // a sentence of an exercise
   h.app.peek.open("Wohnung", at);
+  assert.deepEqual(h.app.debug!.peek(), { word: "Wohnung", ids: [WOHNUNG] });
   h.app.shell.go("learn");
   assert.equal(peek(h), null);
+  h.app.shell.route("#words"); // the card stays open across routes
   h.app.peek.open("Wohnung", at);
   h.app.peek.close();
   assert.equal(peek(h), null);
   assert.equal(h.app.debug!.peek(), null);
+});
+
+test("the peek's backdrop covers the card: its buttons and bulbs do nothing while a tapped word's card is open (renderPeek, peek-back)", async () => {
+  const h = await harness();
+  const at = { start: false, mark: false, own: WOHNUNG };
+  h.app.shell.route("#words");
+  h.app.words.open(WOHNUNG);
+  h.app.words.relearn(WOHNUNG); // the word has progress: "Learn again" shows
+  h.app.words.markKnown(WOHNUNG);
+  h.app.peek.open("Wohnung", at);
+  assert.ok(peek(h));
+  same(h, () => h.app.words.close());
+  same(h, () => h.app.words.markKnown(WOHNUNG));
+  same(h, () => h.app.words.relearn(WOHNUNG));
+  same(h, () => h.app.run.hint(`${WOHNUNG}:0`));
+  h.app.peek.close();
+  h.app.run.hint(`${WOHNUNG}:0`);
+  assert.deepEqual([...card(h).hints], [`${WOHNUNG}:0`]);
+
+  // in an exercise: the bulb under the sheet does nothing
+  h.app.run.startOne(WOHNUNG, "5");
+  h.app.peek.open("Wohnung", at);
+  const before = JSON.stringify(h.value(h.app.run.state));
+  h.app.run.hint(`${WOHNUNG}:1`);
+  assert.equal(JSON.stringify(h.value(h.app.run.state)), before);
 });

@@ -689,6 +689,17 @@ test("routing closes the confirmations, and the message outside Sets (route)", a
   h.app.shell.route("#sets");
   assert.deepEqual(block(h, "andere")!.actions, { kind: "added", resync: false, busy: false, confirmDelete: false });
 
+  // a replace question that arrives after the learner left Sets cannot be answered there (Decision 10)
+  h.app.shell.route("#sets");
+  const late = h.app.sets.addLink(LINK);
+  h.app.shell.route("#learn");
+  await late;
+  assert.equal(view(h).replace, "eigene");
+  await same(h, () => h.app.sets.replace());
+  await same(h, () => h.app.sets.cancel());
+  h.app.shell.route("#sets");
+  assert.equal(view(h).replace, null); // and routing back closes it
+
   // the commands of the screen do nothing on another one (Decision 10)
   h.app.shell.route("#learn");
   await same(h, () => h.app.sets.addLink(LINK));
