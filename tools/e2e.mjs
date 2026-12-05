@@ -406,6 +406,24 @@ const noFocus = () => page.evaluate(() => !document.activeElement?.matches("butt
 // The toast has gone (it shows 2.4 s, 6 s with an undo). A screenshot taken near its end would show it or not by
 // the machine's speed, so its text would differ between the passes: such a shot waits for this first.
 const toastGone = () => page.waitForFunction(() => !document.querySelector("#toast.show"), { timeout: 8000 });
+// A toast that goes while a screen waits as `ready` left it: a file that is no backup, refused on Settings (it
+// changes nothing; 2.4 s). `ready` goes to the screen and sets it up; it runs again with a new toast until the toast
+// still shows when it is done (a slow machine). Then the toast goes; whether it showed until `ready` was done.
+const whileToast = async (ready) => {
+  const file = `${OUT}/not-a-backup.json`;
+  fs.writeFileSync(file, "{}");
+  let showing = false;
+  for (let i = 0; i < 3 && !showing; i++) {
+    await click('[data-act="go"][data-tab="settings"]');
+    await (await page.$("#import-file")).uploadFile(file);
+    await page.waitForSelector("#toast.show");
+    await ready();
+    showing = !!(await page.$("#toast.show"));
+  }
+  fs.rmSync(file);
+  await toastGone();
+  return showing;
+};
 // The keyboard on a toast that has gone: hideToast leaves its markup, so Tab from the last tab still reaches its
 // button (`act`), and Enter presses it; whether it got there. The focus is let go after it.
 const keyToToast = async (act) => {
@@ -717,6 +735,14 @@ check(
   "every blank filled, in order",
 );
 await shot("level2-filled");
+// a letter key tapped with no blank left does nothing, and app.js drew nothing: the key keeps the focus
+await tap(`[data-act="vowel"][data-c="${vs.options[0]}"]`);
+check(
+  (await page.evaluate((c) => document.activeElement?.matches(`[data-act="vowel"][data-c="${c}"]`), vs.options[0])) &&
+    (await current()).vowels.filled.join("") === [wrongFirst, ...vs.need.slice(1)].join(""),
+  "a letter key tapped with no blank left keeps the focus, and changes nothing",
+);
+await page.evaluate(() => document.activeElement?.blur());
 // one tap on the wrong blank clears and selects it; the next letter, typed, goes there, and Enter checks (the
 // blank keeps no focus: Enter on it would clear the letter again)
 await tap('[data-act="vblank"][data-b="0"]');
@@ -803,11 +829,35 @@ check(ex.tiles.slots[3] === " ", "the space is fixed");
 await shot("level4-letters");
 await noOverflow("level 4 phrase");
 await place([..."AufWiederhröen"], ex);
-await click('[data-act="check-tiles"]');
+// a free tile tapped with every slot full does nothing, and app.js drew nothing: the tile keeps the focus
+const freeTile = (exo, ch) => {
+  const used = new Set(exo.tiles.used.filter((x) => x !== null));
+  return exo.tiles.tiles.find((t) => !used.has(t.id) && (ch === undefined || t.ch === ch));
+};
+const filled = async () => (await page.$$(".cell.slot.filled")).length;
+const spare = freeTile(await current());
+await tap(`[data-act="tile"][data-id="${spare.id}"]`);
+check(
+  (await page.evaluate((i) => document.activeElement?.matches(`[data-act="tile"][data-id="${i}"]`), spare.id)) &&
+    (await filled()) === 14,
+  "a tile tapped with every slot full keeps the focus, and places nothing",
+);
+await page.evaluate(() => document.activeElement?.blur());
+// the last letter taken back and its tile tapped again: the tile lets go of the focus, Enter places nothing more
+await click('[data-act="slot"][data-i="14"]');
+await tap(`[data-act="tile"][data-id="${freeTile(await current(), "n").id}"]`);
+check((await noFocus()) && (await filled()) === 14, "a tapped tile keeps no focus");
+await page.keyboard.press("Enter");
+await sleep(100);
+check((await filled()) === 14 && !(await page.$(".sheet")), "… Enter after it places nothing");
+// the bar's Check tapped lets go of the focus: Enter then goes on from the sheet
+await tap('[data-act="check-tiles"]');
 await page.waitForSelector(".sheet.bad");
+check(await noFocus(), "the exercise bar's tapped button keeps no focus");
 check((await text(".compare")).includes("Auf Wiederhröen"), "a wrong answer is shown against the right one");
 await shot("level4-wrong");
-await click("#fb-next");
+await page.keyboard.press("Enter");
+check(await sheetGone(), "… Enter after it goes on from the sheet");
 
 /* ---------------- level 5: gap in a sentence ---------------- */
 
@@ -1283,6 +1333,14 @@ await sleep(400);
 check((await page.$$(".wrow")).length === 1, "search finds Sehenswürdigkeit (without umlaut typed)");
 await click('[data-act="open-word"]');
 await page.waitForSelector(".wcard");
+// Words tapped from another tab shows the card still open and lets go of the focus: Enter does not tap Words again
+// (Words on Words closes the card)
+await click('[data-act="go"][data-tab="learn"]');
+await tap('[data-act="go"][data-tab="words"]');
+check((await noFocus()) && !!(await page.$(".wcard")), "a tapped tab keeps no focus; the word's card is still open");
+await page.keyboard.press("Enter");
+await sleep(100);
+check(!!(await page.$(".wcard")), "… Enter after it leaves the card open");
 const cardHints = await page.$$eval(".examples li", (lis) => lis.map((li) => !!li.querySelector(".hint-btn")));
 check(!cardHints[0] && cardHints.slice(1).every(Boolean), "word card: a light bulb on each translated example");
 await click(".examples li:nth-child(2) .hint-btn");
@@ -1644,6 +1702,49 @@ await section("swiping a row of the word list (DESIGN 7)", "words");
   check(JSON.stringify(await progressOf(learned)) === learnedBefore, "swipe: … and its undo puts it back");
   await click('[data-act="go"][data-tab="words"]');
   await page.waitForSelector(row(learned));
+  // With motion (also with E2E_STILL), a full swipe's action waits 200 ms for the row to slide out, and a search
+  // reaches the list 150 ms after the last key; within that time a click on a tab (its pointerdown first) or the
+  // browser's back leaves the list: the swipe still acts, and the search typed is the list's when it comes back.
+  await page.emulateMediaFeatures([]);
+  // home after leaving the list; the swipe's toast undone; the list again
+  const backToList = async () => {
+    await page.waitForFunction(() => location.hash === "#learn" && !!document.querySelector('[data-act="start"]'));
+    if (await page.$('#toast.show [data-act="undo-reset"]')) await click('#toast [data-act="undo-reset"]');
+    await click('[data-act="go"][data-tab="words"]');
+    await page.waitForSelector("#word-search");
+  };
+  for (const [how, leave] of [
+    ["a click on a tab", () => mouseOn('[data-act="go"][data-tab="learn"]')],
+    ["the browser's back", () => page.evaluate(() => history.back())],
+  ]) {
+    await swipeRow(learned, 300, { end: false });
+    await page.touchscreen.touchEnd();
+    await leave();
+    await sleep(400);
+    check((await progressOf(learned)) === null, `swipe: ${how} as the row slides out: the swipe acts`);
+    await backToList();
+    check(JSON.stringify(await progressOf(learned)) === learnedBefore, `swipe: … ${how}: its undo puts it back`);
+    await page.waitForSelector(row(learned));
+  }
+  await setFilter("all");
+  for (const [how, leave] of [
+    ["a click on a tab", () => mouseOn('[data-act="go"][data-tab="learn"]')],
+    ["the browser's back", () => page.evaluate(() => history.back())],
+  ]) {
+    await page.focus("#word-search");
+    await page.keyboard.type("sehensw");
+    await leave();
+    await sleep(300);
+    await backToList();
+    check(
+      (await page.$eval("#word-search", (el) => el.value)) === "sehensw" &&
+        (await page.$$eval(".wrow", (els) => els.map((el) => el.dataset.id).join())) === sehens.id,
+      `words: a search typed just before ${how} is the list's when it comes back`,
+    );
+    await setSearch("");
+  }
+  await setFilter("learned");
+  await media(page);
   // letting go before half the row snaps back to the open row
   await swipeRow(learned, 170);
   check(
@@ -1863,27 +1964,26 @@ check((await page.$$(".cal .sq.today")).length === 1, "today is outlined");
 await shot("stats");
 await noOverflow("statistics");
 // The calendar shows its end where app.js drew the screen: a toast that goes draws nothing, so the learner's
-// scroll stays; back in the foreground the screen is drawn and the calendar shows its end again. The toast: a file
-// that is no backup, refused on Settings (it changes nothing).
+// scroll stays; back in the foreground the screen is drawn and the calendar shows its end again.
 if (has("settings")) {
   const calLeft = () => page.$eval("#cal-scroll", (el) => el.scrollLeft);
-  const notBackup = `${OUT}/not-a-backup.json`;
-  fs.writeFileSync(notBackup, "{}");
-  await click('[data-act="go"][data-tab="settings"]');
-  await (await page.$("#import-file")).uploadFile(notBackup);
-  await page.waitForSelector("#toast.show");
-  fs.rmSync(notBackup);
-  await click('[data-act="go"][data-tab="stats"]');
-  await page.waitForSelector(".cal");
-  const end = await calLeft();
-  await page.$eval("#cal-scroll", (el) => (el.scrollLeft = 0));
-  const showing = !!(await page.$("#toast.show"));
-  await toastGone();
+  let end = 0;
+  const showing = await whileToast(async () => {
+    await click('[data-act="go"][data-tab="stats"]');
+    await page.waitForSelector(".cal");
+    end = await calLeft();
+    await page.$eval("#cal-scroll", (el) => (el.scrollLeft = 0));
+  });
   await sleep(100);
   check(end > 0 && showing && (await calLeft()) === 0, `the calendar keeps its scroll when a toast goes (${end})`);
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
-  await sleep(100);
-  check((await calLeft()) === end, "back in the foreground the calendar shows its end again");
+  const atEnd = await page
+    .waitForFunction((e) => document.querySelector("#cal-scroll").scrollLeft === e, { timeout: 2000 }, end)
+    .then(
+      () => true,
+      () => false,
+    );
+  check(atEnd, "back in the foreground the calendar shows its end again");
 }
 // The time on the statistics is read when the screen is drawn (app.js's viewStats): time spent since (a tap on a
 // heading, which draws nothing) shows only at the next draw, not when a toast goes. A page whose clock moves; the
@@ -1939,6 +2039,13 @@ await shot("stats-levels");
   await pick(-10);
   await sleep(100);
   check((await calLeft()) === left, "… also at the next pick");
+  // a day tapped lets go of the focus (app.js drew the screen anew): Enter does not tap it again
+  await tap('.cal [data-act="cal"].sel');
+  const picked = await text("#cal-sel");
+  check(await noFocus(), "a tapped day of the calendar keeps no focus");
+  await page.keyboard.press("Enter");
+  await sleep(100);
+  check((await text("#cal-sel")) === picked && (await noFocus()), "… Enter after it changes nothing");
 }
 
 /* ---------------- word sets (DESIGN 10) ---------------- */
@@ -1978,7 +2085,15 @@ await click('[data-act="set-retention"][data-v="0.9"]');
 check((await page.evaluate(() => window.da1.state.settings.retention)) === 0.9, "target 90 % stored");
 check((await targetOn()) === "false false true", "… and shown");
 await shot("settings-target", true);
-await click('[data-act="set-retention"][data-v="0.95"]');
+// a tapped segment lets go of the focus (app.js drew the screen anew)
+await tap('[data-act="set-retention"][data-v="0.95"]');
+check(
+  (await noFocus()) && (await page.evaluate(() => window.da1.state.settings.retention)) === 0.95,
+  "a tapped segment of Settings keeps no focus",
+);
+await page.keyboard.press("Enter");
+await sleep(100);
+check((await targetOn()) === "true false false" && (await noFocus()), "… Enter after it changes nothing");
 await click('[data-act="go"][data-tab="sets"]');
 await page.waitForSelector('[data-set-block="a1-core"]');
 check((await text(".tb-title")) === "Наборы слов", "Settings opens the Sets screen");
@@ -2057,6 +2172,21 @@ check(
   await page.$eval("#set-link", (el, v) => el.selectionStart === 4 && el.value === v, typedLink),
   "typing in the middle of the link keeps the caret",
 );
+// a change of the app that app.js drew nothing for (a toast going): the field keeps what was typed and its caret
+const linkShown = await whileToast(async () => {
+  await click('[data-act="go"][data-tab="sets"]');
+  await page.focus("#set-link");
+  await page.$eval("#set-link", (el) => el.setSelectionRange(4, 4));
+});
+check(
+  linkShown &&
+    (await page.$eval(
+      "#set-link",
+      (el, v) => el === document.activeElement && el.selectionStart === 4 && el.value === v,
+      typedLink,
+    )),
+  "the link typed keeps its text and caret when a toast goes",
+);
 await click('.link-form [type="submit"]');
 check((await waitMsg("добавлен")).includes("2 слова"), "a set from a relative link is added");
 check((await text('[data-set-block="e2e-kurs"] .set-head small')).includes("sets/e2e-kurs.json"), "the link is shown");
@@ -2127,7 +2257,18 @@ check(
 
 // delete a set, keeping its progress
 await page.evaluate(() => window.da1.setLevel("e2e-cross:haus", 1));
-await click('[data-act="set-ask-delete"][data-set="e2e-cross"]');
+// a tapped command of Sets lets go of the focus (app.js drew the screen anew): Enter does not tap it again
+await tap('[data-act="set-ask-delete"][data-set="e2e-cross"]');
+check(
+  (await noFocus()) && !!(await page.$('[data-act="set-delete"][data-keep="1"]')),
+  "a tapped command of Sets keeps no focus",
+);
+await page.keyboard.press("Enter");
+await sleep(100);
+check(
+  (await noFocus()) && (await page.$$('[data-act="set-delete"][data-keep="1"]')).length === 1,
+  "… Enter after it changes nothing",
+);
 await shot("sets-confirm-delete");
 await click('[data-act="set-delete"][data-keep="1"]');
 await waitMsg("удалён");

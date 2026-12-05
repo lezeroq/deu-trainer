@@ -46,8 +46,10 @@
     const out = app.run.submitGaps(typed, fields.indexOf(document.activeElement as HTMLInputElement));
     if (!out) return;
     if (!out.keep) values = typed.map(() => "");
-    if (view.fb) dropFocus();
-    else fields[out.focus]?.focus();
+    // with the sheet the gaps let go of the focus, as AnswerField's field does; a drill's right answer (quiet) keeps
+    // it, as the next exercise follows in a moment
+    if (!view.fb) fields[out.focus]?.focus();
+    else if (!view.fb.quiet) dropFocus();
   }
   // "don't know": app.js draws the screen with the answer, which leaves the focus on nothing
   function dontKnow(): void {
