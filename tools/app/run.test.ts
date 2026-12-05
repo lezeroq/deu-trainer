@@ -252,6 +252,28 @@ test('"I know this": learned at once, the next exercise, a toast with undo; undo
   assert.equal(JSON.stringify(k.S), before);
 });
 
+test("undo on the done screen while its toast shows: the word is back and the run goes on with it (undo-known: if (ui.run?.done) advance())", async () => {
+  const h = await harness();
+  const o = h.app.debug!.order();
+  for (const id of o) h.S.learn.progress[id] = word(5, { iv: 3, due: E.addDays(TODAY, 2), ...memory(ago(3)) });
+  h.S.learn.progress[o[0]!] = word(1);
+  h.app.run.start("learn");
+  assert.equal(ex(h).id, o[0]);
+  h.app.run.knowNow(); // the last active word: nothing is left
+  assert.equal(view(h)!.done, true);
+  assert.equal(view(h)!.ex, null);
+  assert.equal(h.value(h.app.shell.state).toast?.undo, "known");
+  const seq = view(h)!.seq;
+  h.writes.length = 0;
+  h.app.run.undoKnown();
+  assert.deepEqual(h.S.learn.progress[o[0]!], word(1));
+  assert.equal(view(h)!.done, false);
+  assert.equal(ex(h).id, o[0]); // advance: the engine picks the word again
+  assert.equal(view(h)!.seq, seq + 1);
+  assert.deepEqual(h.writes, ["da1:v2:learn", "da1:v2:days", "da1:v2:learn"]); // the undo, then advance's save
+  assert.equal(h.value(h.app.shell.state).toast, null);
+});
+
 test("undo is offered until the next answer (finish)", async () => {
   const h = await harness();
   h.startOne(WOHNUNG, "1", "learn");

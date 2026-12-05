@@ -2555,7 +2555,8 @@ const storageOf = (p) => p.evaluate(() => ({ ...localStorage }));
     check(a[k] === b[k], `next.html?debug: da1.${k} as on the old page${diff}`);
   }
   // The writing helpers on both pages: the first word of the order at level 5 and next, a day later every word
-  // resting. The pages' clocks are pinned to one time so the words' `t` match; the export's `exported` is left out.
+  // resting. The pages' clocks are pinned to one time so the words' `t` match; the export's `exported` is real time
+  // on both (not the shifted day), so it is compared within an hour.
   const at = Date.now();
   const write = (p) =>
     p.evaluate((now) => {
@@ -2573,15 +2574,19 @@ const storageOf = (p) => p.evaluate(() => ({ ...localStorage }));
           state: JSON.stringify(da1.state),
           today: JSON.stringify(da1.today()),
           exportData: JSON.stringify(data),
-          exported: typeof exported,
           updateChecks: JSON.stringify(da1.updateChecks()),
+          exported,
         };
       } finally {
         Date.now = realNow;
       }
     }, at);
-  const c = await write(old);
-  const d = await write(next);
+  const { exported: a1, ...c } = await write(old);
+  const { exported: b1, ...d } = await write(next);
+  check(
+    typeof a1 === "string" && typeof b1 === "string" && Math.abs(Date.parse(a1) - Date.parse(b1)) < 3600e3,
+    `next.html?debug: after shiftDays, da1.exportData().exported within an hour of the old page's (old ${a1}, new ${b1})`,
+  );
   check(c.updateChecks === "0", `the old page made no update check (${c.updateChecks})`);
   for (const k of Object.keys(c)) {
     const diff = c[k] === d[k] ? "" : ` (old ${c[k].slice(0, 300)}, new ${d[k].slice(0, 300)})`;

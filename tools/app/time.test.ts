@@ -83,7 +83,7 @@ test("back in the foreground the service worker is asked each time; the counted 
   assert.deepEqual(h.updates.calls, ["update", "update", "update", "update"]);
   assert.equal(da1.updateChecks(), 1);
   h.app.shell.visibility(true); // at once after: only the first listener
-  assert.deepEqual(h.updates.calls.length, 5);
+  assert.equal(h.updates.calls.length, 5);
   assert.equal(da1.updateChecks(), 1);
   da1.shiftDays(3); // the shifted clock moving days changes nothing
   h.app.shell.visibility(true);

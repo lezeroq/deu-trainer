@@ -2,6 +2,7 @@
 // sittingFeedbackHTML), as data: ui draws the word, its table of forms and the sentence from it.
 import * as E from "../domain/engine.ts";
 import * as X from "../domain/exercises.ts";
+import type { ExerciseId } from "../domain/exercises.ts";
 import type { Slot } from "../domain/types.ts";
 import type { Sentence } from "./catalog.ts";
 import type { SheetHead, SheetNote } from "./codes.ts";
@@ -14,7 +15,7 @@ export type { SheetHead, SheetNote } from "./codes.ts";
 // The badge over an exercise: a drill's topic, the article exercise (no level), or the level shown (`n`, the
 // "Level n" of the badge) and its name (`name`, the tail of the `level.<name>` key); in RANDOM only the level.
 export type Badge =
-  { kind: "drill"; topic: string } | { kind: "art" } | { kind: "level"; random: boolean; n: string; name: string };
+  { kind: "drill"; topic: string } | { kind: "art" } | { kind: "level"; random: boolean; n: string; name: ExerciseId };
 
 // The feedback sheet: its tone and head; what was given against the right answer (only after a wrong answer with
 // something given); a table of forms (a verb's slot that was asked, or a sitting's answers by slot); the sentence
