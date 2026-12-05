@@ -4,10 +4,11 @@
 import type { Counts } from "../app/catalog.ts";
 import type { NoteCode, SheetHead, SheetNote, Toast } from "../app/codes.ts";
 import type { Badge } from "../app/feedback.ts";
+import type { Status } from "../app/words.ts";
 import * as F from "../domain/forms.ts";
 import * as SE from "../domain/sets.ts";
 import type { Slot, Title, Word } from "../domain/types.ts";
-import { getLang, hasKey, t, tn } from "../i18n/i18n.ts";
+import { fmtDay, getLang, hasKey, t, tn } from "../i18n/i18n.ts";
 
 // A set's or a group's title in the interface language (app.js's titleOf; setTitle passes the id as `fallback`).
 export const titleOf = (title: Title, fallback: string): string => SE.titleText(title, getLang(), fallback);
@@ -87,4 +88,20 @@ export function formsHintLabel(stage: number, translated: boolean): string {
 export function verbTag(w: Word): string {
   if (F.isFormsWord(w) && !w.irr.length) return t("forms.reg");
   return w.vc ? t("forms.vowel", { pattern: w.vc.pattern }) : "";
+}
+
+// A word's state on its card (app.js's statusText): new; resting until its day, mastered or learned; at a level,
+// "learned" first when it was learned and is back at its review stage.
+export function statusText(s: Status): string {
+  if (s.kind === "new") return t("status.new");
+  if (s.kind === "resting")
+    return `${t(s.mastered ? "status.mastered" : "status.learned")} · ${t("status.resting", { date: fmtDay(s.due, { day: "numeric", month: "long" }) })}`;
+  const level = t("status.learning", { level: s.level });
+  return s.learned ? `${t("status.learned")} · ${level}` : level;
+}
+
+// A part of speech by its name ("pos.<pos>"), else as the set file writes it (app.js's posText).
+export function posText(pos: string): string {
+  const key = `pos.${pos}`;
+  return hasKey(key) ? t(key) : pos;
 }

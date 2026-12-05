@@ -1,0 +1,238 @@
+<script lang="ts">
+  // The word list (app.js's viewWords and renderWordList, DESIGN 7): the search field, the filters, the words found
+  // with their dots and frequency, "more"; or the card of the word opened. The search reaches the list 150 ms after
+  // the last key (Decision 12): a click anywhere, a swipe's action and leaving the screen send a search still
+  // waiting first, so every other command acts on the list of what was typed. A row swipes (Decision 11): its
+  // buttons are drawn here for the rows the action names.
+  import type { Action } from "svelte/action";
+  import { onDestroy, onMount } from "svelte";
+  import { SvelteMap } from "svelte/reactivity";
+  import type { Filter } from "../../app/words.ts";
+  import * as X from "../../domain/exercises.ts";
+  import { SEARCH_MS, debounce } from "../actions/debounce.ts";
+  import { openWord } from "../actions/nav.ts";
+  import { swipeRows } from "../actions/swipeRows.ts";
+  import type { SwipeParams } from "../actions/swipeRows.ts";
+  import { useUi } from "../context.ts";
+  import { t } from "../i18n.svelte.ts";
+  import Dots from "../parts/Dots.svelte";
+  import FreqBar from "../parts/FreqBar.svelte";
+  import Icon from "../parts/Icon.svelte";
+  import WordCard from "./WordCard.svelte";
+
+  const { app } = useUi();
+  const s = app.words.state;
+  const FILTERS: readonly Filter[] = ["all", "new", "learning", "learned"];
+
+  const search = debounce<string>(SEARCH_MS, (term) => app.words.search(term));
+  // the field shows the search when it is drawn (the list after a card, the screen again); typing is its own
+  const seed: Action<HTMLInputElement, string> = (node, term) => {
+    node.value = term;
+  };
+  // A click is about to act (here, on the toast's undo, on a tab): the search still waiting goes first.
+  onMount(() => {
+    const flush = (): void => search.flush();
+    document.addEventListener("click", flush, true);
+    return () => document.removeEventListener("click", flush, true);
+  });
+  onDestroy(() => search.flush());
+
+  // the rows whose swipe buttons are drawn, with "Learn again" or not
+  const buttons = new SvelteMap<string, boolean>();
+  const swipe: SwipeParams = {
+    canReset: (id) => !!$s.rows.find((r) => r.word.id === id)?.reset,
+    buttons(id, reset) {
+      if (reset === null) buttons.delete(id);
+      else buttons.set(id, reset);
+    },
+    act(id, side) {
+      search.flush();
+      app.words.swipe(id, side);
+    },
+  };
+</script>
+
+{#if $s.card}<WordCard card={$s.card} />{:else}<div class="list-controls">
+    <input
+      id="word-search"
+      class="search"
+      type="search"
+      placeholder={t("words.search")}
+      aria-label={t("words.search")}
+      autocapitalize="off"
+      autocomplete="off"
+      autocorrect="off"
+      spellcheck="false"
+      use:seed={$s.term}
+      oninput={(e) => search.call(e.currentTarget.value)}
+    />
+    <div class="seg" role="group">
+      {#each FILTERS as k (k)}<button
+          type="button"
+          class="seg-btn"
+          data-act="word-filter"
+          data-f={k}
+          aria-pressed={$s.filter === k}
+          onclick={() => app.words.filter(k)}
+        >
+          {t(`words.${k}`)}
+        </button>{/each}
+    </div>
+  </div>
+  <div id="word-list">
+    {#if $s.hits}<p class="note">{t("words.count", { n: $s.hits, total: $s.total })}</p>
+      <ul class="wrows" use:swipeRows={swipe}>
+        {#each $s.rows as row (row.word.id)}<li>
+            {#if buttons.has(row.word.id)}<button
+                type="button"
+                class="wact know"
+                data-act="swipe-know"
+                data-id={row.word.id}
+                tabindex="-1"
+              >
+                <span class="wact-in"><Icon name="check" /><span>{t("ex.know")}</span></span>
+              </button>{#if buttons.get(row.word.id)}<button
+                  type="button"
+                  class="wact reset"
+                  data-act="swipe-reset"
+                  data-id={row.word.id}
+                  tabindex="-1"
+                >
+                  <span class="wact-in"><Icon name="again" /><span>{t("card.reset")}</span></span>
+                </button>{/if}{/if}<button
+              type="button"
+              class="wrow"
+              data-act="open-word"
+              data-id={row.word.id}
+              onclick={() => openWord(app, row.word.id)}
+            >
+              <span class="wmain">
+                <span class="wde-s" lang="de">{X.withArticle(row.word)}</span><span class="wru">{row.word.ru}</span>
+              </span>
+              <span class="wside"><Dots dots={row.dots} /><FreqBar f={row.word.f} /></span>
+            </button>
+          </li>{/each}
+      </ul>
+      {#if $s.more}<button type="button" class="btn wide" data-act="words-more" onclick={() => app.words.more()}>
+          {t("words.more")}
+        </button>{/if}{:else}<p class="empty">{t("words.empty")}</p>{/if}
+  </div>{/if}
+
+<style>
+  .list-controls {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap-l);
+  }
+  .wrows {
+    list-style: none;
+    margin: 8px 0 0;
+    padding: 0;
+    background: var(--surface);
+    border-radius: var(--radius-l);
+    border: 0.5px solid var(--line);
+    overflow: hidden;
+  }
+  .wrows li {
+    position: relative;
+    overflow: hidden;
+  }
+  .wrows li + li {
+    border-top: 0.5px solid var(--line);
+  }
+  .wrow {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: var(--gap-l);
+    min-height: 58px;
+    padding: 9px 14px;
+    border: 0;
+    background: var(--surface);
+    text-align: left;
+    touch-action: pan-y; /* sideways: a swipe of the row (swipeRows.ts); up and down: the list scrolls */
+    content-visibility: auto;
+    contain-intrinsic-size: auto 58px;
+  }
+  /* the buttons a swipe uncovers: "Уже знаю" at the right edge, "Учить заново" at the left (DESIGN 7) */
+  .wact {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 0;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    color: var(--accent-ink);
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .wact.know {
+    right: 0;
+    justify-content: flex-end;
+    background: var(--accent);
+  }
+  .wact.reset {
+    left: 0;
+    justify-content: flex-start;
+    background: var(--bad);
+  }
+  /* stage two: the label follows the row's edge */
+  .wact.know:global(.full) {
+    justify-content: flex-start;
+  }
+  .wact.reset:global(.full) {
+    justify-content: flex-end;
+  }
+  .wact-in {
+    flex: none;
+    width: 96px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 0 6px;
+    line-height: 1.15;
+    text-align: center;
+    opacity: var(--fade, 1);
+  }
+  .wact :global(svg) {
+    width: 22px;
+    height: 22px;
+  }
+  .wrows li:global(.snap) .wrow {
+    transition: transform 0.2s ease;
+  }
+  .wrows li:global(.snap) .wact {
+    transition: width 0.2s ease;
+  }
+  .wmain {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .wde-s {
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+  .wru {
+    font-size: var(--text-s);
+    color: var(--muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .wside {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: var(--gap-s);
+  }
+</style>

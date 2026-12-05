@@ -68,7 +68,8 @@
     gap: var(--gap-xs);
     min-width: 0;
   }
-  .forms-h {
+  /* global, so app.css's .card p (margin: 0) still wins on a card, as a scoped selector would outweigh it */
+  :global(.forms-h) {
     margin: 4px 0 0;
     font-size: var(--text-xs);
     font-weight: 600;

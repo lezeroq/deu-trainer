@@ -17,9 +17,11 @@ import {
   infinitiveText,
   learnedOf,
   noteText,
+  posText,
   sheetHeadText,
   sheetNoteText,
   slotLabel,
+  statusText,
   titleOf,
   toastText,
   verbTag,
@@ -174,4 +176,24 @@ test("the marker of a regular or a vowel-change verb after its infinitive (wordH
   assert.equal(verbTag(word("Wohnung")), "");
   setLang("en");
   assert.equal(verbTag(word("arbeiten")), t("forms.reg"));
+});
+
+test("a word's status as app.js writes it (statusText)", () => {
+  assert.equal(statusText({ kind: "new" }), "новое");
+  assert.equal(statusText({ kind: "resting", mastered: true, due: "2026-12-24" }), "освоено · отдыхает до 24 декабря");
+  assert.equal(statusText({ kind: "resting", mastered: false, due: "2027-01-03" }), "выучено · отдыхает до 3 января");
+  assert.equal(statusText({ kind: "learning", level: "1a", learned: false }), "учу, уровень 1a");
+  assert.equal(statusText({ kind: "learning", level: "5", learned: true }), "выучено · учу, уровень 5");
+  setLang("en");
+  assert.equal(
+    statusText({ kind: "resting", mastered: false, due: "2026-12-24" }),
+    "learned · resting until 24 December",
+  );
+});
+
+test("a part of speech by its name, else as it is (posText)", () => {
+  assert.equal(posText("noun"), "существительное");
+  assert.equal(posText("xyz"), "xyz");
+  setLang("en");
+  assert.equal(posText("noun"), "noun");
 });

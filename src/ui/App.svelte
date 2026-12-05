@@ -11,6 +11,7 @@
   import { watchViewport } from "./actions/viewport.ts";
   import { provideUi } from "./context.ts";
   import { setLanguage, t } from "./i18n.svelte.ts";
+  import PeekSheet from "./parts/PeekSheet.svelte";
   import TabBar from "./parts/TabBar.svelte";
   import Toast from "./parts/Toast.svelte";
   import UpdateBanner from "./parts/UpdateBanner.svelte";
@@ -18,6 +19,7 @@
   import Drills from "./screens/Drills.svelte";
   import Exercise from "./screens/Exercise.svelte";
   import Home from "./screens/Home.svelte";
+  import Words from "./screens/Words.svelte";
 
   interface Props {
     app: App;
@@ -115,7 +117,7 @@
       >
         {t("error.load")}
       </p>{:else if $run}<Exercise />{:else if $shell.tab === "learn"}<Home />{:else if $shell.tab === "drills"}<Drills
-      />{/if}
+      />{:else if $shell.tab === "words"}<Words />{/if}
   </main>
   <TabBar tab={$shell.tab} show={bars} />
 </div>
@@ -124,7 +126,9 @@
 <div class="modal" id="modal" hidden={!welcome}>
   {#if welcome}<Welcome sets={welcome.sets} />{/if}
 </div>
-<div id="peek"></div>
+<div id="peek">
+  {#if $peek}<PeekSheet peek={$peek} />{/if}
+</div>
 
 <style>
   .app {

@@ -5,7 +5,8 @@
   // lines still break between a word and its punctuation; one that matches no word of the loaded sets looks plain.
   // `forms`: a verb's sentence with its two-stage bulb instead (formsHintBlock, DESIGN 11.2): the first tap shows the
   // translation, the second adds the infinitive, then the bulb is used up; without a translation the first tap shows
-  // the infinitive. `stage` is how many stages are open (`ex.hintStage`).
+  // the infinitive. `stage` is how many stages are open (`ex.hintStage`). `row`: a sentence of the word's card
+  // (viewWordCard): the sentence, its speak button (with a voice) and its bulb in one row, the translation under it.
   import type { Snippet } from "svelte";
   import type { Sentence } from "../../app/catalog.ts";
   import type { At } from "../../app/peek.ts";
@@ -15,6 +16,7 @@
   import { t } from "../i18n.svelte.ts";
   import { formsHintLabel } from "../text.ts";
   import Icon from "./Icon.svelte";
+  import SpeakButton from "./SpeakButton.svelte";
 
   interface Props {
     wordId: string;
@@ -24,9 +26,10 @@
     knows: (word: string, at: At) => boolean;
     gap?: Snippet<[mark: string, i: number]>;
     forms?: { stage: number; infinitive: string };
+    row?: { voice: boolean };
   }
 
-  let { wordId, sentence, cls, hints, knows, gap, forms }: Props = $props();
+  let { wordId, sentence, cls, hints, knows, gap, forms, row }: Props = $props();
   const { app } = useUi();
 
   // the sentence's parts with its marks, and its tokens by part (the sentence is a value of the view, never changed)
@@ -68,6 +71,18 @@
         p.mark,
         markIndex(part),
       )}{:else if p.mark !== undefined}<b>{@render words(part)}</b>{:else}{@render words(part)}{/if}{/each}{/snippet}
+{#snippet hintButton()}<button
+    type="button"
+    class="hint-btn"
+    data-act="hint"
+    data-key={key}
+    aria-pressed={hints.has(key)}
+    aria-label={t("hint.label")}
+    onclick={() => app.run.hint(key)}
+  >
+    <Icon name="bulb" />
+  </button>{/snippet}
+{#snippet translation(ru: string)}<p class="tr" lang="ru" data-tr={key} hidden={!hints.has(key)}>{ru}</p>{/snippet}
 {#if forms}<div class="sent">
     <div class="sent-row">
       <p class={cls} lang="de">{@render text()}</p>
@@ -85,22 +100,18 @@
     </div>
     {#if sentence.ru}<p class="tr" lang="ru" data-hint="tr" hidden={bulb.open < 1}>{sentence.ru}</p>{/if}
     <p class="hint-inf" lang="de" data-hint="inf" hidden={!bulb.used}>{forms.infinitive}</p>
-  </div>{:else if sentence.ru}<div class="sent">
+  </div>{:else if row}<div class="sent-row">
+    <span lang="de">{@render text()}</span>{#if row.voice}<SpeakButton
+        text={X.plainSentence(sentence.text)}
+        cls="small"
+      />{/if}{#if sentence.ru}{@render hintButton()}{/if}
+  </div>
+  {#if sentence.ru}{@render translation(sentence.ru)}{/if}{:else if sentence.ru}<div class="sent">
     <div class="sent-row">
       <p class={cls} lang="de">{@render text()}</p>
-      <button
-        type="button"
-        class="hint-btn"
-        data-act="hint"
-        data-key={key}
-        aria-pressed={hints.has(key)}
-        aria-label={t("hint.label")}
-        onclick={() => app.run.hint(key)}
-      >
-        <Icon name="bulb" />
-      </button>
+      {@render hintButton()}
     </div>
-    <p class="tr" lang="ru" data-tr={key} hidden={!hints.has(key)}>{sentence.ru}</p>
+    {@render translation(sentence.ru)}
   </div>{:else}<p class={cls} lang="de">{@render text()}</p>{/if}
 
 <style>

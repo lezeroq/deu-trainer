@@ -1050,6 +1050,21 @@ await section("words", "words");
 
 await click('[data-act="go"][data-tab="words"]');
 await page.waitForSelector(".wrow");
+// a filter tapped within the search's 150 ms: the list is that of the search typed
+await page.$eval("#word-search", (el) => {
+  el.value = "sehens";
+  el.dispatchEvent(new Event("input", { bubbles: true }));
+  document.querySelector('[data-act="word-filter"][data-f="all"]').click();
+});
+check(
+  (await page.$$eval(".wrow", (els) => els.map((el) => el.dataset.id))).join() === sehens.id,
+  "a filter tapped right after typing keeps the search",
+);
+await page.$eval("#word-search", (el) => {
+  el.value = "";
+  el.dispatchEvent(new Event("input", { bubbles: true }));
+});
+await sleep(400);
 check((await text("#word-list .note")).includes(String(defaultSet.count)), "word list has the enabled set");
 await shot("words");
 await page.type("#word-search", "sehens");

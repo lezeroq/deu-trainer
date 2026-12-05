@@ -746,6 +746,9 @@ h3 {
   width: 22px;
   height: 22px;
 }
+.debug {
+  border: 1.5px dashed var(--warn);
+}
 
 @media (prefers-reduced-motion: reduce) {
   *,
