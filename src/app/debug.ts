@@ -7,6 +7,7 @@ import type { Conj, SetSource, Word } from "../domain/types.ts";
 import type { AddedEntry } from "./catalog.ts";
 import type { Ctx } from "./context.ts";
 import type { DebugShift } from "./ports.ts";
+import type { UpdateCheck } from "./shell.ts";
 
 // A set as `da1.sets()` lists it; `problems` is undefined for a built-in set (app.js's entry has none).
 export interface DebugSet {
@@ -31,9 +32,10 @@ export interface DebugApi {
   today(): string;
   lookup(word: string, opts?: Parameters<typeof F.lookupWord>[2]): string[];
   shiftDays(n: number): void;
+  updateChecks(back?: number): number; // the update checks made on returning to the foreground
 }
 
-export function createDebug(c: Ctx, shift: DebugShift): DebugApi {
+export function createDebug(c: Ctx, shift: DebugShift, updateCheck: UpdateCheck): DebugApi {
   const { catalog } = c;
   return {
     state: c.S,
@@ -60,5 +62,7 @@ export function createDebug(c: Ctx, shift: DebugShift): DebugApi {
       shift.shift(n);
       c.hub.changed();
     },
+    // `back` (ms) moves the last check into the past
+    updateChecks: (back) => updateCheck.checks(back),
   };
 }

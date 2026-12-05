@@ -9,12 +9,15 @@ import type { AppDeps, AppState, Ctx } from "./context.ts";
 import { createDebug } from "./debug.ts";
 import type { DebugApi } from "./debug.ts";
 import { createHub } from "./observable.ts";
-import { createShell, createToaster } from "./shell.ts";
+import { createShell, createToaster, createUpdateCheck } from "./shell.ts";
 import type { Shell } from "./shell.ts";
+import { createTime } from "./time.ts";
+import type { Time } from "./time.ts";
 
 export interface App {
   boot(): Promise<void>;
   shell: Shell;
+  time: Time;
   debug: DebugApi | null; // the `da1` helpers, with ?debug only
 }
 
@@ -51,6 +54,9 @@ export function createApp(deps: AppDeps): App {
     toast: (t) => toaster.toast(t),
     hideToast: () => toaster.hide(),
   };
+
+  const time = createTime(c);
+  const updateCheck = createUpdateCheck(deps); // the last check starts now, in real time
 
   const failed = (): void => {
     state.status = "failed";
@@ -126,7 +132,8 @@ export function createApp(deps: AppDeps): App {
 
   return {
     boot,
-    shell: createShell(c),
-    debug: deps.debug ? createDebug(c, deps.debug) : null,
+    shell: createShell(c, time, updateCheck),
+    time,
+    debug: deps.debug ? createDebug(c, deps.debug, updateCheck) : null,
   };
 }

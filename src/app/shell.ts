@@ -5,11 +5,15 @@ import type { BuiltinEntry } from "./catalog.ts";
 import type { Toast } from "./codes.ts";
 import type { AppState, Ctx, Tab } from "./context.ts";
 import type { Readable } from "./observable.ts";
-import type { Timers } from "./ports.ts";
+import type { Clock, Timers, Updates } from "./ports.ts";
+import type { TimeTracker } from "./time.ts";
 import type { Title } from "../domain/types.ts";
 
 export const TOAST_MS = 2400; // how long a toast shows
 export const TOAST_ACTION_MS = 6000; // how long a toast with a button shows
+// The browser looks for a new service worker when the page loads; an installed app may stay open for days, so the
+// app also asks when it comes back to the foreground, at most once per UPDATE_EVERY of real time.
+export const UPDATE_EVERY = 3_600_000;
 
 const TABS: readonly Tab[] = ["learn", "words", "stats", "settings", "sets", "drills"];
 
@@ -32,6 +36,34 @@ export interface Shell {
   welcomeOn(): Promise<void>;
   welcomeClose(): void;
   hideToast(): void;
+  visibility(visible: boolean): void; // the page is shown or hidden (visibilitychange)
+  updateReady(): void; // a new version waits: the banner shows (showUpdate)
+  applyUpdate(): void; // the banner's button (update-reload)
+}
+
+// app.js's checkForUpdate and its counter (`da1.updateChecks`): the counted check asks the service worker when one
+// is registered and an hour of real time has passed since the last one, or since the app was made.
+export interface UpdateCheck {
+  check(): void;
+  checks(back?: number): number; // the checks made; `back` (ms) moves the last one into the past
+}
+
+export function createUpdateCheck(c: { updates: Updates; realClock: Clock }): UpdateCheck {
+  let lastUpdateCheck = c.realClock.now();
+  let updateChecks = 0;
+  return {
+    check() {
+      const now = c.realClock.now();
+      if (!c.updates.registered() || now - lastUpdateCheck < UPDATE_EVERY) return;
+      lastUpdateCheck = now;
+      updateChecks++;
+      c.updates.update();
+    },
+    checks(back = 0) {
+      lastUpdateCheck -= back;
+      return updateChecks;
+    },
+  };
 }
 
 // app.js's toast and hideToast over the state: a new toast replaces the one shown and its timer; the timer's end
@@ -57,7 +89,7 @@ export function createToaster(c: { state: AppState; timers: Timers; changed(): v
   return { toast, hide };
 }
 
-export function createShell(c: Ctx): Shell {
+export function createShell(c: Ctx, time: TimeTracker, updateCheck: UpdateCheck): Shell {
   const { state, catalog, hub } = c;
   const defaults = (): BuiltinEntry[] => catalog.sets.filter((e): e is BuiltinEntry => e.builtin && e.default);
 
@@ -98,6 +130,22 @@ export function createShell(c: Ctx): Shell {
     hideToast() {
       c.hideToast();
       hub.changed();
+    },
+    // app.js's two visibilitychange listeners in their order: hidden, time tracking saves and starts a new gap;
+    // visible, the service worker is asked each time, then the counted check, then the views are drawn again.
+    visibility(visible) {
+      if (!visible) return time.hidden();
+      if (c.deps.updates.registered()) c.deps.updates.update();
+      updateCheck.check();
+      hub.changed(); // the run joins in Task 5: no notification while a run is open
+    },
+    updateReady() {
+      state.update = true;
+      hub.changed();
+    },
+    applyUpdate() {
+      if (!state.update) return; // the button is only on the banner (Decision 10)
+      c.deps.updates.apply(); // the page reloads: nothing to draw
     },
   };
 }
