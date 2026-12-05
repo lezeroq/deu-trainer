@@ -32,7 +32,7 @@ export interface ShellView {
 export interface Shell {
   state: Readable<ShellView>;
   route(hash: string): void; // "#words" or "words"; anything else is learn
-  go(tab: Tab): void; // A.go: routes at once
+  go(tab: Tab): void; // A.go: routes at once; Words on Words closes the word's card
   welcomeOn(): Promise<void>;
   welcomeClose(): void;
   hideToast(): void;
@@ -111,13 +111,18 @@ export function createShell(c: Ctx, time: TimeTracker, updateCheck: UpdateCheck)
     const tab = hash.replace("#", "");
     state.tab = TABS.includes(tab as Tab) ? (tab as Tab) : "learn";
     state.run = null; // a run ends without saving (close-run saves)
+    state.peek = null; // closePeek
     hub.changed();
   }
 
   return {
     state: view,
     route,
-    go: (tab) => route(tab),
+    // Words tapped on Words closes the open word; from another tab the word's card is still open.
+    go(tab) {
+      if (tab === "words" && state.tab === "words") state.wordId = null;
+      route(tab);
+    },
     async welcomeOn() {
       state.welcome = false;
       for (const e of defaults()) await catalog.switchSet(e.id, true);

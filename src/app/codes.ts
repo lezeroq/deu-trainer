@@ -7,6 +7,8 @@ export const CODES = [
   // toasts with an undo
   "known.toast",
   "card.reset.toast",
+  // a tapped word that is no word of the loaded sets
+  "peek.none",
   // the notes under an exercise ("ex.pickArticle" also as a toast)
   "ex.pickArticle",
   "ex.empty",
@@ -36,11 +38,12 @@ export type Code = (typeof CODES)[number];
 // A short message at the bottom of the screen (app.js's toast). One with a button (app.js's `action`) names what
 // it undoes in `undo` and stays longer (shell.ts): "I know this" and "Learn again" (marks.ts). `word` is the word
 // with its article, `days` the rest the word got (ui counts it with tn("days", …)). "ex.pickArticle": the letters
-// were checked before an article was picked.
+// were checked before an article was picked. "peek.none": `word` is the token tapped.
 export type Toast =
   | { code: Extract<Code, "error.load" | "ex.pickArticle">; undo?: undefined }
   | { code: Extract<Code, "known.toast">; word: string; days: number; undo: "known" }
-  | { code: Extract<Code, "card.reset.toast">; word: string; undo: "reset" };
+  | { code: Extract<Code, "card.reset.toast">; word: string; undo: "reset" }
+  | { code: Extract<Code, "peek.none">; word: string; undo?: undefined };
 
 // The note under an exercise (app.js's `ex.note`): what the learner is asked to fix before the answer counts.
 export type NoteCode = Extract<

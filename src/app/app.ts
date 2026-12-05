@@ -11,6 +11,8 @@ import type { DebugApi } from "./debug.ts";
 import { createHome } from "./home.ts";
 import type { Home } from "./home.ts";
 import { createHub } from "./observable.ts";
+import { createPeek } from "./peek.ts";
+import type { Peek } from "./peek.ts";
 import { createRun } from "./run.ts";
 import type { Run } from "./run.ts";
 import { createShell, createToaster, createUpdateCheck } from "./shell.ts";
@@ -19,12 +21,16 @@ import { createStatistics } from "./statistics.ts";
 import type { Statistics } from "./statistics.ts";
 import { createTime } from "./time.ts";
 import type { Time } from "./time.ts";
+import { createWords, LIST_PAGE } from "./words.ts";
+import type { Words } from "./words.ts";
 
 export interface App {
   boot(): Promise<void>;
   shell: Shell;
   run: Run;
   home: Home;
+  words: Words;
+  peek: Peek;
   stats: Statistics;
   time: Time;
   debug: DebugApi | null; // the `da1` helpers, with ?debug only
@@ -46,6 +52,9 @@ export function createApp(deps: AppDeps): App {
     undo: null,
     lastSentence: new Map(),
     calSel: null,
+    wordId: null,
+    words: { filter: "all", term: "", limit: LIST_PAGE },
+    peek: null,
   };
   const today = (): string => E.dayKey(new Date(deps.clock.now()));
   const catalog = createCatalog({ S, save, setFiles: deps.setFiles, toast: (t) => toaster.toast(t) });
@@ -153,11 +162,14 @@ export function createApp(deps: AppDeps): App {
   }
 
   const shell = createShell(c, time, updateCheck);
+  const run = createRun(c, (tab) => shell.go(tab));
   return {
     boot,
     shell,
-    run: createRun(c, (tab) => shell.go(tab)),
+    run,
     home: createHome(c),
+    words: createWords(c, run),
+    peek: createPeek(c),
     stats: createStatistics(c),
     time,
     debug: deps.debug ? createDebug(c, deps.debug, updateCheck) : null,

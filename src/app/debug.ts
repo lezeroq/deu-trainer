@@ -5,7 +5,7 @@ import * as F from "../domain/forms.ts";
 import type { Problem } from "../domain/sets.ts";
 import type { Conj, SetSource, Word } from "../domain/types.ts";
 import type { AddedEntry } from "./catalog.ts";
-import type { Ctx } from "./context.ts";
+import type { AppState, Ctx } from "./context.ts";
 import type { DebugShift } from "./ports.ts";
 import type { UpdateCheck } from "./shell.ts";
 
@@ -23,6 +23,7 @@ export interface DebugApi {
   state: Stored;
   words(): Word[];
   conj(id: string): Conj | null;
+  peek(): AppState["peek"]; // the card of a tapped word: the token and its words' ids
   examples(): Record<string, string[]>;
   translations(): Record<string, (string | null)[]>;
   sets(): DebugSet[];
@@ -41,6 +42,7 @@ export function createDebug(c: Ctx, shift: DebugShift, updateCheck: UpdateCheck)
     state: c.S,
     words: () => catalog.words,
     conj: (id) => catalog.word(id)?.conj ?? null,
+    peek: () => c.state.peek,
     lookup: (word, opts = {}) =>
       F.lookupWord(catalog.lookup, word, { preferred: (id) => catalog.enabled.has(id), ...opts }),
     examples: () => catalog.examples,

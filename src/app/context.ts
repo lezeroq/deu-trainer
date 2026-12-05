@@ -11,6 +11,7 @@ import type { Undo } from "./marks.ts";
 import type { Hub } from "./observable.ts";
 import type { Clock, DebugShift, Rng, Speech, Timers, Updates } from "./ports.ts";
 import type { RunState } from "./run.ts";
+import type { Filter } from "./words.ts";
 
 // `clock` is the ?debug-shiftable clock (the day, the engine, time tracking), `realClock` real time (the export's
 // time, the stamps of an added set, the hourly update check); `page` holds location.href and document.baseURI at
@@ -36,7 +37,8 @@ export type Tab = "learn" | "words" | "stats" | "settings" | "sets" | "drills";
 // learning run on the screen; `hints` the example sentences whose translation is open ("<id>:<index>"), closed
 // with every exercise; `undo` the last "I know this" or "Learn again", until the next answer; `lastSentence` word id
 // -> the index of the gap sentence shown last; `calSel` the day picked in the statistics' calendar (it stays picked
-// across routes).
+// across routes); `wordId` the word whose card is open on Words (it stays open across routes); `words` the list's
+// filter, search and length; `peek` the card of a word tapped in an example: the token and the words it can be.
 export interface AppState {
   status: "loading" | "failed" | "ready";
   tab: Tab;
@@ -49,6 +51,9 @@ export interface AppState {
   undo: Undo | null;
   lastSentence: Map<string, number>;
   calSel: string | null;
+  wordId: string | null;
+  words: { filter: Filter; term: string; limit: number };
+  peek: { word: string; ids: string[] } | null;
 }
 
 export interface Ctx {
