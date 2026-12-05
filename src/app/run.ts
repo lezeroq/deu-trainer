@@ -7,7 +7,8 @@ import type { Outcome } from "../domain/engine.ts";
 import * as X from "../domain/exercises.ts";
 import type { ExerciseId } from "../domain/exercises.ts";
 import * as ST from "../domain/stats.ts";
-import type { DayStats } from "../domain/types.ts";
+import * as F from "../domain/forms.ts";
+import type { Article, DayStats } from "../domain/types.ts";
 import type { Sentence } from "./catalog.ts";
 import type { Ctx } from "./context.ts";
 import { buildExercise, prepSlot } from "./exercise.ts";
@@ -73,9 +74,31 @@ export interface Run {
   hint(key: string): void; // a sentence's translation opens or closes ("<id>:<index>")
   choose(i: number): void; // choose: an option of the choice (level 1)
   fchoose(i: number): void; // fchoose: an option of the forms choice
+  // level 2 (fillVowel, vblank, clearVowel, checkVowels): a letter key, a blank tapped, Backspace, "check"
+  vowel(ch: string): void;
+  vblank(i: number): void;
+  clearVowel(): void;
+  checkVowels(): void;
+  // levels 3 and 4: a tile, a filled slot tapped, "check" (tile, slot, check-tiles)
+  tile(id: number): void;
+  slot(i: number): void;
+  checkTiles(): void;
+  article(a: Article): void; // article: the article picked with the letters or the typed word
+  artAnswer(a: Article): void; // art-answer: the article exercise's tap is the answer
+  // The typed word and the gap (submitTyped), a sitting's typed form (submitSlot): the text the field keeps while
+  // the exercise stays open (what was typed after a note, "" for a retry), null otherwise.
+  submitTyped(text: string): string | null;
+  submitSlot(text: string): string | null;
+  // A verb's gaps (submitGaps): `values` one per gap, `from` the gap with the focus (-1: none). Where the focus goes
+  // and whether the values stay (not after a retry); null when answered or nothing happened.
+  submitGaps(values: readonly string[], from: number): { keep: boolean; focus: number } | null;
+  formsHint(): void; // hint-forms: the next stage of the verb's bulb (openFormsHint)
 }
 
 const isSitting = (ex: Exercise): ex is SittingExercise => "sit" in ex;
+// An index of a button that is there: one of `n`.
+const has = (i: number, n: number): boolean => Number.isInteger(i) && i >= 0 && i < n;
+type Of<S extends Exercise["screen"]> = Extract<Exercise, { screen: S }>;
 
 export function createRun(c: Ctx): Run {
   const { state, S, hub, deps } = c;
@@ -216,6 +239,113 @@ export function createRun(c: Ctx): Run {
     if (S.settings.autoplay) deps.speech.speak(ex.word.w);
   }
 
+  // The exercise on the screen when it is one of `screens` and not answered yet (its inputs lock with the sheet).
+  function asked<S extends Exercise["screen"]>(...screens: S[]): Of<S> | null {
+    const r = state.run,
+      ex = r?.ex;
+    return ex && !r.fb && (screens as string[]).includes(ex.screen) ? (ex as Of<S>) : null;
+  }
+
+  // One more try after "another word fits here": the note and, where there is one, the sentence's translation.
+  function otherWordRetry(ex: Of<"5" | "fs">): void {
+    ex.retried = true;
+    const s = ex.sentence;
+    const hint = s && c.catalog.translation(ex.id, s.idx);
+    if (hint) state.hints.add(`${ex.id}:${s.idx}`);
+    // a verb's sentence: the bulb starts again, with the translation the note points to open
+    if (ex.screen === "fs") ex.hintStage = hint ? 1 : 0;
+    ex.note = hint ? "ex.otherWord" : "ex.otherWordNoHint";
+  }
+
+  // The typed word (5a) or the word in the gap (5): the article first, then not empty; a form or a synonym, and
+  // on level 5 another word of the sets that fits, get one more try.
+  function submitTyped(ex: Of<"5" | "5a">, typed: string): string | null {
+    if (ex.askArticle && !ex.article) {
+      ex.note = "ex.pickArticle";
+      return typed;
+    }
+    const { catalog } = c;
+    const v = X.judge(typed, {
+      target: ex.target,
+      word: ex.word,
+      forms: catalog.formsOf(ex.word),
+      others: catalog.synonymsOf(ex.word),
+    });
+    if (v === "empty") {
+      ex.note = "ex.empty";
+      return typed;
+    }
+    if ((v === "form" || v === "synonym") && !ex.retried) {
+      ex.retried = true;
+      ex.note = v === "form" ? "ex.form" : "ex.synonym";
+      return "";
+    }
+    if (v === "wrong" && ex.screen === "5" && !ex.retried && F.otherWords(catalog.lookup, typed, ex.id).length) {
+      otherWordRetry(ex);
+      return "";
+    }
+    const articleOk = !ex.askArticle || X.articleRight(ex.word, ex.article);
+    const given = (ex.askArticle ? `${ex.article!} ` : "") + typed.trim();
+    ex.typed = typed;
+    finish(v === "ok" && articleOk, { given });
+    return null;
+  }
+
+  // A typed form in a sitting (step 7). Another form of the verb is wrong, with a note (DESIGN 11.2).
+  function submitSlot(ex: Of<"ft">, typed: string): string | null {
+    if (ex.sit.shown) {
+      sitNext();
+      return null;
+    }
+    const v = X.judge(typed, { target: ex.target, word: ex.word, forms: c.catalog.verbForms(ex.word) });
+    if (v === "empty") {
+      ex.note = "ex.empty";
+      return typed;
+    }
+    ex.typed = typed;
+    ex.verdict = v;
+    ex.note = v === "form" ? "ex.forms.wrongForm" : null;
+    sitAnswer(v === "ok", typed.trim());
+    return null;
+  }
+
+  // Step 8: the gaps of a sentence (two for a separable verb). Enter in a gap moves on to an empty one first.
+  function submitGaps(ex: Of<"fs">, values: readonly string[], from: number): { keep: boolean; focus: number } | null {
+    const { catalog } = c;
+    const empty = values.findIndex((v) => !v.trim());
+    if (empty >= 0) {
+      if (from >= 0 && empty > from && values.some((v) => v.trim())) return { keep: true, focus: empty };
+      ex.note = values.length > 1 ? "ex.forms.fill" : "ex.empty";
+      return { keep: true, focus: empty };
+    }
+    const two = ex.targets.length > 1;
+    const verdicts = values.map((v, i) =>
+      X.judge(v, {
+        target: ex.targets[i]!,
+        word: ex.word,
+        forms: two ? catalog.verbParts(ex.word) : catalog.verbForms(ex.word),
+      }),
+    );
+    const correct = verdicts.every((v) => v === "ok");
+    // The gap may fit another verb: what was typed (the pair together) is no form of this verb but a word of the
+    // sets. The first time that is no mistake: a note, the translation, one more try (DESIGN 11.2).
+    const ofThisVerb = verdicts.some((v) => v === "ok" || v === "form");
+    if (
+      !correct &&
+      !ofThisVerb &&
+      !ex.retried &&
+      ex.sentence &&
+      F.otherWords(catalog.lookup, values[0], ex.id).length
+    ) {
+      otherWordRetry(ex);
+      return { keep: false, focus: 0 }; // the fields are drawn empty; the focus goes to the first
+    }
+    ex.typedGaps = [...values];
+    const wrongForm = !correct && verdicts.some((v) => v === "form");
+    finish(correct, { given: values.map((v) => v.trim()).join(" … "), wrongForm });
+    return null;
+  }
+
   function close(): void {
     if (!state.run) return; // the button is only on a run's screens
     state.run = null;
@@ -303,6 +433,121 @@ export function createRun(c: Ctx): Run {
       ex.picked = i;
       const o = ex.options[i];
       sitAnswer(o.ok, o.text);
+      hub.changed();
+    },
+    // a letter goes into the selected blank, the selection moves on to the next empty one
+    vowel(ch) {
+      const v = asked("2")?.vowels;
+      if (!v || !v.options.includes(ch)) return; // only the letters of its keys
+      const at = v.sel ?? X.nextEmpty(v.filled);
+      if (at == null) return;
+      v.filled[at] = ch;
+      v.sel = X.nextEmpty(v.filled, at);
+      hub.changed();
+    },
+    // a filled blank is cleared and selected (one tap to change one's mind); an empty one is selected
+    vblank(i) {
+      const v = asked("2")?.vowels;
+      if (!v || !has(i, v.blanks.length)) return;
+      v.filled[i] = null;
+      v.sel = i;
+      hub.changed();
+    },
+    // Backspace: the filled blank before the selection (or the last one) is cleared and selected
+    clearVowel() {
+      const v = asked("2")?.vowels;
+      if (!v) return;
+      const before = v.sel ?? v.filled.length;
+      for (let i = before - 1; i >= 0; i--)
+        if (v.filled[i] != null) {
+          v.filled[i] = null;
+          v.sel = i;
+          return hub.changed();
+        }
+    },
+    // "check": the whole word is judged once; empty blanks are wrong
+    checkVowels() {
+      const v = asked("2")?.vowels;
+      if (!v || !v.filled.some((x) => x != null)) return;
+      const { ok } = X.judgeBlanks(v.filled, v.need);
+      finish(ok, { given: ok ? null : X.enteredWord(v.chars, v.blanks, v.filled) });
+      hub.changed();
+    },
+    tile(id) {
+      const tl = asked("3", "4")?.tiles;
+      if (!tl || !tl.tiles.some((t) => t.id === id) || tl.used.includes(id)) return; // a used tile is disabled
+      const slot = tl.used.findIndex((x, i) => x === null && tl.slots[i] === null);
+      if (slot < 0) return;
+      tl.used[slot] = id;
+      hub.changed();
+    },
+    slot(i) {
+      const tl = asked("3", "4")?.tiles;
+      // a slot of the word's letters with a tile in it (an empty one is disabled, a fixed character no button)
+      if (!tl || !has(i, tl.slots.length) || tl.slots[i] !== null || tl.used[i] === null) return;
+      tl.used[i] = null;
+      hub.changed();
+    },
+    checkTiles() {
+      const ex = asked("3", "4");
+      if (!ex) return;
+      const tl = ex.tiles;
+      if (!tl.used.every((x, i) => x !== null || tl.slots[i] !== null)) return; // "check" waits for every slot
+      if (ex.askArticle && !ex.article) {
+        c.toast({ code: "ex.pickArticle" });
+        return hub.changed();
+      }
+      const slots = tl.chars.map((ch, i) =>
+        tl.slots[i] !== null ? ch : tl.used[i] === null ? null : tl.tiles[tl.used[i]!]!.ch,
+      );
+      const ok = X.tilesRight(slots, ex.word.w) && (!ex.askArticle || X.articleRight(ex.word, ex.article));
+      finish(ok, { given: (ex.askArticle ? `${ex.article!} ` : "") + X.spelled(slots) });
+      hub.changed();
+    },
+    article(a) {
+      const ex = asked("3", "4", "5", "5a");
+      if (!ex?.askArticle) return; // the articles show only where one is asked
+      ex.article = a;
+      if (ex.note === "ex.pickArticle") ex.note = null;
+      hub.changed();
+    },
+    // the article exercise (DESIGN 13): the tap is the answer
+    artAnswer(a) {
+      const ex = asked("art");
+      if (!ex) return;
+      ex.article = a;
+      const j = X.judgeArticle(ex.word, ex.article);
+      finish(j.ok, { given: j.given });
+      hub.changed();
+    },
+    submitTyped(text) {
+      const ex = asked("5", "5a");
+      if (!ex) return null;
+      const keep = submitTyped(ex, text);
+      hub.changed();
+      return keep;
+    },
+    submitSlot(text) {
+      const ex = asked("ft");
+      if (!ex) return null;
+      const keep = submitSlot(ex, text);
+      hub.changed();
+      return keep;
+    },
+    submitGaps(values, from) {
+      const ex = asked("fs");
+      if (!ex) return null;
+      const out = submitGaps(ex, values, from);
+      hub.changed();
+      return out;
+    },
+    // The next stage of the verb's bulb (DESIGN 11.2): the translation, then the infinitive; one stage without a
+    // translation. The bulb stays on the sentence under the sheet.
+    formsHint() {
+      const ex = state.run?.ex;
+      if (ex?.screen !== "fs" || !ex.sentence) return;
+      const stages = c.catalog.translation(ex.id, ex.sentence.idx) ? 2 : 1;
+      ex.hintStage = Math.min(stages, ex.hintStage + 1);
       hub.changed();
     },
   };

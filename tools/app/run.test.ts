@@ -133,6 +133,32 @@ test("an answer while the sheet is open, or a second one, changes nothing (finis
   assert.equal(view(c)!.fb, null);
 });
 
+test("a choice that is not there, the forms choice while the form is shown, and start during a run change nothing (click handler, A.start)", async () => {
+  const h = await harness({ storage: BOTH });
+  const same = (fn: () => void): void => {
+    const before = JSON.stringify([h.S, h.writes, view(h)]);
+    fn();
+    assert.equal(JSON.stringify([h.S, h.writes, view(h)]), before);
+  };
+  h.app.run.startOne(WOHNUNG, "1", "learn");
+  const n = ex(h).screen === "1" ? (ex(h) as Extract<Exercise, { screen: "1" }>).options.length : 0;
+  assert.equal(n, 2);
+  same(() => h.app.run.choose(n));
+  same(() => h.app.run.choose(-1));
+  same(() => h.app.run.choose(0.5));
+  same(() => h.app.run.start("learn")); // home's button is not on a run's screen
+  same(() => h.app.run.start("random"));
+  h.S.learn.progress[SEIN] = word(5);
+  h.app.run.startOne(SEIN, "fc", "learn");
+  const x = sitting(h) as Extract<Exercise, { screen: "fc" }>;
+  same(() => h.app.run.fchoose(x.options.length));
+  same(() => h.app.run.fchoose(-1));
+  h.app.run.fchoose(x.options.findIndex((o) => !o.ok));
+  assert.equal(x.sit.shown, true);
+  same(() => h.app.run.fchoose(x.options.findIndex((o) => o.ok))); // the options lock while the form is shown
+  same(() => h.app.run.start("learn"));
+});
+
 test("RANDOM: a learned word, randomAnswer, and a wrong answer counts a word to learn again (randomNext, finish)", async () => {
   const h = await harness();
   h.S.learn.progress[WOHNUNG] = word(5, { iv: 3, due: E.addDays(TODAY, 2), ...memory(ago(1)) });

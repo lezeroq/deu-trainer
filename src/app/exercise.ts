@@ -152,7 +152,7 @@ export function prepSlot(ex: SittingExercise, rng: Rng): void {
   ex.note = null;
   if (ex.screen === "fc") {
     ex.picked = null;
-    ex.options = F.formOptions({ ...ex.word, conj: conjOf(ex.word) }, rng).map((text) => ({
+    ex.options = F.formOptions(ex.word as Word & { conj: Conj }, rng).map((text) => ({
       text,
       ok: X.same(text, ex.target),
     }));

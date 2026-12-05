@@ -7,7 +7,7 @@ export const CODES = [
   // toasts with an undo
   "known.toast",
   "card.reset.toast",
-  // the notes under an exercise (Task 6 sets them)
+  // the notes under an exercise ("ex.pickArticle" also as a toast)
   "ex.pickArticle",
   "ex.empty",
   "ex.form",
@@ -35,9 +35,10 @@ export type Code = (typeof CODES)[number];
 
 // A short message at the bottom of the screen (app.js's toast). One with a button (app.js's `action`) names what
 // it undoes in `undo` and stays longer (shell.ts): "I know this" and "Learn again" (marks.ts). `word` is the word
-// with its article, `days` the rest the word got (ui counts it with tn("days", …)).
+// with its article, `days` the rest the word got (ui counts it with tn("days", …)). "ex.pickArticle": the letters
+// were checked before an article was picked.
 export type Toast =
-  | { code: Extract<Code, "error.load">; undo?: undefined }
+  | { code: Extract<Code, "error.load" | "ex.pickArticle">; undo?: undefined }
   | { code: Extract<Code, "known.toast">; word: string; days: number; undo: "known" }
   | { code: Extract<Code, "card.reset.toast">; word: string; undo: "reset" };
 
