@@ -41,6 +41,10 @@ export function drillName(id: string): string {
   return hasKey(key) ? t(key) : key;
 }
 
+// A topic's line on the Drills screen (app.js's viewDrills): the words it covers, and the items last answered wrong.
+export const drillTopicText = (s: { words: number; missed: number }): string =>
+  [tn("words", s.words)].concat(s.missed ? [t("drills.missed", { n: s.missed })] : []).join(" · ");
+
 // The note under an exercise (app.js's ex.note, written with t where it was set).
 export const noteText = (n: NoteCode): string => t(n);
 

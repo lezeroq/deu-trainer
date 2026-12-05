@@ -232,6 +232,15 @@ process.on("unhandledRejection", async (e) => {
   process.exit(1);
 });
 const current = () => page.evaluate(() => JSON.parse(JSON.stringify(window.da1.current())));
+// The feedback sheet goes within 5 s (false when it stays). No button or field keeps the focus (Enter acts on it).
+const sheetGone = () =>
+  page
+    .waitForFunction(() => !document.querySelector(".sheet"), { timeout: 5000 })
+    .then(
+      () => true,
+      () => false,
+    );
+const noFocus = () => page.evaluate(() => !document.activeElement?.matches("button, input"));
 // Elements that stick out of the 390 px viewport (long words, tiles, calendar outside its scroller).
 const overflow = () =>
   page.evaluate(() => {
@@ -482,17 +491,13 @@ await shot("level1-choice");
 await page.focus(`[data-act="choose"][data-i="${ex.options.findIndex((o) => o.ok)}"]`);
 await page.keyboard.press("Enter");
 await page.waitForSelector(".sheet.good");
-check(
-  !(await page.evaluate(() => document.activeElement?.matches("button, input"))),
-  "an option picked with Enter keeps no focus",
-);
+check(await noFocus(), "an option picked with Enter keeps no focus");
 await click(".sheet .hint-btn");
 check(await trShown(".sheet"), "light bulb in the feedback sheet shows the translation");
 await shot("level1-right");
 check((await text(".sheet")).includes("der Tag"), "feedback shows the word with its article");
 await page.keyboard.press("Enter");
-await page.waitForFunction(() => !document.querySelector(".sheet"), { timeout: 5000 });
-check(true, "… and Enter goes on from the sheet");
+check(await sheetGone(), "… and Enter goes on from the sheet");
 
 /* ---------------- level 2: vowels, a long word ---------------- */
 
@@ -674,16 +679,31 @@ await page.keyboard.press("Enter");
 await page.waitForSelector(".fb-note.warn");
 check((await text(".fb-note.warn")).includes("артикль"), "asks for the article before checking");
 check((await page.$eval("#answer", (el) => el.value)) === "Straße", "… and keeps what was typed");
+// real taps (they move the focus): the field gets it back with its text, as the screen is drawn anew
+const answerFocused = () => page.$eval("#answer", (el) => (el === document.activeElement ? el.value : null));
+await page.click('form.typed button[type="submit"]');
+await sleep(60);
+check(
+  (await answerFocused()) === "Straße",
+  "“check” again without the article: the field keeps the text and the focus",
+);
 await click('[data-act="article"][data-a="die"]');
 check((await page.$eval("#answer", (el) => el.value)) === "Straße", "picking the article keeps what was typed");
+await page.click('[data-act="article"][data-a="die"]');
+await sleep(60);
+check((await answerFocused()) === "Straße", "the same article tapped again: the field keeps the text and the focus");
 await page.$eval("#answer", (el) => (el.value = "STRASSE"));
+// "check" pressed with Enter: the button, disabled under the sheet, keeps no focus, so Enter goes on from the sheet
+await page.focus('form.typed button[type="submit"]');
 await page.keyboard.press("Enter");
 await page.waitForSelector(".sheet.good");
+check(await noFocus(), "“check” pressed with Enter keeps no focus");
 check((await text(".sheet")).includes("вернётся через 1 день"), "both exercises of the first time done: rests 1 day");
 const strasseLearned = await progressOf(strasse.id);
 check(strasseLearned.iv === 1 && strasseLearned.st === 2.3065, 'learned for the first time: first("good")');
 await shot("level5a-right");
-await click("#fb-next");
+await page.keyboard.press("Enter");
+check(await sheetGone(), "… and Enter goes on from the sheet");
 
 /* ---------------- a review of a learned word: one exercise (DESIGN 14.3) ---------------- */
 
@@ -727,6 +747,14 @@ await click('[data-act="dont-know"]');
 await page.waitForSelector(".sheet.bad");
 await shot("dont-know");
 await click("#fb-next");
+// a typed answer's "don't know" pressed with Enter: disabled under the sheet, it keeps no focus; Enter goes on
+await exerciseFor(gapWord.id, 5);
+await page.focus('form.typed [data-act="dont-know"]');
+await page.keyboard.press("Enter");
+await page.waitForSelector(".sheet.bad");
+check(await noFocus(), "level 5: “don't know” pressed with Enter keeps no focus");
+await page.keyboard.press("Enter");
+check(await sheetGone(), "… and Enter goes on from the sheet");
 await click('[data-act="close-run"]');
 
 /* ---------------- done for today, RANDOM ---------------- */

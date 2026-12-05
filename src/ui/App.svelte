@@ -15,6 +15,7 @@
   import Toast from "./parts/Toast.svelte";
   import UpdateBanner from "./parts/UpdateBanner.svelte";
   import Welcome from "./parts/Welcome.svelte";
+  import Drills from "./screens/Drills.svelte";
   import Exercise from "./screens/Exercise.svelte";
   import Home from "./screens/Home.svelte";
 
@@ -113,7 +114,8 @@
         class="empty"
       >
         {t("error.load")}
-      </p>{:else if $run}<Exercise />{:else if $shell.tab === "learn"}<Home />{/if}
+      </p>{:else if $run}<Exercise />{:else if $shell.tab === "learn"}<Home />{:else if $shell.tab === "drills"}<Drills
+      />{/if}
   </main>
   <TabBar tab={$shell.tab} show={bars} />
 </div>

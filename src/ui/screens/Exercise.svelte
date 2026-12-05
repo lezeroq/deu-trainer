@@ -1,9 +1,9 @@
 <script lang="ts">
   // The run's screen (app.js's viewExercise, runTop and badge): the day's line with the close button and the meter,
-  // the badge with "I know this", the exercise of view.ex.screen with its bar, the feedback sheet; the done screen
-  // when nothing is left. An exercise is drawn anew when its `seq` changes, and in a sitting when the person asked
-  // changes (Decision 9): a new one gets empty fields. The parts the run changes in place are read through the view
-  // (Decision 4).
+  // the badge with "I know this", the exercise of view.ex.screen with its bar, the feedback sheet, or after a drill's
+  // right answer the layer over the screen whose tap goes on at once; the done screen when nothing is left. An
+  // exercise is drawn anew when its `seq` changes, and in a sitting when the person asked changes (Decision 9): a new
+  // one gets empty fields. The parts the run changes in place are read through the view (Decision 4).
   import type { Tiles, Vowels } from "../../app/exercise.ts";
   import type { RunView } from "../../app/run.ts";
   import { untrack } from "svelte";
@@ -11,6 +11,7 @@
   import { focusAnswer } from "../actions/focus.ts";
   import { useUi } from "../context.ts";
   import { t } from "../i18n.svelte.ts";
+  import ArticleExercise from "../exercises/Article.svelte";
   import Card from "../exercises/Card.svelte";
   import Choice from "../exercises/Choice.svelte";
   import FormsChoice from "../exercises/FormsChoice.svelte";
@@ -115,7 +116,9 @@
             view={$r}
           />{:else if $r.ex.screen === "fc"}<FormsChoice view={$r} />{:else if $r.ex.screen === "ft"}<FormsTyping
             view={$r}
-          />{:else if $r.ex.screen === "fs"}<FormsGap view={$r} />{/if}
+          />{:else if $r.ex.screen === "fs"}<FormsGap view={$r} />{:else if $r.ex.screen === "art"}<ArticleExercise
+            view={$r}
+          />{/if}
       </div>
       {#if !$r.fb}{#if $r.ex.screen === "0"}<div class="actionbar">
             <button type="button" class="btn primary" data-act="card-next" onclick={() => app.run.cardNext()}>
@@ -152,8 +155,15 @@
               >
                 {t("next")}
               </button>{:else}{@render dontKnow()}{/if}
+          </div>{:else if $r.ex.screen === "art"}<div class="actionbar">
+            {@render dontKnow()}
           </div>{/if}{/if}
-      {#if $r.fb && !$r.fb.quiet}<FeedbackSheet view={$r} />{/if}{/key}{/if}{/if}
+      {#if $r.fb && !$r.fb.quiet}<FeedbackSheet view={$r} />{/if}{#if $r.fb?.quiet}<div
+          class="drill-tap"
+          data-act="next"
+          aria-hidden="true"
+          onclick={() => app.run.next()}
+        ></div>{/if}{/key}{/if}{/if}
 
 <style>
   .focus-top {
@@ -235,5 +245,15 @@
   .actionbar .btn {
     flex: 1;
     max-width: 340px;
+  }
+  .drill-tap {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+  }
+  /* the close button stays above it: closing during the pause closes the run */
+  :global(#view:has(.drill-tap)) .focus-top [data-act="close-run"] {
+    position: relative;
+    z-index: 31;
   }
 </style>

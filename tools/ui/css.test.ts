@@ -14,11 +14,13 @@ const MOVED: [number, number][] = [
   [602, 612],
   [618, 778], // .pc-top … .done-mark, the done screen's .summary-card
   [780, 1100], // the exercise screen: the run's top, the badge, levels 0–4, the letter boxes, the articles
-  [1135, 1188], // the typed answer, the bar, the notes (the article exercise's 1101–1134 joins with it)
-  [1190, 1337], // an example sentence with its light bulb (a verb's too), the translation, the sheet, @keyframes up
+  [1101, 1337], // the article exercise; the typed answer, the bar, the notes; an example sentence with its light
+  // bulb (a verb's too), the translation, the sheet, @keyframes up
+  [1491, 1507], // .subhead and .back (Drills first; a word's page and Sets too)
   [1677, 1689], // the title's media block, reduced motion
   [1817, 2068], // .done-card .btn.small (home); the table of forms; the sittings and the verb's gaps; a tappable word
   [2124, 2159], // the first-start window
+  [2169, 2188], // drills: the right answer in place, the tap layer over the screen
 ];
 
 // The tokens Decision 7 adds: each stands for its value in a border-radius, font-size or gap declaration.

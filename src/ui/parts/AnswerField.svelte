@@ -5,6 +5,7 @@
   // on `seq` and a sitting's person, so a new one gets an empty field; `submit`'s result writes it (what it keeps
   // after a note, "" for a retry); once answered, or once a sitting shows the right form, it is written once with
   // what app.js draws then (what was typed, or nothing after "don't know"). So a redraw keeps the text and the caret.
+  // A drill's right answer stays in place, green.
   import { untrack } from "svelte";
   import type { RunView } from "../../app/run.ts";
   import { useUi } from "../context.ts";
@@ -19,13 +20,18 @@
 
   let { view, submit }: Props = $props();
   const { app } = useUi();
+  let form: HTMLFormElement | undefined = $state();
   let field: HTMLInputElement | undefined = $state();
 
+  // An answer that leaves the question open (a note, a retry) keeps the field and the keyboard: app.js draws the
+  // screen anew with the text kept and the focus in the field, also when the note was already there.
   function onsubmit(e: SubmitEvent): void {
     e.preventDefault();
     if (!field) return;
     const keep = submit(field.value);
-    if (keep !== null) field.value = keep;
+    if (keep === null) return;
+    field.value = keep;
+    field.focus();
   }
   // a drill's typed form: a right answer stays in place (green), a wrong one under the sheet (red)
   const drilled = (v: RunView): boolean => v.mode === "drill" && !!v.fb;
@@ -45,8 +51,11 @@
   $effect(() => {
     if (!field || drawn === null) return;
     field.value = drawn;
-    // with the sheet app.js draws the screen anew, which leaves the field without the focus (the keyboard goes down)
-    if (untrack(() => !!view.fb && !view.fb.quiet) && document.activeElement === field) field.blur();
+    // with the sheet app.js draws the screen anew, which leaves the field and its buttons without the focus (the
+    // keyboard goes down; Enter goes on from the sheet, as the keyboard map acts only on a key outside a button)
+    const active = document.activeElement;
+    if (untrack(() => !!view.fb && !view.fb.quiet) && active instanceof HTMLElement && form?.contains(active))
+      active.blur();
   });
 </script>
 
@@ -60,6 +69,7 @@
     {t("dontKnow")}
   </button>{/snippet}
 {#if view.ex?.screen === "5" || view.ex?.screen === "5a"}<form
+    bind:this={form}
     class="typed"
     data-form="typed"
     autocomplete="off"
@@ -83,7 +93,13 @@
     <div class="row-btns typed-btns">
       {@render dontKnow()}<button type="submit" class="btn primary" disabled={!!view.fb}>{t("check")}</button>
     </div>
-  </form>{:else if view.ex?.screen === "ft"}<form class="typed" data-form="slot" autocomplete="off" {onsubmit}>
+  </form>{:else if view.ex?.screen === "ft"}<form
+    bind:this={form}
+    class="typed"
+    data-form="slot"
+    autocomplete="off"
+    {onsubmit}
+  >
     <SlotPrompt {view} />
     <input
       bind:this={field}
@@ -117,6 +133,11 @@
   .answer.bad {
     border-color: var(--bad);
     color: var(--bad);
+  }
+  .answer.ok {
+    border-color: var(--ok);
+    background: var(--ok-soft);
+    color: var(--ok);
   }
   .fcorr {
     margin: 0;

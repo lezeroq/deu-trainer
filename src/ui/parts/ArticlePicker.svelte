@@ -21,6 +21,16 @@
     else if (v.fb && ex.article === a) cls += " bad";
     return cls;
   };
+  // A pick draws the screen anew in app.js: with a typed answer the field gets the focus back with its text (also
+  // when the same article is picked again), with the letters (levels 3 and 4) the focus is left on nothing.
+  function pick(e: MouseEvent, a: Article): void {
+    const open = !view.fb;
+    app.run.article(a);
+    if (!open) return;
+    const field = document.getElementById("answer");
+    if (field) field.focus();
+    else (e.currentTarget as HTMLElement).blur();
+  }
 </script>
 
 {#if view.ex?.askArticle}<div class="articles" role="group" aria-label={t("ex.article")}>
@@ -31,7 +41,7 @@
         data-a={a}
         aria-pressed={view.ex.article === a}
         lang="de"
-        onclick={() => app.run.article(a)}
+        onclick={(e) => pick(e, a)}
       >
         {a}
       </button>{/each}

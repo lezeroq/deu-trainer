@@ -45,4 +45,8 @@
     font-weight: 600;
     color: var(--muted);
   }
+  .fprompt .gap.ok {
+    border-bottom-color: var(--ok);
+    color: var(--ok);
+  }
 </style>

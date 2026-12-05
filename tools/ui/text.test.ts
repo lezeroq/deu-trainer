@@ -11,6 +11,7 @@ import { harness } from "../app/harness.ts";
 import {
   badgeText,
   drillName,
+  drillTopicText,
   formsHintLabel,
   gapLabel,
   infinitiveText,
@@ -67,6 +68,14 @@ test("a drill topic's name, or its key when it has none (drillName)", () => {
   assert.equal(drillName("nope"), "drill.nope");
   setLang("en");
   assert.equal(drillName("forms"), "Verb forms");
+});
+
+test("a drill topic's words and the items answered wrong (viewDrills)", () => {
+  assert.equal(drillTopicText({ words: 1, missed: 0 }), "1 слово");
+  assert.equal(drillTopicText({ words: 23, missed: 2 }), "23 слова · с ошибкой: 2");
+  assert.equal(drillTopicText({ words: 125, missed: 0 }), "125 слов");
+  setLang("en");
+  assert.equal(drillTopicText({ words: 5, missed: 1 }), `5 words · ${t("drills.missed", { n: 1 })}`);
 });
 
 test("the badge, the notes and the sheet as app.js writes them (badge, feedbackHTML)", () => {
