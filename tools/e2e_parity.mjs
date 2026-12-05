@@ -3,12 +3,13 @@
 // tools/parity.ts. Each screenshot pair (by key, `name#k`, so that a shot more or less in one run moves no other
 // pair; on one side only: `missing`) is equal when the files are the same bytes; else by its method: `pixels`
 // decodes both in headless Chrome, fills the version's mask rectangles of both runs with one colour in both and
-// counts the pixels that differ (a size difference is one); `layout` compares the boxes (layoutDiff). A shot with a difference gets diff/<file>: main, next, and next with the
-// differing pixels in red, side by side (named after main's file). The texts as tools/e2e_texts.mjs compares them
-// (`text`; each run's own version masked where its glyphs are; a text that one run recorded and the other did not),
-// each problem of one run that the other has not (`check`), and the ?debug readings of da1.json when a run has them
-// (`da1`). It writes <report dir>/report.md (open, for the owner, accepted; then the stale entries of ACCEPTED) and
-// exits 1 while a difference is open or an entry is stale, or when no shot was compared.
+// counts the pixels that differ (a size difference is one); `layout` compares the boxes (layoutDiff). A shot with a
+// difference gets diff/<file>: main, next, and next with the differing pixels in red, side by side (named after
+// main's file). The texts as tools/e2e_texts.mjs compares them (`text`; each run's own version masked where its
+// glyphs are; a text that one run recorded and the other did not), each problem of one run that the other has not
+// (`check`), and the ?debug readings of da1.json when a run has them (`da1`). It writes <report dir>/report.md
+// (open, for the owner, accepted; then the stale entries of ACCEPTED) and exits 1 while a difference is open or an
+// entry is stale, or when no shot was compared.
 // Usage: node --import ./tools/ts-register.mjs tools/e2e_parity.mjs <main out> <next out> <report dir>
 //   (or `make parity`); PARITY_MAIN names main's commit in the report; CHROME the browser, as for tools/e2e.mjs.
 /* global createImageBitmap, OffscreenCanvas, ImageData -- comparePngs runs in the page */
