@@ -156,6 +156,13 @@ them). Beyond that:
 - The translations that `da1.setTranslations` puts in place show on the word card at once, but in an open
   exercise only from the next one: the exercise keeps the sentence it was built with. `app.js` draws the open one
   again.
+- Home and the statistics wake due words at every change signal while they are shown (Decision 9 of the phase-4
+  plan), also at a toast's end or another notification where `app.js` would not draw them again yet. The engine
+  wakes again before any choice, so no answer and no saved byte differs; nothing is saved there.
+- `peek.open` takes a tap on a word anywhere an exercise of the run is shown; `app.js` has tappable words only
+  in the sentences it draws.
+- `run.hint` opens or closes any key it is given; it changes only which translations are open (`hints`).
+- `shell.go` is not refused while a peek is open: the route closes the peek, as `app.js`'s `route` does.
 
 Kept as on `main`: a `put` that fails in the middle of an import leaves the sets stored before it, though
 `sets.saveFail` says nothing changed; the progress is not applied.

@@ -15,7 +15,7 @@ During the rewrite this is no longer exact: on this branch the app is being move
 (engine, fsrs, exercises, forms, drills, stats, sets) are TypeScript in `src/domain/`, the interface strings in
 `src/i18n/`, and the stored progress, the added sets, the backup check and the set files in `src/data/`
 (localStorage, IndexedDB and fetch through `src/platform/`); the old `app.js` imports them. `app/js/` keeps only
-`app.js`. The app layer, what `app.js` does without the screens, is being built in `src/app/` next to it; it runs on
+`app.js`. The app layer, what `app.js` does without the screens, is in `src/app/` next to it; it runs on
 `app/next.html` (`src/main.ts`) and `app.js` uses nothing of it.
 
 ## Who does what (owner's rule)

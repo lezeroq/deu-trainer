@@ -273,6 +273,17 @@ over to the branch by hand, into the `.ts` file for a moved module.
      text, and a `changed()` that only moved the focus (`submitGaps`) does not wipe the typed gap values.
    - Platform's `Updates.update()` and `apply()` swallow rejections, as `app.js`'s `swReg.update().catch(() => {})`.
    - `next.html` registers no service worker yet; `main.ts` passes `Updates` that is never registered.
+   - The speak button on every word heading (the card, the sheet, the peek, the word card) and on the word card's
+     example sentences (the sentence's plain text) calls `shell.speak(text)`; it shows only with `ShellView.voice`.
+   - ui writes `#<tab>` (`ShellView.tab`) to the address bar after a command that routes (`shell.go`, the done
+     screen's `run.openSets`); the `hashchange` that follows calls `shell.route` again, which is harmless (`route`
+     is idempotent).
+   - `ShellView.welcome` stays set during a run (the window comes back after it): show the window only without
+     `focus`.
+   - `peek.knows(word, at)` is a query, not a store: read it inside an expression that also reads a store, so it
+     is computed again at every change.
+   - Nested parts of a view are changed in place (`ex.vowels.filled`, `ex.tiles.used`, `ex.sit.results`): read
+     them through the store's value; a `$derived` over the nested object alone does not update.
 
    Known for this phase: the service worker answers every navigation in its scope with the cached `index.html`, so on a browser
    that already runs the app `next.html` shows the old app until the service worker serves each page as itself;
