@@ -94,11 +94,14 @@ main-app:  ## build $(MAIN_REF)'s app, unchanged, into build/main/deu-trainer (t
 	@echo "main-app: $(MAIN_REF) is $$(git rev-parse $(MAIN_REF))"
 
 # The parity comparison (tools/e2e_parity.mjs): main's build and next.html of the build in $(WEB), each run once
-# with still screenshots (E2E_STILL), main's as the reference run (E2E_REF); the report in build/parity/report.md
+# with still screenshots (E2E_STILL), main's as the reference run (E2E_REF); the report in build/parity/report.md.
+# The comparison runs also when next.html's run fails a check (each problem of one run only is a difference in the
+# report); the target exits with the worse of the two statuses.
 parity: main-app  ## compare next.html of the build in $(WEB) with $(MAIN_REF)'s app: pixels, layout, texts, checks
 	E2E_REF=1 E2E_STILL=1 $(NODE) tools/e2e.mjs build/main build/parity/main $(PORT)
-	E2E_STILL=1 $(NODE) tools/e2e.mjs $(WEB) build/parity/next $(PORT) next.html $(NEXT_SCREENS)
-	PARITY_MAIN=$$(git rev-parse $(MAIN_REF)) $(NODE) tools/e2e_parity.mjs build/parity/main build/parity/next build/parity
+	status=0; E2E_STILL=1 $(NODE) tools/e2e.mjs $(WEB) build/parity/next $(PORT) next.html $(NEXT_SCREENS) || status=$$?; \
+		PARITY_MAIN=$$(git rev-parse $(MAIN_REF)) $(NODE) tools/e2e_parity.mjs build/parity/main build/parity/next \
+		build/parity; s2=$$?; exit $$((status > s2 ? status : s2))
 
 icons:  ## render the PNG icons from app/icons/icon.svg and assets/icon-square.svg
 	$(NODE) tools/render_icons.mjs

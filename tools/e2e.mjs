@@ -17,7 +17,8 @@
 // off (prefers-reduced-motion) and hides the caret, for screenshots compared pixel by pixel. E2E_REF=1 marks a run
 // against main's build (`make main-app`): the checks of the new page only are skipped, and a failed check does not
 // fail the exit status (only a crash does). Each run also writes <screenshot-dir>/layout.json (the boxes of the
-// visible elements and the rectangles that show the version, at each screenshot) and problems.json.
+// visible elements, the rectangles that show the version and the version itself, at each screenshot) and
+// problems.json.
 //
 // The app is opened with ?debug, which exposes window.da1 (jump a word to a level, shift the clock, fake
 // history, read the current exercise) so that every level can be reached and answered on purpose.
@@ -341,7 +342,7 @@ const shot = async (name, full = false) => {
     else if (gone) gone.setAttribute("style", style);
     return visible;
   });
-  layouts[`${name}#${shots[name]}`] = { full, ...(await page.evaluate(layoutOf, VERSION)) };
+  layouts[`${name}#${shots[name]}`] = { full, version: VERSION, ...(await page.evaluate(layoutOf, VERSION)) };
   if (PAGE) for (const p of await page.evaluate(a11yProblems)) problems.push(`a11y (${name}): ${p}`);
 };
 const click = async (sel) => {

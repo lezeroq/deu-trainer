@@ -1,7 +1,7 @@
 // The comparison of two runs of the browser test (Decisions 3 and 4 of the phase-6 plan): a run against main's
-// build and a run against next.html, shot by shot. Pure: tools/e2e_parity.mjs reads the runs, decodes the images
-// and writes the report; tools/e2e_texts.mjs compares the texts of the branch's two pages with RANDOM_SHOTS and
-// maskText. Tested by tools/parity.test.ts.
+// build and a run against next.html, shot by shot (paired by key). Pure: tools/e2e_parity.mjs reads the runs,
+// decodes the images and writes the report; tools/e2e_texts.mjs compares the texts of the branch's two pages with
+// RANDOM_SHOTS and maskText. Tested by tools/parity.test.ts.
 
 /** The shots of exercises whose text comes from a random draw (distractors, blanks, tiles, sentences). */
 export const RANDOM_SHOTS =
@@ -20,11 +20,12 @@ export function maskText(key: string, text: string): string {
 }
 
 /**
- * A shot's text with the version masked where the run masks its glyphs (`masks`, Decision 12): the two builds'
- * versions differ, 10 hex characters each, and a suffix such as "-2" stays.
+ * A shot's text with the run's own version (`version`, its VERSION) masked where the run masks its glyphs (`masks`,
+ * Decision 12): the two builds' versions differ. Only that string: a suffix such as "-2" stays, and any other word
+ * is compared as it is.
  */
-export function maskVersion(text: string, masks: readonly Rect[]): string {
-  return masks.length ? text.replace(/\b[0-9a-f]{10}\b/g, "<version>") : text;
+export function maskVersion(text: string, masks: readonly Rect[], version: string): string {
+  return masks.length && version ? text.replaceAll(version, "<version>") : text;
 }
 
 /**
@@ -47,6 +48,23 @@ export function shotKeys(files: readonly string[]): Map<string, string> {
   return keys;
 }
 
+/** A shot of the two runs: its key and its file in each run (undefined in a run that has no such shot). */
+export interface Pair {
+  key: string;
+  main: string | undefined;
+  next: string | undefined;
+}
+/**
+ * The screenshots of two runs paired by key (shotKeys), in the order of main's run, then the shots of next's run
+ * only: a shot more or less in one run moves no other pair, though every later file number shifts.
+ */
+export function pairShots(main: readonly string[], next: readonly string[]): Pair[] {
+  const fileOf = (files: readonly string[]): Map<string, string> =>
+    new Map([...shotKeys(files)].map(([file, key]) => [key, file]));
+  const [a, b] = [fileOf(main), fileOf(next)];
+  return [...new Set([...a.keys(), ...b.keys()])].map((key) => ({ key, main: a.get(key), next: b.get(key) }));
+}
+
 /** A rectangle in whole pixels. */
 export interface Rect {
   x: number;
@@ -59,9 +77,13 @@ export interface Box extends Rect {
   key: string;
   text: string;
 }
-/** A shot's record in layout.json: a full-page shot or the viewport at the scroll, the boxes, the version's masks. */
+/**
+ * A shot's record in layout.json: a full-page shot or the viewport at the scroll, the boxes, the rectangles of the
+ * version's glyphs and the version itself (the run's VERSION).
+ */
 export interface Layout {
   full: boolean;
+  version: string;
   scrollX: number;
   scrollY: number;
   boxes: Box[];
@@ -124,6 +146,9 @@ export interface Accepted {
   why: string;
   by: string;
 }
+
+/** Who accepted a difference: `by` of an entry of ACCEPTED (Decision 4). */
+export const ACCEPTED_BY = /^(IMPLEMENTATION: .+, ".+"|owner: (pending|\d{4}-\d{2}-\d{2}))$/;
 
 /** The differences accepted so far; each must match one, or it is stale. */
 export const ACCEPTED: readonly Accepted[] = [];

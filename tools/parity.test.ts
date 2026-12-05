@@ -1,10 +1,12 @@
 // The comparison of a run of the browser test against main's build with a run against next.html (tools/parity.ts,
 // Decisions 3 and 4 of the phase-6 plan): the shots' keys, the layout of the boxes, the method per shot, the text
-// masks and how the differences are sorted.
+// masks, how the differences are sorted and who accepted them.
 // Usage: node --import ./tools/ts-register.mjs --test tools/parity.test.ts   (or `make test`)
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  ACCEPTED,
+  ACCEPTED_BY,
   type Accepted,
   type Box,
   type Difference,
@@ -13,6 +15,7 @@ import {
   maskText,
   maskVersion,
   method,
+  pairShots,
   shotKeys,
 } from "./parity.ts";
 
@@ -48,6 +51,22 @@ test("shotKeys numbers each name's shots in file order", () => {
       ["100-home.png", "home#2"],
     ],
   );
+});
+
+test("pairShots pairs the shots by key: one shot more in a run moves no other pair", () => {
+  const main = ["01-home.png", "02-level1.png", "03-home.png", "04-stats.png"];
+  const next = ["01-home.png", "02-extra.png", "03-level1.png", "04-home.png", "05-stats.png"];
+  assert.deepEqual(pairShots(main, next), [
+    { key: "home#1", main: "01-home.png", next: "01-home.png" },
+    { key: "level1#1", main: "02-level1.png", next: "03-level1.png" },
+    { key: "home#2", main: "03-home.png", next: "04-home.png" },
+    { key: "stats#1", main: "04-stats.png", next: "05-stats.png" },
+    { key: "extra#1", main: undefined, next: "02-extra.png" },
+  ]);
+  assert.deepEqual(pairShots(["01-home.png", "zz-failure.png"], []), [
+    { key: "home#1", main: "01-home.png", next: undefined },
+  ]);
+  assert.deepEqual(pairShots([], []), []);
 });
 
 test("the same boxes are the same layout (layoutDiff)", () => {
@@ -144,10 +163,36 @@ test("maskText masks what MASKS name", () => {
   assert.equal(maskText("drills#1", "с ошибкой: 3"), "с ошибкой: 3");
 });
 
-test("the version is masked in a text where the run masks its glyphs (maskVersion)", () => {
+test("the run's own version is masked in a text where the run masks its glyphs (maskVersion)", () => {
   const mask = [{ x: 89, y: 1641, w: 83, h: 17 }];
-  assert.equal(maskVersion("Тема\nВерсия 747034c019", mask), "Тема\nВерсия <version>");
-  assert.equal(maskVersion("Version a7c3fc1699-2", mask), "Version <version>-2");
-  assert.equal(maskVersion("Версия 747034c019", []), "Версия 747034c019");
-  assert.equal(maskVersion("Версия 747034c0199", mask), "Версия 747034c0199");
+  const v = "747034c019";
+  assert.equal(maskVersion("Тема\nВерсия 747034c019", mask, v), "Тема\nВерсия <version>");
+  assert.equal(maskVersion("Version a7c3fc1699-2", mask, "a7c3fc1699"), "Version <version>-2");
+  assert.equal(maskVersion("Версия 747034c019", [], v), "Версия 747034c019");
+  assert.equal(maskVersion("Версия 747034c019", mask, ""), "Версия 747034c019");
+  // only that string: another word of 10 hex characters stays, and so does another version
+  assert.equal(maskVersion("abcdef1234\nВерсия 747034c019", mask, v), "abcdef1234\nВерсия <version>");
+  assert.equal(maskVersion("Версия a7c3fc1699", mask, v), "Версия a7c3fc1699");
+});
+
+test("every entry of ACCEPTED says who accepted it (ACCEPTED_BY)", () => {
+  for (const e of ACCEPTED) assert.match(e.by, ACCEPTED_BY, `${e.kind} ${String(e.key)}`);
+  for (const by of [
+    'IMPLEMENTATION: The screens, "A tappable word"',
+    'IMPLEMENTATION: The app layer, "?debug\'s da1 has"',
+    "owner: pending",
+    "owner: 2026-12-05",
+  ])
+    assert.match(by, ACCEPTED_BY);
+  for (const by of [
+    "",
+    "owner: pendng",
+    "owner pending",
+    "owner: 5.12.2026",
+    "owner: 2026-12-05 ok",
+    "IMPLEMENTATION: The screens",
+    'IMPLEMENTATION: "A tappable word"',
+    "lead",
+  ])
+    assert.doesNotMatch(by, ACCEPTED_BY);
 });

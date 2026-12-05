@@ -1,21 +1,21 @@
 // The parity comparison (Decisions 3 and 4 of the phase-6 plan): a run of the browser test against main's build
 // with a run against next.html (`tools/e2e.mjs`, E2E_STILL; the first with E2E_REF), shot by shot, with the rules of
-// tools/parity.ts. Each screenshot pair (by file name, `NN-name.png`; on one side only: `missing`) is equal when the
-// files are the same bytes; else by its method: `pixels` decodes both in headless Chrome, fills the version's mask
-// rectangles of both runs with one colour in both and counts the pixels that differ (a size difference is one);
-// `layout` compares the boxes (layoutDiff). A shot with a difference gets diff/<file>: main, next, and next with the
-// differing pixels in red, side by side. The texts as tools/e2e_texts.mjs compares them (`text`; the version masked
-// where its glyphs are), each problem of
-// one run that the other has not (`check`), and the ?debug readings of da1.json when a run has them (`da1`).
-// It writes <report dir>/report.md (open, for the owner, accepted; then the stale entries of ACCEPTED) and exits 1
-// while a difference is open or an entry is stale.
+// tools/parity.ts. Each screenshot pair (by key, `name#k`, so that a shot more or less in one run moves no other
+// pair; on one side only: `missing`) is equal when the files are the same bytes; else by its method: `pixels`
+// decodes both in headless Chrome, fills the version's mask rectangles of both runs with one colour in both and
+// counts the pixels that differ (a size difference is one); `layout` compares the boxes (layoutDiff). A shot with a difference gets diff/<file>: main, next, and next with the
+// differing pixels in red, side by side (named after main's file). The texts as tools/e2e_texts.mjs compares them
+// (`text`; each run's own version masked where its glyphs are; a text that one run recorded and the other did not),
+// each problem of one run that the other has not (`check`), and the ?debug readings of da1.json when a run has them
+// (`da1`). It writes <report dir>/report.md (open, for the owner, accepted; then the stale entries of ACCEPTED) and
+// exits 1 while a difference is open or an entry is stale, or when no shot was compared.
 // Usage: node --import ./tools/ts-register.mjs tools/e2e_parity.mjs <main out> <next out> <report dir>
 //   (or `make parity`); PARITY_MAIN names main's commit in the report; CHROME the browser, as for tools/e2e.mjs.
 /* global createImageBitmap, OffscreenCanvas, ImageData -- comparePngs runs in the page */
 import puppeteer from "puppeteer-core";
 import fs from "node:fs";
 import path from "node:path";
-import { ACCEPTED, judge, layoutDiff, maskText, maskVersion, method, RANDOM_SHOTS, shotKeys } from "./parity.ts";
+import { ACCEPTED, judge, layoutDiff, maskText, maskVersion, method, pairShots, RANDOM_SHOTS } from "./parity.ts";
 
 const [MAIN, NEXT, REPORT] = process.argv.slice(2);
 if (!MAIN || !NEXT || !REPORT) {
@@ -32,7 +32,7 @@ const json = (dir, file, absent) => {
   return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, "utf8")) : absent;
 };
 const run = (dir) => ({
-  keys: shotKeys(fs.readdirSync(dir)),
+  files: fs.readdirSync(dir),
   texts: json(dir, "texts.json", {}),
   layouts: json(dir, "layout.json", {}),
   problems: json(dir, "problems.json", []),
@@ -112,8 +112,9 @@ async function comparePngs({ a, b, masks }) {
 
 let browser;
 let page;
-// The pixels of the pair `file` compared with the mask rectangles of both runs; writes diff/<file> when they differ.
-async function pixels(file, key) {
+// The pixels of the shot `key` (main's file `file`, next's `nextFile`) compared with the mask rectangles of both runs;
+// writes diff/<file> when they differ.
+async function pixels(key, file, nextFile) {
   if (!page) {
     browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ["--no-sandbox"] });
     page = await browser.newPage();
@@ -124,8 +125,8 @@ async function pixels(file, key) {
     if (!l) return [];
     return l.masks.map((r) => (l.full ? r : { ...r, x: r.x - l.scrollX, y: r.y - l.scrollY }));
   });
-  const b64 = (dir) => fs.readFileSync(path.join(dir, file)).toString("base64");
-  const r = await page.evaluate(comparePngs, { a: b64(MAIN), b: b64(NEXT), masks });
+  const b64 = (dir, f) => fs.readFileSync(path.join(dir, f)).toString("base64");
+  const r = await page.evaluate(comparePngs, { a: b64(MAIN, file), b: b64(NEXT, nextFile), masks });
   if (r.image) fs.writeFileSync(path.join(DIFF, file), Buffer.from(r.image, "base64"));
   return { count: r.count, sizes: r.main === r.next ? "" : `, main ${r.main}, next ${r.next}`, image: r.image };
 }
@@ -133,25 +134,32 @@ async function pixels(file, key) {
 /* ---------------- the differences ---------------- */
 
 const diffs = [];
-// the screenshot of each shot's difference, for the report
+// the screenshot files of each shot, for the report: "12-home.png", or both when the runs number it differently;
+// the image of a shot with a difference is named after main's file
 const fileOf = new Map();
-const numbered = (keys) => [...keys.keys()];
-const files = [...new Set([...numbered(main.keys), ...numbered(next.keys)])].sort((a, b) => parseInt(a) - parseInt(b));
+const imageOf = new Map();
 const count = { pixels: 0, layout: 0 };
-for (const file of files) {
-  const key = main.keys.get(file) ?? next.keys.get(file);
-  fileOf.set(key, file);
-  if (!main.keys.has(file) || !next.keys.has(file)) {
-    diffs.push({ kind: "missing", key, detail: `${file} only in ${main.keys.has(file) ? "main's" : "next's"} run` });
+for (const { key, main: file, next: nextFile } of pairShots(main.files, next.files)) {
+  fileOf.set(key, !file || !nextFile || file === nextFile ? (file ?? nextFile) : `main ${file}, next ${nextFile}`);
+  if (!file || !nextFile) {
+    diffs.push({ kind: "missing", key, detail: `${file ?? nextFile} only in ${file ? "main's" : "next's"} run` });
     continue;
   }
-  // the texts with each run's version masked where the run masks its glyphs (the builds' versions differ)
-  const textOf = ({ texts, layouts }) => texts[key] && maskVersion(texts[key], layouts[key]?.masks ?? []);
+  imageOf.set(key, file);
+  // the texts with each run's own version masked where the run masks its glyphs (the builds' versions differ)
+  const textOf = ({ texts, layouts }) => {
+    const l = layouts[key];
+    return texts[key] === undefined ? undefined : maskVersion(texts[key], l?.masks ?? [], l?.version ?? "");
+  };
   const [ta, tb] = [textOf(main), textOf(next)];
   const how = main.layouts[key] && next.layouts[key] ? method(key, ta, tb) : "pixels";
   count[how]++;
   const image = `diff/${file}`;
-  // the texts, as tools/e2e_texts.mjs compares them (a shot without a record has none to compare)
+  // a text recorded in one run only: the two runs' scripts differ there (a shot without a record in either run
+  // has no text to compare)
+  if ((ta === undefined) !== (tb === undefined))
+    diffs.push({ kind: "text", key, detail: `text only in ${ta === undefined ? "next's" : "main's"} run` });
+  // the texts, as tools/e2e_texts.mjs compares them
   if (ta !== undefined && tb !== undefined && !RANDOM_SHOTS.test(key) && maskText(key, ta) !== maskText(key, tb)) {
     const a = maskText(key, ta).split("\n");
     const b = maskText(key, tb).split("\n");
@@ -160,21 +168,24 @@ for (const file of files) {
     const detail = `line ${at + 1}: main ${JSON.stringify(a[at] ?? null)}, next ${JSON.stringify(b[at] ?? null)}`;
     diffs.push({ kind: "text", key, detail });
   }
-  if (fs.readFileSync(path.join(MAIN, file)).equals(fs.readFileSync(path.join(NEXT, file)))) continue;
+  if (fs.readFileSync(path.join(MAIN, file)).equals(fs.readFileSync(path.join(NEXT, nextFile)))) continue;
   if (how === "pixels") {
-    const r = await pixels(file, key);
+    const r = await pixels(key, file, nextFile);
     if (r.count) diffs.push({ kind: "pixels", key, detail: `${r.count} pixels differ${r.sizes}`, image });
   } else {
     const lines = layoutDiff(main.layouts[key].boxes, next.layouts[key].boxes);
     if (lines.length) {
-      const r = await pixels(file, key);
+      const r = await pixels(key, file, nextFile);
       diffs.push({ kind: "layout", key, detail: lines.join("\n"), ...(r.image ? { image } : {}) });
     }
   }
 }
-// a text difference shows in the shot's image, when it has one
-for (const d of diffs)
-  if (d.kind === "text" && fs.existsSync(path.join(DIFF, fileOf.get(d.key)))) d.image = `diff/${fileOf.get(d.key)}`;
+// a text difference shows in the shot's image, when it has one (named after main's file)
+const images = new Set(fs.readdirSync(DIFF));
+for (const d of diffs) {
+  const file = imageOf.get(d.key);
+  if (d.kind === "text" && images.has(file)) d.image = `diff/${file}`;
+}
 await browser?.close();
 
 // the checks: each problem of one run that the other has not (as many times as it is missing)
@@ -251,6 +262,7 @@ fs.writeFileSync(path.join(REPORT, "report.md"), report);
 
 for (const d of sorted.open) console.log(`open: ${d.kind} ${d.key}: ${d.detail.split("\n")[0]}`);
 for (const e of sorted.stale) console.log(`stale: ${entry(e)}`);
+if (!shots) console.log(`no shot compared: ${MAIN} and ${NEXT} have no screenshot in both`);
 console.log(`report: ${path.join(REPORT, "report.md")}`);
 console.log(line);
-process.exit(sorted.open.length || sorted.stale.length ? 1 : 0);
+process.exit(sorted.open.length || sorted.stale.length || !shots ? 1 : 0);

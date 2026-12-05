@@ -58,8 +58,9 @@ Stated once here; tasks refer to them by number. Decisions 1–9 are the lead's;
      the same weekday in every run; before, real time made them drift. Time spent (`days[d].ms`) counts 0 in a
      frozen clock on both pages; `fakeHistory` gives the statistics their times.
    - The frozen clock is on in every run, CI's too: one mode of the test, and a run that is the same every day.
-3. **Pixels where nothing is drawn, layout where an exercise draws.** For each screenshot (paired by file name,
-   `NN-name.png`, and keyed `name#k` as `texts.json` is):
+3. **Pixels where nothing is drawn, layout where an exercise draws.** For each screenshot (paired by its key
+   `name#k`, as `texts.json` keys it, so that a shot more or less in one run moves no other pair; the files
+   `NN-name.png` give the images):
    - **Pixels** when the two runs' visible texts are equal, or the shot has no recorded text (the two screenshots
      of `freshProfile` pages): every pixel equal, after both images have the mask rectangles of both runs filled
      (Decision 12). This covers home, the word list, the word card, statistics, settings, sets, the welcome window,
@@ -138,7 +139,9 @@ Stated once here; tasks refer to them by number. Decisions 1–9 are the lead's;
 12. **Masks.** The test reads `VERSION` from `<web>/deu-trainer/js/version.js` at start. At each shot it records
     the rectangles of the elements whose own text contains `VERSION` (the About line of Settings, also after the
     update's `VERSION-2`); both builds' versions are 10 hex characters, so only the glyphs differ. No other pixel
-    mask: anything else that differs is a difference.
+    mask: anything else that differs is a difference. The version is also masked in the texts, only the run's own
+    `VERSION` string (which `layout.json` records with each shot) and only on shots where that run recorded a version
+    mask.
 13. **Still screenshots in `make parity`.** `E2E_STILL=1` emulates `prefers-reduced-motion: reduce` (the app's own
     block then turns transitions and animations off) and hides the caret (`caret-color: transparent` on every
     element, added by the injected script). A shot 250 ms after a tap can catch a fade or a slide mid-way, and the
