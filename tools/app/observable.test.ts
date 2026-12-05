@@ -35,3 +35,71 @@ test("changed() runs the hook before it notifies", () => {
   hub.changed();
   assert.deepEqual(calls, ["before", "run"]);
 });
+
+test("one compute per changed() for all subscribers of a view", () => {
+  const hub = createHub(() => {});
+  let computed = 0;
+  const view = hub.view(() => ++computed);
+  const a: number[] = [];
+  const b: number[] = [];
+  view.subscribe((v) => a.push(v));
+  view.subscribe((v) => b.push(v));
+  assert.equal(computed, 2); // once for each new subscriber
+  hub.changed();
+  assert.equal(computed, 3);
+  assert.deepEqual(a, [1, 3]);
+  assert.deepEqual(b, [2, 3]);
+});
+
+test("a subscription removed during a round is not called in it", () => {
+  const hub = createHub(() => {});
+  let n = 0;
+  const view = hub.view(() => n);
+  const b: number[] = [];
+  let stopB = (): void => {};
+  view.subscribe((v) => {
+    if (v === 1) stopB();
+  });
+  stopB = view.subscribe((v) => b.push(v));
+  n = 1;
+  hub.changed();
+  assert.deepEqual(b, [0]);
+});
+
+test("a changed() from a subscriber leaves every subscriber on the latest value, in order", () => {
+  const calls: string[] = [];
+  const hub = createHub(() => calls.push("before"));
+  let state = 0;
+  const view = hub.view(() => state);
+  const seen: string[] = [];
+  view.subscribe((v) => {
+    seen.push(`a${v}`);
+    if (v === 1) {
+      state = 2;
+      hub.changed();
+    }
+  });
+  view.subscribe((v) => seen.push(`b${v}`));
+  seen.length = 0;
+  state = 1;
+  hub.changed();
+  assert.deepEqual(seen, ["a1", "b1", "a2", "b2"]);
+  assert.deepEqual(calls, ["before", "before"]);
+});
+
+test("a subscribe whose compute throws leaves no subscription behind", () => {
+  const hub = createHub(() => {});
+  let fail = true;
+  let computed = 0;
+  const view = hub.view(() => {
+    computed++;
+    if (fail) throw new Error("boom");
+    return 1;
+  });
+  const seen: number[] = [];
+  assert.throws(() => view.subscribe((v) => seen.push(v)), /boom/);
+  fail = false;
+  hub.changed();
+  assert.equal(computed, 1);
+  assert.deepEqual(seen, []);
+});
