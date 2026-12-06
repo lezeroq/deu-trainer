@@ -1,9 +1,9 @@
 // End-to-end test: drives the built app in headless Chrome at phone size (390×844), light and dark.
 // Usage: node --import ./tools/ts-register.mjs tools/e2e.mjs [web-dir] [screenshot-dir] [port] [page]
 //   (or `make e2e`, which builds dist/ first; `make e2e-run WEB=<dir>` tests another build)
-// One page, <page>: "next.html", the new interface (`make e2e-run`, and so CI), or "" (the default), the folder,
-// which is main's app.js in the reference run (below) and needs E2E_REF=1. On next.html each screenshot also runs
-// an accessibility audit (a11yProblems).
+// One page, <page>: "next.html", the new interface (`make e2e-run`, and so CI), or "", the folder, which is main's
+// app.js in the reference run (below). Page "", also when <page> is left out, needs E2E_REF=1: without it the test
+// refuses to start. On next.html each screenshot also runs an accessibility audit (a11yProblems).
 // It serves <web-dir> itself at http://127.0.0.1:<port>/ (default dist, 8789), with a word set file at
 // deu-trainer/sets/e2e-kurs.json whose content the test changes, and a second, cross-origin server at <port>+1.
 // Set CHROME to the browser binary if it is not /usr/bin/google-chrome.
@@ -235,6 +235,20 @@ watch(page);
 page.on("requestfailed", (r) => problems.push("requestfailed: " + r.url()));
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// A state the app reaches on its own time (a debounce, a timer): `ready`, asked every 50 ms until it holds or `ms`
+// pass (an error, such as an element gone between two reads, counts as not yet); whether it held. It throws
+// nothing: the check after it says what failed.
+const until = async (ready, ms = 5000) => {
+  const holds = async () => {
+    try {
+      return !!(await ready());
+    } catch {
+      return false;
+    }
+  };
+  for (const end = Date.now() + ms; !(await holds()); await sleep(50)) if (Date.now() > end) return false;
+  return true;
+};
 
 // What a run on next.html checks at every screenshot, in the page (Decision 13 of the phase-5 plan): every button,
 // link and field has an accessible name; every element with an action is a button (or hidden from assistive
@@ -1594,19 +1608,24 @@ await click('[data-act="close-word"]');
     const typedRow = await page.$eval(".wrow", (el) => el.dataset.id);
     const w = await page.evaluate((id) => window.da1.byId(id).w.toLowerCase(), typedRow);
     const closed = async () => (await offset(typedRow)) === "" && !(await exists(".wrows .wact"));
-    const type = async (keys) => {
+    const rowIds = () => page.$$eval(".wrow", (els) => els.map((el) => el.dataset.id).join());
+    const listBefore = await rowIds();
+    // the keys typed, then the list's redraw 150 ms after the last one: until `drawn` holds, which only the redraw
+    // can make true (the open row closed, or gone, or the whole list back)
+    const type = async (keys, drawn) => {
       await page.focus("#word-search");
       for (const k of keys) await (k.length === 1 ? page.keyboard.type(k) : page.keyboard.press(k));
-      await sleep(400);
+      await until(drawn);
     };
+    const listBack = async () => (await rowIds()) === listBefore;
     await swipeRow(typedRow, -130);
     check((await offset(typedRow)) === "translateX(-96px)", "swipe: open before a search is typed");
-    await type([...w.slice(0, 4)]);
+    await type([...w.slice(0, 4)], async () => (await exists(row(typedRow))) && (await closed()));
     check(
       (await scrollY()) === 0 && (await exists(row(typedRow))) && (await closed()),
       "swipe: a search typed that keeps the open row closes it",
     );
-    await type(Array(4).fill("Backspace"));
+    await type(Array(4).fill("Backspace"), listBack);
     await swipeRow(typedRow, -130);
     // another word of the list (plain letters) that the open row's word and gloss do not contain: the list stays,
     // with that word, and the open row leaves it
@@ -1621,12 +1640,12 @@ await click('[data-act="close-word"]');
       },
       typedRow,
     );
-    await type([...otherWord]);
+    await type([...otherWord], async () => !(await exists(row(typedRow))));
     check(
       !(await exists(row(typedRow))) && (await page.$$(".wrow")).length > 0,
       `swipe: a search typed takes the open row out of the list, which stays (${otherWord})`,
     );
-    await type(Array(otherWord.length).fill("Backspace"));
+    await type(Array(otherWord.length).fill("Backspace"), listBack);
     check(
       (await page.$eval("#word-search", (el) => el.value)) === "" && (await exists(row(typedRow))) && (await closed()),
       "swipe: … and back: the row comes back closed, without its buttons",
@@ -1736,7 +1755,7 @@ await click('[data-act="close-word"]');
     await swipeRow(learned, 300, { end: false });
     await page.touchscreen.touchEnd();
     await leave();
-    await sleep(400);
+    await until(async () => (await progressOf(learned)) === null);
     check((await progressOf(learned)) === null, `swipe: ${how} as the row slides out: the swipe acts`);
     await backToList();
     check(JSON.stringify(await progressOf(learned)) === learnedBefore, `swipe: … ${how}: its undo puts it back`);
@@ -1784,8 +1803,11 @@ await click('[data-act="close-word"]');
     await page.focus("#word-search");
     await page.keyboard.type("sehensw");
     await leave();
+    // the search's 150 ms pass while the list is away: nothing shows them (no list to draw), so this is time, not a
+    // state to wait for; what the check reads waits for its state below
     await sleep(300);
     await backToList();
+    await until(async () => (await page.$$eval(".wrow", (els) => els.map((el) => el.dataset.id).join())) === sehens.id);
     check(
       (await page.$eval("#word-search", (el) => el.value)) === "sehensw" &&
         (await page.$$eval(".wrow", (els) => els.map((el) => el.dataset.id).join())) === sehens.id,
@@ -2973,6 +2995,17 @@ check(
 );
 const file = `${OUT}/export.json`;
 fs.writeFileSync(file, JSON.stringify(exported));
+// the question before the reset, shot, then cancelled: it goes, and nothing is reset
+const progressCount = () => page.evaluate(() => Object.keys(window.da1.state.learn.progress).length);
+const beforeReset = await progressCount();
+await click('[data-act="ask-reset"]');
+await page.waitForSelector('[data-act="reset-do"]', { visible: true });
+await shot("settings-confirm-reset", true);
+await click('[data-act="confirm-cancel"]');
+check(
+  !(await page.$('[data-act="reset-do"]')) && beforeReset > 0 && (await progressCount()) === beforeReset,
+  "reset: cancel closes the question and resets nothing",
+);
 await click('[data-act="ask-reset"]');
 await click('[data-act="reset-do"]');
 check(
