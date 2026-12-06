@@ -1,12 +1,9 @@
 // End-to-end test: drives the built app in headless Chrome at phone size (390×844), light and dark.
-// Usage: node --import ./tools/ts-register.mjs tools/e2e.mjs [web-dir] [screenshot-dir] [port] [page] [screens]
-//   (or `make e2e`, which builds dist/ first; `make e2e-run WEB=<dir>` tests another build, both pages)
-// <page> is the page the test opens: "" (the default) the old page, index.html; "next.html" the new interface's,
-// with <screens>, the comma-separated keys of the screens built so far (shell home exercise forms drills words
-// stats settings sets). The old page has every screen. The run stops before the first section that needs a screen
-// the page does not have yet, as if the script ended there (`section`). The visible text at each screenshot goes to
-// <screenshot-dir>/texts.json, which tools/e2e_texts.mjs compares between the two pages; on next.html each
-// screenshot also runs an accessibility audit (a11yProblems).
+// Usage: node --import ./tools/ts-register.mjs tools/e2e.mjs [web-dir] [screenshot-dir] [port] [page]
+//   (or `make e2e`, which builds dist/ first; `make e2e-run WEB=<dir>` tests another build)
+// One page, <page>: "next.html", the new interface (`make e2e-run`, and so CI), or "" (the default), the folder,
+// which is main's app.js in the reference run (below). On next.html each screenshot also runs an accessibility audit
+// (a11yProblems).
 // It serves <web-dir> itself at http://127.0.0.1:<port>/ (default dist, 8789), with a word set file at
 // deu-trainer/sets/e2e-kurs.json whose content the test changes, and a second, cross-origin server at <port>+1.
 // Set CHROME to the browser binary if it is not /usr/bin/google-chrome.
@@ -14,11 +11,13 @@
 // Every page the test opens is the same in every run (`prepare`): `new Date()` and `Date.now()` are frozen at
 // E2E_NOW (default 2026-11-28T10:00:00+01:00), Math.random is mulberry32 seeded with E2E_SEED (default 1, again from
 // the seed in every new document), the time zone is E2E_TZ (default Europe/Berlin). E2E_STILL=1 also turns motion
-// off (prefers-reduced-motion) and hides the caret, for screenshots compared pixel by pixel. E2E_REF=1 marks a run
-// against main's build (`make main-app`): the checks of the new page only are skipped, and a failed check does not
-// fail the exit status (only a crash does). Each run also writes <screenshot-dir>/layout.json (the boxes of the
-// visible elements, the rectangles that show the version and the version itself, at each screenshot) and
-// problems.json, and da1.json (the readings of every ?debug helper, `dump`).
+// off (prefers-reduced-motion) and hides the caret, for screenshots compared pixel by pixel.
+// The reference run: E2E_REF=1 with <page> "" against main's build (`make main-app`), as `make parity` runs it. The
+// checks of next.html only are skipped, and a failed check does not fail the exit status (only a crash does).
+// Each run writes into <screenshot-dir> the screenshots, texts.json (the visible text at each one), layout.json (the
+// boxes of the visible elements, the rectangles that show the version and the version itself, at each one),
+// problems.json and da1.json (the readings of every ?debug helper, `dump`); `make parity` (tools/e2e_parity.mjs)
+// compares the reference run's with next.html's.
 //
 // The app is opened with ?debug, which exposes window.da1 (jump a word to a level, shift the clock, fake
 // history, read the current exercise) so that every level can be reached and answered on purpose.
@@ -34,7 +33,6 @@ const WEB = path.resolve(process.argv[2] || "dist");
 const OUT = process.argv[3] || "build/e2e";
 const PORT = +(process.argv[4] || 8789);
 const PAGE = process.argv[5] || "";
-const SCREENS = new Set((process.argv[6] || "").split(",").filter(Boolean));
 const CHROME = process.env.CHROME || "/usr/bin/google-chrome";
 const NOW = Date.parse(process.env.E2E_NOW || "2026-11-28T10:00:00+01:00");
 const SEED = +(process.env.E2E_SEED || 1);
@@ -236,9 +234,9 @@ page.on("requestfailed", (r) => problems.push("requestfailed: " + r.url()));
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// What the next pass checks at every screenshot, in the page (Decision 13 of the phase-5 plan): every button, link
-// and field has an accessible name; every element with an action is a button (or hidden from assistive technology);
-// no positive tabindex; every icon is hidden; the view is main#view. Each problem is a line.
+// What a run on next.html checks at every screenshot, in the page (Decision 13 of the phase-5 plan): every button,
+// link and field has an accessible name; every element with an action is a button (or hidden from assistive
+// technology); no positive tabindex; every icon is hidden; the view is main#view. Each problem is a line.
 function a11yProblems() {
   const what = (el) =>
     el.tagName.toLowerCase() +
@@ -328,7 +326,7 @@ function layoutOf(version) {
 
 let n = 0;
 // The visible text of the page at each screenshot, by "<name>#<k>" (the k-th shot of that name), compared with the
-// other pass by tools/e2e_texts.mjs; its layout (layoutOf) under the same key. `p` is the main page unless another
+// reference run's by `make parity`; its layout (layoutOf) under the same key. `p` is the main page unless another
 // page (a fresh profile) is shot.
 const texts = {};
 const layouts = {};
@@ -364,8 +362,6 @@ const check = (cond, msg) => {
   if (!cond) problems.push("check failed: " + msg);
   else console.log("ok  " + msg);
 };
-// The page has every one of these screens (the old page has them all).
-const has = (...keys) => !PAGE || keys.every((k) => SCREENS.has(k));
 // The end of the run: the problems found and the number of screenshots; the exit code says whether there were any
 // (with E2E_REF it is 0: the reference run records its problems, `make parity` compares them). The ?debug readings
 // (`dump`) go to da1.json, which `make parity` compares key by key.
@@ -382,16 +378,8 @@ async function finish() {
   console.log(`${n} screenshots in ${OUT}`);
   process.exit(real.length && !REF ? 1 : 0);
 }
-// Each section starts with this: when the page lacks a screen it needs, the run ends here.
-async function section(title, ...needs) {
-  const missing = needs.filter((k) => !has(k));
-  if (!missing.length) return;
-  console.log(`stopped before "${title}": ${PAGE} has no ${missing.join(", ")} yet`);
-  await finish();
-}
-// Settings, then a theme ("dark" or "system"), where the page has the settings screen.
+// Settings, then a theme ("dark" or "system").
 async function pickTheme(v) {
-  if (!has("settings")) return;
   await click('[data-act="go"][data-tab="settings"]');
   await click(`[data-act="set-theme"][data-v="${v}"]`);
 }
@@ -430,7 +418,7 @@ const enterPressesNothing = async () => {
   });
 };
 // The toast has gone (it shows 2.4 s, 6 s with an undo). A screenshot taken near its end would show it or not by
-// the machine's speed, so its text would differ between the passes: such a shot waits for this first.
+// the machine's speed, so its text would differ between runs: such a shot waits for this first.
 const toastGone = () => page.waitForFunction(() => !document.querySelector("#toast.show"), { timeout: 8000 });
 // A toast that goes while a screen waits as `ready` left it: a file that is no backup, refused on Settings (it
 // changes nothing; 2.4 s). `ready` goes to the screen and sets it up; it runs again with a new toast until the toast
@@ -524,8 +512,6 @@ const cardBarOnlyNext = async (where) => {
 
 /* ---------------- first start ---------------- */
 
-await section("first start", "shell", "home");
-
 await page.goto(APP + "?debug", { waitUntil: "networkidle0" });
 // a fresh device: the first-start window over a home screen with no set on (DESIGN 10.6)
 await page.waitForSelector("#modal .welcome");
@@ -555,8 +541,6 @@ check((await text(".btn.big.primary small")).includes(String(defaultSet.count)),
 check((await text(".tabbar")).includes("Учить"), "Russian interface by default");
 
 /* ---------------- translations of example sentences ---------------- */
-
-await section("translations of example sentences", "shell", "home");
 
 // The translations come inside the set files; the sets that are off load after the first screen. The test then
 // adds made-up translations for a few words, so the hint steps do not depend on how much the content agents
@@ -591,8 +575,6 @@ const trShown = (scope) => page.$eval(scope, (el) => [...el.querySelectorAll(".t
 
 /* ---------------- level 0: card ---------------- */
 
-await section("level 0: card", "exercise");
-
 await click('[data-act="start"][data-mode="learn"]');
 let ex = await current();
 check(ex.level === "0" && ex.id === firstWords[0].id, "first exercise is the card of the most frequent word");
@@ -612,8 +594,6 @@ ex = await current();
 check(ex.level === "0" && ex.id === firstWords[1].id, "the next card follows straight away");
 
 /* ---------------- "I know this" on the card, with undo ---------------- */
-
-await section('"I know this" on the card, with undo', "exercise");
 
 const day = await page.evaluate(() => window.da1.today());
 const learnedToday = () => page.evaluate((d) => window.da1.state.days[d]?.learned ?? 0, day);
@@ -660,9 +640,8 @@ check(
 );
 check((await learnedToday()) === dayBefore.learned, "undo restores the day's counter");
 check(!!(await progressOf(replacement[0])), "the word that took its place stays: it is on the screen");
-// on the word page: a young word marked as known is replaced; undo takes the replacement back out (where the page
-// has the word list)
-if (has("words")) {
+// on the word page: a young word marked as known is replaced; undo takes the replacement back out
+{
   const youngId = firstWords[3].id;
   await click('[data-act="close-run"]');
   await click('[data-act="go"][data-tab="words"]');
@@ -712,8 +691,6 @@ if (has("words")) {
 
 /* ---------------- level 1: choice ---------------- */
 
-await section("level 1: choice", "exercise");
-
 const tag = byAnswer("Tag");
 ex = await exerciseFor(tag.id, 1);
 await levelIs("1");
@@ -732,8 +709,6 @@ await page.keyboard.press("Enter");
 check(await sheetGone(), "… and Enter goes on from the sheet");
 
 /* ---------------- level 2: vowels, a long word ---------------- */
-
-await section("level 2: vowels, a long word", "exercise");
 
 const long = byAnswer("siebenundzwanzigst");
 ex = await exerciseFor(long.id, 2);
@@ -805,8 +780,6 @@ await click("#fb-next");
 
 /* ---------------- level 3: letters with the article question ---------------- */
 
-await section("level 3: letters with the article question", "exercise");
-
 const sehens = byAnswer("Sehenswürdigkeit");
 await exerciseFor(sehens.id, 0);
 await cardBarOnlyNext("card of a long word");
@@ -844,8 +817,6 @@ await shot("level3-right");
 await click("#fb-next");
 
 /* ---------------- level 4: letters plus wrong ones, a phrase, answered wrong ---------------- */
-
-await section("level 4: letters plus wrong ones, a phrase, answered wrong", "exercise");
 
 const phrase = byAnswer("Auf Wiederhören");
 ex = await exerciseFor(phrase.id, 4);
@@ -886,8 +857,6 @@ await page.keyboard.press("Enter");
 check(await sheetGone(), "… Enter after it goes on from the sheet");
 
 /* ---------------- level 5: gap in a sentence ---------------- */
-
-await section("level 5: gap in a sentence", "exercise");
 
 const single = (s) => (s.match(/\[\[.+?\]\]/g) || []).length === 1;
 // a word of the default set, preferably one whose gap sentences all want another form than the base form
@@ -938,8 +907,6 @@ check(!(await trShown(".exercise")), "the hint is closed again in the next exerc
 
 /* ---------------- level 5a: recall with article ---------------- */
 
-await section("level 5a: recall with article", "exercise");
-
 const strasse = byAnswer("Straße");
 ex = await exerciseFor(strasse.id, 5, 1);
 await levelIs("5a");
@@ -979,8 +946,6 @@ check(await sheetGone(), "… and Enter goes on from the sheet");
 
 /* ---------------- a review of a learned word: one exercise (DESIGN 14.3) ---------------- */
 
-await section("a review of a learned word: one exercise (DESIGN 14.3)", "exercise");
-
 await click('[data-act="close-run"]');
 const reviewDay = await page.evaluate(() => window.da1.today());
 // woken today after a rest of 8 days with stability 19.83: one right answer, then it rests 19 days, spread 16–22
@@ -1012,8 +977,6 @@ await click("#fb-next");
 
 /* ---------------- "don't know" ---------------- */
 
-await section('"don\'t know"', "exercise");
-
 ex = await exerciseFor(name.id, 1);
 await click('[data-act="dont-know"]');
 await page.waitForSelector(".sheet.bad");
@@ -1030,8 +993,6 @@ check(await sheetGone(), "… and Enter goes on from the sheet");
 await click('[data-act="close-run"]');
 
 /* ---------------- done for today, RANDOM ---------------- */
-
-await section("done for today, RANDOM", "exercise", "forms");
 
 await page.evaluate(() => window.da1.restAll());
 await page.waitForSelector(".done-card");
@@ -1068,8 +1029,6 @@ await shot("home-after", true);
 check((await text(".qrows")).includes("Отдыхают"), "queue summary on the home screen");
 
 /* ---------------- drills: practice by topic (DESIGN 12) ---------------- */
-
-await section("drills: practice by topic (DESIGN 12)", "drills", "forms");
 
 // Every word of the default set is learned (restAll above), its verbs with forms among them: the forms topic is
 // open. A drill counts in the day's statistics and keeps the learning state as it is.
@@ -1318,8 +1277,6 @@ await section("drills: practice by topic (DESIGN 12)", "drills", "forms");
 
 /* ---------------- words ---------------- */
 
-await section("words", "words");
-
 await click('[data-act="go"][data-tab="words"]');
 await page.waitForSelector(".wrow");
 // a filter tapped within the search's 150 ms: the list is that of the search typed
@@ -1418,8 +1375,6 @@ check((await text(".wcard")).includes("освоено"), "a rest of 21 days: mas
 await click('[data-act="close-word"]');
 
 /* ---------------- swiping a row of the word list (DESIGN 7) ---------------- */
-
-await section("swiping a row of the word list (DESIGN 7)", "words");
 
 // Real touch input (Chrome's own gesture handling): a sideways move swipes the row, an upward one scrolls.
 {
@@ -1898,8 +1853,6 @@ await section("swiping a row of the word list (DESIGN 7)", "words");
 
 /* ---------------- the article exercise (DESIGN 13) ---------------- */
 
-await section("the article exercise (DESIGN 13)", "words", "drills");
-
 // Under ?debug the word page of a noun opens the exercise for that word as a one-off run ("try"): one exercise,
 // nothing stored or counted, back to the word page.
 {
@@ -2066,8 +2019,6 @@ await section("the article exercise (DESIGN 13)", "words", "drills");
 
 /* ---------------- statistics ---------------- */
 
-await section("statistics", "stats");
-
 await page.evaluate(() => window.da1.fakeHistory());
 await click('[data-act="go"][data-tab="stats"]');
 await page.waitForSelector(".cal");
@@ -2077,7 +2028,7 @@ await shot("stats");
 await noOverflow("statistics");
 // The calendar shows its end where app.js drew the screen: a toast that goes draws nothing, so the learner's
 // scroll stays; back in the foreground the screen is drawn and the calendar shows its end again.
-if (has("settings")) {
+{
   const calLeft = () => page.$eval("#cal-scroll", (el) => el.scrollLeft);
   let end = 0;
   const showing = await whileToast(async () => {
@@ -2139,10 +2090,8 @@ async function timeStays(name, tab, ready, heading) {
   );
   await p.close();
 }
-if (has("words")) {
-  await timeStays("home", "learn", ".queue", ".queue h2");
-  await timeStays("statistics", "stats", ".cal", "h2");
-}
+await timeStays("home", "learn", ".queue", ".queue h2");
+await timeStays("statistics", "stats", ".cal", "h2");
 const sq = await page.$$('.cal [data-act="cal"]');
 await sq[sq.length - 10].evaluate((el) => el.click());
 await sleep(100);
@@ -2172,8 +2121,6 @@ await shot("stats-levels");
 }
 
 /* ---------------- word sets (DESIGN 10) ---------------- */
-
-await section("word sets (DESIGN 10)", "settings", "sets");
 
 const order = () => page.evaluate(() => window.da1.order().slice());
 const setsMsg = () => page.$eval("#sets-msg", (el) => el.textContent.trim());
@@ -2423,8 +2370,6 @@ check(
 await shot("sets-extra-on", true);
 
 /* ---------------- verbs with forms, tappable words (DESIGN 11) ---------------- */
-
-await section("verbs with forms, tappable words (DESIGN 11)", "settings", "sets", "words", "forms");
 
 // tools/fixtures/forms-set.json: sein (irregular), arbeiten (regular), aufstehen (separable), fahren
 const FX = JSON.parse(fs.readFileSync(new URL("fixtures/forms-set.json", import.meta.url)));
@@ -3018,8 +2963,6 @@ await shot("stats-levels-forms");
 
 /* ---------------- settings: export, reset, import ---------------- */
 
-await section("settings: export, reset, import", "settings", "sets", "words", "stats", "drills");
-
 await click('[data-act="go"][data-tab="settings"]');
 const exported = await page.evaluate(() => window.da1.exportData());
 check(
@@ -3065,15 +3008,13 @@ check(
   (await text(".tabbar")).includes(STR.en["tab.learn"]) && (await page.evaluate(() => window.e2eSamePage === true)),
   "the language changes at once",
 );
-// the foreign file's toast goes first: on next.html a toast still showing follows the language, on the old page it
-// keeps its first one (docs/design/IMPLEMENTATION.md, "The screens")
+// the foreign file's toast goes first: on next.html a toast still showing follows the language, in app.js it keeps
+// its first one (docs/design/IMPLEMENTATION.md, "The screens")
 await toastGone();
 await shot("settings-en", true);
 check((await text(".tabbar")).includes("Learn"), "English interface");
 
 /* ---------------- dark theme ---------------- */
-
-await section("dark theme", "settings", "sets", "words", "stats", "drills");
 
 await click('[data-act="set-theme"][data-v="dark"]');
 await click('[data-act="go"][data-tab="learn"]');
@@ -3169,8 +3110,6 @@ await click('[data-act="set-lang"][data-v="ru"]');
 
 /* ---------------- persistence and offline ---------------- */
 
-await section("persistence and offline", "settings", "sets", "words", "stats", "drills");
-
 await click('[data-act="go"][data-tab="learn"]');
 const before = await page.evaluate(() => window.da1.state.learn.tick);
 await page.reload({ waitUntil: "networkidle0" });
@@ -3204,8 +3143,6 @@ check(!!(await current()), "the app starts and teaches offline");
 await page.setOfflineMode(false);
 
 /* ---------------- stored progress, and an imported backup ---------------- */
-
-await section("stored progress, and an imported backup", "settings", "sets", "words", "stats", "drills");
 
 // A fresh browser profile; `storage` (raw localStorage entries) is written from a page of the same origin
 // outside the app, so no app code runs in between.
@@ -3739,7 +3676,7 @@ async function dump(p, label) {
 // offline, then a new version of the build (`served.bump`): the foreground check finds it, the banner shows, its
 // button reloads into the new version with the progress as it was, which starts offline. On the branch's build
 // the folder and index.html are the old page and next.html and next the new one (until phase 7); main's has no
-// next.html. The last section on the main page: `served.bump` stays set, so whatever follows meets VERSION-2.
+// next.html. The last section: `served.bump` stays set.
 {
   // a version in a message is the run's own: "<VERSION>", so both runs' messages are the same
   const unversioned = (v) => String(v).replaceAll(VERSION, "<VERSION>");
@@ -3760,9 +3697,9 @@ async function dump(p, label) {
       `(${unversioned(cached.keys)}${cached.missing.length ? `; not ${cached.missing}` : ""})`,
   );
 
-  // the module scripts of the page shown: /js/index-… the old page, /js/next-… the new one (main: js/app.js)
+  // the module scripts of the page shown: /js/index-… the branch's old page, /js/next-… next.html, js/app.js main's
   const scripts = () => page.$$eval('script[type="module"]', (els) => els.map((el) => el.src)).catch(() => []);
-  const ownScript = PAGE ? "/js/next-" : REF ? "/js/app.js" : "/js/index-";
+  const ownScript = PAGE ? "/js/next-" : "/js/app.js";
   // An address of the app: it opens, the service worker controls it and the home screen shows (Chrome's error page
   // has no navigator.serviceWorker); whether it did, and its scripts.
   const opens = async (at) => {
@@ -3877,89 +3814,6 @@ async function dump(p, label) {
   if (offlineHome) await click('[data-act="start"][data-mode="learn"]');
   check(offlineHome && !!(await current()), "the new version starts offline");
   await page.setOfflineMode(false);
-}
-
-/* ---------------- the page of the new interface ---------------- */
-
-// The old page's run only (the next pass is the other page; main's build, E2E_REF, has no next.html). next.html
-// (src/main.ts) is built next to the old app.
-// Each page in a fresh profile seeded with the stored progress of tools/fixtures/progress-v2.json (as freshProfile
-// seeds it). With ?debug both pages give the same `da1` helpers; once every built-in set is loaded on both, they
-// must read the same (the fixture has a due word, so `state` also shows that the new home wakes due words as the
-// old one does), and again after the same writing helpers on both (setLevel, again, shiftDays, restAll), with their
-// exports. A console error or a crash on either page is a problem. (Which page each address opens under the service
-// worker is the service worker's section's.)
-if (!PAGE && !REF) {
-  const fixture = JSON.parse(fs.readFileSync(new URL("fixtures/progress-v2.json", import.meta.url)));
-  const open = async (path) => {
-    const p = await newPage({ name: path });
-    await p.goto(new URL("/", BASE).href);
-    await p.evaluate((raw) => {
-      localStorage.clear();
-      for (const [k, v] of Object.entries(raw)) localStorage.setItem(k, v);
-    }, fixture.localStorage);
-    await p.goto(BASE + path, { waitUntil: "networkidle0" });
-    await p.waitForFunction(() => window.da1 && window.da1.allLoaded(), { timeout: 10000 });
-    return p;
-  };
-  const old = await open("?debug");
-  const next = await open("next.html?debug");
-  const read = (p) =>
-    p.evaluate(() => {
-      const da1 = window.da1;
-      return {
-        state: JSON.stringify(da1.state),
-        order: JSON.stringify(da1.order()),
-        sets: JSON.stringify(da1.sets()),
-        today: JSON.stringify(da1.today()),
-        words: JSON.stringify(da1.words().length),
-        examples: JSON.stringify(Object.keys(da1.examples()).length),
-        'lookup("ist")': JSON.stringify(da1.lookup("ist")),
-        "byId(order()[0])": JSON.stringify(da1.byId(da1.order()[0])),
-      };
-    });
-  const a = await read(old);
-  const b = await read(next);
-  for (const k of Object.keys(a)) {
-    const diff = a[k] === b[k] ? "" : ` (old ${a[k].slice(0, 300)}, new ${b[k].slice(0, 300)})`;
-    check(a[k] === b[k], `next.html?debug: da1.${k} as on the old page${diff}`);
-  }
-  // The writing helpers on both pages: the first word of the order at level 5 and next, a day later every word
-  // resting. Both pages' clocks are frozen at the same time, so the words' `t` match; the export's `exported` is
-  // that time on both (not the shifted day), compared within an hour.
-  const write = (p) =>
-    p.evaluate(() => {
-      const da1 = window.da1;
-      const id = da1.order()[0];
-      da1.setLevel(id, 5);
-      da1.again(id);
-      da1.shiftDays(1);
-      da1.restAll();
-      const { exported, ...data } = da1.exportData();
-      return {
-        state: JSON.stringify(da1.state),
-        today: JSON.stringify(da1.today()),
-        exportData: JSON.stringify(data),
-        updateChecks: JSON.stringify(da1.updateChecks()),
-        exported,
-      };
-    });
-  const { exported: a1, ...c } = await write(old);
-  const { exported: b1, ...d } = await write(next);
-  check(
-    typeof a1 === "string" && typeof b1 === "string" && Math.abs(Date.parse(a1) - Date.parse(b1)) < 3600e3,
-    `next.html?debug: after shiftDays, da1.exportData().exported within an hour of the old page's (old ${a1}, new ${b1})`,
-  );
-  check(c.updateChecks === "0", `the old page made no update check (${c.updateChecks})`);
-  for (const k of Object.keys(c)) {
-    const diff = c[k] === d[k] ? "" : ` (old ${c[k].slice(0, 300)}, new ${d[k].slice(0, 300)})`;
-    check(
-      c[k] === d[k],
-      `next.html?debug: after setLevel, again, shiftDays and restAll, da1.${k} as on the old page${diff}`,
-    );
-  }
-  await old.close();
-  await next.close();
 }
 
 await finish();

@@ -5,7 +5,7 @@
 // decodes both in headless Chrome, fills the version's mask rectangles of both runs with one colour in both and
 // counts the pixels that differ (a size difference is one); `layout` compares the boxes (layoutDiff). A shot with a
 // difference gets diff/<file>: main, next, and next with the differing pixels in red, side by side (named after
-// main's file). The texts as tools/e2e_texts.mjs compares them (`text`; each run's own version masked where its
+// main's file). The texts outside RANDOM_SHOTS, with maskText (`text`; each run's own version masked where its
 // glyphs are; a text that one run recorded and the other did not), each problem of one run that the other has not
 // (`check`), and the ?debug readings of da1.json when a run has them (`da1`). It writes <report dir>/report.md
 // (open, for the owner, accepted; then the stale entries of ACCEPTED) and exits 1 while a difference is open or an
@@ -160,7 +160,7 @@ for (const { key, main: file, next: nextFile } of pairShots(main.files, next.fil
   // has no text to compare)
   if ((ta === undefined) !== (tb === undefined))
     diffs.push({ kind: "text", key, detail: `text only in ${ta === undefined ? "next's" : "main's"} run` });
-  // the texts, as tools/e2e_texts.mjs compares them
+  // the texts outside RANDOM_SHOTS, their random parts masked (maskText)
   if (ta !== undefined && tb !== undefined && !RANDOM_SHOTS.test(key) && maskText(key, ta) !== maskText(key, tb)) {
     const a = maskText(key, ta).split("\n");
     const b = maskText(key, tb).split("\n");

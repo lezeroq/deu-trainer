@@ -1,7 +1,6 @@
 // The comparison of two runs of the browser test (Decisions 3 and 4 of the phase-6 plan): a run against main's
 // build and a run against next.html, shot by shot (paired by key). Pure: tools/e2e_parity.mjs reads the runs,
-// decodes the images and writes the report; tools/e2e_texts.mjs compares the texts of the branch's two pages with
-// RANDOM_SHOTS and maskText. Tested by tools/parity.test.ts.
+// decodes the images and writes the report. Tested by tools/parity.test.ts.
 
 /** The shots of exercises whose text comes from a random draw (distractors, blanks, tiles, sentences). */
 export const RANDOM_SHOTS =

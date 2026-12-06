@@ -6,9 +6,6 @@ UV ?= uv
 PORT ?= 8789
 # the build the e2e test runs against: `make e2e-run WEB=<dir>` after `python3 tools/build_app.py <dir>/deu-trainer`
 WEB ?= dist
-# the screens next.html has so far (comma-separated keys, tools/e2e.mjs): its pass stops before the first section
-# that needs another one
-NEXT_SCREENS ?= shell,home,exercise,forms,drills,words,stats,settings,sets
 # what `make main-app` builds: main's app, unchanged, the reference of the parity comparison
 MAIN_REF ?= main
 # every Node script of tools/ runs through the .ts hook (tools/ts-hooks.mjs), so it may import src/**/*.ts on any
@@ -76,10 +73,8 @@ serve: app  ## serve dist/ at http://127.0.0.1:8789/deu-trainer/ (PORT=... to ch
 
 e2e: app e2e-run  ## build, then click through the app in headless Chrome (set CHROME=/path/to/chrome)
 
-e2e-run:  ## click through the build in $(WEB) without building: the old page, next.html, their texts compared (port $(PORT), $(PORT)+1)
-	$(NODE) tools/e2e.mjs $(WEB) build/e2e $(PORT)
-	$(NODE) tools/e2e.mjs $(WEB) build/e2e/next $(PORT) next.html $(NEXT_SCREENS)
-	$(NODE) tools/e2e_texts.mjs build/e2e build/e2e/next
+e2e-run:  ## click through next.html of the build in $(WEB) without building (port $(PORT), $(PORT)+1)
+	$(NODE) tools/e2e.mjs $(WEB) build/e2e $(PORT) next.html
 
 # main's app as main builds it (Python and node, no Vite): from a detached worktree build/main-src of $(MAIN_REF),
 # removed again whether the build passed or not (the recipe keeps the build's exit status)
@@ -99,7 +94,7 @@ main-app:  ## build $(MAIN_REF)'s app, unchanged, into build/main/deu-trainer (t
 # report); the target exits with the worse of the two statuses.
 parity: main-app  ## compare next.html of the build in $(WEB) with $(MAIN_REF)'s app: pixels, layout, texts, checks
 	E2E_REF=1 E2E_STILL=1 $(NODE) tools/e2e.mjs build/main build/parity/main $(PORT)
-	status=0; E2E_STILL=1 $(NODE) tools/e2e.mjs $(WEB) build/parity/next $(PORT) next.html $(NEXT_SCREENS) || status=$$?; \
+	status=0; E2E_STILL=1 $(NODE) tools/e2e.mjs $(WEB) build/parity/next $(PORT) next.html || status=$$?; \
 		PARITY_MAIN=$$(git rev-parse $(MAIN_REF)) $(NODE) tools/e2e_parity.mjs build/parity/main build/parity/next \
 		build/parity; s2=$$?; exit $$((status > s2 ? status : s2))
 
