@@ -2,9 +2,9 @@
 
 Usage: python3 tools/build_app.py [out-dir]   (default dist/deu-trainer/)
 
-Runs Vite (vite.config.ts), which builds the pages app/index.html (today's app, app/js/app.js) and app/next.html
-(the new interface, src/) with their scripts in js/ and styles in assets/; copies the static files of app/ that
-the pages link without Vite (icons/, manifest.webmanifest) and docs/SET_FORMAT.md (as set-format.txt), then writes
+Runs Vite (vite.config.ts), which builds the app's one page, index.html (src/), with its scripts in js/ and its
+styles in assets/, and copies public/ (manifest.webmanifest, icons/: the page links them without Vite, so their
+URLs never change) to the same paths; copies docs/SET_FORMAT.md (as set-format.txt), then writes
   data/sets/<id>.json   every built-in word set in the set file format (docs/SET_FORMAT.md, DESIGN 10.1):
                         words in rank order with gloss, forms, present tense of verbs, examples and their
                         translations inside
@@ -32,15 +32,11 @@ from pathlib import Path
 from typing import Any, NoReturn
 
 ROOT = Path(__file__).resolve().parent.parent
-APP = ROOT / "app"
 DATA = ROOT / "data"
 DIST = ROOT / "dist" / "deu-trainer"  # served at /deu-trainer/ (main() takes another one from the command line)
 OWN_SETS = ROOT / "sets"  # the owner's own set files, served next to the app at sets/
-SW_TEMPLATE = "sw.template.js"
-VITE_CONFIG = ROOT / "vite.config.ts"  # builds the pages; its paths are relative to ROOT (Vite runs there)
-# files of app/ copied as they are, at the same paths: linked with `vite-ignore` from the pages or named in the
-# manifest, so their URLs never change
-STATIC = ("icons", "manifest.webmanifest")
+SW_TEMPLATE = ROOT / "tools" / "sw.template.js"  # sw.js before build_sw() fills in the version and the list
+VITE_CONFIG = ROOT / "vite.config.ts"  # builds the page; its paths are relative to ROOT (Vite runs there)
 
 # The built-in word sets. A word belongs to the set named by its `set` field in data/words.json. `order` is the
 # order number of the set's single group (DESIGN 10.5): the owner's own sets with smaller numbers come first.
@@ -351,7 +347,7 @@ def copy_own_sets() -> list[Path]:
 
 
 def build_vite() -> None:
-    """A fresh DIST with Vite's build of the pages (VITE_CONFIG). Only the pinned Vite of node_modules/ runs
+    """A fresh DIST with Vite's build of the page and public/ (VITE_CONFIG). Only the pinned Vite of node_modules/ runs
     (`npx --no`: never a download). A failed Vite build fails the build and leaves no DIST behind."""
     if DIST.exists():
         shutil.rmtree(DIST)
@@ -365,12 +361,6 @@ def build_vite() -> None:
 
 
 def copy_app() -> None:
-    for name in STATIC:
-        src = APP / name
-        if src.is_dir():
-            shutil.copytree(src, DIST / name, ignore=shutil.ignore_patterns(".*"))
-        else:
-            shutil.copyfile(src, DIST / name)
     # the set format description, linked from the Sets screen (plain text, so a phone shows it)
     shutil.copyfile(ROOT / "docs" / "SET_FORMAT.md", DIST / "set-format.txt")
 
@@ -391,7 +381,7 @@ def build_sw() -> None:
     (DIST / "js").mkdir(parents=True, exist_ok=True)
     (DIST / "js" / "version.js").write_text(f'export const VERSION = "{version}";\n', encoding="utf-8")
     assets = ["./", "js/version.js"] + [f for f in files if f != "index.html"]
-    tpl = (APP / SW_TEMPLATE).read_text(encoding="utf-8")
+    tpl = SW_TEMPLATE.read_text(encoding="utf-8")
     sw = tpl.replace("__VERSION__", version).replace("__ASSETS__", json.dumps(assets, indent=2))
     (DIST / "sw.js").write_text(sw, encoding="utf-8")
     print(f"version {version}, {len(assets)} precached files")

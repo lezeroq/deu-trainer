@@ -73,8 +73,8 @@ serve: app  ## serve dist/ at http://127.0.0.1:8789/deu-trainer/ (PORT=... to ch
 
 e2e: app e2e-run  ## build, then click through the app in headless Chrome (set CHROME=/path/to/chrome)
 
-e2e-run:  ## click through next.html of the build in $(WEB) without building (port $(PORT), $(PORT)+1)
-	$(NODE) tools/e2e.mjs $(WEB) build/e2e $(PORT) next.html
+e2e-run:  ## click through the app of the build in $(WEB) without building (port $(PORT), $(PORT)+1)
+	$(NODE) tools/e2e.mjs $(WEB) build/e2e $(PORT)
 
 # main's app as main builds it (Python and node, no Vite): from a detached worktree build/main-src of $(MAIN_REF),
 # removed again whether the build passed or not (the recipe keeps the build's exit status)
@@ -88,17 +88,17 @@ main-app:  ## build $(MAIN_REF)'s app, unchanged, into build/main/deu-trainer (t
 		git worktree remove --force build/main-src; git worktree prune; exit $$status
 	@echo "main-app: $(MAIN_REF) is $$(git rev-parse $(MAIN_REF))"
 
-# The parity comparison (tools/e2e_parity.mjs): main's build and next.html of the build in $(WEB), each run once
+# The parity comparison (tools/e2e_parity.mjs): main's build and the app of the build in $(WEB), each run once
 # with still screenshots (E2E_STILL), main's as the reference run (E2E_REF); the report in build/parity/report.md.
-# The comparison runs also when next.html's run fails a check (each problem of one run only is a difference in the
+# The comparison runs also when the app's run fails a check (each problem of one run only is a difference in the
 # report); the target exits with the worse of the two statuses.
-parity: main-app  ## compare next.html of the build in $(WEB) with $(MAIN_REF)'s app: pixels, layout, texts, checks
+parity: main-app  ## compare the app of the build in $(WEB) with $(MAIN_REF)'s app: pixels, layout, texts, checks
 	E2E_REF=1 E2E_STILL=1 $(NODE) tools/e2e.mjs build/main build/parity/main $(PORT)
-	status=0; E2E_STILL=1 $(NODE) tools/e2e.mjs $(WEB) build/parity/next $(PORT) next.html || status=$$?; \
+	status=0; E2E_STILL=1 $(NODE) tools/e2e.mjs $(WEB) build/parity/next $(PORT) || status=$$?; \
 		PARITY_MAIN=$$(git rev-parse $(MAIN_REF)) $(NODE) tools/e2e_parity.mjs build/parity/main build/parity/next \
 		build/parity; s2=$$?; exit $$((status > s2 ? status : s2))
 
-icons:  ## render the PNG icons from app/icons/icon.svg and assets/icon-square.svg
+icons:  ## render the PNG icons from public/icons/icon.svg and assets/icon-square.svg
 	$(NODE) tools/render_icons.mjs
 
 clean:  ## remove dist/ and build/

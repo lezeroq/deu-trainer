@@ -1,4 +1,4 @@
-/* The design tokens (Decision 7 of the phase-5 plan): app/app.css's colours, light and dark, fonts and gutters as
+/* The design tokens (Decision 7 of the phase-5 plan): the old app.css's colours, light and dark, fonts and gutters as
    they are; then the radii, text sizes and gaps the rules use, which a theme does not change. Theme: system by
    default, or forced with <html data-theme="light|dark"> from Settings. */
 :root {

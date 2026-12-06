@@ -1,4 +1,4 @@
-// The page of the new interface (app/next.html): composes data, platform and the app, then mounts ui.
+// The app's page (index.html): composes data, platform and the app, then mounts ui.
 import { mount } from "svelte";
 import { get } from "svelte/store";
 import { createApp } from "./app/app.ts";

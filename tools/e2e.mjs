@@ -1,12 +1,12 @@
 // End-to-end test: drives the built app in headless Chrome at phone size (390×844), light and dark.
-// Usage: node --import ./tools/ts-register.mjs tools/e2e.mjs [web-dir] [screenshot-dir] [port] [page]
+// Usage: node --import ./tools/ts-register.mjs tools/e2e.mjs [web-dir] [screenshot-dir] [port]
 //   (or `make e2e`, which builds dist/ first; `make e2e-run WEB=<dir>` tests another build)
-// One page, <page>: "next.html", the new interface (`make e2e-run`, and so CI), or "", the folder, which is main's
-// app.js in the reference run (below). Page "", also when <page> is left out, needs E2E_REF=1: without it the test
-// refuses to start. The reference run is told by E2E_REF and by the build: E2E_REF=1 must go with a build whose
-// index.html loads js/app.js (main's), and its absence with any other build, else the test refuses to start. Every
-// other run is of the new page (NEW): each screenshot also runs an accessibility audit (a11yProblems), and the end
-// of the run checks that every screenshot had it.
+// The build has one page, the folder (index.html), and the test opens it. A run is of the app of the build (NEW:
+// `make e2e-run`, and so CI) or, with E2E_REF=1, the reference run on main's build, whose page is main's app.js
+// (below). The run is told by E2E_REF and by the build: E2E_REF=1 must go with a build whose index.html loads
+// js/app.js (main's), and its absence with any other build, else the test refuses to start. A run of the app
+// (NEW) also runs an accessibility audit at each screenshot (a11yProblems), and the end of the run checks that
+// every screenshot had it.
 // It serves <web-dir> itself at http://127.0.0.1:<port>/ (default dist, 8789), with a word set file at
 // deu-trainer/sets/e2e-kurs.json whose content the test changes, and a second, cross-origin server at <port>+1.
 // Set CHROME to the browser binary if it is not /usr/bin/google-chrome.
@@ -15,12 +15,12 @@
 // E2E_NOW (default 2026-11-28T10:00:00+01:00), Math.random is mulberry32 seeded with E2E_SEED (default 1, again from
 // the seed in every new document), the time zone is E2E_TZ (default Europe/Berlin). E2E_STILL=1 also turns motion
 // off (prefers-reduced-motion) and hides the caret, for screenshots compared pixel by pixel.
-// The reference run: E2E_REF=1 with <page> "" against main's build (`make main-app`), as `make parity` runs it. The
-// checks of the new page only are skipped, and a failed check does not fail the exit status (only a crash does).
+// The reference run: E2E_REF=1 against main's build (`make main-app`), as `make parity` runs it. The checks of the
+// app only are skipped, and a failed check does not fail the exit status (only a crash does).
 // Each run writes into <screenshot-dir> the screenshots, texts.json (the visible text at each one), layout.json (the
 // boxes of the visible elements, the rectangles that show the version and the version itself, at each one),
 // problems.json and da1.json (the readings of every ?debug helper, `dump`); `make parity` (tools/e2e_parity.mjs)
-// compares the reference run's with next.html's.
+// compares the reference run's with the app's.
 //
 // The app is opened with ?debug, which exposes window.da1 (jump a word to a level, shift the clock, fake
 // history, read the current exercise) so that every level can be reached and answered on purpose.
@@ -35,27 +35,24 @@ import { loadBuiltinSets } from "./builtin_sets.mjs";
 const WEB = path.resolve(process.argv[2] || "dist");
 const OUT = process.argv[3] || "build/e2e";
 const PORT = +(process.argv[4] || 8789);
-const PAGE = process.argv[5] || "";
 const CHROME = process.env.CHROME || "/usr/bin/google-chrome";
 const NOW = Date.parse(process.env.E2E_NOW || "2026-11-28T10:00:00+01:00");
 const SEED = +(process.env.E2E_SEED || 1);
 const TZ = process.env.E2E_TZ || "Europe/Berlin";
 const STILL = process.env.E2E_STILL === "1";
 const REF = process.env.E2E_REF === "1";
-// every run but the reference run is of the new page: its own checks key on this, never on the page's name
+// every run but the reference run is of the app of the build: its own checks key on this
 const NEW = !REF;
 if (Number.isNaN(NOW) || !Number.isInteger(SEED)) throw new Error("E2E_NOW must be a date-time, E2E_SEED an integer");
-// page "" is main's app.js, tested only as the reference run: the branch's own index.html is no longer tested
-if (!PAGE && !REF) throw new Error('page "" is the reference run on main\'s build: set E2E_REF=1 (or pass next.html)');
 // main's build: its index.html has the module script js/app.js (the branch's page never had); the reference run
-// needs it, and the new page's run must not have it
+// needs it, and the run of the app must not have it
 const MAIN_BUILD = (
   fs.readFileSync(path.join(WEB, "deu-trainer/index.html"), "utf8").match(/<script\b[^>]*>/g) || []
 ).some((tag) => /\stype="module"/.test(tag) && /\ssrc="(?:[^"]*\/)?js\/app\.js"/.test(tag));
 if (MAIN_BUILD !== REF)
   throw new Error(
     MAIN_BUILD
-      ? `${WEB} is main's build (index.html loads js/app.js): it needs the reference run, E2E_REF=1 with page ""`
+      ? `${WEB} is main's build (index.html loads js/app.js): it needs the reference run, E2E_REF=1`
       : `${WEB} is not main's build (index.html does not load js/app.js): it needs a run without E2E_REF`,
   );
 // the build's version: the elements that show it are masked in the pixel comparison (layout.json)
@@ -143,8 +140,8 @@ const crossServer = http
   })
   .listen(PORT + 1, "127.0.0.1");
 const BASE = `http://127.0.0.1:${PORT}/deu-trainer/`;
-// the page under test; every navigation to the app opens it
-const APP = BASE + PAGE;
+// the app's page, the folder; every navigation to the app opens it
+const APP = BASE;
 const CROSS = `http://127.0.0.1:${PORT + 1}/kurs-x.json`;
 
 /* ---------------- the built-in words, as the app orders them ---------------- */
@@ -1769,7 +1766,7 @@ await click('[data-act="close-word"]');
   // With motion (also with E2E_STILL), a full swipe's action waits 200 ms for the row to slide out, and a search
   // reaches the list 150 ms after the last key; within that time a click on a tab or the browser's back leaves the
   // list: the swipe still acts, and the search typed is the list's when it comes back. The click is a tap elsewhere
-  // as a whole (on next.html its press sends the swipe, and its click would too; the press alone is checked below).
+  // as a whole (on the new page its press sends the swipe, and its click would too; the press alone is checked below).
   await page.emulateMediaFeatures([]);
   // home after leaving the list; the swipe's toast undone; the list again
   const backToList = async () => {
@@ -1865,7 +1862,7 @@ await click('[data-act="close-word"]');
 
   // A full swipe deep in the list (all words, scrolled well down): app.js drew the list anew, and the rows above
   // the viewport, never drawn since, took the placeholder height of `content-visibility` instead of the height
-  // Chrome had remembered, so what was in view moved down; next.html keeps the rows (for the owner, ACCEPTED).
+  // Chrome had remembered, so what was in view moved down; the new page keeps the rows (for the owner, ACCEPTED).
   {
     await setFilter("all");
     await setSearch("");
@@ -2179,7 +2176,7 @@ await shot("stats-levels");
 const order = () => page.evaluate(() => window.da1.order().slice());
 const setsMsg = () => page.$eval("#sets-msg", (el) => el.textContent.trim());
 // The message shown before a file is picked or a question answered (null when none shows): the next waitMsg waits
-// for another one. (The test leaves the page's own elements alone: next.html keeps them between draws.)
+// for another one. (The test leaves the page's own elements alone: the new page keeps them between draws.)
 let msgBefore = null;
 const msgNow = () => page.evaluate(() => document.querySelector("#sets-msg")?.textContent.trim() ?? null);
 const waitMsg = async (part) => {
@@ -3073,7 +3070,7 @@ check(
   (await text(".tabbar")).includes(STR.en["tab.learn"]) && (await page.evaluate(() => window.e2eSamePage === true)),
   "the language changes at once",
 );
-// the foreign file's toast goes first: on next.html a toast still showing follows the language, in app.js it keeps
+// the foreign file's toast goes first: on the new page a toast still showing follows the language, in app.js it keeps
 // its first one (docs/design/IMPLEMENTATION.md, "The screens")
 await toastGone();
 await shot("settings-en", true);
@@ -3494,8 +3491,8 @@ const storageOf = (p) => p.evaluate(() => ({ ...localStorage }));
     if (c.name === "open throws") check(!notes.includes(noDb), `${at}: no such note`);
     else check(notes.includes(noDb), `${at}: the Sets screen says it cannot keep added sets`);
     // Missing or blocked, Add from a file, the link field and its Add button are disabled: no set can be added (main
-    // answers a form sent by a script anyway with sets.noDb; next.html's app layer refuses a command whose control is
-    // disabled, IMPLEMENTATION.md, "The app layer"). When only `open` throws they work, and the set fails to save.
+    // answers a form sent by a script anyway with sets.noDb; the new page's app layer refuses a command whose control
+    // is disabled, IMPLEMENTATION.md, "The app layer"). When only `open` throws they work, and the set fails to save.
     const off = await p.evaluate(() =>
       ['[data-act="set-add-file"]', "#set-link", '[data-form="set-link"] [type="submit"]'].map(
         (sel) => document.querySelector(sel).disabled,
@@ -3568,9 +3565,9 @@ async function dump(p, label) {
     const da1 = window.da1;
     const verb = da1.words().find((w) => w.conj)?.id;
     const noun = da1.order().find((id) => da1.byId(id)?.pos === "noun");
-    // The exercise with its fields in sorted order and without what next.html's run holds beyond app.js's (docs/design/
-    // IMPLEMENTATION.md, "The app layer"): `typed` while it is null, and a sentence's `text` and `ru` while they are
-    // its example and that example's translation. Anything else in them is compared.
+    // The exercise with its fields in sorted order and without what the new page's run holds beyond app.js's
+    // (docs/design/IMPLEMENTATION.md, "The app layer"): `typed` while it is null, and a sentence's `text` and `ru`
+    // while they are its example and that example's translation. Anything else in them is compared.
     const sorted = (v) =>
       Array.isArray(v)
         ? v.map(sorted)
@@ -3739,9 +3736,13 @@ async function dump(p, label) {
 // On the main page, which the service worker controls since the first start (Decision 6 of the phase-6 plan): the
 // install (one cache, holding every file of sw.js's list), every address of the app opened under it online and
 // offline, then a new version of the build (`served.bump`): the foreground check finds it, the banner shows, its
-// button reloads into the new version with the progress as it was, which starts offline. On the branch's build
-// the folder and index.html are the old page and next.html and next the new one (until phase 7); main's has no
-// next.html. The last section: `served.bump` stays set.
+// button reloads into the new version with the progress as it was, which starts offline. Both runs open the folder,
+// index.html and the two addresses the new page had before the switch, each online and offline: the app opens under
+// the service worker at each, from the cached "./" where the build has no such file (Decision 2 of the phase-7
+// plan), and no 404 reaches the page (any HTTP error is a problem of the run).
+// The run of the app also checks that the folder and index.html are the new interface (its script /js/index-…), and
+// each run that the reload is its own page (the app's script, or main's js/app.js). The last section: `served.bump`
+// stays set.
 {
   // a version in a message is the run's own: "<VERSION>", so both runs' messages are the same
   const unversioned = (v) => String(v).replaceAll(VERSION, "<VERSION>");
@@ -3762,9 +3763,9 @@ async function dump(p, label) {
       `(${unversioned(cached.keys)}${cached.missing.length ? `; not ${cached.missing}` : ""})`,
   );
 
-  // the module scripts of the page shown: /js/index-… the branch's old page, /js/next-… next.html, js/app.js main's
+  // the module scripts of the page shown: /js/index-… the app's, js/app.js main's
   const scripts = () => page.$$eval('script[type="module"]', (els) => els.map((el) => el.src)).catch(() => []);
-  const ownScript = NEW ? "/js/next-" : "/js/app.js";
+  const ownScript = NEW ? "/js/index-" : "/js/app.js";
   // An address of the app: it opens, the service worker controls it and the home screen shows (Chrome's error page
   // has no navigator.serviceWorker); whether it did, and its scripts.
   const opens = async (at) => {
@@ -3787,20 +3788,13 @@ async function dump(p, label) {
       const r = await opens(at);
       const name = at || "the folder";
       check(r.app, `${name} opens the app under the service worker, ${how}`);
-      if (!REF)
-        check(
-          r.scripts.some((s) => s.includes("/js/index-")),
-          `… ${name} is the old page, ${how}`,
-        );
+      if (NEW)
+        check(r.app && r.scripts.some((s) => s.includes("/js/index-")), `… ${name} is the new interface, ${how}`);
     }
-    if (!REF)
-      for (const at of ["next.html", "next"]) {
-        const r = await opens(at);
-        check(
-          r.app && r.scripts.some((s) => s.includes("/js/next-")),
-          `${at} under the service worker is the new interface, ${how}`,
-        );
-      }
+    for (const at of ["next.html", "next"]) {
+      const r = await opens(at);
+      check(r.app, `${at} opens the app under the service worker, ${how}`);
+    }
   }
   await page.setOfflineMode(false);
   await page.goto(APP + "?debug", { waitUntil: "networkidle0" });

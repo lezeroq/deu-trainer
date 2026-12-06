@@ -1,4 +1,4 @@
-/* The page and the pieces of more than one screen (Decision 7 of the phase-5 plan), in app/app.css's order: reset,
+/* The page and the pieces of more than one screen (Decision 7 of the phase-5 plan), in the old app.css's order: reset,
    page and typography; the generic pieces (cards, buttons, notes, badges, switches, fields, groups); the classes
    that several screens draw; the reduced motion. Every other rule is scoped in the component that draws it. */
 *,

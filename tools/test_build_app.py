@@ -1,6 +1,6 @@
 """Unit tests for tools/build_app.py: which sentences are shipped, how their translations line up, the words of
 the built-in set files, the owner's own sets (copied unchanged, not precached), the set check (a rejected file
-warns, a crash of the check fails the build), and a whole build (Vite's pages, the data, the version and the
+warns, a crash of the check fails the build), and a whole build (Vite's page, the data, the version and the
 service worker) into a temporary folder.
 
 Usage: python3 tools/test_build_app.py   (part of `make test`)
@@ -256,14 +256,40 @@ class Build(unittest.TestCase):
     def test_vite_output_and_data_coexist(self) -> None:
         for rel in (
             "index.html",
-            "next.html",
             "set-format.txt",
             "data/sets/index.json",
             "manifest.webmanifest",
             "icons/icon-192.png",
+            "icons/icon.svg",
+            "icons/apple-touch-icon.png",
             "sw.js",
         ):
             self.assertTrue((self.out / rel).is_file(), f"{rel} is missing")
+
+    def test_one_page(self) -> None:
+        self.assertEqual([f for f in self.files() if f.endswith(".html")], ["index.html"], "one page, index.html")
+        html = (self.out / "index.html").read_text(encoding="utf-8")
+        modules = [
+            m.group(1)
+            for tag in re.findall(r"<script\b[^>]*>", html)
+            if re.search(r"\stype=[\"']?module", tag)
+            for m in [re.search(r"""\ssrc=["']?([^"'\s>]*)""", tag)]
+            if m
+        ]
+        self.assertEqual(len(modules), 1, f"one module script ({modules})")
+        self.assertRegex(modules[0], r"^(\./)?js/index-[^/]+\.js$", "the page's script is js/index-<hash>.js")
+        self.assertFalse((self.out / "js" / "app.js").exists(), "no js/app.js is built")
+        self.assertEqual([f for f in self.files() if f.endswith("app.css")], [], "no app.css is built")
+
+    def test_public_files_keep_their_paths(self) -> None:
+        public = ROOT / "public"
+        sources = [public / "manifest.webmanifest", *sorted((public / "icons").iterdir())]
+        self.assertGreater(len(sources), 1, "public/ holds the manifest and the icons")
+        for src in sources:
+            rel = src.relative_to(public).as_posix()
+            built = self.out / rel
+            self.assertTrue(built.is_file(), f"{rel} is not built at its path")
+            self.assertEqual(built.read_bytes(), src.read_bytes(), f"{rel} is not the same bytes")
 
     def test_version_is_loaded_at_run_time(self) -> None:
         version = sw_value((self.out / "sw.js").read_text(encoding="utf-8"), "VERSION")
@@ -289,10 +315,10 @@ class Build(unittest.TestCase):
             f for f in self.files() if f not in ("index.html", "sw.js", "js/version.js") and not f.startswith("sets/")
         ]
         self.assertEqual(assets, ["./", "js/version.js"] + rest)
-        self.assertIn("next.html", assets)
+        self.assertEqual([a for a in assets if a.endswith(".html")], [], "no page is precached by its name")
 
     def test_built_references_are_relative(self) -> None:
-        for page in ("index.html", "next.html"):
+        for page in ("index.html",):
             html = (self.out / page).read_text(encoding="utf-8")
             refs = re.findall(r"""\b(?:src|href)\s*=\s*["']?([^"'\s>]*)""", html)
             self.assertTrue(refs, f"{page} references nothing")
@@ -309,7 +335,7 @@ class FailedVite(unittest.TestCase):
             config = Path(tmp) / "broken.config.mjs"
             config.write_text(
                 "export default { root: %s, build: { rollupOptions: { input: %s } } };\n"
-                % (json.dumps(str(ROOT / "app")), json.dumps(str(Path(tmp) / "missing.html"))),
+                % (json.dumps(str(ROOT)), json.dumps(str(Path(tmp) / "missing.html"))),
                 encoding="utf-8",
             )
             out = Path(tmp) / "deu-trainer"

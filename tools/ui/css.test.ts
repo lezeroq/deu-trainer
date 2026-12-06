@@ -1,14 +1,12 @@
-// The styles of the new interface (Decision 7 of the phase-5 plan): every rule of app/app.css moves once, to
-// src/styles/tokens.css, src/styles/base.css or the <style> of the component that draws its element, with its
-// declarations as they are (a token of TOKENS where its value was written). app/app.css itself does not change.
+// The styles of the app (Decision 7 of the phase-5 plan): the radius, text and gap tokens of TOKENS, defined once in
+// src/styles/tokens.css, stand wherever their value is written. Phase 5 moved every rule of the old page's app.css
+// into src/, and a test held each one to it; phase 6's pixel comparison with main proved the result, and the switch
+// (phase 7) deleted app.css, so that test is gone: a frozen copy would pin the styles against the redesign to come.
 // Usage: node --import ./tools/ts-register.mjs --test tools/ui/css.test.ts   (or `make test`)
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
-
-// The lines of app/app.css whose rules have moved: the whole file (phase 5 moved every rule, task by task).
-const MOVED: [number, number][] = [[1, 2188]];
 
 // The tokens Decision 7 adds: each stands for its value in a border-radius, font-size or gap declaration.
 const TOKENS: Record<string, string> = {
@@ -96,28 +94,6 @@ function srcBlocks(): { file: string; blocks: Block[] }[] {
   }));
   return [...sheets, ...components];
 }
-
-const untoken = (d: string): string => d.replace(/var\((--[\w-]+)\)/g, (m: string, name: string) => TOKENS[name] ?? m);
-const keyOf = (b: Block, decls = b.decls): string => `${b.at} { ${decls.join("; ")} }`;
-
-test("every moved rule of app/app.css is in src/", () => {
-  const moved = parse(read("app/app.css")).filter((b) => MOVED.some(([a, z]) => b.line >= a && b.line <= z));
-  assert.ok(moved.length > 100, `the moved rules are found (${moved.length})`);
-  const have = new Map<string, number>();
-  for (const { blocks } of srcBlocks())
-    for (const b of blocks) {
-      const k = keyOf(b, b.decls.map(untoken));
-      have.set(k, (have.get(k) ?? 0) + 1);
-    }
-  const missing: string[] = [];
-  for (const b of moved) {
-    const k = keyOf(b);
-    const n = have.get(k) ?? 0;
-    if (n) have.set(k, n - 1);
-    else missing.push(`app.css:${b.line} ${b.at ? b.at + " " : ""}${b.selector}`);
-  }
-  assert.deepEqual(missing, [], "rules of app.css not found in src/ with the same declarations");
-});
 
 test("the radius, text and gap tokens stand where their value was written", () => {
   // defined once, in a plain :root block of tokens.css (not again for dark: only colours change)

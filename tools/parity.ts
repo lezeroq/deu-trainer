@@ -1,6 +1,6 @@
 // The comparison of two runs of the browser test (Decisions 3 and 4 of the phase-6 plan): a run against main's
-// build and a run against next.html, shot by shot (paired by key). Pure: tools/e2e_parity.mjs reads the runs,
-// decodes the images and writes the report. Tested by tools/parity.test.ts.
+// build and a run against the new app (the branch's build), shot by shot (paired by key). Pure: tools/e2e_parity.mjs
+// reads the runs, decodes the images and writes the report. Tested by tools/parity.test.ts.
 
 /** The shots of exercises whose text comes from a random draw (distractors, blanks, tiles, sentences). */
 export const RANDOM_SHOTS =
@@ -175,7 +175,7 @@ export const ACCEPTED: readonly Accepted[] = [
     key: /^words-swipe-deep#1$/,
     why:
       "After a swipe's action deep in the word list, app.js drew the list anew and the rows above the viewport took " +
-      "the placeholder height of content-visibility, so the list in view jumped down; next.html keeps the rows " +
+      "the placeholder height of content-visibility, so the list in view jumped down; the new app keeps the rows " +
       "where they were.",
     by: "owner: 2026-12-06",
   },
@@ -189,8 +189,10 @@ export const ACCEPTED: readonly Accepted[] = [
   {
     kind: "da1",
     key: /\/keys$/,
-    why: "next.html's window.da1 also has level and tryArt, the word card's debug buttons, which main has as buttons only.",
-    by: 'IMPLEMENTATION: The app layer, "`next.html`\'s `window.da1` also has"',
+    why:
+      "The new app's window.da1 also has level and tryArt, the word card's debug buttons, which main has as " +
+      "buttons only.",
+    by: 'IMPLEMENTATION: The app layer, "`window.da1` also has `level(id, s)` and `tryArt(id)`"',
   },
 ];
 

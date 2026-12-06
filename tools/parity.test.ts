@@ -1,4 +1,4 @@
-// The comparison of a run of the browser test against main's build with a run against next.html (tools/parity.ts,
+// The comparison of a run of the browser test against main's build with a run against the new app (tools/parity.ts,
 // Decisions 3 and 4 of the phase-6 plan): the shots' keys, the layout of the boxes, the method per shot, the text
 // masks, how the differences are sorted and who accepted them.
 // Usage: node --import ./tools/ts-register.mjs --test tools/parity.test.ts   (or `make test`)
