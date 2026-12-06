@@ -282,14 +282,19 @@ async function after(c, p, { stored, sets, tick, k }, reloaded, how = "the reloa
 
   await p.$eval('[data-act="go"][data-tab="learn"]', (el) => el.click());
   await offline(p, true);
-  await p.reload({ waitUntil: "domcontentloaded" }).catch(() => {});
-  const offHome = await settle(p.waitForSelector(".kpis", { timeout: 8000 }));
+  // the reload itself must succeed: one that never ends leaves the page from before it, whose .kpis would pass
+  const offReload = await settle(p.reload({ waitUntil: "domcontentloaded" }));
+  const offHome = offReload && (await settle(p.waitForSelector(".kpis", { timeout: 8000 })));
   let teaches = false;
   if (offHome) {
     await p.$eval('[data-act="start"][data-mode="learn"]', (el) => el.click());
     teaches = await settle(p.waitForFunction(() => !!window.da1.current(), { timeout: 5000 }));
   }
-  check(offHome && teaches, `${c}: the new version starts offline`, `home ${offHome}, an exercise ${teaches}`);
+  check(
+    offHome && teaches,
+    `${c}: the new version starts offline`,
+    `reloaded ${offReload}, home ${offHome}, an exercise ${teaches}`,
+  );
   await offline(p, false);
 }
 

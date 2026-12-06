@@ -1344,6 +1344,9 @@ await click('[data-act="close-word"]');
   const row = (id) => `.wrow[data-id="${id}"]`;
   const offset = (id) => page.$eval(row(id), (el) => el.style.transform);
   const exists = async (sel) => !!(await page.$(sel));
+  // the page's next rendered frame and the task after it: what the page does once a state shows (a hash change, a
+  // redraw) has happened by then, so a check that something did not happen reads after it
+  const frame = () => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => setTimeout(r))));
   const scrollY = () => page.evaluate(() => window.scrollY);
   const setFilter = async (f) => {
     await click(`[data-act="word-filter"][data-f="${f}"]`);
@@ -1634,12 +1637,14 @@ await click('[data-act="close-word"]');
     for (let i = 1; i <= 10; i++) await page.mouse.move(b.x + b.width - 30 - 13 * i, y);
     await page.mouse.up();
     await until(async () => (await offset(tapped)) === "translateX(-96px)");
+    await frame();
     check(
       (await offset(tapped)) === "translateX(-96px)" && !(await exists(".wcard")),
       "swipe: a mouse drag opens the row and does not open the word",
     );
     await page.mouse.click(b.x + 60, y);
     await until(async () => (await offset(tapped)) === "");
+    await frame();
     check((await offset(tapped)) === "" && !(await exists(".wcard")), "swipe: a click on the open row closes it");
   }
 
@@ -1791,15 +1796,20 @@ await click('[data-act="close-word"]');
     await sleep(300);
     const deep = await rowAtMiddle();
     const deepBefore = JSON.stringify(await progressOf(deep));
+    const topOf = (id) => page.$eval(row(id), (el) => el.getBoundingClientRect().top);
+    const deepTop = await topOf(deep);
     await swipeRow(deep, 300);
     await page.waitForSelector('#toast.show [data-act="undo-reset"]');
     check((await progressOf(deep)) === null, "swipe: a full swipe right deep in the list makes the word new");
     if (NEW) {
+      // the same row, and where it was to the pixel: a shift by less than a row leaves the same row in the middle
       const middle = await rowAtMiddle();
+      const top = await topOf(deep);
+      const same = middle === deep && Math.abs(top - deepTop) <= 1;
       check(
-        middle === deep,
+        same,
         "swipe: deep in the list, the row in the middle of the view stays the same row (the new page)" +
-          (middle === deep ? "" : ` (${deep} before, ${middle} after)`),
+          (same ? "" : ` (${deep} at ${deepTop} before, ${middle} after, ${deep} at ${top})`),
       );
     }
     await shot("words-swipe-deep");
@@ -3127,11 +3137,17 @@ check(await page.evaluate(async () => !!(await navigator.serviceWorker.ready).ac
 }
 await sleep(1000);
 await offline(page, true);
-await page.reload({ waitUntil: "domcontentloaded" }).catch(() => {});
-const offlineStart = await page.waitForSelector(".kpis", { timeout: 8000 }).then(
+// the reload itself must succeed: one that never ends leaves the page from before it, whose .kpis would pass
+const reloaded = await page.reload({ waitUntil: "domcontentloaded" }).then(
   () => true,
   () => false,
 );
+const offlineStart =
+  reloaded &&
+  (await page.waitForSelector(".kpis", { timeout: 8000 }).then(
+    () => true,
+    () => false,
+  ));
 if (offlineStart) await click('[data-act="start"][data-mode="learn"]');
 check(offlineStart && !!(await current()), "the app starts and teaches offline");
 await offline(page, false);
@@ -3799,11 +3815,17 @@ async function dump(p, label) {
   await shot("update-settings");
   await click('[data-act="go"][data-tab="learn"]');
   await offline(page, true);
-  await page.reload({ waitUntil: "domcontentloaded" }).catch(() => {});
-  const offlineHome = await page.waitForSelector(".kpis", { timeout: 8000 }).then(
+  // the reload itself must succeed (one that never ends leaves the page from before it)
+  const reloaded = await page.reload({ waitUntil: "domcontentloaded" }).then(
     () => true,
     () => false,
   );
+  const offlineHome =
+    reloaded &&
+    (await page.waitForSelector(".kpis", { timeout: 8000 }).then(
+      () => true,
+      () => false,
+    ));
   if (offlineHome) await click('[data-act="start"][data-mode="learn"]');
   check(offlineHome && !!(await current()), "the new version starts offline");
   await offline(page, false);
