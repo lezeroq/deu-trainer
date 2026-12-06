@@ -94,8 +94,9 @@ main-app:  ## build $(MAIN_REF)'s app, unchanged, into build/main/deu-trainer (t
 		git worktree remove --force build/main-src; git worktree prune; exit $$status
 	@echo "main-app: $(MAIN_REF) is $$(git rev-parse $(MAIN_REF))"
 
-# The upgrade gate (tools/e2e_upgrade.mjs): main's app installed in two fresh profiles with progress and an added
-# set, then the server switched to the build in $(WEB): the app open across the deploy, and opened anew after it
+# The upgrade gate (tools/e2e_upgrade.mjs): main's app installed in three fresh profiles with progress and an added
+# set, then the server switched to the build in $(WEB): the app open across the deploy, opened anew after it, and
+# opened anew after every page of it closed while the new version waited
 upgrade: main-app  ## install main's app, then update it to the build in $(WEB) as a phone does (banner, reload, cache, progress, offline)
 	$(NODE) tools/e2e_upgrade.mjs build/main $(WEB) build/upgrade $(PORT)
 

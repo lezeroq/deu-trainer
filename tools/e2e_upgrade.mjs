@@ -12,9 +12,14 @@
 //   serves the old page, whose browser-made update check shows the banner (if headless Chrome makes none within
 //   15 s, one visibilitychange, which a phone sends when the app comes to the front, and the check says so); it is
 //   left without a tap, and the app opened again shows the banner at once (the waiting version), which is tapped.
-// After the reload, in both cases: the new page runs (its module script /js/index-…, no js/app.js, da1.level, the
-// home screen under a controller), exactly one cache is left (da1-<to>), every `da1:` key of localStorage is byte for
-// byte as before the deploy and the added set is listed (the Sets screen and da1.sets()), Settings shows the new
+// - killed: as cold up to the banner, then every page of the app is closed without a tap (the phone's system ends an
+//   app in the background; a home-screen app has one page) and the app is opened anew. Either path the browser takes
+//   is right: the new page at once (the waiting version activated once no page of the old one was open), or the old
+//   page with the banner, which is tapped.
+// Then, in every case: the new page runs (the module script that <to-web>'s index.html names, the home screen under a
+// controller, no banner), exactly one cache is left (da1-<to>), every `da1:` key of localStorage is byte for byte as
+// before the deploy and the added set is listed (the Sets screen and da1.sets()), the new page read the stored days
+// and settings (Statistics' calendar shades the stored days, Settings shows the stored theme), Settings shows the new
 // version and the app starts offline (the page offline and the server unreachable). A console error, a page error,
 // an HTTP answer ≥ 400 or a failed request (offline excluded) is a problem. Every page has the frozen clock, the
 // seeded random and the time zone of tools/e2e.mjs (E2E_NOW, E2E_SEED, E2E_TZ), so the stored progress does not move
@@ -23,9 +28,10 @@
 // once when both builds have the same version ("nothing to upgrade").
 import puppeteer from "puppeteer-core";
 import fs from "node:fs";
-import http from "node:http";
 import path from "node:path";
-import { preparePage, serveFile, watch } from "./e2e_lib.mjs";
+import { isDeepStrictEqual } from "node:util";
+import { shade } from "../src/domain/stats.ts";
+import { preparePage, serveFile, testServer, watch } from "./e2e_lib.mjs";
 
 const [fromArg, toArg, OUT, portArg] = process.argv.slice(2);
 if (!fromArg || !toArg || !OUT || !portArg) {
@@ -58,14 +64,23 @@ const fixture = JSON.parse(fs.readFileSync(new URL("fixtures/progress-v2.json", 
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
 
-// the deploy: the server's root switches from the old build to the new one. While the phone is `offline`, the server
-// drops every connection: the page's offline mode (setOfflineMode) does not reach the service worker's own fetches.
+// the deploy: the server's root switches from the old build to the new one. `offline(p, on)`: the page offline and
+// the server dropping every connection (testServer: the page's offline mode does not reach the service worker's own
+// fetches), or both back.
 let root = FROM;
-let offline = false;
-const server = http.createServer((req, res) => (offline ? req.socket.destroy() : serveFile(root, req, res)));
+const { server, net, offline } = testServer((req, res) => serveFile(root, req, res));
 await new Promise((ok) => server.listen(PORT, "127.0.0.1", ok));
 const BASE = `http://127.0.0.1:${PORT}/deu-trainer/`;
 const BLANK = new URL("/", BASE).href;
+// the new page: the one module script that <to-web>'s index.html names, as a URL
+const TO_SCRIPT = (() => {
+  const html = fs.readFileSync(path.join(TO, "deu-trainer/index.html"), "utf8");
+  const srcs = (html.match(/<script\b[^>]*>/g) || [])
+    .filter((tag) => /\stype="module"/.test(tag))
+    .map((tag) => /\ssrc="([^"]+)"/.exec(tag)?.[1]);
+  if (srcs.length !== 1 || !srcs[0]) throw new Error(`${TO}: index.html has no single module script (${srcs})`);
+  return new URL(srcs[0], BASE).href;
+})();
 
 const problems = [];
 const check = (cond, msg, detail = "") => {
@@ -86,7 +101,7 @@ async function openPage(context, label) {
   watch(p, problems, label);
   p.on("requestfailed", (r) => {
     // while offline, the loads that cannot be made are no problem
-    if (!offline) problems.push(`requestfailed (${label}): ${r.url()} ${r.failure()?.errorText ?? ""}`);
+    if (!net.offline) problems.push(`requestfailed (${label}): ${r.url()} ${r.failure()?.errorText ?? ""}`);
   });
   return p;
 }
@@ -184,26 +199,24 @@ async function install(c) {
   return { context, p, snapshot: { stored, sets, tick, k } };
 }
 
-// After the tap on the banner (`reloaded`: the page navigated): the new page, one cache, the progress and the added
-// set, Settings' version, offline.
-async function after(c, p, { stored, sets, tick, k }, reloaded) {
+// After the new version came (`reloaded`: the page navigated to it; `how`: "the reload" after the banner's tap, or
+// "the next start"): the new page, one cache, the progress and the added set, the stored days and settings read,
+// Settings' version, offline.
+async function after(c, p, { stored, sets, tick, k }, reloaded, how = "the reload") {
   const home = await settle(p.waitForSelector(".kpis", { timeout: 8000 }));
+  // the old cache goes when the new version activates, which may end just after the reload
+  const one = await oneCache(p, V_TO, 5000);
   const shown = await p.evaluate(() => ({
     scripts: [...document.querySelectorAll('script[type="module"]')].map((el) => el.src),
-    level: typeof window.da1?.level,
     controlled: !!navigator.serviceWorker.controller,
+    banner: !!document.querySelector("#update:not([hidden])"),
   }));
   check(
-    reloaded &&
-      home &&
-      shown.controlled &&
-      shown.scripts.some((s) => s.includes("/js/index-")) &&
-      !shown.scripts.some((s) => /\/js\/app\.js$/.test(s)) &&
-      shown.level === "function",
-    `${c}: the reload runs the new page`,
-    `reloaded ${reloaded}, home ${home}, controller ${shown.controlled}, scripts ${shown.scripts.join(" ")}, da1.level ${shown.level}`,
+    reloaded && home && shown.controlled && shown.scripts.includes(TO_SCRIPT) && !shown.banner,
+    `${c}: ${how} runs the new page`,
+    `reloaded ${reloaded}, home ${home}, controller ${shown.controlled}, scripts ${shown.scripts.join(" ")} ` +
+      `(the new page's ${TO_SCRIPT}), banner shown ${shown.banner}`,
   );
-  const one = await oneCache(p, V_TO, 5000);
   check(one, `${c}: one cache, da1-${V_TO}`, `caches ${JSON.stringify(await cacheKeys(p))}`);
 
   const now = await p.evaluate(storedDa1);
@@ -224,17 +237,51 @@ async function after(c, p, { stored, sets, tick, k }, reloaded) {
     `changed ${JSON.stringify(changed)}, tick ${tickNow}, Sets shows it ${block}, da1.sets() lists ${listed}`,
   );
 
+  // the stored days and settings, read by the new page: its state holds every stored day and setting as stored (the
+  // settings it has no value for keep their defaults), Statistics' calendar shades each day it shows by the stored
+  // days (stats.ts's shade), Settings shows the stored theme
+  const days = JSON.parse(stored["da1:v2:days"] ?? "{}");
+  const settings = JSON.parse(stored["da1:v2:settings"] ?? "{}");
+  const holds = (got, want) =>
+    !!got && Object.keys(want).length > 0 && Object.entries(want).every(([x, v]) => isDeepStrictEqual(got[x], v));
+  const state = await p
+    .evaluate(() => JSON.stringify({ days: window.da1.state.days, settings: window.da1.state.settings }))
+    .then((j) => JSON.parse(j))
+    .catch(() => null);
+  await p.$eval('[data-act="go"][data-tab="stats"]', (el) => el.click());
+  const squares = await settle(p.waitForSelector('.cal [data-act="cal"][data-day]', { timeout: 5000 })).then((ok) =>
+    ok
+      ? p.$$eval('.cal [data-act="cal"][data-day]', (els) =>
+          els.map((el) => [el.dataset.day, (/\bs(\d)\b/.exec(el.className) || [])[1]]),
+        )
+      : [],
+  );
+  const offShade = squares.filter(([day, s]) => s !== String(shade(days[day])));
+  const activeShown = squares.filter(([day]) => shade(days[day]) > 0).length;
   await p.$eval('[data-act="go"][data-tab="settings"]', (el) => el.click());
   const about = await settle(p.waitForSelector(".about .mono", { timeout: 5000 }))
     .then((ok) => ok && p.$eval(".about .mono", (el) => el.textContent.trim()))
     .catch(() => "");
+  const theme = await p.$eval('[data-act="set-theme"][aria-pressed="true"]', (el) => el.dataset.v).catch(() => null);
+  check(
+    holds(state?.days, days) &&
+      holds(state?.settings, settings) &&
+      activeShown > 0 &&
+      !offShade.length &&
+      !!settings.theme &&
+      theme === settings.theme,
+    `${c}: the new page read the stored days and settings (Statistics shades ${activeShown} stored days, ` +
+      `Settings shows the theme ${settings.theme})`,
+    `state as stored: days ${holds(state?.days, days)}, settings ${holds(state?.settings, settings)}; ` +
+      `${squares.length} squares, shaded otherwise ` +
+      `${JSON.stringify(offShade.slice(0, 5))}; theme pressed ${theme}`,
+  );
   check(String(about).includes(V_TO), `${c}: Settings shows the new version`, `about line "${about}"`);
   await p.$eval(".about", (el) => el.scrollIntoView({ block: "center" })).catch(() => {});
   await p.screenshot({ path: path.join(OUT, `${c}-after.png`) });
 
   await p.$eval('[data-act="go"][data-tab="learn"]', (el) => el.click());
-  offline = true;
-  await p.setOfflineMode(true);
+  await offline(p, true);
   await p.reload({ waitUntil: "domcontentloaded" }).catch(() => {});
   const offHome = await settle(p.waitForSelector(".kpis", { timeout: 8000 }));
   let teaches = false;
@@ -243,13 +290,34 @@ async function after(c, p, { stored, sets, tick, k }, reloaded) {
     teaches = await settle(p.waitForFunction(() => !!window.da1.current(), { timeout: 5000 }));
   }
   check(offHome && teaches, `${c}: the new version starts offline`, `home ${offHome}, an exercise ${teaches}`);
-  await p.setOfflineMode(false);
-  offline = false;
+  await offline(p, false);
+}
+
+// The app opened anew after the deploy, in `context` (a tap on the home-screen icon): the old service worker serves the
+// old page, and the browser checks for an update; the banner shows (else after one visibilitychange). The page.
+async function openAfterDeploy(c, context) {
+  const q = await openPage(context, c);
+  await q.goto(BASE + "?debug", { waitUntil: "networkidle0" });
+  await q.waitForSelector(".kpis");
+  let shows = await banner(q, 15000);
+  let poked = false;
+  if (!shows) {
+    poked = true;
+    await q.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    shows = await banner(q, 10000);
+  }
+  check(
+    shows,
+    `${c}: a new version shows the update banner after the app is opened anew` +
+      (poked ? " (after one visibilitychange: the browser made no check of its own within 15 s)" : ""),
+  );
+  await q.screenshot({ path: path.join(OUT, `${c}-banner.png`) });
+  return q;
 }
 
 /* ---------------- open: the app open across the deploy ---------------- */
 
-{
+async function open() {
   const c = "open";
   const { context, p, snapshot } = await install(c);
   await p.goto(BASE + "?debug", { waitUntil: "networkidle0" });
@@ -279,33 +347,17 @@ async function after(c, p, { stored, sets, tick, k }, reloaded) {
 
 /* ---------------- cold: the app opened anew after the deploy ---------------- */
 
-{
+async function cold() {
   const c = "cold";
   const { context, p, snapshot } = await install(c);
   await p.close();
   root = TO;
-  // a tap on the home-screen icon: the old service worker serves the old page, and the browser checks for an update
-  const q = await openPage(context, c);
-  await q.goto(BASE + "?debug", { waitUntil: "networkidle0" });
-  await q.waitForSelector(".kpis");
-  let shows = await banner(q, 15000);
-  let poked = false;
-  if (!shows) {
-    poked = true;
-    await q.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
-    shows = await banner(q, 10000);
-  }
-  check(
-    shows,
-    `${c}: a new version shows the update banner after the app is opened anew` +
-      (poked ? " (after one visibilitychange: the browser made no check of its own within 15 s)" : ""),
-  );
-  await q.screenshot({ path: path.join(OUT, `${c}-banner.png`) });
+  const q = await openAfterDeploy(c, context);
   // The next start, while the new version waits: the banner shows at once (main's reg.waiting path). The new
   // version waits only while a page of the old one is open: once the last one has gone the browser activates it,
-  // and the next start is the new page with no banner (Chrome does so within moments, not at a set time). So the
-  // page is opened anew before the one left without a tap is closed, as a phone keeps an app's page in the
-  // background; the tap comes after that close.
+  // and the next start is the new page with no banner (Chrome does so within moments, not at a set time; the case
+  // `killed` takes that path). So the page is opened anew before the one left without a tap is closed, as a phone
+  // keeps an app's page in the background; the tap comes after that close.
   const r = await openPage(context, c);
   await r.goto(BASE + "?debug", { waitUntil: "networkidle0" });
   const again = await banner(r, 5000);
@@ -315,8 +367,65 @@ async function after(c, p, { stored, sets, tick, k }, reloaded) {
   await context.close();
 }
 
+/* ---------------- killed: every page closed while the new version waits, then the app opened anew ---------------- */
+
+async function killed() {
+  const c = "killed";
+  // the blank page `p`, outside the app's scope, stays open: from it the service worker's state is read
+  const { context, p, snapshot } = await install(c);
+  root = TO;
+  const q = await openAfterDeploy(c, context);
+  // the app ended without a tap: its one page closed. The waiting version activates once no page of the old one is
+  // open, or at the next start: up to 10 s for the first, read from the blank page; either way is right.
+  await q.close();
+  const activated = await settle(
+    p.waitForFunction(
+      async () => {
+        const reg = await navigator.serviceWorker.getRegistration("/deu-trainer/");
+        return !!reg?.active && !reg.waiting && !reg.installing;
+      },
+      { polling: 100, timeout: 10000 },
+    ),
+  );
+  // the next start: the new page at once, or the old page with the banner (then tapped)
+  const r = await openPage(context, c);
+  await r.goto(BASE + "?debug", { waitUntil: "networkidle0" });
+  const way = await r
+    .waitForFunction(
+      (src) => {
+        const scripts = [...document.querySelectorAll('script[type="module"]')].map((el) => el.src);
+        if (scripts.includes(src) && document.querySelector(".kpis")) return "new";
+        const el = document.querySelector("#update");
+        return !!el && !el.hidden && !!el.querySelector('[data-act="update-reload"]') && "banner";
+      },
+      { polling: 100, timeout: 15000 },
+      TO_SCRIPT,
+    )
+    .then(
+      (h) => h.jsonValue(),
+      () => null,
+    );
+  const reloaded = way === "new" || (way === "banner" && (await tap(r)));
+  check(
+    reloaded,
+    `${c}: the app opened anew after every page closed comes to the new version` +
+      (way === "new" ? " (at once)" : way === "banner" ? " (the banner, then its reload)" : ""),
+    `the new version active before the start ${activated}, the next start showed ${way ?? "neither the new page nor the banner"}`,
+  );
+  await after(c, r, snapshot, reloaded, way === "new" ? "the next start" : "the reload");
+  await context.close();
+}
+
+// A failure outside a check (a wait that throws, a page gone) ends the run through crash(), which prints the problems
+// found so far: Node ends a module whose top-level await rejects without an unhandledRejection.
+const CASES = [open, cold, killed];
+try {
+  for (const run of CASES) await run();
+} catch (e) {
+  await crash(e);
+}
 await browser.close();
 server.close();
 console.log(problems.length ? "\nPROBLEMS:\n" + problems.join("\n") + "\n" : "");
-console.log(`${LAST}: 2 cases, ${problems.length ? `${problems.length} problems` : "no problems"}`);
+console.log(`${LAST}: ${CASES.length} cases, ${problems.length ? `${problems.length} problems` : "no problems"}`);
 process.exit(problems.length ? 1 : 0);
