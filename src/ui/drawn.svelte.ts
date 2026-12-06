@@ -5,7 +5,8 @@
 // screen keeps `view`, the view as drawn, and takes the newest one after a view that follows a tap, a key or the
 // foreground, and after one whose content changed. `content` is what the view shows without what grows with every
 // tap that draws nothing (the time spent): that is read when the screen is drawn, as app.js read it. `draws` counts
-// the draws. Called while a component is set up.
+// the draws. A rune helper, not an action: called while a component is set up (its $state, $effect.pre and onMount
+// belong to that component), beside context.ts and i18n.svelte.ts.
 import { onMount, untrack } from "svelte";
 
 export interface Drawn<V> {

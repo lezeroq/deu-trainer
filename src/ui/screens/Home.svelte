@@ -1,7 +1,7 @@
 <script lang="ts">
   // Home (app.js's viewHome): today's numbers, "learn" or the done card, RANDOM, the drills, each enabled set with
   // its learned words, the queue with the six levels.
-  import { drawn } from "../actions/drawn.svelte.ts";
+  import { drawn } from "../drawn.svelte.ts";
   import { goTab } from "../actions/nav.ts";
   import { useUi } from "../context.ts";
   import { fmtDuration, t } from "../i18n.svelte.ts";
@@ -11,7 +11,7 @@
 
   const { app } = useUi();
   const s = app.home.state;
-  // The screen as app.js drew it (actions/drawn): today's time grows with every tap that draws nothing, so it is
+  // The screen as app.js drew it (drawn.svelte.ts): today's time grows with every tap that draws nothing, so it is
   // left out of the content and read when the screen is drawn.
   const screen = drawn(
     () => $s,

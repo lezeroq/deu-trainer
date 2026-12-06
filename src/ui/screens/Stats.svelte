@@ -6,7 +6,7 @@
   import { untrack } from "svelte";
   import type { StatsView } from "../../app/statistics.ts";
   import type { DayStats } from "../../domain/types.ts";
-  import { drawn } from "../actions/drawn.svelte.ts";
+  import { drawn } from "../drawn.svelte.ts";
   import { dropFocus } from "../actions/focus.ts";
   import { useUi } from "../context.ts";
   import { fmtDay, fmtDuration, t } from "../i18n.svelte.ts";
@@ -17,7 +17,7 @@
   const s = app.stats.state;
   const shell = app.shell.state;
 
-  // The screen as app.js drew it (actions/drawn): also when the voice came or went. The time grows with every tap
+  // The screen as app.js drew it (drawn.svelte.ts): also when the voice came or went. The time grows with every tap
   // without a draw (today's square too, on its first tap; a day picked shows its time), so it is left out of the
   // content. The calendar goes to its end at each draw, unless a day is picked.
   const quietDay = (d: DayStats | null): DayStats | null =>
