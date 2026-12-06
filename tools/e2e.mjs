@@ -2,8 +2,8 @@
 // Usage: node --import ./tools/ts-register.mjs tools/e2e.mjs [web-dir] [screenshot-dir] [port] [page]
 //   (or `make e2e`, which builds dist/ first; `make e2e-run WEB=<dir>` tests another build)
 // One page, <page>: "next.html", the new interface (`make e2e-run`, and so CI), or "" (the default), the folder,
-// which is main's app.js in the reference run (below). On next.html each screenshot also runs an accessibility audit
-// (a11yProblems).
+// which is main's app.js in the reference run (below) and needs E2E_REF=1. On next.html each screenshot also runs
+// an accessibility audit (a11yProblems).
 // It serves <web-dir> itself at http://127.0.0.1:<port>/ (default dist, 8789), with a word set file at
 // deu-trainer/sets/e2e-kurs.json whose content the test changes, and a second, cross-origin server at <port>+1.
 // Set CHROME to the browser binary if it is not /usr/bin/google-chrome.
@@ -40,6 +40,8 @@ const TZ = process.env.E2E_TZ || "Europe/Berlin";
 const STILL = process.env.E2E_STILL === "1";
 const REF = process.env.E2E_REF === "1";
 if (Number.isNaN(NOW) || !Number.isInteger(SEED)) throw new Error("E2E_NOW must be a date-time, E2E_SEED an integer");
+// page "" is main's app.js, tested only as the reference run: the branch's own index.html is no longer tested
+if (!PAGE && !REF) throw new Error('page "" is the reference run on main\'s build: set E2E_REF=1 (or pass next.html)');
 // the build's version: the elements that show it are masked in the pixel comparison (layout.json)
 const VERSION = /VERSION = "([^"]+)"/.exec(fs.readFileSync(path.join(WEB, "deu-trainer/js/version.js"), "utf8"))[1];
 fs.rmSync(OUT, { recursive: true, force: true });
