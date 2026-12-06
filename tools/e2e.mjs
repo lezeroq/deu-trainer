@@ -1778,7 +1778,8 @@ await click('[data-act="close-word"]');
 
   // A full swipe deep in the list (all words, scrolled well down): app.js drew the list anew, and the rows above
   // the viewport, never drawn since, took the placeholder height of `content-visibility` instead of the height
-  // Chrome had remembered, so what was in view moved down; the new page keeps the rows (for the owner, ACCEPTED).
+  // Chrome had remembered, so what was in view moved down; the new page keeps the rows (for the owner, ACCEPTED), and
+  // its run checks that: the row in the middle of the view before the swipe's action is the one after it.
   {
     await setFilter("all");
     await setSearch("");
@@ -1789,6 +1790,14 @@ await click('[data-act="close-word"]');
     await swipeRow(deep, 300);
     await page.waitForSelector('#toast.show [data-act="undo-reset"]');
     check((await progressOf(deep)) === null, "swipe: a full swipe right deep in the list makes the word new");
+    if (NEW) {
+      const middle = await rowAtMiddle();
+      check(
+        middle === deep,
+        "swipe: deep in the list, the row in the middle of the view stays the same row (the new page)" +
+          (middle === deep ? "" : ` (${deep} before, ${middle} after)`),
+      );
+    }
     await shot("words-swipe-deep");
     await click('#toast [data-act="undo-reset"]');
     check(JSON.stringify(await progressOf(deep)) === deepBefore, "swipe: … and its undo puts it back");
