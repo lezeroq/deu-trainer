@@ -8,7 +8,8 @@
 // (NEW) also runs an accessibility audit at each screenshot (a11yProblems), and the end of the run checks that
 // every screenshot had it.
 // It serves <web-dir> itself at http://127.0.0.1:<port>/ (default dist, 8789), with a word set file at
-// deu-trainer/sets/e2e-kurs.json whose content the test changes, and a second, cross-origin server at <port>+1.
+// deu-trainer/sets/e2e-kurs.json whose content the test changes, and a second, cross-origin server at <port>+1. The
+// offline checks take the server off the network too (testServer): only what the service worker cached answers.
 // Set CHROME to the browser binary if it is not /usr/bin/google-chrome.
 //
 // Every page the test opens is the same in every run (`prepare`): `new Date()` and `Date.now()` are frozen at
@@ -31,7 +32,7 @@ import path from "node:path";
 import { orderedWords } from "../src/domain/sets.ts";
 import { STR } from "../src/i18n/i18n.ts";
 import { loadBuiltinSets } from "./builtin_sets.mjs";
-import { TYPES, preparePage, serveFile, watch as watchPage } from "./e2e_lib.mjs";
+import { TYPES, preparePage, serveFile, testServer, watch as watchPage } from "./e2e_lib.mjs";
 
 const WEB = path.resolve(process.argv[2] || "dist");
 const OUT = process.argv[3] || "build/e2e";
@@ -101,7 +102,9 @@ function serveStatic(req, res) {
   }
   serveFile(WEB, req, res);
 }
-const server = http.createServer(serveStatic).listen(PORT, "127.0.0.1");
+// `offline(page, on)`: the page offline and the server dropping every connection (testServer), or both back
+const { server, net, offline } = testServer(serveStatic);
+server.listen(PORT, "127.0.0.1");
 const crossServer = http
   .createServer((req, res) => {
     if (req.url.startsWith("/kurs-x.json")) {
@@ -161,7 +164,8 @@ async function newPage(opts = {}) {
 const page = await browser.newPage();
 await prepare(page);
 watch(page);
-page.on("requestfailed", (r) => problems.push("requestfailed: " + r.url()));
+// while offline, a load that cannot be made is marked so (no problem at the end: the offline checks say what failed)
+page.on("requestfailed", (r) => problems.push(`requestfailed${net.offline ? " (offline)" : ""}: ${r.url()}`));
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // A state the app reaches on its own time (a debounce, a timer): `ready`, asked every 50 ms until it holds or `ms`
@@ -3122,12 +3126,17 @@ check(await page.evaluate(async () => !!(await navigator.serviceWorker.ready).ac
   check((await checks()) === c0 + 1, "… and not again right after");
 }
 await sleep(1000);
-await page.setOfflineMode(true);
-await page.reload({ waitUntil: "domcontentloaded" });
-await page.waitForSelector(".kpis", { timeout: 8000 });
-await click('[data-act="start"][data-mode="learn"]');
-check(!!(await current()), "the app starts and teaches offline");
-await page.setOfflineMode(false);
+await offline(page, true);
+await page.reload({ waitUntil: "domcontentloaded" }).catch(() => {});
+const offlineStart = await page.waitForSelector(".kpis", { timeout: 8000 }).then(
+  () => true,
+  () => false,
+);
+if (offlineStart) await click('[data-act="start"][data-mode="learn"]');
+check(offlineStart && !!(await current()), "the app starts and teaches offline");
+await offline(page, false);
+// a failed start leaves the browser's error page: the app again, so that the run goes on and reports the check
+if (!offlineStart) await page.goto(APP + "?debug", { waitUntil: "networkidle0" });
 
 /* ---------------- stored progress, and an imported backup ---------------- */
 
@@ -3708,7 +3717,7 @@ async function dump(p, label) {
     return { app: home && controlled, scripts: await scripts() };
   };
   for (const how of ["online", "offline"]) {
-    await page.setOfflineMode(how === "offline");
+    await offline(page, how === "offline");
     for (const at of ["", "index.html"]) {
       const r = await opens(at);
       const name = at || "the folder";
@@ -3721,7 +3730,7 @@ async function dump(p, label) {
       check(r.app, `${at} opens the app under the service worker, ${how}`);
     }
   }
-  await page.setOfflineMode(false);
+  await offline(page, false);
   await page.goto(APP + "?debug", { waitUntil: "networkidle0" });
   await page.waitForSelector(".kpis");
 
@@ -3789,15 +3798,15 @@ async function dump(p, label) {
   await page.$eval(".about", (el) => el.scrollIntoView({ block: "center" }));
   await shot("update-settings");
   await click('[data-act="go"][data-tab="learn"]');
-  await page.setOfflineMode(true);
-  await page.reload({ waitUntil: "domcontentloaded" });
+  await offline(page, true);
+  await page.reload({ waitUntil: "domcontentloaded" }).catch(() => {});
   const offlineHome = await page.waitForSelector(".kpis", { timeout: 8000 }).then(
     () => true,
     () => false,
   );
   if (offlineHome) await click('[data-act="start"][data-mode="learn"]');
   check(offlineHome && !!(await current()), "the new version starts offline");
-  await page.setOfflineMode(false);
+  await offline(page, false);
 }
 
 await finish();

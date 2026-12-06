@@ -1,6 +1,8 @@
-// What the browser tests share (tools/e2e.mjs, tools/e2e_upgrade.mjs): the host's way of serving a build, the
-// document script that makes every page the same in every run, the page's preparation and what a page reports.
+// What the browser tests share (tools/e2e.mjs, tools/e2e_upgrade.mjs): the host's way of serving a build, a test
+// server that can go off the network, the document script that makes every page the same in every run, the page's
+// preparation and what a page reports.
 import fs from "node:fs";
+import http from "node:http";
 import path from "node:path";
 
 export const TYPES = {
@@ -38,6 +40,20 @@ export function serveFile(root, req, res) {
   if (!fs.existsSync(file)) return res.writeHead(404).end("not found");
   res.writeHead(200, { "content-type": TYPES[path.extname(file)] || "application/octet-stream" });
   fs.createReadStream(file).pipe(res);
+}
+
+// A test server that answers with `handle(req, res)`, and `offline(p, on)`, which takes page `p` and the server off
+// the network (or back): the page's offline mode (setOfflineMode) does not reach the service worker's own fetches, so
+// while `net.offline` is set the server drops every connection without an answer. An offline check then passes only
+// on what the service worker has cached.
+export function testServer(handle) {
+  const net = { offline: false };
+  const server = http.createServer((req, res) => (net.offline ? req.socket.destroy() : handle(req, res)));
+  const offline = async (p, on) => {
+    net.offline = on;
+    await p.setOfflineMode(on);
+  };
+  return { server, net, offline };
 }
 
 // Runs in every new document of a prepared page, before the page's own scripts. `Date` becomes a subclass whose
