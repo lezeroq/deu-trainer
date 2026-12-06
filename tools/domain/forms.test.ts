@@ -379,9 +379,8 @@ test("persons drilled on levels 1a and 4a: du for a vowel change, du and er when
   ]);
 });
 
-test("the owner's verbs (sets/artsiom-a1-lessons.json): which change their stem vowel", (t) => {
+test("the owner's verbs (sets/artsiom-a1-lessons.json): which change their stem vowel", () => {
   const file = new URL("../../sets/artsiom-a1-lessons.json", import.meta.url);
-  if (!fs.existsSync(file)) return t.skip("the set file is not there");
   const set = SE.checkSet(JSON.parse(fs.readFileSync(file, "utf8"))).set!;
   const kinds: Record<string, string[]> = {};
   for (const w of set.words) {
