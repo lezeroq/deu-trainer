@@ -1,6 +1,6 @@
 # Architecture: the app in Svelte 5 and TypeScript
 
-Status: proposal for the branch `lezeroq/YOLO-svelte-typescript`. Nothing here is on `main` yet.
+Status: complete on the branch `lezeroq/YOLO-svelte-typescript`; it is merged into `main` once the owner gives the go.
 
 ## Why
 
@@ -76,7 +76,8 @@ Tests hand in simple fakes.
 in Node through the test hook. Because those layers use no browser globals, the same files type-check both in the
 `src` program (DOM types) and in the tools program (Node types). `platform` and `ui` are covered by the browser
 test; the clock, which needs no DOM, also by `tools/platform/clock.test.ts`, and ui's modules without the DOM
-(texts, the keyboard map, the swipe's geometry, the debounce, layout classes, the moved CSS) by `tools/ui/*.test.ts`.
+(texts, the keyboard map, the swipe's geometry, the debounce, layout classes, the style tokens) by
+`tools/ui/*.test.ts`.
 
 | Layer        | Folder          | What it holds                                                                                                                                                                                              | Rules                                                                                     |
 | ------------ | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
@@ -97,7 +98,8 @@ plain `node:test`. Components use runes (`$props`, `$state`, `$derived`, `$effec
 ### Components
 
 - `ui/App.svelte`: the shell, the tab bar, the update banner, the toast, the peek; `ui/context.ts` hands the app
-  to every screen, `ui/i18n.svelte.ts` makes the interface language reactive.
+  to every screen, `ui/i18n.svelte.ts` makes the interface language reactive, `ui/drawn.svelte.ts` keeps a
+  screen's view as `app.js` drew it (Home, Statistics).
 - `ui/text.ts`: the texts made from the app's codes and values; `ui/layout.ts`: classes made from what an exercise
   shows (a long word's smaller type, the letter boxes grouped by words); `ui/icons.ts`: the icons as data.
 - `ui/screens/`: `Home`, `Exercise`, `Done`, `Drills`, `Words`, `WordCard`, `Stats`, `Settings`, `Sets`.
@@ -140,7 +142,7 @@ Proof of parity:
 - `make simulate` gives the same numbers as on `main` for the same seed.
 - The browser test passes. In the first pass the new markup keeps the hooks the test uses (`data-act` values,
   class names, ids), so the test does not change. The hooks can be tidied once parity is proven.
-- `make parity` runs the browser test on `main`'s build, unchanged (`make main-app`), and on `next.html`, and
+- `make parity` runs the browser test on `main`'s build, unchanged (`make main-app`), and on the new app, and
   compares the two runs screenshot by screenshot; every difference is either fixed or accepted by the owner. Both
   runs get the same clock and random source from the test (Puppeteer `evaluateOnNewDocument`), so `main` needs no
   change: `new Date()` and `Date.now()` are frozen at one Saturday morning in Berlin's time zone, and `Math.random`
@@ -162,12 +164,14 @@ Proof of parity:
 
 ## Build
 
-- Vite builds the pages with `base: "./"`, so every reference is relative and the same build works under any
+- Vite builds the one page with `base: "./"`, so every reference is relative and the same build works under any
   path; the output folder comes from `tools/build_app.py` (default `dist/deu-trainer/`).
+- `index.html` is at the repository root: Vite's input, which loads `src/main.ts`. The manifest and the icons are
+  in `public/`, which Vite copies unchanged to the same URLs (`manifest.webmanifest`, `icons/*`).
 - `tools/build_app.py` keeps its data part: built-in sets, the owner's sets, `set-format.txt`, the set check.
-- After the Vite build, a small step writes `sw.js` from `sw.template.js` with the list of every built file and
-  a version hash, as `build_app.py` does today. No PWA plugin.
-- `index.html`, the manifest and the icons move to `public/` or stay where Vite expects them.
+- After the Vite build, `tools/build_app.py` writes `sw.js` from `tools/sw.template.js` with the list of every
+  built file and a version hash. No PWA plugin. The template is a build input, so it sits with the build: not in
+  `public/`, where Vite would ship and precache it, nor in `src/`, which refuses `.js`.
 - The `make` targets keep their names and meaning: `make`, `make check`, `make e2e`, `make serve`,
   `make deploy-build`.
 
@@ -344,8 +348,32 @@ over to the branch by hand, into the `.ts` file for a moved module.
    offline, install or the update, which the browser test proves against `main`.
 7. **Switch.** It also takes over from phase 3: drop the `existsSync` skip guard in `tools/domain/forms.test.ts`
    (the lessons file is tracked). `app/` is removed, `AGENTS.md`, `README.md`, `IMPLEMENTATION.md` and DESIGN
-   section 9 (which still says "no framework, no bundler" and "the same stack as lebenindeutschland") describe the
+   section 9 (which said "no framework, no bundler" and "the same stack as lebenindeutschland") describe the
    new layout, and the branch is merged into `main` (which deploys) on the owner's go.
+   Done on the branch: `index.html` at the repository root is the one page, the manifest and the icons are in
+   `public/` at their old URLs, and the service worker's template is `tools/sw.template.js`; `app/` is gone, with
+   `main`'s `app.js` and `app.css`. The service worker gives a navigation the cached copy of what it asks for, else
+   the cached `./`, else the network; the rule written for `next.html` went, and an old address of it opens the app
+   under the service worker (IMPLEMENTATION.md, "The switch"). The browser test opens the folder and keys its checks
+   on the run, not the page; `tools/ui/css.test.ts` keeps only its token test, and `tools/domain/forms.test.ts` reads
+   the tracked lessons file without a skip. `make upgrade`, the gate before the merge, installs `main`'s build with
+   the stored progress and an added set, switches the server to the new build and checks three cases: the app open
+   across the deploy, opened anew after it, and opened anew after every page of it was closed (`open`, `cold`,
+   `killed`). In each the new page runs with one cache, the progress byte for byte, the added set, the new version
+   and an offline start. The last runs: `make e2e-run` 158 screenshots with no problems, `make parity` 158 shots by
+   pixels with 0 open and 14 accepted, `make upgrade` three cases with no problems. AGENTS.md, README.md,
+   IMPLEMENTATION.md and DESIGN describe the new layout.
+   Left before the merge: Task 6 of the phase-7 plan brings the branch up to date with `main`, runs everything once
+   more and retires `make parity` (after the merge `main` is the app, so it would compare the app with itself); then
+   the owner's go, and the merge, which deploys.
+   Left after the switch:
+   - `tools/deploy/test-needs-deploy.sh` still names `app/index.html` and `app/js/app.js`. They are arbitrary file
+     names in a scratch repository, so the test stays correct; `tools/deploy/` changes only with the lead.
+   - No test catches a regression of the set link field to `value={$s.link}`: a test gap with no behaviour behind
+     it, since the field has not been drawn from the view since phase 5.
+   - Settings' scroll after an import is decided from the toast's code. It waits for the first later change of
+     Settings: it needs `importBackup` to return its outcome, an app-layer change the learner does not see; the
+     import screenshots pin today's scroll.
 
 ## Relation to lebenindeutschland
 

@@ -1,6 +1,7 @@
-/* The page and the pieces of more than one screen (Decision 7 of the phase-5 plan), in the old app.css's order: reset,
-   page and typography; the generic pieces (cards, buttons, notes, badges, switches, fields, groups); the classes
-   that several screens draw; the reduced motion. Every other rule is scoped in the component that draws it. */
+/* The page and the pieces of more than one screen (Decision 7 of the phase-5 plan), in the order of main's app.css
+   before the switch: reset, page and typography; the generic pieces (cards, buttons, notes, badges, switches, fields,
+   groups); the classes that several screens draw; the reduced motion. Every other rule is scoped in the component that
+   draws it. */
 *,
 *::before,
 *::after {
@@ -14,10 +15,10 @@ html {
   text-size-adjust: 100%;
   background: var(--bg);
 }
-/* Not in app.css: app.js drew the bars and the view anew at every command, so no scroll anchor survived a draw and
-   the page kept its scroll while what was above the reading place changed (a Sets message that went moved what was
-   below it up). The screens here change in place, where Chrome's scroll anchoring would hold the content still
-   instead; it is off, so the page keeps its scroll as app.js's did. */
+/* Not in main's app.css before the switch: its app.js drew the bars and the view anew at every command, so no scroll
+   anchor survived a draw and the page kept its scroll while what was above the reading place changed (a Sets message
+   that went moved what was below it up). The screens here change in place, where Chrome's scroll anchoring would hold
+   the content still instead; it is off, so the page keeps its scroll as app.js's did. */
 html {
   overflow-anchor: none;
 }

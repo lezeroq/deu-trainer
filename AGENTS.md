@@ -1,24 +1,17 @@
 # Deutsch Trainer (deu-trainer): notes for agents
 
 An offline phone app (PWA) for learning German words, for Russian speakers. `docs/design/DESIGN.md` is the
-specification; read it before changing behaviour. Sister project: lebenindeutschland, which shares the old stack
-until this rewrite is merged (ARCHITECTURE, "Relation to lebenindeutschland").
+specification; read it before changing behaviour. Sister project: lebenindeutschland, which shares the repository
+conventions but not the stack (ARCHITECTURE, "Relation to lebenindeutschland").
 
-The app is plain HTML, CSS and ES modules: no framework, no bundler, no runtime dependencies, and no external
-requests except the ones the learner starts: Add and Resync of a set from a link, including the preset link of
-the owner's lessons set (`sets.LESSONS_URL`, `raw.githubusercontent.com`); the service worker never caches another
-origin. `make` writes `dist/deu-trainer/`, served at `/deu-trainer/` (the manifest and service worker scope
-assume that path); the public copy is `https://artsiomkaval.com/deu-trainer/`.
-
-During the rewrite this is no longer exact: on this branch the app is being moved to Svelte 5 and TypeScript
-(`docs/design/ARCHITECTURE.md`). Vite builds the old `app/` meanwhile, and phase 7 replaces it. The pure modules
-(engine, fsrs, exercises, forms, drills, stats, sets) are TypeScript in `src/domain/`, the interface strings in
-`src/i18n/`, and the stored progress, the added sets, the backup check and the set files in `src/data/`
-(localStorage, IndexedDB and fetch through `src/platform/`); the old `app.js` imports them. `app/js/` keeps only
-`app.js`. The app layer, what `app.js` does without the screens, is in `src/app/` next to it, and the screens on it
-are Svelte 5 components in `src/ui/` (home, the exercise screen with every exercise and the done screen, drills,
-the word list and a word's card, statistics, settings, sets), styled by `src/styles/` and their own `<style>`. They
-run on `app/next.html` (`src/main.ts`), which looks and behaves as the old page; `app.js` uses nothing of them.
+The app is Svelte 5 and TypeScript, built by Vite (`docs/design/ARCHITECTURE.md`). Svelte's runtime is compiled
+into the bundle; there is no other runtime dependency, and no external requests except the ones the learner
+starts: Add and Resync of a set from a link, including the preset link of the owner's lessons set
+(`sets.LESSONS_URL`, `raw.githubusercontent.com`); the service worker never caches another origin. The code is in
+layers, which `eslint.config.js` enforces (ARCHITECTURE, "Layers"): `src/domain/` (pure), `src/data/`,
+`src/platform/`, `src/i18n/`, `src/app/` and the screens in `src/ui/`. `make` writes `dist/deu-trainer/`, served at
+`/deu-trainer/` (the manifest and service worker scope assume that path); the public copy is
+`https://artsiomkaval.com/deu-trainer/`.
 
 ## Who does what (owner's rule)
 
@@ -47,6 +40,7 @@ The lead reviews every result before it goes live and sends it back to the same 
 | `src/data/backup.ts`                                    | `checkBackup`: the strict check of a backup (format 2) before it is imported; `readBackup` gives it typed        |
 | `src/data/addedSets.ts`                                 | The added sets through `RecordStore` (`ports.ts`): IndexedDB `deu-trainer`, store `sets`, in the order added     |
 | `src/data/setFiles.ts`                                  | Set files through `Fetch` (`ports.ts`): built-in index and files (checked), a set link; a failure as a code      |
+| `src/data/ports.ts`                                     | What data needs from the browser: `KeyValue`, `RecordStore`, `Fetch`; `src/platform/` implements them            |
 | `src/platform/storage.ts`                               | `localStorage` as data's `KeyValue`                                                                              |
 | `src/platform/indexeddb.ts`                             | IndexedDB as data's `RecordStore`: opens on the first call, and again after a failed or blocked open             |
 | `src/platform/fetch.ts`                                 | The browser's `fetch` as data's `Fetch`                                                                          |
@@ -65,19 +59,21 @@ The lead reviews every result before it goes live and sends it back to the same 
 | `src/app/words.ts`, `peek.ts`                           | The word list and card, the swipe's action; the card of a word tapped in an example                              |
 | `src/app/settings.ts`, `sets.ts`, `debug.ts`            | Settings, export and import; the Sets screen; `?debug`'s `da1` helpers and the card's debug buttons              |
 | `src/ui/App.svelte`, `context.ts`, `i18n.svelte.ts`     | The shell: bars, view, toast, banner, modal, peek, document listeners; the app as context; the live language     |
+| `src/ui/drawn.svelte.ts`                                | A screen's view as `app.js` drew it: Home and Statistics take a new view only where `app.js` drew them again     |
 | `src/ui/text.ts`, `layout.ts`, `icons.ts`               | Text from the app's codes and values; classes from what an exercise shows; the icons as data                     |
 | `src/ui/screens/`, `exercises/`, `parts/`               | One component per screen, per exercise type, per piece shared by screens (badge, sheet, example, forms…)         |
-| `src/ui/actions/`                                       | The keyboard map, the swipe, the search's debounce, focus, the viewport, the page's moves, the export, the draws |
+| `src/ui/actions/`                                       | The keyboard map, the swipe, the search's debounce, focus, the viewport, the page's moves, the export            |
 | `src/styles/tokens.css`, `base.css`                     | Colours, radii, text sizes and gaps as custom properties; the page and the pieces several components share       |
-| `src/main.ts`, `src/version.d.ts`                       | Composes data, platform, app and ui for `next.html`; `window.da1` with `?debug`; `js/version.js` at run time     |
-| `app/js/app.js`                                         | UI, routing, Sets screen, time tracking, speech, service worker, `?debug` helpers                                |
-| `app/next.html`                                         | The page of the new interface: loads `src/main.ts`; `app/index.html` stays the old app until phase 7             |
-| `app/sw.template.js`                                    | Service worker; answers a navigation with the page asked for; `build_app.py` fills in version and precache list  |
-| `src/`                                                  | The new app, Svelte 5 and TypeScript (ARCHITECTURE): `main.ts`, `ui/`, `domain/`, `data/`, `platform/`, `i18n/`  |
-| `vite.config.ts`, `svelte.config.js`                    | Vite builds `app/index.html` and `app/next.html`; `build_app.py` runs it                                         |
+| `src/main.ts`, `src/version.d.ts`, `src/styles.d.ts`    | Composes data, platform, app and ui for `index.html`; `window.da1` with `?debug`; `js/version.js` at run time    |
+| `index.html`                                            | The page, Vite's input: loads `src/main.ts`; links the manifest and the icons outside Vite (`vite-ignore`)       |
+| `public/manifest.webmanifest`, `public/icons/`          | The manifest and the icons, copied unchanged by Vite to the same URLs (`manifest.webmanifest`, `icons/*`)        |
+| `tools/sw.template.js`                                  | Service worker: a navigation gets its cached copy, else the cached `./`; `build_app.py` adds version and files   |
+| `vite.config.ts`, `svelte.config.js`                    | Vite builds `index.html` and copies `public/`; `build_app.py` runs it                                            |
 | `tsconfig.json`, `tsconfig.tools.json`                  | `src/` without Node types; `tools/**/*.ts` and `vite.config.ts` with them (`make typecheck`)                     |
 | `eslint.config.js`                                      | ESLint for `src/`: layers, no HTML from strings, no browser globals outside `platform` and `ui` (ARCHITECTURE)   |
 | `tools/build_app.py`                                    | Runs the pinned Vite (`make setup` first), then `data/` → `dist/deu-trainer/`, `sets/`, version hash, `sw.js`    |
+| `tools/test_build_app.py`                               | Tests of the build: shipped sentences, set files, the owner's sets, a whole build, `public/` without dotfiles    |
+| `tools/builtin_sets.mjs`, `tools/builtin_sets.d.mts`    | The built-in sets of a build through the app's check, for the tools outside the browser; its types               |
 | `tools/check_sets.mjs`                                  | The app's set check on files (`make check-sets`; `build_app.py` runs it)                                         |
 | `tools/domain/*.test.ts`                                | Unit tests of the pure modules, a file each: engine, fsrs, exercises, stats, sets, forms, drills (`make test`)   |
 | `tools/data/*.test.ts`                                  | Tests of the stored progress (JSON byte for byte, failing storage), the backup check, added sets, set files      |
@@ -85,15 +81,19 @@ The lead reviews every result before it goes live and sends it back to the same 
 | `tools/i18n/strings.test.ts`                            | Tests of the interface strings: keys, placeholders, plural forms, fallbacks, formats                             |
 | `tools/platform/clock.test.ts`                          | Test of the `?debug` clock: real time without it, the stored shift with it, failing storage                      |
 | `tools/app/*.test.ts`, `tools/app/harness.ts`           | Tests of the app layer over `harness.ts`: a booted app over stand-ins for data and every port                    |
-| `tools/ui/*.test.ts`                                    | Tests of ui's modules without the DOM: texts, keys, swipe, debounce, layout; every app.css rule in `src/`        |
+| `tools/ui/*.test.ts`                                    | Tests of ui's modules without the DOM: texts, keys, swipe, debounce, layout; the radius, text and gap tokens     |
 | `tools/ts-hooks.mjs`, `tools/ts-register.mjs`           | The `.ts` hook every Node script of `tools/` runs with (the Makefile's `NODE`; IMPLEMENTATION.md)                |
 | `tools/lint_guards.test.ts`                             | Tests that the ESLint rules for `src/` reject what they must                                                     |
 | `tools/node_hook.test.ts`                               | Tests that every Node script of `tools/` runs through the `.ts` hook                                             |
 | `tools/simulate.mjs`                                    | Virtual learner against the engine and the built sets (`make simulate`)                                          |
-| `tools/e2e.mjs`                                         | Headless Chrome through every screen, light and dark, own test server: `next.html`, or `main` (`make parity`)    |
+| `tools/e2e.mjs`                                         | Headless Chrome through every screen, light and dark: the app, or `main`'s with `E2E_REF=1` (`make parity`)      |
+| `tools/e2e_lib.mjs`                                     | What the browser tests share: the host's serving (`serveFile`), `testServer`, the frozen clock, the problems     |
+| `tools/e2e_upgrade.mjs`                                 | `main`'s installed app updated to a build: three cases, open, cold and killed (`make upgrade`)                   |
 | `tools/parity.ts`, `tools/parity.test.ts`               | The comparison with `main`: shot keys, pixels or layout, text masks, `ACCEPTED`, and its test                    |
-| `tools/e2e_parity.mjs`                                  | Compares a run of the browser test on `main`'s build with one on `next.html`: `build/parity/` (`make parity`)    |
-| `tools/render_icons.mjs`                                | PNG icons from `app/icons/icon.svg` and `assets/icon-square.svg` (`make icons`)                                  |
+| `tools/e2e_parity.mjs`                                  | Compares a run of the browser test on `main`'s build with one on the app: `build/parity/` (`make parity`)        |
+| `tools/render_icons.mjs`                                | PNG icons from `public/icons/icon.svg` and `assets/icon-square.svg` (`make icons`)                               |
+| `assets/icon-square.svg`                                | The full-bleed icon source: the maskable and the Apple touch icon (not built)                                    |
+| `tools/verbs_pdf.mjs`                                   | A printable list (PDF) of the verbs of a set file, classified as the app does                                    |
 | `tools/serve.py`                                        | Serves a build on the local network with no-cache answers (the owner's phone check, port 8795)                   |
 | `tools/fsrs_vectors.py`                                 | Test vectors of the reference FSRS (py-fsrs) for `fsrs.ts`; needs the package, so not part of `make check`       |
 | `tools/fixtures/`                                       | Stored progress, a synthetic learner backup (format 2), a sample set, a set of verbs with forms, FSRS vectors    |
@@ -103,10 +103,17 @@ The lead reviews every result before it goes live and sends it back to the same 
 | `data/forms.json`, `data/adjectives.json`               | Forms of every word; written by `tools/content_forms.py` from `words.json` and `conj.json`                       |
 | `data/examples/`, `data/translations/`                  | Example sentences and their Russian translations (`docs/design/CONTENT.md`)                                      |
 | `tools/validate_words.py`, `tools/validate_examples.py` | The gates for the word list and the content (`make validate`, part of `make check`)                              |
+| `tools/content_forms.py`, `content_conj.py`             | Writes `data/forms.json` and `data/adjectives.json`; the present tense of verbs that it uses                     |
+| `tools/content_status.py`                               | How far the content work is: glosses, forms and sentences per built-in set                                       |
+| `data/lessons/`, `tools/build_lessons.py`               | The lessons set's source: words and sentences; `build_lessons.py` writes `sets/artsiom-a1-lessons.json`          |
+| `tools/validate_lessons.py`                             | The gate for the lessons set's sentences (`docs/design/LESSONS.md`)                                              |
 | `wrangler.jsonc`                                        | The Cloudflare Worker `deu-trainer` (static assets only); a template that `tools/deploy/deploy.sh` fills in      |
 | `tools/deploy/`                                         | `deploy.sh` and the pinned wrangler (`package.json`, `package-lock.json`) used by `make deploy` and the workflow |
 | `.github/workflows/deploy.yml`                          | Push to `main`: check, build, deploy (unless only lessons changed). Push to `lezeroq/**`: check only             |
 | `tools/deploy/test_workflow.py`                         | Tests that the workflow runs nothing but `check` off `main` (part of `make test`)                                |
+| `Makefile`                                              | Every command below (`make help` lists them); the Node scripts run through the `.ts` hook (`NODE`)               |
+| `package.json`, `pyproject.toml`                        | Svelte, the one runtime dependency, and the pinned build and test tools; the Python formatters (`uv`)            |
+| `docs/`                                                 | The set format, the design, the implementation notes, the content and lessons guides, the phase plans            |
 
 ## Commands
 
@@ -116,10 +123,11 @@ make            # build dist/deu-trainer/
 make serve      # http://127.0.0.1:8789/deu-trainer/  (?debug: jump words to levels, shift the clock)
 make typecheck  # tsc on both tsconfigs + svelte-check (part of make lint and make check)
 make check      # lint, type check, unit tests, data validators; run before every commit
-make e2e        # build, then next.html in headless Chrome: screenshots in build/e2e/ (CHROME=/path/to/chrome)
+make e2e        # build, then the app in headless Chrome: screenshots in build/e2e/ (CHROME=/path/to/chrome)
 make e2e-run WEB=<dir>   # the same against a build in <dir>/deu-trainer, without building (no deploy)
-make main-app   # main's app, unchanged, built from a detached worktree into build/main/deu-trainer (MAIN_REF=main)
-make parity WEB=<dir>    # main-app, then the browser test on it and on next.html in <dir>, compared: build/parity/
+make main-app   # main's app (what phones run), built from a detached worktree into build/main/deu-trainer
+make upgrade WEB=<dir>   # main-app, then main's installed app updated to the build in <dir> as a phone does
+make parity WEB=<dir>    # until the merge: main-app, then the browser test on it and on <dir>, compared: build/parity/
 make check-sets # the app's set check on sets/*.json
 make validate   # word list, glosses, forms, conj, sentences and translations (part of make check)
 make deploy-dry-run  # build into build/deploy/site/ + wrangler deploy --dry-run (no token needed)
@@ -135,7 +143,8 @@ make format     # black, isort, eslint --fix, prettier
 - Word sets are data. No app code may depend on a word's `set` field, on "core"/"extra", on particular set ids or on
   there being two sets; a new built-in set is one entry in `SETS` in `tools/build_app.py` plus its words. A
   word is identified by `<set id>:<word id>`; built-in word ids (`w0001` …) and set ids never change.
-- Everything shown from a set file is escaped text (`esc()` in `app.js`).
+- Everything shown from a set file is shown as text: Svelte escapes `{…}`, and ESLint refuses `{@html}`,
+  `innerHTML`, `outerHTML` and `insertAdjacentHTML` (`tools/lint_guards.test.ts`).
 - Verbs with forms (DESIGN 11): `conj` alone makes a word a forms word (never `pos`, a set id or a group). The
   engine is told the path of each word through `track(id)` in its context: "forms" (a verb with irregular
   persons to drill, `forms.drillSlots`: a vowel-change verb (`forms.vowelChange`) only du, or du and er),
@@ -146,7 +155,7 @@ make format     # black, isort, eslint --fix, prettier
 - Drills (DESIGN 12): a topic is one entry of `TOPICS` in `src/domain/drills.ts` (`id`, `items(words, progress)`,
   `exercise(item)`) plus its name `drill.<id>` in `src/i18n/`; no other code names a topic id. Topics: `articles`
   (learned nouns with an article, exercise `art`) and `forms` (every slot of a learned verb with `conj`, `ft`). The
-  drill run (mode `"drill"` in `app.js` and `src/app/run.ts`) builds whatever exercise `exercise(item)` names with
+  drill run (mode `"drill"` in `src/app/run.ts`) builds whatever exercise `exercise(item)` names with
   `buildExercise(id, ex, item)`, and its answers go through `finish()` / `sitAnswer()` to `drillAnswer()`: the
   item's record (`drills`, a fourth stored part, optional in the backup) and the day's statistics, never `learn`
   (no tick, no `n`/`w`, no queue).
@@ -162,7 +171,7 @@ make format     # black, isort, eslint --fix, prettier
 - The article exercise (DESIGN 13, exercise id `art`, `exercises.hasArticleExercise`) is no level: its badge is
   "Артикль" (in a drill the topic's name), and its answer never reaches `engine.ts` or `learn`. It runs through
   the normal exercise screen: `buildExercise(id, "art")` builds it, `finish()` takes the answer. It is the
-  exercise of the drills' `articles` topic. `startOne(id, ex, mode)` in `app.js` and `src/app/run.ts` opens one
+  exercise of the drills' `articles` topic. `startOne(id, ex, mode)` in `src/app/run.ts` opens one
   exercise of one word; mode `"try"` (?debug, the word page of a noun) stores and counts nothing and goes back.
 - Engine, exercises, drills and stats stay pure (no DOM, storage or clock); randomness comes in as `rng`. When
   you change a learning rule, change its unit test, run `make simulate` against the targets of DESIGN 9 and 14.7
@@ -201,3 +210,7 @@ make format     # black, isort, eslint --fix, prettier
 - `build/deploy/` is what gets uploaded; never put secrets in the repo; every push to `main` that changes more than
   the lessons goes live.
 - Never commit `build/` or `dist/`.
+- Run `make upgrade WEB=<dir>` before a merge that changes `index.html`, `public/`, `tools/sw.template.js`,
+  `vite.config.ts` or `tools/build_app.py`: it updates `main`'s installed app (what phones run) to the build.
+- `app.js` in a comment means `main`'s interface before the switch to Svelte (`3c79001`), the reference that
+  the screens were written against.

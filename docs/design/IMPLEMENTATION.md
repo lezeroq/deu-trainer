@@ -144,8 +144,9 @@ builds the app once for itself.
 
 ### Where it differs from `app.js`
 
-`src/app/` does what `app.js` does for every input `app.js` accepts (the run diff compared them; `make parity`
-compares `next.html` with `main`). Beyond that:
+`app.js` is `main`'s interface up to the switch (`3c79001`), which the app replaced. `src/app/` does what `app.js`
+did for every input `app.js` accepted (the run diff compared them; phase 6's `make parity` compared the app with
+`main`). Beyond that:
 
 - A command does nothing where `app.js`'s button could not be tapped (another screen, the sheet or the peek
   open, a disabled button). In `app.js` the markup makes such a tap impossible; the app layer checks it.
@@ -163,23 +164,22 @@ compares `next.html` with `main`). Beyond that:
   in the sentences it draws.
 - `run.hint` opens or closes any key it is given; it changes only which translations are open (`hints`).
 - `shell.go` is not refused while a peek is open: the route closes the peek, as `app.js`'s `route` does.
-- `next.html`'s `window.da1` also has `level(id, s)` and `tryArt(id)`, the word card's debug buttons (`debug-level`,
-  `debug-try`), which `main` has as buttons only. Its `current()` is the run's exercise as the app layer holds it:
-  its fields in another order, with `typed` (the text the field keeps, which `app.js` keeps in its markup) and the
-  sentence's `text` and `ru` (the sentence it was built with, as above). `make parity` compares `current()` with
-  `main`'s with its keys sorted and without those three while they are null or what the example and its translation
-  say.
+- The app's `window.da1` also has `level(id, s)` and `tryArt(id)`, the word card's debug buttons (`debug-level`,
+  `debug-try`), which `main` had as buttons only. Its `current()` is the run's exercise as the app layer holds it:
+  its fields in another order, with `typed` (the text the field keeps, which `app.js` kept in its markup) and the
+  sentence's `text` and `ru` (the sentence it was built with, as above). Phase 6's `make parity` compared
+  `current()` with `main`'s with its keys sorted and without those three while they were null or what the example
+  and its translation say.
 
 Kept as on `main`: a `put` that fails in the middle of an import leaves the sets stored before it, though
 `sets.saveFail` says nothing changed; the progress is not applied.
 
 ## The screens
 
-### Where the new page differs from `app.js`
+### Where the app differs from `app.js`
 
-`src/ui/` draws what `app.js` draws, with the same texts (`make parity` compares them with `main`'s at every
-screenshot).
-Beyond that:
+`src/ui/` draws what `app.js` drew, with the same texts (phase 6's `make parity` compared them with `main`'s at
+every screenshot). Beyond that:
 
 - A toast still showing when the language changes is drawn again in the new language; `app.js` wrote its text
   once, so it kept the old language until it went (2.4 s, or 6 s for a toast with an undo). The browser test takes
@@ -196,11 +196,10 @@ Beyond that:
   view. A field gets text only where `app.js` writes one: a new exercise or person empties it, an answer shows what
   was typed, and a command's result writes what the field keeps. Otherwise the field keeps its text and its caret.
   `app.js` drew the screen again and put the text back with the caret at its end (`renderKeepInput`).
-- The service worker answers a navigation with the cached copy of the page asked for: `next.html` (also at `next`,
-  where the host redirects it) opens as itself, also offline. `index.html`, which is not precached (the host
-  redirects it to the folder), and any address without a copy get the cached `./`, as on `main`. A navigation to
-  another precached file (a data file, `set-format.txt`) shows that file; `main` answered it with the app. `sw.js`
-  is not precached, so a navigation to it gets the cached `./`, as on `main`.
+- The service worker answers a navigation with the cached copy of what it asks for, else the cached `./`, else the
+  network (The switch, below). A navigation to another precached file (a data file, `set-format.txt`) shows that
+  file; `main` answered it with the app. `index.html`, which is not precached (the host redirects it to the
+  folder), `sw.js`, which is not precached either, and any other address get the cached `./`, as on `main`.
 - The focus: where `app.js` drew the screen again after a tap or a key (its `render`, `renderWordList`,
   `renderSets`), its new markup had no focus. Svelte keeps the controls in place, so after each such command the
   control that has the focus in the bars or the view lets go of it (`dropFocus` in `src/ui/actions/focus.ts`), also
@@ -222,8 +221,28 @@ Beyond that:
   goes; a search typed (waiting 150 ms) at a click or the browser's back. `app.js` sent neither early: its timers
   acted when their time was up, whatever happened meanwhile, and its screen was drawn anew after them. Only the order
   within those 200 ms differs, which nobody sees; the toast's undo is the exception that waits, as on `app.js`. The
-  browser test checks the send at the press on `next.html` only (Decision 11 of the phase-6 plan).
+  browser test checks the send at the press in the app only (Decision 11 of the phase-6 plan).
 - After a swipe's action or its undo deep in the word list, the list stays where it was. `app.js` drew the list
   anew, and the rows above the view took the 77 px placeholder size of `content-visibility` instead of their real
   64 px, so the list in view jumped down by 13 px for each row above it. The jump is not copied; the owner accepted
   this on 2026-12-06 (`words-swipe-deep#1` in `tools/parity.ts`).
+
+## The switch
+
+Phase 7 made the Svelte page the app: `index.html` at the repository root, the manifest and the icons in `public/`
+(the same URLs), the service worker's template in `tools/sw.template.js`. The old `app/` is gone.
+
+- A navigation inside the service worker's scope gets the cached copy of what it asks for (`ignoreSearch`,
+  `ignoreVary`), else the cached `./`, else the network. The rule written for a second page is gone: the lookup as
+  `x.html` and the unwrapping of a copy that came through the host's redirect. No precached file is fetched
+  through a redirect now: `index.html` is not precached, `./` is.
+- `next.html`, the address of the new page during the rewrite, has no code of its own. It was never deployed, only
+  served from branch builds on other ports. Under the service worker it opens the app, as any unknown address does;
+  without one the host answers 404, as for any unknown address. The browser test checks `next.html` and `next`,
+  online and offline.
+- `make upgrade` (`tools/e2e_upgrade.mjs`) installs `main`'s build in fresh profiles with the stored progress and
+  an added set, switches the test server to the new build at the same address and checks three cases: the app open
+  across the deploy (`open`), opened anew after it (`cold`), and opened anew after every page of it was closed while
+  the new version waited (`killed`). After the update the new page runs, one cache is left, every stored `da1:` key
+  is unchanged, the added set is listed, the stored days and settings show, Settings shows the new version, and the
+  app starts offline.

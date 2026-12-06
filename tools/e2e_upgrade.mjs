@@ -2,10 +2,10 @@
 // another build at the same address, as the owner's phone does after a deploy.
 // Usage: node --import ./tools/ts-register.mjs tools/e2e_upgrade.mjs <from-web> <to-web> <out> <port>
 //   (or `make upgrade WEB=<dir>`: from main's build, `make main-app`, to the build in <dir>)
-// One test server at http://127.0.0.1:<port>/ serves <from-web> as the host serves it (serveFile), then, at the
-// deploy, <to-web> at the same URLs. Two fresh profiles (cases), each with the app of <from-web> installed (its
-// service worker in control, its one cache), the stored progress of tools/fixtures/progress-v2.json and the owner's
-// lessons set added through Sets' link field (sets/artsiom-a1-lessons.json, which both builds must have):
+// One test server at http://127.0.0.1:<port>/ serves <from-web> as the host serves it (serveFile), then, at the deploy,
+// <to-web> at the same URLs. Three fresh profiles (cases: open, cold, killed), each with the app of <from-web>
+// installed (its service worker in control, its one cache), the stored progress of tools/fixtures/progress-v2.json and
+// the owner's lessons set added through Sets' link field (sets/artsiom-a1-lessons.json, which both builds must have):
 // - open: the app stays open across the deploy; the foreground check (as tools/e2e.mjs triggers it) finds the new
 //   version, the banner shows, its button reloads the page.
 // - cold: the app is closed at the deploy and opened anew (a tap on the home-screen icon): the old service worker

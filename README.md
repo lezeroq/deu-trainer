@@ -61,12 +61,13 @@ Chrome are only needed for linting and the end-to-end test.
 
 ```sh
 make setup      # once: npm ci and uv sync (linters, formatters, the e2e driver)
-make            # build dist/deu-trainer/ from app/ and data/
+make            # build dist/deu-trainer/ from index.html, src/ and data/
 make serve      # http://127.0.0.1:8789/deu-trainer/ (add ?debug for the test helpers)
 make typecheck  # type-check the TypeScript and Svelte code (part of make check)
 make check      # lint, type check, unit tests and data validators; run it before every commit
 make e2e        # click through every screen in headless Chrome, screenshots in build/e2e/
-make parity WEB=<dir>  # compare next.html of the build in <dir> with main's app, screen by screen: build/parity/
+make upgrade WEB=<dir> # install main's app, then update it to the build in <dir> as a phone does: build/upgrade/
+make parity WEB=<dir>  # compare the app of the build in <dir> with main's app, screen by screen: build/parity/
 make simulate   # play a virtual learner against the engine and print the queue numbers
 make check-sets # check your own sets in sets/ with the app's set check
 ```
