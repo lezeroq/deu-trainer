@@ -1540,7 +1540,7 @@ await click('[data-act="close-word"]');
   await swipeRow(other, -130);
   check((await offset(other)) === "translateX(-96px)", "swipe: open again");
   await page.evaluate(() => window.scrollBy(0, 120));
-  await sleep(350);
+  await until(async () => (await offset(other)) === "");
   check((await offset(other)) === "", "swipe: a scroll of the list closes the open row");
   // a search typed (no tap) draws the list anew, as app.js's renderWordList: an open row is closed, also when the
   // search takes it out of the list and back. At the top of the list, so the search moves no scroll (a scroll
@@ -1554,11 +1554,11 @@ await click('[data-act="close-word"]');
     const rowIds = () => page.$$eval(".wrow", (els) => els.map((el) => el.dataset.id).join());
     const listBefore = await rowIds();
     // the keys typed, then the list's redraw 150 ms after the last one: until `drawn` holds, which only the redraw
-    // can make true (the open row closed, or gone, or the whole list back)
+    // can make true (the open row closed, or gone, or the whole list back); whether it did
     const type = async (keys, drawn) => {
       await page.focus("#word-search");
       for (const k of keys) await (k.length === 1 ? page.keyboard.type(k) : page.keyboard.press(k));
-      await until(drawn);
+      return until(drawn);
     };
     const listBack = async () => (await rowIds()) === listBefore;
     await swipeRow(typedRow, -130);
@@ -1568,7 +1568,7 @@ await click('[data-act="close-word"]');
       (await scrollY()) === 0 && (await exists(row(typedRow))) && (await closed()),
       "swipe: a search typed that keeps the open row closes it",
     );
-    await type(Array(4).fill("Backspace"), listBack);
+    check(await type(Array(4).fill("Backspace"), listBack), "swipe: … the search taken back, the whole list is back");
     await swipeRow(typedRow, -130);
     // another word of the list (plain letters) that the open row's word and gloss do not contain: the list stays,
     // with that word, and the open row leaves it
@@ -1629,13 +1629,13 @@ await click('[data-act="close-word"]');
     await page.mouse.down();
     for (let i = 1; i <= 10; i++) await page.mouse.move(b.x + b.width - 30 - 13 * i, y);
     await page.mouse.up();
-    await sleep(350);
+    await until(async () => (await offset(tapped)) === "translateX(-96px)");
     check(
       (await offset(tapped)) === "translateX(-96px)" && !(await exists(".wcard")),
       "swipe: a mouse drag opens the row and does not open the word",
     );
     await page.mouse.click(b.x + 60, y);
-    await sleep(350);
+    await until(async () => (await offset(tapped)) === "");
     check((await offset(tapped)) === "" && !(await exists(".wcard")), "swipe: a click on the open row closes it");
   }
 
@@ -1657,7 +1657,7 @@ await click('[data-act="close-word"]');
   check(await exists(`${resetBtn}.full`), "swipe: past half the row the button fills it");
   await shot("words-swipe-full");
   await page.touchscreen.touchEnd();
-  await sleep(450);
+  await until(async () => (await progressOf(learned)) === null);
   check((await progressOf(learned)) === null, "swipe: letting go there makes the word new at once");
   await page.waitForSelector('#toast.show [data-act="undo-reset"]');
   check(
@@ -1673,7 +1673,7 @@ await click('[data-act="close-word"]');
   await swipeRow(learned, 300, { end: false });
   await page.touchscreen.touchEnd();
   await click('[data-act="go"][data-tab="learn"]');
-  await sleep(400);
+  await until(async () => (await progressOf(learned)) === null);
   check((await progressOf(learned)) === null, "swipe: leaving the screen as the row slides out still acts");
   if (await page.$('#toast.show [data-act="undo-reset"]')) await click('#toast [data-act="undo-reset"]');
   check(JSON.stringify(await progressOf(learned)) === learnedBefore, "swipe: … and its undo puts it back");
