@@ -1,6 +1,7 @@
 # Architecture: the app in Svelte 5 and TypeScript
 
-Status: done on the branch `lezeroq/YOLO-svelte-typescript` and ready to merge into `main`, awaiting the owner's go.
+Status: done. The owner gave the go and the branch `lezeroq/YOLO-svelte-typescript` was merged into `main` on
+2026-12-06, which deploys it.
 
 ## Why
 
@@ -369,7 +370,7 @@ over to the branch by hand, into the `.ts` file for a moved module.
    `main` is the app, so it would compare the app with itself). After that `make e2e-run` gave 158 screenshots
    with no problems, and `make upgrade` from `origin/main`'s build (747034c019, the version the site serves) three
    cases with no problems.
-   Left before the merge: the owner's go, and the merge, which deploys.
+   The owner gave the go and the branch was merged into `main` on 2026-12-06, which deploys it.
    Left after the switch:
    - `tools/deploy/test-needs-deploy.sh` still names `app/index.html` and `app/js/app.js`. They are arbitrary file
      names in a scratch repository, so the test stays correct; `tools/deploy/` changes only with the lead.

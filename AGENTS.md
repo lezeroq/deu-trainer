@@ -208,6 +208,7 @@ make format     # black, isort, eslint --fix, prettier
   the lessons goes live.
 - Never commit `build/` or `dist/`.
 - Run `make upgrade WEB=<dir>` before a merge that changes `index.html`, `public/`, `tools/sw.template.js`,
-  `vite.config.ts` or `tools/build_app.py`: it updates the installed app phones run (`main`) to the build.
+  `vite.config.ts`, `tools/build_app.py`, `package.json` or `package-lock.json` (a dependency change can change the
+  build): it updates the installed app phones run (`main`) to the build.
 - `app.js` in a comment means the old interface, before the switch to Svelte (`main` at `3c79001`), the
   reference that the screens were written against.

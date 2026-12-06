@@ -1,6 +1,6 @@
 // ?debug: the `da1` helpers with app.js's names, arguments and results (Decision 16 of the phase-4 plan). main.ts
-// sets `window.da1` to them on index.html?debug, so the browser test reads the app and main's app.js through the
-// same helpers.
+// sets `window.da1` to them on index.html?debug, so the browser test reads the app through app.js's helper
+// names.
 import type { Stored } from "../data/store.ts";
 import * as E from "../domain/engine.ts";
 import * as X from "../domain/exercises.ts";
