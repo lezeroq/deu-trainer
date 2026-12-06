@@ -225,7 +225,8 @@ every screenshot). Beyond that:
 - After a swipe's action or its undo deep in the word list, the list stays where it was. `app.js` drew the list
   anew, and the rows above the view took the 77 px placeholder size of `content-visibility` instead of their real
   64 px, so the list in view jumped down by 13 px for each row above it. The jump is not copied; the owner accepted
-  this on 2026-12-06 (`words-swipe-deep#1` in `tools/parity.ts`).
+  this on 2026-12-06 (`words-swipe-deep#1` in phase 6's comparison with `main`); the browser test checks that the
+  row in the middle of the view stays where it was.
 
 ## The switch
 

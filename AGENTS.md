@@ -86,11 +86,9 @@ The lead reviews every result before it goes live and sends it back to the same 
 | `tools/lint_guards.test.ts`                             | Tests that the ESLint rules for `src/` reject what they must                                                     |
 | `tools/node_hook.test.ts`                               | Tests that every Node script of `tools/` runs through the `.ts` hook                                             |
 | `tools/simulate.mjs`                                    | Virtual learner against the engine and the built sets (`make simulate`)                                          |
-| `tools/e2e.mjs`                                         | Headless Chrome through every screen, light and dark: the app, or `main`'s with `E2E_REF=1` (`make parity`)      |
+| `tools/e2e.mjs`                                         | Headless Chrome through every screen, light and dark, an accessibility audit at each screenshot                  |
 | `tools/e2e_lib.mjs`                                     | What the browser tests share: the host's serving (`serveFile`), `testServer`, the frozen clock, the problems     |
-| `tools/e2e_upgrade.mjs`                                 | `main`'s installed app updated to a build: three cases, open, cold and killed (`make upgrade`)                   |
-| `tools/parity.ts`, `tools/parity.test.ts`               | The comparison with `main`: shot keys, pixels or layout, text masks, `ACCEPTED`, and its test                    |
-| `tools/e2e_parity.mjs`                                  | Compares a run of the browser test on `main`'s build with one on the app: `build/parity/` (`make parity`)        |
+| `tools/e2e_upgrade.mjs`                                 | The installed app phones run updated to a build: three cases, open, cold and killed (`make upgrade`)             |
 | `tools/render_icons.mjs`                                | PNG icons from `public/icons/icon.svg` and `assets/icon-square.svg` (`make icons`)                               |
 | `assets/icon-square.svg`                                | The full-bleed icon source: the maskable and the Apple touch icon (not built)                                    |
 | `tools/verbs_pdf.mjs`                                   | A printable list (PDF) of the verbs of a set file, classified as the app does                                    |
@@ -125,9 +123,8 @@ make typecheck  # tsc on both tsconfigs + svelte-check (part of make lint and ma
 make check      # lint, type check, unit tests, data validators; run before every commit
 make e2e        # build, then the app in headless Chrome: screenshots in build/e2e/ (CHROME=/path/to/chrome)
 make e2e-run WEB=<dir>   # the same against a build in <dir>/deu-trainer, without building (no deploy)
-make main-app   # main's app (what phones run), built from a detached worktree into build/main/deu-trainer
-make upgrade WEB=<dir>   # main-app, then main's installed app updated to the build in <dir> as a phone does
-make parity WEB=<dir>    # until the merge: main-app, then the browser test on it and on <dir>, compared: build/parity/
+make main-app   # the app phones run (MAIN_REF, default main), built from a detached worktree into build/main/
+make upgrade WEB=<dir>   # main-app, then that installed app updated to the build in <dir> as a phone does
 make check-sets # the app's set check on sets/*.json
 make validate   # word list, glosses, forms, conj, sentences and translations (part of make check)
 make deploy-dry-run  # build into build/deploy/site/ + wrangler deploy --dry-run (no token needed)
@@ -211,6 +208,6 @@ make format     # black, isort, eslint --fix, prettier
   the lessons goes live.
 - Never commit `build/` or `dist/`.
 - Run `make upgrade WEB=<dir>` before a merge that changes `index.html`, `public/`, `tools/sw.template.js`,
-  `vite.config.ts` or `tools/build_app.py`: it updates `main`'s installed app (what phones run) to the build.
-- `app.js` in a comment means `main`'s interface before the switch to Svelte (`3c79001`), the reference that
-  the screens were written against.
+  `vite.config.ts` or `tools/build_app.py`: it updates the installed app phones run (`main`) to the build.
+- `app.js` in a comment means the old interface, before the switch to Svelte (`main` at `3c79001`), the
+  reference that the screens were written against.

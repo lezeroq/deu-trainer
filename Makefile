@@ -6,7 +6,7 @@ UV ?= uv
 PORT ?= 8789
 # the build the e2e test runs against: `make e2e-run WEB=<dir>` after `python3 tools/build_app.py <dir>/deu-trainer`
 WEB ?= dist
-# what `make main-app` builds: main's app, unchanged, the reference of the parity comparison
+# what `make main-app` builds: the app phones run, unchanged, which `make upgrade` installs first
 MAIN_REF ?= main
 # every Node script of tools/ runs through the .ts hook (tools/ts-hooks.mjs), so it may import src/**/*.ts on any
 # Node 22: Ubuntu's node cannot strip types (docs/design/IMPLEMENTATION.md). The path is absolute: it works from
@@ -16,8 +16,8 @@ PYFILES := tools/build_app.py tools/test_build_app.py tools/build_lessons.py too
 	tools/validate_words.py tools/fsrs_vectors.py tools/deploy/test_workflow.py
 
 .DEFAULT_GOAL := app
-.PHONY: app setup lint typecheck format test validate simulate check check-sets serve e2e e2e-run main-app parity \
-	upgrade icons clean help
+.PHONY: app setup lint typecheck format test validate simulate check check-sets serve e2e e2e-run main-app upgrade \
+	icons clean help
 
 help:  ## list the targets
 	@grep -E '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | sed 's/:.*## /\t/' | expand -t 12
@@ -80,7 +80,7 @@ e2e-run:  ## click through the app of the build in $(WEB) without building (port
 # build passed or not (the recipe keeps the build's exit status). The worktree gets a link to the repository's
 # node_modules (when there is one and the worktree has none), for a $(MAIN_REF) whose build runs Vite; the link is
 # removed before the worktree, so nothing follows it.
-main-app:  ## build $(MAIN_REF)'s app, unchanged, into build/main/deu-trainer (the reference of the parity comparison)
+main-app:  ## build $(MAIN_REF)'s app, unchanged, into build/main/deu-trainer (what make upgrade installs first)
 	if [ -L build/main-src/node_modules ]; then rm build/main-src/node_modules; fi
 	git worktree remove --force build/main-src 2>/dev/null || true
 	rm -rf build/main-src
@@ -99,16 +99,6 @@ main-app:  ## build $(MAIN_REF)'s app, unchanged, into build/main/deu-trainer (t
 # opened anew after every page of it closed while the new version waited
 upgrade: main-app  ## install main's app, then update it to the build in $(WEB) as a phone does (banner, reload, cache, progress, offline)
 	$(NODE) tools/e2e_upgrade.mjs build/main $(WEB) build/upgrade $(PORT)
-
-# The parity comparison (tools/e2e_parity.mjs): main's build and the app of the build in $(WEB), each run once
-# with still screenshots (E2E_STILL), main's as the reference run (E2E_REF); the report in build/parity/report.md.
-# The comparison runs also when the app's run fails a check (each problem of one run only is a difference in the
-# report); the target exits with the worse of the two statuses.
-parity: main-app  ## compare the app of the build in $(WEB) with $(MAIN_REF)'s app: pixels, layout, texts, checks
-	E2E_REF=1 E2E_STILL=1 $(NODE) tools/e2e.mjs build/main build/parity/main $(PORT)
-	status=0; E2E_STILL=1 $(NODE) tools/e2e.mjs $(WEB) build/parity/next $(PORT) || status=$$?; \
-		PARITY_MAIN=$$(git rev-parse $(MAIN_REF)) $(NODE) tools/e2e_parity.mjs build/parity/main build/parity/next \
-		build/parity; s2=$$?; exit $$((status > s2 ? status : s2))
 
 icons:  ## render the PNG icons from public/icons/icon.svg and assets/icon-square.svg
 	$(NODE) tools/render_icons.mjs

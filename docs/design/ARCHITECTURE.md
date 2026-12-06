@@ -1,6 +1,6 @@
 # Architecture: the app in Svelte 5 and TypeScript
 
-Status: complete on the branch `lezeroq/YOLO-svelte-typescript`; it is merged into `main` once the owner gives the go.
+Status: done on the branch `lezeroq/YOLO-svelte-typescript` and ready to merge into `main`, awaiting the owner's go.
 
 ## Why
 
@@ -161,6 +161,8 @@ Proof of parity:
   difference does. The report is `build/parity/report.md`, with the two images side by side for each difference.
 - Two runs of the same build give byte-identical screenshots and records, so a difference is the app's, not the
   test's.
+- `make parity` and its tools were retired before the merge (phase 7): after it `main` is the new app, so the
+  comparison would compare the app with itself. Phase 6's and phase 7's commits hold them.
 
 ## Build
 
@@ -360,12 +362,14 @@ over to the branch by hand, into the `.ts` file for a moved module.
    the stored progress and an added set, switches the server to the new build and checks three cases: the app open
    across the deploy, opened anew after it, and opened anew after every page of it was closed (`open`, `cold`,
    `killed`). In each the new page runs with one cache, the progress byte for byte, the added set, the new version
-   and an offline start. The last runs: `make e2e-run` 158 screenshots with no problems, `make parity` 158 shots by
-   pixels with 0 open and 14 accepted, `make upgrade` three cases with no problems. AGENTS.md, README.md,
-   IMPLEMENTATION.md and DESIGN describe the new layout.
-   Left before the merge: Task 6 of the phase-7 plan brings the branch up to date with `main`, runs everything once
-   more and retires `make parity` (after the merge `main` is the app, so it would compare the app with itself); then
-   the owner's go, and the merge, which deploys.
+   and an offline start. AGENTS.md, README.md, IMPLEMENTATION.md and DESIGN describe the new layout.
+   Task 6 of the phase-7 plan (`docs/design/plans/2026-12-06-phase-7-switch.md`) found no commit on `main` past the
+   branch point, so nothing was carried over. Its last runs: `make parity` three times in a row, each 158 shots by
+   pixels with 0 open, 14 accepted, 0 for the owner and 0 stale; then `make parity` was retired (after the merge
+   `main` is the app, so it would compare the app with itself). After that `make e2e-run` gave 158 screenshots
+   with no problems, and `make upgrade` from `origin/main`'s build (747034c019, the version the site serves) three
+   cases with no problems.
+   Left before the merge: the owner's go, and the merge, which deploys.
    Left after the switch:
    - `tools/deploy/test-needs-deploy.sh` still names `app/index.html` and `app/js/app.js`. They are arbitrary file
      names in a scratch repository, so the test stays correct; `tools/deploy/` changes only with the lead.

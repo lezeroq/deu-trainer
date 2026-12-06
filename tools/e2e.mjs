@@ -1,12 +1,9 @@
 // End-to-end test: drives the built app in headless Chrome at phone size (390×844), light and dark.
 // Usage: node --import ./tools/ts-register.mjs tools/e2e.mjs [web-dir] [screenshot-dir] [port]
 //   (or `make e2e`, which builds dist/ first; `make e2e-run WEB=<dir>` tests another build)
-// The build has one page, the folder (index.html), and the test opens it. A run is of the app of the build (NEW:
-// `make e2e-run`, and so CI) or, with E2E_REF=1, the reference run on main's build, whose page is main's app.js
-// (below). The run is told by E2E_REF and by the build: E2E_REF=1 must go with a build whose index.html loads
-// js/app.js (main's), and its absence with any other build, else the test refuses to start. A run of the app
-// (NEW) also runs an accessibility audit at each screenshot (a11yProblems), and the end of the run checks that
-// every screenshot had it.
+// The build has one page, the folder (index.html), and the test opens it (`make e2e-run`, and so CI). Besides its
+// checks, the run makes an accessibility audit at each screenshot (a11yProblems), and its end checks that every
+// screenshot had it.
 // It serves <web-dir> itself at http://127.0.0.1:<port>/ (default dist, 8789), with a word set file at
 // deu-trainer/sets/e2e-kurs.json whose content the test changes, and a second, cross-origin server at <port>+1. The
 // offline checks take the server off the network too (testServer): only what the service worker cached answers.
@@ -15,13 +12,9 @@
 // Every page the test opens is the same in every run (`prepare`): `new Date()` and `Date.now()` are frozen at
 // E2E_NOW (default 2026-11-28T10:00:00+01:00), Math.random is mulberry32 seeded with E2E_SEED (default 1, again from
 // the seed in every new document), the time zone is E2E_TZ (default Europe/Berlin). E2E_STILL=1 also turns motion
-// off (prefers-reduced-motion) and hides the caret, for screenshots compared pixel by pixel.
-// The reference run: E2E_REF=1 against main's build (`make main-app`), as `make parity` runs it. The checks of the
-// app only are skipped, and a failed check does not fail the exit status (only a crash does).
-// Each run writes into <screenshot-dir> the screenshots, texts.json (the visible text at each one), layout.json (the
-// boxes of the visible elements, the rectangles that show the version and the version itself, at each one),
-// problems.json and da1.json (the readings of every ?debug helper, `dump`); `make parity` (tools/e2e_parity.mjs)
-// compares the reference run's with the app's.
+// off (prefers-reduced-motion) and hides the caret, so that two runs of one build give the same screenshots.
+// Each run writes into <screenshot-dir> the screenshots and texts.json (the visible text at each one). The exit status
+// is 1 on any problem: a failed check, a console or page error, an HTTP error, a failed request (offline excluded).
 //
 // The app is opened with ?debug, which exposes window.da1 (jump a word to a level, shift the clock, fake
 // history, read the current exercise) so that every level can be reached and answered on purpose.
@@ -42,22 +35,8 @@ const NOW = Date.parse(process.env.E2E_NOW || "2026-11-28T10:00:00+01:00");
 const SEED = +(process.env.E2E_SEED || 1);
 const TZ = process.env.E2E_TZ || "Europe/Berlin";
 const STILL = process.env.E2E_STILL === "1";
-const REF = process.env.E2E_REF === "1";
-// every run but the reference run is of the app of the build: its own checks key on this
-const NEW = !REF;
 if (Number.isNaN(NOW) || !Number.isInteger(SEED)) throw new Error("E2E_NOW must be a date-time, E2E_SEED an integer");
-// main's build: its index.html has the module script js/app.js (the branch's page never had); the reference run
-// needs it, and the run of the app must not have it
-const MAIN_BUILD = (
-  fs.readFileSync(path.join(WEB, "deu-trainer/index.html"), "utf8").match(/<script\b[^>]*>/g) || []
-).some((tag) => /\stype="module"/.test(tag) && /\ssrc="(?:[^"]*\/)?js\/app\.js"/.test(tag));
-if (MAIN_BUILD !== REF)
-  throw new Error(
-    MAIN_BUILD
-      ? `${WEB} is main's build (index.html loads js/app.js): it needs the reference run, E2E_REF=1`
-      : `${WEB} is not main's build (index.html does not load js/app.js): it needs a run without E2E_REF`,
-  );
-// the build's version: the elements that show it are masked in the pixel comparison (layout.json)
+// the build's version: the update section serves the build as a new version of it (`served.bump`)
 const VERSION = /VERSION = "([^"]+)"/.exec(fs.readFileSync(path.join(WEB, "deu-trainer/js/version.js"), "utf8"))[1];
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
@@ -183,7 +162,7 @@ const until = async (ready, ms = 5000) => {
   return true;
 };
 
-// What a run of the new page checks at every screenshot, in the page (Decision 13 of the phase-5 plan): every button,
+// What the run checks at every screenshot, in the page (Decision 13 of the phase-5 plan): every button,
 // link and field has an accessible name; every element with an action is a button (or hidden from assistive
 // technology); no positive tabindex; every icon is hidden; the view is main#view. Each problem is a line.
 function a11yProblems() {
@@ -226,68 +205,15 @@ function a11yProblems() {
   return bad;
 }
 
-// The layout at a screenshot, in the page: every visible element of the body (a client rect that is not empty, not
-// `visibility: hidden`) outside svg, script, style, noscript and a toast that has gone (opacity 0, as the text leaves
-// it out), in document order, as its key (tag#id.class[data-act="…"], the classes sorted), its text (trimmed, 80
-// characters) and its box; and the rectangles of the version's glyphs (`version` in an element's own text; a suffix
-// such as "-2" stays outside), masked in the pixel comparison. Boxes and masks in page coordinates, whole pixels
-// (masks rounded outward); `scrollX`/`scrollY` say where a viewport shot's image starts (a full-page one at 0).
-function layoutOf(version) {
-  const box = (r) => ({
-    x: Math.round(r.left + scrollX),
-    y: Math.round(r.top + scrollY),
-    w: Math.round(r.width),
-    h: Math.round(r.height),
-  });
-  const outward = (r) => {
-    const x = Math.floor(r.left + scrollX);
-    const y = Math.floor(r.top + scrollY);
-    return { x, y, w: Math.ceil(r.right + scrollX) - x, h: Math.ceil(r.bottom + scrollY) - y };
-  };
-  const visible = (el) => {
-    const r = el.getBoundingClientRect();
-    return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden";
-  };
-  const keyOf = (el) =>
-    el.tagName.toLowerCase() +
-    (el.id ? "#" + el.id : "") +
-    [...el.classList]
-      .sort()
-      .map((c) => "." + c)
-      .join("") +
-    (el.dataset?.act ? `[data-act="${el.dataset.act}"]` : "");
-  const boxes = [];
-  const masks = [];
-  for (const el of document.body.querySelectorAll("*")) {
-    if (el.closest("svg, script, style, noscript, #toast:not(.show)") || !visible(el)) continue;
-    boxes.push({ key: keyOf(el), text: el.textContent.trim().slice(0, 80), ...box(el.getBoundingClientRect()) });
-    for (const t of el.childNodes) {
-      const at = t.nodeType === Node.TEXT_NODE ? t.data.indexOf(version) : -1;
-      if (at < 0) continue;
-      const range = document.createRange();
-      range.setStart(t, at);
-      range.setEnd(t, at + version.length);
-      for (const r of range.getClientRects()) masks.push(outward(r));
-    }
-  }
-  return { scrollX: Math.round(scrollX), scrollY: Math.round(scrollY), boxes, masks };
-}
-
 let n = 0;
-// The visible text of the page at each screenshot, by "<name>#<k>" (the k-th shot of that name), compared with the
-// reference run's by `make parity`; its layout (layoutOf) under the same key. `p` is the main page unless another
-// page (a fresh profile) is shot.
+// The visible text of the page at each screenshot, by "<name>#<k>" (the k-th shot of that name). `p` is the main
+// page unless another page (a fresh profile) is shot.
 const texts = {};
-const layouts = {};
 const shots = {};
-// The ?debug readings of `dump`, by "<label>#<k>/<what>" (the k-th dump of that label), each a JSON text.
-const da1Dumps = {};
-const dumps = {};
-// On the new page, the accessibility audit of `p` as it is shown (a11yProblems), its problems under `name`; the
-// screenshots audited, which the end of the run checks against the screenshots taken.
+// The accessibility audit of `p` as it is shown (a11yProblems), its problems under `name`; the screenshots audited,
+// which the end of the run checks against the screenshots taken.
 let audited = 0;
 const audit = async (name, p) => {
-  if (!NEW) return;
   for (const a of await p.evaluate(a11yProblems)) problems.push(`a11y (${name}): ${a}`);
   audited++;
 };
@@ -311,7 +237,6 @@ const shot = async (name, full = false, p = page) => {
     else if (gone) gone.setAttribute("style", style);
     return visible;
   });
-  layouts[`${name}#${shots[name]}`] = { full, version: VERSION, ...(await p.evaluate(layoutOf, VERSION)) };
   await audit(name, p);
 };
 const click = async (sel) => {
@@ -324,22 +249,17 @@ const check = (cond, msg) => {
   if (!cond) problems.push("check failed: " + msg);
   else console.log("ok  " + msg);
 };
-// The end of the run: the problems found and the number of screenshots; the exit code says whether there were any
-// (with E2E_REF it is 0: the reference run records its problems, `make parity` compares them). The ?debug readings
-// (`dump`) go to da1.json, which `make parity` compares key by key.
+// The end of the run: the problems found and the number of screenshots; the exit code says whether there were any.
 async function finish() {
-  if (NEW) check(n > 0 && audited === n, `every screenshot was audited for accessibility (${audited} of ${n})`);
+  check(n > 0 && audited === n, `every screenshot was audited for accessibility (${audited} of ${n})`);
   fs.writeFileSync(`${OUT}/texts.json`, JSON.stringify(texts, null, 1) + "\n");
-  fs.writeFileSync(`${OUT}/layout.json`, JSON.stringify(layouts, null, 1) + "\n");
-  fs.writeFileSync(`${OUT}/da1.json`, JSON.stringify(da1Dumps, null, 1) + "\n");
   await browser.close();
   server.close();
   crossServer.close();
   const real = problems.filter((p) => !(p.startsWith("requestfailed") && p.includes("offline")));
-  fs.writeFileSync(`${OUT}/problems.json`, JSON.stringify(real, null, 1) + "\n");
   console.log(real.length ? "\nPROBLEMS:\n" + real.join("\n") : "\nno problems");
   console.log(`${n} screenshots in ${OUT}`);
-  process.exit(real.length && !REF ? 1 : 0);
+  process.exit(real.length ? 1 : 0);
 }
 // Settings, then a theme ("dark" or "system").
 async function pickTheme(v) {
@@ -1717,7 +1637,7 @@ await click('[data-act="close-word"]');
   // elsewhere sends the waiting action at once, before the finger lifts or any click comes. Read in the page as the
   // press starts (window, capturing) and once the page's listeners have had it (window, bubbling); again when the
   // swipe's timer came first (a slow machine).
-  if (NEW) {
+  {
     const tabBox = await (await page.$('[data-act="go"][data-tab="learn"]')).boundingBox();
     let press = null;
     for (let i = 0; i < 3 && !press?.waiting; i++) {
@@ -1787,8 +1707,9 @@ await click('[data-act="close-word"]');
 
   // A full swipe deep in the list (all words, scrolled well down): app.js drew the list anew, and the rows above
   // the viewport, never drawn since, took the placeholder height of `content-visibility` instead of the height
-  // Chrome had remembered, so what was in view moved down; the new page keeps the rows (for the owner, ACCEPTED), and
-  // its run checks that: the row in the middle of the view before the swipe's action is the one after it.
+  // Chrome had remembered, so what was in view moved down; the new page keeps the rows (the owner accepted it), and
+  // the run checks that: the row in the middle of the view before the swipe's action is the one after it, where it
+  // was.
   {
     await setFilter("all");
     await setSearch("");
@@ -1801,7 +1722,7 @@ await click('[data-act="close-word"]');
     await swipeRow(deep, 300);
     await page.waitForSelector('#toast.show [data-act="undo-reset"]');
     check((await progressOf(deep)) === null, "swipe: a full swipe right deep in the list makes the word new");
-    if (NEW) {
+    {
       // the same row, and where it was to the pixel: a shift by less than a row leaves the same row in the middle
       const middle = await rowAtMiddle();
       const top = await topOf(deep);
@@ -3505,74 +3426,9 @@ const helperNames = (names, more) => {
   const want = [...HELPERS, ...more];
   return { extra: names.filter((k) => !want.includes(k)).sort(), missing: want.filter((k) => !names.includes(k)) };
 };
-// Every reading helper of `p`'s da1, in full, as JSON text, under "<label>#<k>/<what>" in da1.json: the helpers'
-// names, `state`, the lists, the clock's day, the exercise and the peek on the screen, the forms of the first verb
-// with forms and of the first noun of the order, a tapped word's lookup for a form, a plural and a word that is none,
-// a word by id and an id that is none, the update checks and the export.
-async function dump(p, label) {
-  const k = (dumps[label] = (dumps[label] || 0) + 1);
-  const read = await p.evaluate(() => {
-    const da1 = window.da1;
-    const verb = da1.words().find((w) => w.conj)?.id;
-    const noun = da1.order().find((id) => da1.byId(id)?.pos === "noun");
-    // The exercise with its fields in sorted order and without what the new page's run holds beyond app.js's
-    // (docs/design/IMPLEMENTATION.md, "The app layer"): `typed` while it is null, and a sentence's `text` and `ru`
-    // while they are its example and that example's translation. Anything else in them is compared.
-    const sorted = (v) =>
-      Array.isArray(v)
-        ? v.map(sorted)
-        : v && typeof v === "object"
-          ? Object.fromEntries(
-              Object.keys(v)
-                .sort()
-                .map((k) => [k, sorted(v[k])]),
-            )
-          : v;
-    const exercise = (ex) => {
-      if (!ex) return ex;
-      const { typed, sentence, ...rest } = ex;
-      if (typed !== null) rest.typed = typed;
-      if (!sentence) {
-        if (sentence !== undefined) rest.sentence = sentence;
-      } else {
-        const { text, ru, ...s } = sentence;
-        if (text !== da1.examples()[ex.id]?.[s.idx]) s.text = text;
-        if (ru !== undefined && ru !== (da1.translations()[ex.id]?.[s.idx] ?? null)) s.ru = ru;
-        rest.sentence = s;
-      }
-      return sorted(rest);
-    };
-    const reads = {
-      keys: () => Object.keys(da1).sort(),
-      state: () => da1.state,
-      words: () => da1.words(),
-      examples: () => da1.examples(),
-      translations: () => da1.translations(),
-      order: () => da1.order(),
-      sets: () => da1.sets(),
-      allLoaded: () => da1.allLoaded(),
-      today: () => da1.today(),
-      current: () => exercise(da1.current()),
-      peek: () => da1.peek(),
-      [`conj(${verb})`]: () => da1.conj(verb),
-      [`conj(${noun})`]: () => da1.conj(noun),
-      'lookup("ist")': () => da1.lookup("ist"),
-      'lookup("ging")': () => da1.lookup("ging"),
-      'lookup("Häuser")': () => da1.lookup("Häuser"),
-      'lookup("xyz")': () => da1.lookup("xyz"),
-      "byId(order()[0])": () => da1.byId(da1.order()[0]),
-      'byId("nope")': () => da1.byId("nope"),
-      updateChecks: () => da1.updateChecks(),
-      exportData: () => da1.exportData(),
-    };
-    return Object.entries(reads).map(([what, f]) => [what, JSON.stringify(f()) ?? "undefined"]);
-  });
-  for (const [what, v] of read) da1Dumps[`${label}#${k}/${what}`] = v;
-}
-
-// In a fresh profile with the stored progress of tools/fixtures/progress-v2.json: the helpers are there; every
-// reading helper once the sets have loaded, in an exercise and with a peek open; then each writing helper in turn,
-// each followed by a dump under its name and, where it shows, a screenshot. Then the day near midnight.
+// In a fresh profile with the stored progress of tools/fixtures/progress-v2.json: the helpers are there; the sets
+// load, an exercise and a peek open; then each writing helper in turn, followed where it shows by a screenshot. Then
+// the day near midnight.
 {
   const fixture = JSON.parse(fs.readFileSync(new URL("fixtures/progress-v2.json", import.meta.url)));
   const p = await freshProfile("?debug", fixture.localStorage, { welcome: "keep" });
@@ -3587,20 +3443,17 @@ async function dump(p, label) {
     HELPERS,
   );
   check(!lacking.length, `?debug: window.da1 has every helper of main${lacking.length ? ` (not ${lacking})` : ""}`);
-  // and nothing else: main's names exactly, the new page's two more (level, tryArt) on its run, so that the
-  // ACCEPTED entry of the dumps' key lists (tools/parity.ts) can cover no other name
+  // and nothing else: main's names exactly and the app's two more (level, tryArt)
   const names = await p.evaluate(() => Object.keys(window.da1));
-  const { extra, missing } = helperNames(names, NEW ? NEXT_HELPERS : []);
+  const { extra, missing } = helperNames(names, NEXT_HELPERS);
   check(
     !extra.length && !missing.length,
-    `?debug: window.da1 has no other helper${NEW ? " than main's, level and tryArt" : " than main's"}` +
+    "?debug: window.da1 has no other helper than main's, level and tryArt" +
       `${extra.length ? ` (also ${extra})` : ""}${missing.length ? ` (not ${missing})` : ""}`,
   );
   await p.waitForFunction(() => window.da1.allLoaded(), { timeout: 10000 });
-  await dump(p, "load");
   await go('[data-act="start"][data-mode="learn"]');
   await p.waitForFunction(() => window.da1.current());
-  await dump(p, "exercise");
   await go('[data-act="close-run"]');
   await p.waitForSelector('[data-act="start"][data-mode="learn"]');
   // a word with an example sentence at step 5: a gap in a sentence whose other words can be tapped
@@ -3610,24 +3463,19 @@ async function dump(p, label) {
   await p.waitForSelector(".exercise .tw:not(.none)");
   await go(".exercise .tw:not(.none)");
   await p.waitForSelector(".sheet.peek");
-  await dump(p, "peek");
   await go('.peek-top [data-act="peek-close"]');
   await go('[data-act="close-run"]');
   await p.waitForSelector(".kpis");
 
   const first = await p.evaluate(() => window.da1.order()[0]);
   await p.evaluate((id) => window.da1.setLevel(id, 5), first);
-  await dump(p, "setLevel");
   await shot("debug-setlevel", false, p);
   await p.evaluate((id) => window.da1.again(id), first);
-  await dump(p, "again");
   await p.evaluate(() => window.da1.shiftDays(1));
-  await dump(p, "shiftDays");
   await tab("settings", ".debug");
   await p.$eval(".debug", (el) => el.scrollIntoView({ block: "center" }));
   await shot("debug-shift", false, p);
   await p.evaluate(() => window.da1.restAll());
-  await dump(p, "restAll");
   await tab("learn", ".kpis");
   await shot("debug-rest", false, p);
   // two made-up translations, as the test's `injected`: the first two words of the order with an example
@@ -3644,7 +3492,6 @@ async function dump(p, label) {
     },
     [a, b],
   );
-  await dump(p, "setTranslations");
   await tab("words", "#word-search");
   await p.type("#word-search", await p.evaluate((id) => window.da1.byId(id).w, a));
   await p.waitForSelector(`[data-act="open-word"][data-id="${a}"]`);
@@ -3657,14 +3504,12 @@ async function dump(p, label) {
   await shot("debug-translations", false, p);
   await go('[data-act="close-word"]');
   await p.evaluate(() => window.da1.fakeHistory());
-  await dump(p, "fakeHistory");
   await tab("stats", ".bars");
   await shot("debug-history", false, p);
   await p.evaluate(() => {
     window.da1.updateChecks(61 * 60 * 1000);
     document.dispatchEvent(new Event("visibilitychange"));
   });
-  await dump(p, "updateChecks");
   await p.close();
 
   // "today" is the local day near midnight, Berlin time
@@ -3676,7 +3521,6 @@ async function dump(p, label) {
     await q.waitForFunction(() => window.da1.allLoaded(), { timeout: 10000 });
     const today = await q.evaluate(() => window.da1.today());
     check(today === day, `?debug: today is the local day ${label} midnight (${today})`);
-    await dump(q, `midnight-${label}`);
     await q.close();
   }
 }
@@ -3686,16 +3530,13 @@ async function dump(p, label) {
 // On the main page, which the service worker controls since the first start (Decision 6 of the phase-6 plan): the
 // install (one cache, holding every file of sw.js's list), every address of the app opened under it online and
 // offline, then a new version of the build (`served.bump`): the foreground check finds it, the banner shows, its
-// button reloads into the new version with the progress as it was, which starts offline. Both runs open the folder,
+// button reloads into the new version with the progress as it was, which starts offline. The run opens the folder,
 // index.html and the two addresses the new page had before the switch, each online and offline: the app opens under
 // the service worker at each, from the cached "./" where the build has no such file (Decision 2 of the phase-7
 // plan), and no 404 reaches the page (any HTTP error is a problem of the run).
-// The run of the app also checks that the folder and index.html are the new interface (its script /js/index-…), and
-// each run that the reload is its own page (the app's script, or main's js/app.js). The last section: `served.bump`
-// stays set.
+// The run also checks that the folder and index.html are the new interface (its script /js/index-…), and that the
+// reload is the same page. The last section: `served.bump` stays set.
 {
-  // a version in a message is the run's own: "<VERSION>", so both runs' messages are the same
-  const unversioned = (v) => String(v).replaceAll(VERSION, "<VERSION>");
   const list = JSON.parse(
     /const ASSETS = (\[[\s\S]*?\]);/.exec(fs.readFileSync(path.join(WEB, "deu-trainer/sw.js"), "utf8"))[1],
   ).map((u) => new URL(u, BASE).href);
@@ -3710,12 +3551,12 @@ async function dump(p, label) {
   check(
     JSON.stringify(cached.keys) === JSON.stringify(["da1-" + VERSION]) && !cached.missing.length,
     "the service worker installed one cache, da1-<VERSION>, with every file of its list " +
-      `(${unversioned(cached.keys)}${cached.missing.length ? `; not ${cached.missing}` : ""})`,
+      `(${cached.keys}${cached.missing.length ? `; not ${cached.missing}` : ""})`,
   );
 
-  // the module scripts of the page shown: /js/index-… the app's, js/app.js main's
+  // the module scripts of the page shown: /js/index-… the app's
   const scripts = () => page.$$eval('script[type="module"]', (els) => els.map((el) => el.src)).catch(() => []);
-  const ownScript = NEW ? "/js/index-" : "/js/app.js";
+  const ownScript = "/js/index-";
   // An address of the app: it opens, the service worker controls it and the home screen shows (Chrome's error page
   // has no navigator.serviceWorker); whether it did, and its scripts.
   const opens = async (at) => {
@@ -3738,8 +3579,7 @@ async function dump(p, label) {
       const r = await opens(at);
       const name = at || "the folder";
       check(r.app, `${name} opens the app under the service worker, ${how}`);
-      if (NEW)
-        check(r.app && r.scripts.some((s) => s.includes("/js/index-")), `… ${name} is the new interface, ${how}`);
+      check(r.app && r.scripts.some((s) => s.includes("/js/index-")), `… ${name} is the new interface, ${how}`);
     }
     for (const at of ["next.html", "next"]) {
       const r = await opens(at);
@@ -3798,7 +3638,7 @@ async function dump(p, label) {
       () => true,
       () => false,
     );
-  check(newCache, `the reload is the new version (${unversioned(await page.evaluate(() => caches.keys()))})`);
+  check(newCache, `the reload is the new version (${await page.evaluate(() => caches.keys())})`);
   check(
     (await scripts()).some((s) => s.includes(ownScript)),
     `… the same page (${ownScript})`,
@@ -3810,7 +3650,7 @@ async function dump(p, label) {
   await click('[data-act="go"][data-tab="settings"]');
   await page.waitForSelector(".about .mono");
   const about = await text(".about .mono");
-  check(about.includes(VERSION + "-2"), `Settings' about line shows the new version (${unversioned(about)})`);
+  check(about.includes(VERSION + "-2"), `Settings' about line shows the new version (${about})`);
   await page.$eval(".about", (el) => el.scrollIntoView({ block: "center" }));
   await shot("update-settings");
   await click('[data-act="go"][data-tab="learn"]');
