@@ -1,10 +1,12 @@
-// Checks word set files with the app's own check (app/js/sets.js), as the app does when a set is added.
-// Usage: node tools/check_sets.mjs <file.json>...   (`make check-sets` checks sets/*.json)
-// Prints one line per file (problems indented below it) and exits 1 if any file is rejected. Warnings (the file
-// loads) are printed too: unknown fields, and examples of a verb with forms whose marks spell none of its forms.
+// Checks word set files with the app's own check (src/domain/sets.ts), as the app does when a set is added.
+// Usage: node --import ./tools/ts-register.mjs tools/check_sets.mjs <file.json>...   (`make check-sets`: sets/*.json)
+// Prints one line per file (problems indented below it) and exits 2 if any file is rejected (or cannot be read):
+// tools/build_app.py takes exit 2 for a warning and any other failure (1: an exception) for a crash of the check.
+// Warnings (the file loads) are printed too: unknown fields, and examples of a verb with forms whose marks spell
+// none of its forms.
 import fs from "node:fs";
-import { parseSet } from "../app/js/sets.js";
-import { setLang, t } from "../app/js/i18n.js";
+import { parseSet } from "../src/domain/sets.ts";
+import { setLang, t } from "../src/i18n/i18n.ts";
 
 setLang("en");
 const WARN = {
@@ -39,4 +41,5 @@ for (const file of process.argv.slice(2)) {
   }
   for (const w of res.warnings) console.log(`  warning: ${WARN[w.code] ? WARN[w.code](w) : w.code}`);
 }
-process.exitCode = failed ? 1 : 0;
+// 2, not 1: an uncaught exception exits 1, and the build must tell a rejected file from a crash
+process.exitCode = failed ? 2 : 0;

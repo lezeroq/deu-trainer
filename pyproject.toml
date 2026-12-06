@@ -27,6 +27,7 @@ include = [
   "tools/build_lessons.py",
   "tools/validate_lessons.py",
   "tools/validate_words.py",
+  "tools/deploy/test_workflow.py",
 ]
 extraPaths = ["tools"]
 pythonVersion = "3.11"

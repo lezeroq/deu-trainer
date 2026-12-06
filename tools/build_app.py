@@ -2,15 +2,19 @@
 
 Usage: python3 tools/build_app.py [out-dir]   (default dist/deu-trainer/)
 
-Copies app/ (except the service worker template) and docs/SET_FORMAT.md (as set-format.txt), then writes
+Runs Vite (vite.config.ts), which builds the app's one page, index.html (src/), with its scripts in js/ and its
+styles in assets/, and copies public/ (manifest.webmanifest, icons/: the page links them without Vite, so their
+URLs never change) to the same paths, without dotfiles; copies docs/SET_FORMAT.md (as set-format.txt), then writes
   data/sets/<id>.json   every built-in word set in the set file format (docs/SET_FORMAT.md, DESIGN 10.1):
                         words in rank order with gloss, forms, present tense of verbs, examples and their
                         translations inside
   data/sets/index.json  [{ id, title, file, default, count }] in list order
-  js/version.js, sw.js  version hash over all files, service worker precaching all of them
+  js/version.js, sw.js  version hash over all files, service worker precaching all of them (js/version.js is
+                        imported by the bundle at run time, so it is outside the bundle and the hash)
 and copies the owner's own sets, sets/*.json, unchanged to <out>/sets/ (not precached, not in the version).
-Every set file written or copied is run through the app's own check (tools/check_sets.mjs, needs node); a
-file that fails it is reported with a warning.
+Every set file written or copied is run through the app's own check (tools/check_sets.mjs, with node and the
+.ts hook, as the Makefile runs it); a file that fails it is reported with a warning, but a check that cannot run
+or crashes fails the build.
 
 data/words.json is the word list (read-only source data; `set` says which built-in set a word belongs to).
 The content files (data/glosses.json, data/forms.json, data/adjectives.json, data/conj.json,
@@ -25,14 +29,14 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
-from typing import Any
+from typing import Any, NoReturn
 
 ROOT = Path(__file__).resolve().parent.parent
-APP = ROOT / "app"
 DATA = ROOT / "data"
 DIST = ROOT / "dist" / "deu-trainer"  # served at /deu-trainer/ (main() takes another one from the command line)
 OWN_SETS = ROOT / "sets"  # the owner's own set files, served next to the app at sets/
-SW_TEMPLATE = "sw.template.js"
+SW_TEMPLATE = ROOT / "tools" / "sw.template.js"  # sw.js before build_sw() fills in the version and the list
+VITE_CONFIG = ROOT / "vite.config.ts"  # builds the page; its paths are relative to ROOT (Vite runs there)
 
 # The built-in word sets. A word belongs to the set named by its `set` field in data/words.json. `order` is the
 # order number of the set's single group (DESIGN 10.5): the owner's own sets with smaller numbers come first.
@@ -55,6 +59,12 @@ SETS: list[dict[str, Any]] = [
 ADJ_ENDINGS = ["e", "er", "es", "en", "em"]
 SLOTS = ("ich", "du", "er", "wir", "ihr")
 CARD_ONLY = "shown on the card only, never asked"  # the text of check_sets.mjs's warning
+CHECK_SETS = ROOT / "tools" / "check_sets.mjs"
+# check_sets.mjs's exit code when it ran through and rejected a file; any other non-zero exit is a crash
+CHECK_SETS_REJECTED = 2
+# every Node script of tools/ runs through the .ts hook, so it may import src/**/*.ts on any Node 22 (the
+# Makefile's NODE); an absolute file URL, since the check runs with no cwd of its own
+TS_REGISTER = (ROOT / "tools" / "ts-register.mjs").as_uri()
 
 
 def load_json(path: Path) -> Any:
@@ -290,17 +300,28 @@ def build_data() -> list[Path]:
     return files
 
 
+def fail(message: str) -> NoReturn:
+    """Ends a failed build: no output folder is left behind, old or half-written."""
+    if DIST.exists():
+        shutil.rmtree(DIST)
+    raise SystemExit(message)
+
+
 def check_sets(files: list[Path], what: str) -> None:
-    """Runs the app's own set check (tools/check_sets.mjs) on set files; a bad file is a warning, not an error."""
+    """Runs the app's own set check (CHECK_SETS) on set files. A file that fails the check is a warning, not an
+    error; a check that cannot run or crashes (any exit but 0 and CHECK_SETS_REJECTED) fails the build, so the
+    check is never skipped without notice."""
     if not files:
         return
     node = shutil.which("node")
     if not node:
-        print(f"WARN {what}: node not found, set files not checked")
-        return
+        fail(f"{what}: node not found, the set check cannot run")
     res = subprocess.run(
-        [node, str(ROOT / "tools" / "check_sets.mjs"), *map(str, files)], capture_output=True, text=True, check=False
+        [node, "--import", TS_REGISTER, str(CHECK_SETS), *map(str, files)], capture_output=True, text=True, check=False
     )
+    if res.returncode not in (0, CHECK_SETS_REJECTED):
+        print(res.stdout + res.stderr, end="", file=sys.stderr)
+        fail(f"{what}: the set check crashed (exit {res.returncode})")
     # examples of a verb that are shown on the card only (an infinitive after a modal verb, a participle) are
     # expected in the built-in sets: counted, not listed
     card_only = 0
@@ -325,10 +346,31 @@ def copy_own_sets() -> list[Path]:
     return src
 
 
-def copy_app() -> None:
+def build_vite() -> None:
+    """A fresh DIST with Vite's build of the page and public/ (VITE_CONFIG). Only the pinned Vite of node_modules/ runs
+    (`npx --no`: never a download). A failed Vite build fails the build and leaves no DIST behind."""
     if DIST.exists():
         shutil.rmtree(DIST)
-    shutil.copytree(APP, DIST, ignore=shutil.ignore_patterns(SW_TEMPLATE, ".*"))
+    npx = shutil.which("npx")
+    if not npx or not (ROOT / "node_modules" / ".bin" / "vite").exists():
+        raise SystemExit("vite not installed (node_modules/.bin/vite): run `make setup` (npm ci) first")
+    cmd = [npx, "--no", "vite", "build", "--config", str(VITE_CONFIG), "--outDir", str(DIST)]
+    res = subprocess.run(cmd, cwd=ROOT, check=False)
+    if res.returncode != 0:
+        fail(f"vite build failed (exit {res.returncode})")
+
+
+def drop_dotfiles() -> None:
+    """Vite copies every file of public/, dotfiles too (an editor's swap file, .DS_Store, .gitkeep): none is built, so
+    none is precached or in the version."""
+    for p in sorted(DIST.rglob(".*"), reverse=True):  # a dotfile inside a dot folder before the folder
+        if p.is_dir() and not p.is_symlink():
+            shutil.rmtree(p)
+        elif p.exists() or p.is_symlink():
+            p.unlink()
+
+
+def copy_app() -> None:
     # the set format description, linked from the Sets screen (plain text, so a phone shows it)
     shutil.copyfile(ROOT / "docs" / "SET_FORMAT.md", DIST / "set-format.txt")
 
@@ -345,9 +387,11 @@ def build_sw() -> None:
         h.update(rel.encode())
         h.update((DIST / rel).read_bytes())
     version = h.hexdigest()[:10]
+    # the path the bundle (js/*.js) imports as "./version.js"
+    (DIST / "js").mkdir(parents=True, exist_ok=True)
     (DIST / "js" / "version.js").write_text(f'export const VERSION = "{version}";\n', encoding="utf-8")
     assets = ["./", "js/version.js"] + [f for f in files if f != "index.html"]
-    tpl = (APP / SW_TEMPLATE).read_text(encoding="utf-8")
+    tpl = SW_TEMPLATE.read_text(encoding="utf-8")
     sw = tpl.replace("__VERSION__", version).replace("__ASSETS__", json.dumps(assets, indent=2))
     (DIST / "sw.js").write_text(sw, encoding="utf-8")
     print(f"version {version}, {len(assets)} precached files")
@@ -357,6 +401,8 @@ def main() -> None:
     global DIST
     if len(sys.argv) > 1:
         DIST = Path(sys.argv[1]).resolve()
+    build_vite()
+    drop_dotfiles()
     copy_app()
     built = build_data()
     build_sw()

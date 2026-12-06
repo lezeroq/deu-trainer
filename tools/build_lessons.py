@@ -5,7 +5,8 @@ Usage: python3 tools/build_lessons.py [--out sets/artsiom-a1-lessons.json]
 
 Every word of words.json gets `ex` from examples/<word id>.json in file order, or `ex: []` when there is no
 file yet. The output is formatted with the repository's Prettier when it is installed (so `make check` stays
-green) and then checked with the app's own set check (`node tools/check_sets.mjs`) when node is available.
+green) and then checked with the app's own set check (tools/check_sets.mjs, through the .ts hook as the
+Makefile runs it) when node is available.
 This script does not validate the sentences: run tools/validate_lessons.py for that.
 """
 
@@ -74,8 +75,13 @@ def main(argv: list[str]) -> int:
     if not node:
         print("node not found: set check skipped")
         return 0
+    register = (ROOT / "tools" / "ts-register.mjs").as_uri()  # the .ts hook (the Makefile's NODE)
     res = subprocess.run(
-        [node, "tools/check_sets.mjs", str(out)], cwd=ROOT, capture_output=True, text=True, check=False
+        [node, "--import", register, "tools/check_sets.mjs", str(out)],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
     )
     sys.stdout.write(res.stdout + res.stderr)
     return res.returncode

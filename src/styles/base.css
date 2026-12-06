@@ -1,0 +1,768 @@
+/* The page and the pieces of more than one screen (Decision 7 of the phase-5 plan), in the order of main's app.css
+   before the switch: reset, page and typography; the generic pieces (cards, buttons, notes, badges, switches, fields,
+   groups); the classes that several screens draw; the reduced motion. Every other rule is scoped in the component that
+   draws it. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  background: var(--bg);
+}
+/* Not in main's app.css before the switch: its app.js drew the bars and the view anew at every command, so no scroll
+   anchor survived a draw and the page kept its scroll while what was above the reading place changed (a Sets message
+   that went moved what was below it up). The screens here change in place, where Chrome's scroll anchoring would hold
+   the content still instead; it is off, so the page keeps its scroll as app.js's did. */
+html {
+  overflow-anchor: none;
+}
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--ink);
+  font: 17px/1.45 var(--font);
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.muted {
+  color: var(--muted);
+}
+.small {
+  font-size: var(--text-s);
+}
+.mono {
+  font-family: var(--mono);
+}
+.center {
+  text-align: center;
+}
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+[lang="de"] {
+  hyphens: manual;
+}
+
+/* ---------- generic pieces ---------- */
+.card {
+  background: var(--surface);
+  border-radius: var(--radius-l);
+  padding: 16px;
+  box-shadow: var(--shadow);
+  border: 0.5px solid var(--line);
+}
+.card h2,
+.group h2 {
+  margin: 0 0 4px;
+  font: 700 19px/1.25 var(--round);
+}
+.card p {
+  margin: 0;
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--gap-s);
+  min-height: 48px;
+  padding: 10px 18px;
+  border-radius: 13px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+  text-align: center;
+}
+.btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+.btn.danger {
+  background: var(--bad);
+  border-color: var(--bad);
+  color: #fff;
+}
+.btn.danger-outline {
+  color: var(--bad);
+}
+.btn.small {
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: var(--text-s);
+  border-radius: 10px;
+}
+.btn.wide {
+  width: 100%;
+}
+.btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.btn.big {
+  width: 100%;
+  min-height: 68px;
+  flex-direction: column;
+  gap: 1px;
+  border-radius: var(--radius-l);
+  font-size: 19px;
+}
+.btn.big svg {
+  width: 22px;
+  height: 22px;
+}
+.btn.big small {
+  font-size: 13px;
+  font-weight: 500;
+  opacity: 0.85;
+}
+.btn:active:not(:disabled) {
+  transform: scale(0.985);
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-l);
+}
+.row-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-m);
+}
+.note {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+.label {
+  margin: 8px 0 6px;
+  font-weight: 600;
+  font-size: var(--text-m);
+}
+.empty {
+  margin: 0;
+  padding: 28px 12px;
+  text-align: center;
+  color: var(--muted);
+}
+.section-h {
+  margin: 10px 0 0;
+  font: 700 20px/1.2 var(--round);
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  font: 700 12.5px/1.2 var(--round);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  background: var(--surface-2);
+  color: var(--muted);
+}
+.badge.new {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.seg {
+  display: flex;
+  gap: var(--gap-xs);
+  padding: 3px;
+  border-radius: var(--radius-s);
+  background: var(--surface-2);
+}
+.seg-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 40px;
+  padding: 6px 6px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.seg-btn[aria-pressed="true"] {
+  background: var(--surface);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 12%);
+}
+.switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 10px 0 0;
+  cursor: pointer;
+  min-height: 48px;
+}
+.switch-row span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.switch-row small {
+  color: var(--muted);
+  font-size: 13.5px;
+  line-height: 1.35;
+}
+.switch-row.disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.switch {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  position: relative;
+  margin: 0;
+  width: 51px;
+  height: 31px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  transition: background 0.2s;
+}
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 25%);
+  transition: transform 0.2s;
+}
+.switch:checked {
+  background: var(--learned);
+  border-color: var(--learned);
+}
+.switch:checked::after {
+  transform: translateX(20px);
+}
+.search {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  border-radius: var(--radius-s);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: var(--text-body);
+  -webkit-appearance: none;
+  appearance: none;
+}
+.group {
+  background: var(--surface);
+  border-radius: var(--radius-l);
+  padding: 16px;
+  border: 0.5px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-l);
+  min-width: 0;
+}
+.group h2 {
+  margin: 0;
+}
+.group .label {
+  margin: 4px 0 -4px;
+}
+.confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-l);
+  padding: 14px;
+  border-radius: var(--radius-m);
+  background: var(--bad-soft);
+  border: 1px solid var(--bad);
+}
+.confirm p {
+  margin: 0;
+}
+.icon-btn {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--surface-2);
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+.icon-btn svg {
+  width: 21px;
+  height: 21px;
+}
+.icon-btn.small {
+  width: 34px;
+  height: 34px;
+}
+.icon-btn.small svg {
+  width: 17px;
+  height: 17px;
+}
+.speak {
+  color: var(--accent);
+}
+
+/* ---------- several screens: today's numbers, a set's bar and its legend, the done mark ---------- */
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gap-l);
+}
+.kpis > div {
+  background: var(--surface);
+  border: 0.5px solid var(--line);
+  border-radius: var(--radius-m);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  box-shadow: var(--shadow);
+  min-width: 0;
+}
+.kpis b {
+  font: 700 24px/1.1 var(--round);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.kpis span {
+  font-size: var(--text-xs);
+  color: var(--muted);
+  line-height: 1.25;
+}
+.segbar {
+  display: flex;
+  height: 12px;
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  background: var(--fresh);
+}
+.segbar span {
+  display: block;
+  height: 100%;
+}
+.s-mastered {
+  background: var(--mastered);
+}
+.s-learned {
+  background: var(--learned);
+}
+.s-learning {
+  background: var(--learning);
+}
+.s-new {
+  background: var(--fresh);
+}
+.legend {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gap-s);
+}
+.legend b {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.sw {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  display: inline-block;
+}
+.done-card {
+  display: flex;
+  gap: var(--gap-xl);
+  align-items: flex-start;
+}
+.done-mark {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--ok-soft);
+  color: var(--ok);
+  display: grid;
+  place-items: center;
+}
+.done-mark svg {
+  width: 24px;
+  height: 24px;
+  stroke-width: 2.4;
+}
+
+/* ---------- the exercises: their titles and glosses, the choices, the letter boxes and keys, the articles, the
+   typed answer and its notes, an example sentence with its light bulb, the sheets ---------- */
+.ex-title {
+  margin: 0;
+  font-size: var(--text-s);
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.gloss {
+  margin: 0;
+  font: 700 26px/1.25 var(--round);
+  overflow-wrap: anywhere;
+}
+.gloss.long {
+  font-size: 21px;
+}
+.gloss.small {
+  font-size: var(--text-body);
+  font-weight: 600;
+  color: var(--muted);
+}
+.wcard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-l);
+}
+.wcard .gloss {
+  font-size: 21px;
+  color: var(--muted);
+}
+.sentence .gap {
+  display: inline-block;
+  min-width: 4.5em;
+  border-bottom: 3px solid var(--accent);
+  color: var(--accent);
+  line-height: 1.1;
+  text-align: center;
+}
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-l);
+}
+.choice {
+  min-height: 64px;
+  padding: 12px 16px;
+  border-radius: var(--radius-m);
+  border: 1.5px solid var(--line);
+  background: var(--surface);
+  font: 700 23px/1.2 var(--round);
+  text-align: left;
+  overflow-wrap: anywhere;
+  box-shadow: var(--shadow);
+}
+.choice.len-l {
+  font-size: 20px;
+}
+.choice.len-xl {
+  font-size: var(--text-l);
+}
+.choice:active {
+  background: var(--surface-2);
+}
+.is-correct {
+  border-color: var(--ok);
+  background: var(--ok-soft);
+}
+.is-wrong {
+  border-color: var(--bad);
+  background: var(--bad-soft);
+}
+.dim {
+  opacity: 0.5;
+}
+
+/* letter boxes: vowels (level 2) and tile slots (levels 3–4); phrases wrap at spaces, long words anywhere */
+.boxes {
+  --cell: 34px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  justify-content: center;
+}
+.boxes.small {
+  --cell: 28px;
+}
+.bgroup {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-xs);
+  justify-content: center;
+  max-width: 100%;
+}
+.cell {
+  width: var(--cell);
+  height: calc(var(--cell) * 1.3);
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  font: 700 calc(var(--cell) * 0.72) / 1 var(--round);
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--ink);
+}
+.cell.blank,
+.cell.slot {
+  background: var(--surface);
+  border: 1.5px dashed var(--muted);
+}
+.cell.ok {
+  border: 1.5px solid var(--ok);
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.cell.bad {
+  border: 1.5px solid var(--bad);
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+.cell:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.keys {
+  display: grid;
+  gap: var(--gap-m);
+}
+.key {
+  min-height: 52px;
+  min-width: 0;
+  border-radius: var(--radius-s);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font: 700 24px/1 var(--round);
+  box-shadow: var(--shadow);
+  padding: 0;
+}
+.key:active:not(:disabled) {
+  background: var(--accent-soft);
+}
+.key:disabled {
+  cursor: default;
+}
+.articles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gap-m);
+}
+.art {
+  min-height: 48px;
+  border-radius: var(--radius-s);
+  border: 1.5px solid var(--line);
+  background: var(--surface);
+  font: 700 19px/1 var(--round);
+}
+.art.on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.art.ok {
+  border-color: var(--ok);
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.art.bad {
+  border-color: var(--bad);
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+.typed {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-l);
+}
+.answer {
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 14px;
+  border-radius: var(--radius-m);
+  border: 2px solid var(--line);
+  background: var(--surface);
+  font: 600 24px/1.2 var(--round);
+  -webkit-appearance: none;
+  appearance: none;
+}
+.answer:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+.typed-btns .btn {
+  flex: 1;
+}
+.fb-note {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-s);
+  background: var(--surface-2);
+  font-size: var(--text-m);
+}
+.fb-note.warn {
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-weight: 600;
+}
+
+/* example sentence with a light-bulb hint: the 48 px button overlaps the padding, not the sentence */
+.sent {
+  min-width: 0;
+}
+.sent-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--gap-xs);
+  min-width: 0;
+}
+.sent-row > p,
+.sent-row > span {
+  flex: 1;
+  min-width: 0;
+}
+.hint-btn {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  margin: -10px -12px -12px -4px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--gold);
+  display: grid;
+  place-items: center;
+}
+.hint-btn svg {
+  width: 23px;
+  height: 23px;
+}
+.hint-btn[aria-pressed="true"] svg {
+  fill: color-mix(in srgb, var(--gold) 35%, transparent);
+}
+.hint-btn.used {
+  opacity: 0.45;
+  cursor: default;
+}
+.hint-btn.used svg {
+  fill: color-mix(in srgb, var(--gold) 35%, transparent);
+}
+.examples .hint-btn {
+  margin: -12px -10px -12px 0;
+}
+.tr {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 15.5px;
+  line-height: 1.4;
+}
+.sentence + .tr,
+.sent-row:has(.sentence) + .tr {
+  font-size: var(--text-body);
+}
+
+/* a sheet from the bottom: the feedback after an answer, the card of a tapped word */
+.sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  max-height: 82vh;
+  max-height: 82dvh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-l);
+  padding: 18px var(--gutter-r) calc(env(safe-area-inset-bottom) + 14px) var(--gutter-l);
+  background: var(--surface);
+  border-radius: 22px 22px 0 0;
+  box-shadow: 0 -8px 30px rgb(0 0 0 / 18%);
+  border-top: 4px solid var(--ok);
+  animation: up 0.18s ease-out;
+}
+@media (min-width: 700px) {
+  .sheet {
+    left: 50%;
+    width: 680px;
+    margin-left: -340px;
+  }
+}
+
+/* the sheets and the first-start window come up from below */
+@keyframes up {
+  from {
+    transform: translateY(30px);
+    opacity: 0;
+  }
+}
+
+/* ---------- a screen under another: the back button (Drills, a word's page, Sets) ---------- */
+.subhead {
+  margin-bottom: -6px;
+}
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-weight: 600;
+  padding: 6px 4px 6px 0;
+  min-height: 44px;
+}
+.back svg {
+  width: 22px;
+  height: 22px;
+}
+.debug {
+  border: 1.5px dashed var(--warn);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

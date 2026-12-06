@@ -1,6 +1,8 @@
 # Deutsch Trainer (deu-trainer): design
 
-Deutsch Trainer is an offline phone app (a PWA) for learning German words, for Russian speakers. It has one user and no backend, and it keeps progress on the device. It is a sister project of `lebenindeutschland`: same stack, same build and repository conventions (see that project's `AGENTS.md`).
+Deutsch Trainer is an offline phone app (a PWA) for learning German words, for Russian speakers. It has one user and
+no backend, and it keeps progress on the device. It is a sister project of `lebenindeutschland`: the two share
+repository conventions (see that project's `AGENTS.md`), not the stack.
 
 This document is the specification of the app. Code comments and `AGENTS.md` refer to its sections by number, so the numbers stay as they are.
 
@@ -21,7 +23,7 @@ The two built-in sets are plain data. The app works with a list of sets and does
 
 | Topic              | Choice                                                                                                                                                                                                       |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Interface language | Russian (the default) and English, in `app/js/i18n.js`                                                                                                                                                       |
+| Interface language | Russian (the default) and English, in `src/i18n/`                                                                                                                                                             |
 | Served at          | `/deu-trainer/`, built into `dist/deu-trainer/`                                                                                                                                                              |
 | Dropping a level   | One level down from the current one, never below level 0                                                                                                                                                     |
 | Day boundary       | Local midnight                                                                                                                                                                                               |
@@ -39,8 +41,11 @@ The two built-in sets are plain data. The app works with a list of sets and does
 | `data/words.json`                                                                                            | The word list: ids, word, set, article, plural, frequency, difficulty, rank. Source data kept by hand, checked by `tools/validate_words.py` |
 | `data/glosses.json`, `data/conj.json`, `data/forms.json`, `data/examples/*.json`, `data/translations/*.json` | Russian glosses, present tense of verbs, inflected forms, example sentences and their translations                                         |
 | `tools/validate_examples.py`, `tools/content_*.py`                                                           | Content checks and helpers                                                                                                                 |
-| `app/`                                                                                                       | App source: HTML, CSS, ES modules, icons, service worker template                                                                          |
-| `tools/build_app.py`, `tools/unit.test.mjs`, `tools/simulate.mjs`, `tools/e2e.mjs`, `Makefile`               | Build and tests                                                                                                                            |
+| `index.html`                                                                                                 | The page, Vite's input; it loads `src/main.ts`                                                                                             |
+| `public/`                                                                                                    | The manifest and the icons, copied unchanged to the same URLs                                                                              |
+| `src/`                                                                                                       | The app in Svelte 5 and TypeScript, in layers (`ARCHITECTURE.md`): domain, data, platform, i18n, app, ui, styles                           |
+| `tools/sw.template.js`                                                                                       | The service worker's template; the build fills in the version and the precache list                                                        |
+| `tools/build_app.py`, `tools/**/*.test.ts`, `tools/simulate.mjs`, `tools/e2e.mjs`, `Makefile`               | Build and tests                                                                                                                            |
 | `dist/deu-trainer/`                                                                                          | The built app, ignored by git                                                                                                              |
 
 ## 4. Data
@@ -114,7 +119,7 @@ Anything that groups or counts words by level has exactly six buckets, 0 to 5. A
 
 Counters used to move a word on (the mistakes on a level, the persons passed) are never shown as numbers.
 
-Internally a word has a step `s`, its index on its path (6.1). The pure function `levelOf(track, s)` in `engine.js` turns it into `{ label, bucket }`, and every screen uses it.
+Internally a word has a step `s`, its index on its path (6.1). The pure function `levelOf(track, s)` in `src/domain/engine.ts` turns it into `{ label, bucket }`, and every screen uses it.
 
 ### Rules of each exercise
 
@@ -155,7 +160,7 @@ Internally a word has a step `s`, its index on its path (6.1). The pure function
 
 ## 6. Learning rules
 
-All of this is pure logic in `app/js/engine.js`, with no DOM or storage access. It has unit tests and a simulation (section 9). The constants are at the top of the file.
+All of this is pure logic in `src/domain/engine.ts`, with no DOM or storage access. It has unit tests and a simulation (section 9). The constants are at the top of the file.
 
 The learning rules here decide which word comes next, when it comes back and when it drops a level. How long a learned word rests, when it counts as mastered and what a review asks are in section 14.
 
@@ -297,16 +302,22 @@ The page shows:
 
 ## 9. Engineering
 
-- **Stack.** The same as `lebenindeutschland`: plain HTML, CSS and ES modules, no framework, no bundler and no runtime dependencies. `make` builds `dist/deu-trainer/`. `make serve` serves it at `http://127.0.0.1:8789/deu-trainer/`.
+- **Stack.** Svelte 5 and TypeScript, built by Vite (`ARCHITECTURE.md`). Svelte's runtime, compiled into the bundle,
+  is the one runtime dependency. `make` builds `dist/deu-trainer/`. `make serve` serves it at
+  `http://127.0.0.1:8789/deu-trainer/`.
 - **Service worker and manifest.** The service worker is versioned by a hash and shows an update banner. The manifest has icons. The icon is the app's own: not the other app's, and nothing that looks official or uses an institution's branding.
 - **Modules.**
-  - `engine.js` holds the learning rules (section 6). It is pure.
-  - `exercises.js` builds an exercise from a word (blanks, tiles, distractors) and compares answers. It is pure, with seeded random for tests.
-  - `store.js` keeps progress in `localStorage` under the prefix `da1:v2:`, exports and imports it with a strict check, and keeps added sets in IndexedDB.
-  - `sets.js` checks set files and handles learning order, changes of a set and links. It is pure.
-  - `stats.js`, `i18n.js` and `app.js` (UI and routing).
-  - `fsrs.js` (14.1), `forms.js` (section 11) and `drills.js` (section 12) are described in their sections.
-- **`tools/unit.test.mjs`** (`node --test`) tests the engine rules of 6.2–6.4 one by one, answer comparison (umlauts, case, forms, synonyms), vowel blanking, tile building, and date arithmetic over month and DST edges.
+  - `engine.ts` (`src/domain/`) holds the learning rules (section 6). It is pure.
+  - `exercises.ts` (`src/domain/`) builds an exercise from a word (blanks, tiles, distractors) and compares answers. It is pure, with seeded random for tests.
+  - `store.ts` (`src/data/`) keeps progress in `localStorage` under the prefix `da1:v2:` (through `src/platform/storage.ts`) and exports and imports it; `backup.ts` (`src/data/`) checks a backup strictly before it is imported. `addedSets.ts` (`src/data/`) keeps added sets in IndexedDB (through `src/platform/indexeddb.ts`).
+  - `sets.ts` (`src/domain/`) checks set files and handles learning order, changes of a set and links. It is pure.
+  - `stats.ts` (`src/domain/`) counts the statistics. The interface strings are in `src/i18n/`.
+  - `fsrs.ts` (`src/domain/`, 14.1), `forms.ts` (`src/domain/`, section 11) and `drills.ts` (`src/domain/`, section 12) are described in their sections.
+  - `src/app/` is the app layer: what the app decides (the run, the screens' data, tabs and routing, sets, settings,
+    `?debug`), without the DOM. `src/main.ts` composes it with data and platform for `index.html`.
+  - `src/ui/` holds the screens: Svelte 5 components over the app layer, styled by `src/styles/` (the tokens and the
+    shared rules) and their own scoped styles.
+- **`tools/domain/*.test.ts`** (`node --test`) test the engine rules of 6.2–6.4 one by one, answer comparison (umlauts, case, forms, synonyms), vowel blanking, tile building, and date arithmetic over month and DST edges. The tests of the stored progress, the backup check and the set files are in `tools/data/`, those of the interface strings in `tools/i18n/` and those of the clock in `tools/platform/`.
 - **`tools/simulate.mjs`** plays a virtual learner over many days against the real engine and data. Its parameters are the exercises per day and the accuracy per level. It prints the exercises per learned word, the new words per 100 exercises, the longest run without a new word, the queue size over time, and the days until the default set is learned at 150 exercises a day. Its targets:
   - With 90 % accuracy a word needs 8–10 exercises to its first rest.
   - No word repeats within 5 exercises unless the queue has fewer than 6 words.
@@ -661,7 +672,7 @@ Learning (section 6) decides what comes next. A drill is the learner's own choic
 
 - **Learned** means `iv >= 1` (`engine.isLearned`), among the words of the enabled sets and groups. A resting word counts. A word on its first way through the levels does not. A word that dropped out of its review stage (`iv = 0`, memory kept) leaves the drills until it completes the stage again.
 - The `forms` topic asks every slot the verb has, regular ones too, because the topic is the present tense as a whole. An irregular slot (11.3) is three times as likely to be asked as a regular one.
-- A topic is one entry of a registry in `app/js/drills.js` (pure): its id, `items(words, progress)` (what can be asked) and `exercise(item)` (which exercise shows it). A new topic is one entry, plus its exercise if none fits. No other code names a topic id. The names shown are in `i18n.js`.
+- A topic is one entry of a registry in `src/domain/drills.ts` (pure): its id, `items(words, progress)` (what can be asked) and `exercise(item)` (which exercise shows it). A new topic is one entry, plus its exercise if none fits. No other code names a topic id. The names shown are in `src/i18n/`.
 
 ### 12.2 What is asked next
 
@@ -701,7 +712,7 @@ The key of an item is the word's progress key, plus `|` and the slot for `forms`
 
 ### 12.6 Engineering
 
-- `app/js/drills.js` holds the registry, the items of a topic, the choice of 12.2 (with `rng` passed in) and the record update. It is pure. It has unit tests for each rule with a seeded generator, and for the backup check of `drills`.
+- `src/domain/drills.ts` holds the registry, the items of a topic, the choice of 12.2 (with `rng` passed in) and the record update. It is pure. It has unit tests for each rule with a seeded generator, and for the backup check of `drills`.
 - The e2e test opens Drills from the home screen with a learned state (`?debug` helpers). It plays a right answer (the run moves on by itself) and a wrong one (the sheet) in the `forms` topic, and checks the disabled topic, in light and dark at 390×844.
 
 ### 12.7 As built
@@ -731,17 +742,21 @@ An exercise that asks nothing but the article of a noun. Its exercise id is `art
 - **Right** when the tapped article is one of `a` (`exercises.articleRight`). A noun with two articles accepts either, and the feedback shows both.
 - **After the answer** the feedback sheet of every exercise opens: right or wrong, the tapped article against the right one after a mistake, the whole word with article and plural, the gloss, one example and the speaker button. With auto-play on, the word is spoken with its article.
 - **Where it is used:** the `articles` topic of the drills (section 12). In learning nothing changes: levels 3, 4 and 5a keep their article question (section 2).
-- **Engineering:** the pure part is in `exercises.js` (which words, building the exercise, judging). The screen is in `app.js` and the texts are in `i18n.js`. Outside a drill the badge reads "Артикль" / "Article".
+- **Engineering:** the pure part is in `src/domain/exercises.ts` (which words, building the exercise, judging). The
+  screen is in `src/ui/exercises/Article.svelte` and the texts are in `src/i18n/`. Outside a drill the badge reads
+  "Артикль" / "Article".
 - **Tests:** under `?debug` the word page of a noun has a button that opens the exercise for that word (13.1), so the e2e test reaches it without the drills. It plays a right and a wrong answer, a noun with two articles and a long noun ("Sehenswürdigkeit"), in light and dark.
 
 ### 13.1 As built
 
-- **`exercises.js`:**
+- **`src/domain/exercises.ts`:**
   - `ART = "art"`
   - `hasArticleExercise(word)`
   - `buildArticleExercise(word)`, which returns `{ noun, options, right }`
   - `judgeArticle(word, picked)`, which returns `{ ok, given, right }`
-- **`app.js`:** the exercise goes through the normal pipeline: `buildExercise(id, "art")`, the screen `art` of `viewExercise`, `finish()` and the feedback sheet. `startOne(id, ex, mode)` opens one exercise of one word. A drill can build its exercises the same way.
+- **`src/app/run.ts`:** the exercise goes through the normal pipeline: `buildExercise(id, "art")`, the screen `art`
+  of `viewExercise`, `finish()` and the feedback sheet. `startOne(id, ex, mode)` opens one exercise of one word. A
+  drill can build its exercises the same way.
 - **The screen** has no instruction line and no "Уже знаю" button, because the exercise asks the article, not the word.
   - After the answer the gap shows the right article (both for a noun with two), the right buttons turn green and a wrong pick turns red.
   - The comparison on the sheet shows the noun with the tapped article against the whole word ("das Tisch" / "der Tisch").
@@ -848,12 +863,12 @@ A drill answer does not touch `st`, `df` or `lr` (12.3).
 
 ### 14.10 Engineering
 
-- `fsrs.js` is tested against numbers produced by the reference implementation, kept as a fixture in `tools/fixtures/` with a note saying how it was made. The tests cover first states, right and wrong reviews at several delays, intervals at the three targets and the fuzz range.
+- `src/domain/fsrs.ts` is tested against numbers produced by the reference implementation, kept as a fixture in `tools/fixtures/` with a note saying how it was made. The tests cover first states, right and wrong reviews at several delays, intervals at the three targets and the fuzz range.
 - There are unit tests for every rule of 14.3 and 14.4 and for the backup check. The e2e test checks that a review is one exercise and that a word is mastered at 21 days.
 
 ### 14.11 As built
 
-- **`app/js/fsrs.js`** is a port of py-fsrs 6.3.4 (`fsrs/scheduler.py`). It is pure. It exports the 21 parameters as `W` and these functions:
+- **`src/domain/fsrs.ts`** is a port of py-fsrs 6.3.4 (`fsrs/scheduler.py`). It is pure. It exports the 21 parameters as `W` and these functions:
   - `recall(t, S)`
   - `interval(S, target, max)`
   - `first(grade)`, which returns `{ S, D }`

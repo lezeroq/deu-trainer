@@ -121,3 +121,129 @@ The run puts the 53 verbs of `sets/artsiom-a1-lessons.json` before the words of 
 Before the vowel rule, the vowel-change verbs needed a median of 21 to 23 (p90 24 to 26). All 53 verbs are
 learned once after 9 to 11 days. New words pause for up to 350 to 400 exercises. The targets of DESIGN 9 still
 hold: ordinary words need 7.8 exercises, no word repeats within 5, and the queue stays within 10 to 40 words.
+
+## The rewrite's tooling
+
+### `.ts` tests run through a module hook
+
+ARCHITECTURE says Node 22 runs the `.ts` tests with its built-in type stripping. Ubuntu's `nodejs` package is
+built without it (`ERR_NO_TYPESCRIPT`), so `make test` runs them as `node --import <repo>/tools/ts-register.mjs
+--test 'tools/**/*.test.ts'`: `tools/ts-hooks.mjs` transpiles each `.ts` file with the pinned `typescript`
+(`transpileModule`, types erased only). It answers before Node's own loader, so an official Node build runs the
+same code. Every other Node script of `tools/` runs through the same hook, since it imports the pure modules that
+phase 2 moved to `src/domain/*.ts`: the Makefile runs them all with its `NODE` (`node --import` and the hook's
+absolute path), and `tools/build_app.py` and `tools/build_lessons.py` pass the hook to `tools/check_sets.mjs`
+(`tools/node_hook.test.ts` holds them to it). The set check exits 2 for a rejected file, which the build reports
+as a warning; any other failure of the check (a crash, a module it cannot load) fails the build. `src/` is
+checked without Node types (`tsconfig.json`, `"types": []`); the tools and tests with them (`tsconfig.tools.json`).
+Since phase 3 every unit test is such a `.ts` file, so `make test` runs Node's test runner once, over the glob. The
+runner gives each file a process of its own, so each test file that reads the built-in sets (`tools/test-built.ts`)
+builds the app once for itself.
+
+## The app layer
+
+### Where it differs from `app.js`
+
+`app.js` is `main`'s interface up to the switch (`3c79001`), which the app replaced. `src/app/` does what `app.js`
+did for every input `app.js` accepted (the run diff compared them; phase 6's `make parity` compared the app with
+`main`). Beyond that:
+
+- A command does nothing where `app.js`'s button could not be tapped (another screen, the sheet or the peek
+  open, a disabled button). In `app.js` the markup makes such a tap impossible; the app layer checks it.
+- Start-up with an empty set index and no added sets ends "ready" with no words; `app.js` stays on "loading". No
+  build produces an empty index.
+- An open word card whose word is no longer loaded (its set deleted or switched off) shows the list; `app.js`
+  showed an empty list.
+- The translations that `da1.setTranslations` puts in place show on the word card at once, but in an open
+  exercise only from the next one: the exercise keeps the sentence it was built with. `app.js` draws the open one
+  again.
+- Home and the statistics wake due words at every change signal while they are shown (Decision 9 of the phase-4
+  plan), also at a toast's end or another notification where `app.js` would not draw them again yet. The engine
+  wakes again before any choice, so no answer and no saved byte differs; nothing is saved there.
+- `peek.open` takes a tap on a word anywhere an exercise of the run is shown; `app.js` has tappable words only
+  in the sentences it draws.
+- `run.hint` opens or closes any key it is given; it changes only which translations are open (`hints`).
+- `shell.go` is not refused while a peek is open: the route closes the peek, as `app.js`'s `route` does.
+- The app's `window.da1` also has `level(id, s)` and `tryArt(id)`, the word card's debug buttons (`debug-level`,
+  `debug-try`), which `main` had as buttons only. Its `current()` is the run's exercise as the app layer holds it:
+  its fields in another order, with `typed` (the text the field keeps, which `app.js` kept in its markup) and the
+  sentence's `text` and `ru` (the sentence it was built with, as above). Phase 6's `make parity` compared
+  `current()` with `main`'s with its keys sorted and without those three while they were null or what the example
+  and its translation say.
+
+Kept as on `main`: a `put` that fails in the middle of an import leaves the sets stored before it, though
+`sets.saveFail` says nothing changed; the progress is not applied.
+
+## The screens
+
+### Where the app differs from `app.js`
+
+`src/ui/` draws what `app.js` drew, with the same texts (phase 6's `make parity` compared them with `main`'s at
+every screenshot). Beyond that:
+
+- A toast still showing when the language changes is drawn again in the new language; `app.js` wrote its text
+  once, so it kept the old language until it went (2.4 s, or 6 s for a toast with an undo). The browser test takes
+  the English settings shot after the toast has gone.
+- A tappable word of a sentence (`.tw`) is a `<span>` with `role="button"` and `tabindex="0"`, and Enter or Space
+  taps it; in `app.js` it could only be tapped. It stays a `<span>`, because a button would let a line break
+  between the word and its punctuation. The drill's tap layer and the peek's backdrop are hidden from assistive
+  technology (`aria-hidden`): Enter, Escape and the close button do what a tap on them does.
+- Names for assistive technology where `app.js` has none: an empty letter box (level 2's blanks, the slots of
+  levels 3 and 4) is "Пропуск N" (`ex.forms.gapInput`). In the calendar the picked day has `aria-pressed` and today
+  `aria-current="date"`. The search field of Words is named by its placeholder (`aria-label`, `words.search`).
+  There are no new strings and no `a11y.*` keys: every name is an existing string.
+- The typed fields (the answer, a verb's gaps, a sitting's field, the search, the set link) are not drawn from the
+  view. A field gets text only where `app.js` writes one: a new exercise or person empties it, an answer shows what
+  was typed, and a command's result writes what the field keeps. Otherwise the field keeps its text and its caret.
+  `app.js` drew the screen again and put the text back with the caret at its end (`renderKeepInput`).
+- The service worker answers a navigation with the cached copy of what it asks for, else the cached `./`, else the
+  network (The switch, below). A navigation to another precached file (a data file, `set-format.txt`) shows that
+  file; `main` answered it with the app. `index.html`, which is not precached (the host redirects it to the
+  folder), `sw.js`, which is not precached either, and any other address get the cached `./`, as on `main`.
+- The focus: where `app.js` drew the screen again after a tap or a key (its `render`, `renderWordList`,
+  `renderSets`), its new markup had no focus. Svelte keeps the controls in place, so after each such command the
+  control that has the focus in the bars or the view lets go of it (`dropFocus` in `src/ui/actions/focus.ts`), also
+  when the app comes back to the foreground outside a run; Enter or Space then does what the keyboard map says, not
+  the control's action again. Two draws of `app.js` that no tap or key started are not followed: the German voice
+  found or lost (`voiceschanged`) and `?debug`'s helpers called from the console leave the focus where it is.
+- Sets: a Resync or the add of a link started while a delete question is open scrolls to the top when it ends (its
+  message replaces the question); `app.js` also scrolled when it started. The end state is the same. The built-in
+  sets that load in the background after the first screen do not scroll Sets to the top; `app.js`'s draw after
+  them did, while a message showed.
+- Scroll anchoring is off for the page (`html { overflow-anchor: none }` in `src/styles/base.css`, a rule beyond
+  `app.css`). `app.js` replaced the bars and the view at every draw, so no anchor survived a draw: the page kept its
+  scroll and what was below a part that changed moved with it (a Sets message that went, as a Delete further down is
+  tapped, moved the sets below it up by its height). The screens here change in place, where Chrome's anchoring would
+  hold the content still instead; with it off the page moves as `app.js`'s did. Safari has no scroll anchoring, so
+  there the rule changes nothing.
+- Words sends what is still waiting before the next command: a full swipe's action (waiting 200 ms for the row to
+  slide out) at the press of a tap elsewhere (its `pointerdown`), at a click, at the browser's back or when the list
+  goes; a search typed (waiting 150 ms) at a click or the browser's back. `app.js` sent neither early: its timers
+  acted when their time was up, whatever happened meanwhile, and its screen was drawn anew after them. Only the order
+  within those 200 ms differs, which nobody sees; the toast's undo is the exception that waits, as on `app.js`. The
+  browser test checks the send at the press in the app only (Decision 11 of the phase-6 plan).
+- After a swipe's action or its undo deep in the word list, the list stays where it was. `app.js` drew the list
+  anew, and the rows above the view took the 77 px placeholder size of `content-visibility` instead of their real
+  64 px, so the list in view jumped down by 13 px for each row above it. The jump is not copied; the owner accepted
+  this on 2026-12-06 (`words-swipe-deep#1` in phase 6's comparison with `main`); the browser test checks that the
+  row in the middle of the view stays where it was.
+
+## The switch
+
+Phase 7 made the Svelte page the app: `index.html` at the repository root, the manifest and the icons in `public/`
+(the same URLs), the service worker's template in `tools/sw.template.js`. The old `app/` is gone.
+
+- A navigation inside the service worker's scope gets the cached copy of what it asks for (`ignoreSearch`,
+  `ignoreVary`), else the cached `./`, else the network. The rule written for a second page is gone: the lookup as
+  `x.html` and the unwrapping of a copy that came through the host's redirect. No precached file is fetched
+  through a redirect now: `index.html` is not precached, `./` is.
+- `next.html`, the address of the new page during the rewrite, has no code of its own. It was never deployed, only
+  served from branch builds on other ports. Under the service worker it opens the app, as any unknown address does;
+  without one the host answers 404, as for any unknown address. The browser test checks `next.html` and `next`,
+  online and offline.
+- `make upgrade` (`tools/e2e_upgrade.mjs`) installs `main`'s build in fresh profiles with the stored progress and
+  an added set, switches the test server to the new build at the same address and checks three cases: the app open
+  across the deploy (`open`), opened anew after it (`cold`), and opened anew after every page of it was closed while
+  the new version waited (`killed`). After the update the new page runs, one cache is left, every stored `da1:` key
+  is unchanged, the added set is listed, the stored days and settings show, Settings shows the new version, and the
+  app starts offline.

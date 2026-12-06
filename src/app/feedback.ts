@@ -1,0 +1,103 @@
+// What the badge over an exercise and the feedback sheet after an answer show (app.js's badge, feedbackHTML and
+// sittingFeedbackHTML), as data: ui draws the word, its table of forms and the sentence from it.
+import * as E from "../domain/engine.ts";
+import * as X from "../domain/exercises.ts";
+import type { ExerciseId } from "../domain/exercises.ts";
+import type { Slot } from "../domain/types.ts";
+import type { Sentence } from "./catalog.ts";
+import type { SheetHead, SheetNote } from "./codes.ts";
+import type { Ctx } from "./context.ts";
+import type { SittingExercise } from "./exercise.ts";
+import type { RunState } from "./run.ts";
+
+export type { SheetHead, SheetNote } from "./codes.ts";
+
+// The badge over an exercise: a drill's topic, the article exercise (no level), or the level shown (`n`, the
+// "Level n" of the badge) and its name (`name`, the tail of the `level.<name>` key); in RANDOM only the level.
+export type Badge =
+  { kind: "drill"; topic: string } | { kind: "art" } | { kind: "level"; random: boolean; n: string; name: ExerciseId };
+
+// The feedback sheet: its tone and head; what was given against the right answer (only after a wrong answer with
+// something given); a table of forms (a verb's slot that was asked, or a sitting's answers by slot); the sentence
+// shown with the word; the notes in order.
+export interface Sheet {
+  tone: "good" | "bad";
+  head: SheetHead;
+  compare: { given: string; right: string } | null;
+  table:
+    | { kind: "slot"; need: Slot }
+    | { kind: "results"; results: Partial<Record<Slot, { ok: boolean; given: string | null }>> }
+    | null;
+  sentence: Sentence | null;
+  notes: SheetNote[];
+}
+
+// app.js's badge: null without an exercise (the done screen).
+export function badgeOf(c: Pick<Ctx, "catalog">, run: RunState): Badge | null {
+  const ex = run.ex;
+  if (!ex) return null;
+  // a drill: the topic's name, whatever its exercise (also before the article exercise's own badge)
+  if (run.mode === "drill") return { kind: "drill", topic: run.drill!.topic.id };
+  // the article exercise has no level and no "I know this" (it asks the article, not the word)
+  if (ex.screen === "art") return { kind: "art" };
+  const random = run.mode === "random";
+  const lv = ex.level === "5" && ex.screen === "5a" ? "5a" : ex.level;
+  // a forms word: the level of its step (DESIGN 11.2: 0–5, the forms choice 1a, the forms typing 4a)
+  const n = ex.forms ? E.levelOf(c.catalog.trackOf(ex.id), random ? E.FORMS_REVIEW : ex.step).label : lv;
+  return { kind: "level", random, n, name: lv };
+}
+
+// app.js's feedbackHTML and sittingFeedbackHTML: null without an answer, and for a drill's right answer (`quiet`,
+// confirmed in place).
+export function sheetOf(c: Pick<Ctx, "S" | "catalog">, run: RunState): Sheet | null {
+  const { ex, fb } = run;
+  if (!ex || !fb || fb.quiet) return null;
+  const w = ex.word;
+  const tone = fb.correct ? "good" : "bad";
+  if (fb.sitting) {
+    // the end of a sitting: every form with what was answered, and what happens to the word
+    const sit = (ex as SittingExercise).sit;
+    const notes: SheetNote[] = [];
+    if (fb.res.dropped) notes.push({ code: "fb.dropped" });
+    else if (fb.res.passed) {
+      notes.push({ code: "sit.passed" });
+      if (fb.res.entered) notes.push({ code: "fb.formsEntered" });
+    } else notes.push({ code: "sit.again" });
+    return {
+      tone,
+      head: fb.correct ? "sit.right" : fb.res.dropped ? "fb.wrong" : "sit.wrong",
+      compare: null,
+      table: {
+        kind: "results",
+        results: Object.fromEntries(sit.results.map((x) => [x.slot, { ok: x.ok, given: x.given }])),
+      },
+      sentence: null,
+      notes,
+    };
+  }
+  const right =
+    ex.screen === "5" || ex.screen === "fs" || ex.screen === "ft"
+      ? ex.target
+      : ex.askArticle || ex.screen === "art"
+        ? X.withArticle(w)
+        : w.w;
+  const examples = c.catalog.examples[w.id];
+  const own = "sentence" in ex && ex.sentence ? ex.sentence : null;
+  const text = own ? examples![own.idx]! : X.cardSentence(examples);
+  const idx = own ? own.idx : text ? examples!.indexOf(text) : -1;
+  const e = c.S.learn.progress[w.id];
+  const notes: SheetNote[] = [];
+  if (fb.wrongForm) notes.push({ code: "ex.forms.wrongForm" });
+  if (fb.res.completed) notes.push({ code: "fb.completed", days: e!.iv });
+  if (fb.res.entered) notes.push({ code: ex.forms ? "fb.formsEntered" : "fb.entered" });
+  if (fb.res.dropped) notes.push({ code: "fb.dropped" });
+  if (fb.res.relearn) notes.push({ code: "fb.relearn" });
+  return {
+    tone,
+    head: fb.correct ? "fb.right" : fb.unknown ? "fb.unknown" : "fb.wrong",
+    compare: !fb.correct && fb.given ? { given: fb.given, right } : null,
+    table: (ex.screen === "fs" || ex.screen === "ft") && !fb.correct ? { kind: "slot", need: ex.slot } : null,
+    sentence: text ? { text, idx, ru: c.catalog.translation(w.id, idx) } : null,
+    notes,
+  };
+}

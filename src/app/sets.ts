@@ -1,0 +1,331 @@
+// The Sets screen (DESIGN 10.6): app.js's viewSets, setBlock and presetBlocks as a view, and its commands: the set
+// and group switches, adding a set from a file or a link (the preset links too), resync, delete and the questions
+// (receiveSet, storeSet, fetchSet, readSetFile, deleteSet and the set-*, preset-add and sets-cancel actions). Every
+// message is a code with its values (codes.ts); the browser's error text stays as it is (Decision 6). The stamps of
+// a stored set use real time (Decision 5). Nothing changes unless a file passes the check and is stored.
+import * as SE from "../domain/sets.ts";
+import type { Problem } from "../domain/sets.ts";
+import type { AddedSet, SetFile, SetSource, Title } from "../domain/types.ts";
+import type { AddedEntry, BuiltinEntry, Counts, SetEntry } from "./catalog.ts";
+import { errText } from "./codes.ts";
+import type { SetsMessage } from "./codes.ts";
+import type { Ctx } from "./context.ts";
+import type { Readable } from "./observable.ts";
+import type { PickedFile } from "./ports.ts";
+
+// Where a set comes from (app.js's sourceText): built in, a link (its host, or its last two parts on the app's own
+// site, linkLabel), or a file (its name, "?" without one).
+export type Source = { kind: "builtin" } | { kind: "link"; host: string } | { kind: "file"; name: string };
+
+// A set on the screen (setBlock). `on` its switch, `disabled` the switch is off-limits (a file with problems);
+// `line` what its head says: the words by state of every word of the set with its source, the source of a file with
+// problems, or the size of a built-in set that is still loading; `groups` by order, then position, each with its
+// words by state and its switch (disabled while the set is off); `problems` those of an added set's file;
+// `actions` a built-in set's file address, or an added set's buttons: Resync (a link or a preset set; else Update
+// from a file), disabled while `busy`, and whether its delete question is open.
+export interface SetBlock {
+  id: string;
+  title: Title;
+  builtin: boolean;
+  on: boolean;
+  disabled: boolean;
+  line:
+    | { kind: "loaded"; counts: Counts; source: Source }
+    | { kind: "problems"; source: Source }
+    | { kind: "waiting"; count: number };
+  groups: { key: string; id: string; title: Title; order: number; counts: Counts; on: boolean; disabled: boolean }[];
+  problems: Problem[] | null;
+  actions: { kind: "builtin"; url: string } | { kind: "added"; resync: boolean; busy: boolean; confirmDelete: boolean };
+}
+
+// `presets` the preset sets not on the device, with their link and whether Add can be pressed; `db` IndexedDB is
+// there (adding is off without it); `busy` a link is being fetched; `link` the address typed; `msg` the message
+// after an add, an update or a delete; `replace` the id of the set the replace question is about.
+export interface SetsView {
+  blocks: SetBlock[];
+  presets: { id: string; url: string; can: boolean }[];
+  db: boolean;
+  busy: boolean;
+  link: string;
+  msg: SetsMessage | null;
+  replace: string | null;
+}
+
+// `typeLink` is the link field's text as typed; `addLink` its submit with the text in it; `readFile` a file chosen
+// to add a set (`expect` null) or to update set `expect`; `delete` answers the delete question (`keep` the
+// progress), `replace` and `cancel` the open question.
+export interface SetsScreen {
+  state: Readable<SetsView>;
+  switchSet(id: string, on: boolean): Promise<void>;
+  switchGroup(key: string, on: boolean): void;
+  typeLink(text: string): void;
+  addLink(typed: string): Promise<void>;
+  readFile(file: PickedFile, expect: string | null): Promise<void>;
+  resync(id: string): Promise<void>;
+  addPreset(id: string): Promise<void>;
+  askDelete(id: string): void;
+  delete(keep: boolean): Promise<void>;
+  replace(): Promise<void>;
+  cancel(): void;
+}
+
+// The problems of an entry's file: an added set's (null when it loaded); a built-in entry has none (undefined).
+const problemsOf = (e: SetEntry): Problem[] | null | undefined => (e as Partial<AddedEntry>).problems;
+// The source of an added set's record as stored (app.js reads it with `?.`).
+const sourceOfRecord = (e: AddedEntry): SetSource | undefined => e.rec?.source;
+
+export function createSets(c: Ctx): SetsScreen {
+  const { S, state, catalog, hub, deps } = c;
+  const ui = state.sets;
+  const origin = new URL(deps.page.href).origin;
+  const db = (): boolean => deps.addedSets.dbAvailable();
+  // The screen's buttons and switches are there (Decision 10).
+  const shown = (): boolean => !state.run && state.tab === "sets";
+
+  function sourceOf(entry: SetEntry): Source {
+    if (entry.builtin) return { kind: "builtin" };
+    const src = sourceOfRecord(entry);
+    if (src?.kind === "url") return { kind: "link", host: SE.linkLabel(src.url, origin) };
+    return { kind: "file", name: (src as { name?: string } | undefined)?.name || "?" };
+  }
+  // A preset set is resynced from its preset link, whatever its source was (SE.PRESET_SETS).
+  const canResync = (entry: AddedEntry): boolean => sourceOfRecord(entry)?.kind === "url" || !!SE.presetUrl(entry.id);
+  // The address a built-in set is loaded from: its file in the build, next to the app.
+  const builtinUrl = (entry: BuiltinEntry): string => new URL(`data/sets/${entry.file}`, deps.page.href).href;
+
+  function block(entry: SetEntry): SetBlock {
+    const on = catalog.setOn(entry);
+    const problems = problemsOf(entry);
+    const conf = ui.confirm;
+    const set = entry.set;
+    return {
+      id: entry.id,
+      title: entry.title,
+      builtin: entry.builtin,
+      on,
+      disabled: !!problems,
+      line: set
+        ? {
+            kind: "loaded",
+            counts: catalog.countWords(catalog.words.filter((w) => w.set === entry.id)),
+            source: sourceOf(entry),
+          }
+        : problems
+          ? { kind: "problems", source: sourceOf(entry) }
+          : { kind: "waiting", count: (entry as BuiltinEntry).count || 0 },
+      groups: set
+        ? set.groups
+            .map((g, i): [SetFile["groups"][number], number] => [g, i])
+            .sort((a, b) => a[0].order - b[0].order || a[1] - b[1])
+            .map(([g]) => ({
+              key: SE.uidOf(entry.id, g.id),
+              id: g.id,
+              title: g.title,
+              order: g.order,
+              counts: catalog.countWords(catalog.words.filter((w) => w.set === entry.id && w.group === g.id)),
+              on: catalog.groupOn(entry.id, g.id),
+              disabled: !on,
+            }))
+        : [],
+      problems: problems ?? null,
+      actions: entry.builtin
+        ? { kind: "builtin", url: builtinUrl(entry) }
+        : {
+            kind: "added",
+            resync: canResync(entry),
+            busy: ui.busy,
+            confirmDelete: conf?.kind === "delete" && conf.id === entry.id,
+          },
+    };
+  }
+
+  const view = hub.view((): SetsView => {
+    const can = db() && !ui.busy;
+    return {
+      blocks: catalog.sets.map(block),
+      presets: SE.PRESET_SETS.filter((p) => !catalog.setById(p.id)).map((p) => ({ id: p.id, url: p.url, can })),
+      db: db(),
+      busy: ui.busy,
+      link: ui.link,
+      msg: ui.msg,
+      replace: ui.confirm?.kind === "replace" ? ui.confirm.set.id : null,
+    };
+  });
+
+  // app.js's setsMessage: the message, and any question closed.
+  function message(m: SetsMessage): void {
+    ui.msg = m;
+    ui.confirm = null;
+  }
+
+  // A set file arrived from a file or a link. `expect`: the id of the set being updated (null: adding).
+  async function receiveSet(text: string, source: SetSource, expect: string | null): Promise<void> {
+    const res = SE.parseSet(text);
+    if (!res.set) return message({ ok: false, code: "sets.bad", problems: res.problems, errors: [] });
+    const id = res.set.id;
+    if (expect && id !== expect) return message({ ok: false, code: "sets.otherId", id, want: expect });
+    const old = catalog.setById(id);
+    if (old?.builtin) return message({ ok: false, code: "sets.builtinId", id });
+    if (!db()) return message({ ok: false, code: "sets.noDb" });
+    if (old && !expect) {
+      ui.msg = null;
+      ui.confirm = { kind: "replace", set: res.set, file: res.file, source };
+      return;
+    }
+    await storeSet(res.set, res.file, source);
+  }
+
+  async function storeSet(set: SetFile, file: unknown, source: SetSource): Promise<void> {
+    // receiveSet refuses a built-in set's id: a set of the same id is an added one
+    const old = catalog.setById(set.id) as AddedEntry | undefined;
+    const now = deps.realClock.now();
+    const rec: AddedSet = { id: set.id, file, source, added: old?.rec.added ?? now, updated: now };
+    try {
+      await deps.addedSets.putAddedSet(rec);
+    } catch (e) {
+      return message({ ok: false, code: "sets.saveFail", why: errText(e) });
+    }
+    const diff = SE.diffSets(old?.set ?? null, set);
+    if (old) Object.assign(old, { set, rec, title: set.title, problems: null });
+    else catalog.sets.push({ id: set.id, builtin: false, default: true, title: set.title, set, rec, problems: null });
+    catalog.rebuild();
+    const named = { id: set.id, title: set.title };
+    if (!old) message({ ok: true, code: "sets.added", set: named, words: set.words.length, groups: set.groups.length });
+    else if (diff.same) message({ ok: true, code: "sets.same", set: named });
+    else message({ ok: true, code: "sets.updated", set: named, changes: diff });
+  }
+
+  // Adds (expect = null) or resyncs (expect = the set id) a set from a link; never from the browser's or the
+  // service worker's cache (setFiles.fetchSet).
+  async function fetchSet(url: string, expect: string | null): Promise<void> {
+    ui.busy = true;
+    ui.msg = null;
+    hub.changed();
+    try {
+      const got = await deps.setFiles.fetchSet(url);
+      if (got.kind === "network") return message({ ok: false, code: "sets.fetchFail", url, why: errText(got.error) });
+      if (got.kind === "http") return message({ ok: false, code: "sets.fetchFail", url, why: `HTTP ${got.status}` });
+      await receiveSet(got.text, { kind: "url", url }, expect);
+    } finally {
+      ui.busy = false;
+      hub.changed();
+    }
+  }
+
+  // Deletes an added set; its progress too unless `keep`.
+  async function deleteSet(id: string, keep: boolean): Promise<void> {
+    try {
+      await deps.addedSets.deleteAddedSet(id);
+    } catch (e) {
+      return message({ ok: false, code: "sets.saveFail", why: errText(e) });
+    }
+    catalog.sets = catalog.sets.filter((e) => e.id !== id);
+    const sets = { ...S.settings.sets };
+    delete sets[id];
+    S.settings.sets = sets;
+    if (S.settings.groupsOff) {
+      const off = Object.fromEntries(Object.entries(S.settings.groupsOff).filter(([k]) => !k.startsWith(id + ":")));
+      if (Object.keys(off).length) S.settings.groupsOff = off;
+      else delete S.settings.groupsOff;
+    }
+    c.save("settings");
+    if (!keep) {
+      for (const k of Object.keys(S.learn.progress)) if (k.startsWith(id + ":")) delete S.learn.progress[k];
+      if (S.learn.last?.startsWith(id + ":")) S.learn.last = null;
+      c.save("learn");
+    }
+    catalog.rebuild();
+    message({ ok: true, code: "sets.deleted" });
+  }
+
+  return {
+    state: view,
+    async switchSet(id, on) {
+      const entry = catalog.setById(id);
+      if (!shown() || !entry || problemsOf(entry)) return; // a set's switch; disabled with problems (Decision 10)
+      await catalog.switchSet(id, on);
+      hub.changed();
+    },
+    switchGroup(key, on) {
+      // a group's switch, disabled while its set is off (Decision 10)
+      const owner = catalog.sets.find(
+        (e) => e.set && catalog.setOn(e) && e.set.groups.some((g) => SE.uidOf(e.id, g.id) === key),
+      );
+      if (!shown() || !owner) return;
+      catalog.switchGroup(key, on);
+      hub.changed();
+    },
+    typeLink(text) {
+      if (!shown() || !db()) return; // the field is disabled without IndexedDB (Decision 10)
+      ui.link = text;
+      hub.changed();
+    },
+    // The set-link form's submit: the text stays in the field until a set is added or updated from it.
+    async addLink(typed) {
+      if (!shown() || !db() || ui.busy) return; // Add is disabled without IndexedDB and while busy (Decision 10)
+      ui.link = typed;
+      const url = SE.resolveSetUrl(typed, deps.page.baseURI);
+      if (!url) {
+        message({ ok: false, code: "sets.badLink" });
+        return hub.changed();
+      }
+      await fetchSet(url, null);
+      if (ui.msg?.ok) ui.link = "";
+      hub.changed();
+    },
+    // The file input's change (no button to check: the file arrives after the picker closes, as in app.js).
+    async readFile(file, expect) {
+      ui.msg = null;
+      try {
+        if (file.size > SE.MAX_BYTES)
+          return message({ ok: false, code: "sets.bad", problems: [{ code: "tooBig", mb: 5 }], errors: [] });
+        await receiveSet(await file.text(), { kind: "file", name: file.name }, expect);
+      } catch (e) {
+        message({ ok: false, code: "sets.bad", problems: [], errors: [errText(e)] });
+      } finally {
+        hub.changed();
+      }
+    },
+    async resync(id) {
+      const entry = catalog.setById(id);
+      // the Resync button: an added set from a link or a preset one, disabled while busy (Decision 10)
+      if (!shown() || ui.busy || !entry || entry.builtin || !canResync(entry)) return;
+      const url = SE.presetUrl(id) ?? (sourceOfRecord(entry) as { url?: string } | undefined)?.url;
+      if (url) await fetchSet(url, id);
+    },
+    async addPreset(id) {
+      // a preset not on the device; Add is disabled without IndexedDB and while busy (Decision 10)
+      if (!shown() || !db() || ui.busy || catalog.setById(id)) return;
+      const url = SE.presetUrl(id);
+      if (url) await fetchSet(url, id);
+    },
+    askDelete(id) {
+      const entry = catalog.setById(id);
+      if (!shown() || !entry || entry.builtin) return; // an added set's Delete (Decision 10)
+      const same = ui.confirm?.kind === "delete" && ui.confirm.id === id;
+      ui.confirm = same ? null : { kind: "delete", id };
+      ui.msg = null;
+      hub.changed();
+    },
+    // The questions' buttons are on the Sets screen: a replace question that arrives after the learner left it
+    // cannot be answered (Decision 10).
+    async delete(keep) {
+      const conf = ui.confirm;
+      if (!shown() || conf?.kind !== "delete") return;
+      await deleteSet(conf.id, keep);
+      hub.changed();
+    },
+    async replace() {
+      const conf = ui.confirm;
+      if (!shown() || conf?.kind !== "replace") return;
+      ui.confirm = null;
+      await storeSet(conf.set, conf.file, conf.source);
+      hub.changed();
+    },
+    cancel() {
+      if (!shown() || !ui.confirm) return; // the button is in a question (Decision 10)
+      ui.confirm = null;
+      hub.changed();
+    },
+  };
+}

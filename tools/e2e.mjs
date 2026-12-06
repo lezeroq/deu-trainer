@@ -1,9 +1,20 @@
 // End-to-end test: drives the built app in headless Chrome at phone size (390×844), light and dark.
-// Usage: node tools/e2e.mjs [web-dir] [screenshot-dir] [port]
+// Usage: node --import ./tools/ts-register.mjs tools/e2e.mjs [web-dir] [screenshot-dir] [port]
 //   (or `make e2e`, which builds dist/ first; `make e2e-run WEB=<dir>` tests another build)
+// The build has one page, the folder (index.html), and the test opens it (`make e2e-run`, and so CI). Besides its
+// checks, the run makes an accessibility audit at each screenshot (a11yProblems), and its end checks that every
+// screenshot had it.
 // It serves <web-dir> itself at http://127.0.0.1:<port>/ (default dist, 8789), with a word set file at
-// deu-trainer/sets/e2e-kurs.json whose content the test changes, and a second, cross-origin server at <port>+1.
+// deu-trainer/sets/e2e-kurs.json whose content the test changes, and a second, cross-origin server at <port>+1. The
+// offline checks take the server off the network too (testServer): only what the service worker cached answers.
 // Set CHROME to the browser binary if it is not /usr/bin/google-chrome.
+//
+// Every page the test opens is the same in every run (`prepare`): `new Date()` and `Date.now()` are frozen at
+// E2E_NOW (default 2026-11-28T10:00:00+01:00), Math.random is mulberry32 seeded with E2E_SEED (default 1, again from
+// the seed in every new document), the time zone is E2E_TZ (default Europe/Berlin). E2E_STILL=1 also turns motion
+// off (prefers-reduced-motion) and hides the caret, so that two runs of one build give the same screenshots.
+// Each run writes into <screenshot-dir> the screenshots and texts.json (the visible text at each one). The exit status
+// is 1 on any problem: a failed check, a console or page error, an HTTP error, a failed request (offline excluded).
 //
 // The app is opened with ?debug, which exposes window.da1 (jump a word to a level, shift the clock, fake
 // history, read the current exercise) so that every level can be reached and answered on purpose.
@@ -11,20 +22,30 @@ import puppeteer from "puppeteer-core";
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
-import { orderedWords } from "../app/js/sets.js";
+import { orderedWords } from "../src/domain/sets.ts";
+import { STR } from "../src/i18n/i18n.ts";
 import { loadBuiltinSets } from "./builtin_sets.mjs";
+import { TYPES, preparePage, serveFile, testServer, watch as watchPage } from "./e2e_lib.mjs";
 
 const WEB = path.resolve(process.argv[2] || "dist");
 const OUT = process.argv[3] || "build/e2e";
 const PORT = +(process.argv[4] || 8789);
 const CHROME = process.env.CHROME || "/usr/bin/google-chrome";
+const NOW = Date.parse(process.env.E2E_NOW || "2026-11-28T10:00:00+01:00");
+const SEED = +(process.env.E2E_SEED || 1);
+const TZ = process.env.E2E_TZ || "Europe/Berlin";
+const STILL = process.env.E2E_STILL === "1";
+if (Number.isNaN(NOW) || !Number.isInteger(SEED)) throw new Error("E2E_NOW must be a date-time, E2E_SEED an integer");
+// the build's version: the update section serves the build as a new version of it (`served.bump`)
+const VERSION = /VERSION = "([^"]+)"/.exec(fs.readFileSync(path.join(WEB, "deu-trainer/js/version.js"), "utf8"))[1];
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
 
 /* ---------------- the test servers ---------------- */
 
-// A set file served by the test, same origin (relative link) and cross-origin; `served.v` picks its version.
-const served = { v: 1, hits: 0 };
+// A set file served by the test, same origin (relative link) and cross-origin; `served.v` picks its version. With
+// `served.bump` the build is a new version: sw.js and js/version.js are answered with VERSION-2 for VERSION.
+const served = { v: 1, hits: 0, bump: false };
 function servedSet(v) {
   const words = [
     {
@@ -46,16 +67,7 @@ function servedSet(v) {
   }
   return JSON.stringify({ format: 1, id: "e2e-kurs", title: "E2E: Kurs", groups, words });
 }
-const TYPES = {
-  ".html": "text/html; charset=utf-8",
-  ".js": "text/javascript; charset=utf-8",
-  ".css": "text/css; charset=utf-8",
-  ".json": "application/json",
-  ".webmanifest": "application/manifest+json",
-  ".svg": "image/svg+xml",
-  ".png": "image/png",
-  ".txt": "text/plain; charset=utf-8",
-};
+// The set file and `served.bump`, else the build as the host serves it (serveFile).
 function serveStatic(req, res) {
   const url = new URL(req.url, "http://x");
   if (url.pathname === "/deu-trainer/sets/e2e-kurs.json") {
@@ -63,18 +75,15 @@ function serveStatic(req, res) {
     res.writeHead(200, { "content-type": "application/json", "cache-control": "max-age=3600" });
     return res.end(servedSet(served.v));
   }
-  if (url.pathname === "/") {
-    res.writeHead(200, { "content-type": "text/html" });
-    return res.end("<!doctype html><title>e2e</title>");
+  if (served.bump && ["/deu-trainer/sw.js", "/deu-trainer/js/version.js"].includes(url.pathname)) {
+    res.writeHead(200, { "content-type": TYPES[".js"] });
+    return res.end(fs.readFileSync(path.join(WEB, url.pathname), "utf8").replaceAll(VERSION, VERSION + "-2"));
   }
-  let file = path.join(WEB, decodeURIComponent(url.pathname));
-  if (!file.startsWith(WEB)) return res.writeHead(403).end();
-  if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, "index.html");
-  if (!fs.existsSync(file)) return res.writeHead(404).end("not found");
-  res.writeHead(200, { "content-type": TYPES[path.extname(file)] || "application/octet-stream" });
-  fs.createReadStream(file).pipe(res);
+  serveFile(WEB, req, res);
 }
-const server = http.createServer(serveStatic).listen(PORT, "127.0.0.1");
+// `offline(page, on)`: the page offline and the server dropping every connection (testServer), or both back
+const { server, net, offline } = testServer(serveStatic);
+server.listen(PORT, "127.0.0.1");
 const crossServer = http
   .createServer((req, res) => {
     if (req.url.startsWith("/kurs-x.json")) {
@@ -85,6 +94,8 @@ const crossServer = http
   })
   .listen(PORT + 1, "127.0.0.1");
 const BASE = `http://127.0.0.1:${PORT}/deu-trainer/`;
+// the app's page, the folder; every navigation to the app opens it
+const APP = BASE;
 const CROSS = `http://127.0.0.1:${PORT + 1}/kurs-x.json`;
 
 /* ---------------- the built-in words, as the app orders them ---------------- */
@@ -97,26 +108,136 @@ const byAnswer = (w) => words.find((x) => x.w === w);
 const defaultSet = sets.find((s) => s.default);
 const firstWords = words.filter((w) => w.set === defaultSet.id);
 
-const browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ["--no-sandbox"] });
-const page = await browser.newPage();
-await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+/* ---------------- the pages: one clock, one random sequence, one time zone ---------------- */
+
+// The media features of every page: with E2E_STILL no motion; `scheme` sets prefers-color-scheme (null: the
+// browser's). Each call replaces all of them, so the dark-theme check goes through this too.
+const media = (p, scheme = null) =>
+  p.emulateMediaFeatures([
+    ...(STILL ? [{ name: "prefers-reduced-motion", value: "reduce" }] : []),
+    ...(scheme ? [{ name: "prefers-color-scheme", value: scheme }] : []),
+  ]);
+// A page as the test opens it: phone size with touch, the time zone, the frozen clock and the seeded random (from
+// E2E_NOW, or `opts.now` for this page; `opts.tick` lets its clock run on from there), still with E2E_STILL
+// (preparePage, whose media features are media(p)'s).
+const prepare = (p, opts = {}) =>
+  preparePage(p, { now: opts.now ?? NOW, seed: SEED, tz: TZ, still: STILL, tick: !!opts.tick });
 const problems = [];
-page.on("console", (m) => {
-  // a failed response is reported (or allowed) by the "response" handler below
-  if (m.type() === "error" && !m.text().startsWith("Failed to load resource")) problems.push("console: " + m.text());
+// What every page reports (watchPage): console errors, crashes and failed responses; `label` names a page other
+// than the main one in its problems, `net` reports its loads that fail without an answer.
+const watch = (p, label = "", opts = {}) => watchPage(p, problems, label, opts);
+// Still screenshots are drawn whole: with partial raster an edge's anti-aliasing next to what changed just before
+// can keep a pixel of a frame drawn in between, a level or two off, by the machine's speed.
+const browser = await puppeteer.launch({
+  executablePath: CHROME,
+  headless: true,
+  args: ["--no-sandbox", ...(STILL ? ["--disable-partial-raster"] : [])],
 });
-page.on("pageerror", (e) => problems.push("pageerror: " + e.message));
-page.on("requestfailed", (r) => problems.push("requestfailed: " + r.url()));
-// the test asks for one missing set file on purpose; any other failed response is a problem
-page.on("response", (r) => {
-  if (r.status() >= 400 && !r.url().endsWith("/sets/missing.json")) problems.push(`HTTP ${r.status()}: ${r.url()}`);
-});
+// A prepared page in a fresh browser context (its own storage and service workers); `opts.name` labels its problems.
+async function newPage(opts = {}) {
+  const p = await (await browser.createBrowserContext()).newPage();
+  await prepare(p, opts);
+  watch(p, opts.name ?? "page", { net: true });
+  return p;
+}
+const page = await browser.newPage();
+await prepare(page);
+watch(page);
+// while offline, a load that cannot be made is marked so (no problem at the end: the offline checks say what failed)
+page.on("requestfailed", (r) => problems.push(`requestfailed${net.offline ? " (offline)" : ""}: ${r.url()}`));
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// A state the app reaches on its own time (a debounce, a timer): `ready`, asked every 50 ms until it holds or `ms`
+// pass (an error, such as an element gone between two reads, counts as not yet); whether it held. It throws
+// nothing: the check after it says what failed.
+const until = async (ready, ms = 5000) => {
+  const holds = async () => {
+    try {
+      return !!(await ready());
+    } catch {
+      return false;
+    }
+  };
+  for (const end = Date.now() + ms; !(await holds()); await sleep(50)) if (Date.now() > end) return false;
+  return true;
+};
+
+// What the run checks at every screenshot, in the page (Decision 13 of the phase-5 plan): every button,
+// link and field has an accessible name; every element with an action is a button (or hidden from assistive
+// technology); no positive tabindex; every icon is hidden; the view is main#view. Each problem is a line.
+function a11yProblems() {
+  const what = (el) =>
+    el.tagName.toLowerCase() +
+    (el.id ? "#" + el.id : "") +
+    [...el.classList].map((c) => "." + c).join("") +
+    (el.dataset.act ? `[data-act="${el.dataset.act}"]` : "");
+  // the text an assistive technology reads: without the parts hidden from it (aria-hidden="true")
+  const spoken = (el) =>
+    [...el.childNodes]
+      .map((c) =>
+        c.nodeType === Node.TEXT_NODE
+          ? c.textContent
+          : c.nodeType === Node.ELEMENT_NODE && c.getAttribute("aria-hidden") !== "true"
+            ? spoken(c)
+            : "",
+      )
+      .join("");
+  const text = (el) => (el ? spoken(el) : "").trim();
+  const named = (el) =>
+    !!(
+      el.getAttribute("aria-label")?.trim() ||
+      (el.getAttribute("aria-labelledby") || "").split(/\s+/).some((id) => text(id && document.getElementById(id))) ||
+      text(el) ||
+      [...(el.labels || [])].some((l) => text(l)) ||
+      el.getAttribute("title")?.trim()
+    );
+  const bad = [];
+  const fields = 'button, [role="button"], a[href], input:not([type="hidden"]):not([hidden]), select, textarea';
+  for (const el of document.querySelectorAll(fields)) if (!named(el)) bad.push(`${what(el)} has no accessible name`);
+  for (const el of document.querySelectorAll("[data-act]"))
+    if (!el.matches('button, a, [role="button"]') && el.getAttribute("aria-hidden") !== "true")
+      bad.push(`${what(el)} has an action but is no button`);
+  for (const el of document.querySelectorAll("[tabindex]"))
+    if (+el.getAttribute("tabindex") > 0) bad.push(`${what(el)} has a positive tabindex`);
+  for (const el of document.querySelectorAll("svg"))
+    if (el.getAttribute("aria-hidden") !== "true") bad.push(`${what(el)} is not hidden from assistive technology`);
+  if (!document.querySelector("main#view")) bad.push("no main#view");
+  return bad;
+}
+
 let n = 0;
-const shot = async (name, full = false) => {
+// The visible text of the page at each screenshot, by "<name>#<k>" (the k-th shot of that name). `p` is the main
+// page unless another page (a fresh profile) is shot.
+const texts = {};
+const shots = {};
+// The accessibility audit of `p` as it is shown (a11yProblems), its problems under `name`; the screenshots audited,
+// which the end of the run checks against the screenshots taken.
+let audited = 0;
+const audit = async (name, p) => {
+  for (const a of await p.evaluate(a11yProblems)) problems.push(`a11y (${name}): ${a}`);
+  audited++;
+};
+// A screenshot at once, without shot's wait and readings (a state that lasts only a moment), then its audit.
+const snap = async (name, p = page) => {
+  await p.screenshot({ path: `${OUT}/${String(++n).padStart(2, "0")}-${name}.png` });
+  await audit(name, p);
+};
+const shot = async (name, full = false, p = page) => {
   await sleep(250);
-  await page.screenshot({ path: `${OUT}/${String(++n).padStart(2, "0")}-${name}.png`, fullPage: full });
+  await p.screenshot({ path: `${OUT}/${String(++n).padStart(2, "0")}-${name}.png`, fullPage: full });
+  shots[name] = (shots[name] || 0) + 1;
+  // a toast that has gone keeps its last message, invisible (opacity 0), which the visible text leaves out
+  texts[`${name}#${shots[name]}`] = await p.evaluate(() => {
+    const gone = document.querySelector("#toast:not(.show)");
+    const style = gone?.getAttribute("style") ?? null;
+    if (gone) gone.style.display = "none";
+    const visible = document.body.innerText;
+    // the toast as it was, without a style attribute it did not have
+    if (gone && style === null) gone.removeAttribute("style");
+    else if (gone) gone.setAttribute("style", style);
+    return visible;
+  });
+  await audit(name, p);
 };
 const click = async (sel) => {
   await page.waitForSelector(sel, { visible: true, timeout: 5000 });
@@ -128,6 +249,23 @@ const check = (cond, msg) => {
   if (!cond) problems.push("check failed: " + msg);
   else console.log("ok  " + msg);
 };
+// The end of the run: the problems found and the number of screenshots; the exit code says whether there were any.
+async function finish() {
+  check(n > 0 && audited === n, `every screenshot was audited for accessibility (${audited} of ${n})`);
+  fs.writeFileSync(`${OUT}/texts.json`, JSON.stringify(texts, null, 1) + "\n");
+  await browser.close();
+  server.close();
+  crossServer.close();
+  const real = problems.filter((p) => !(p.startsWith("requestfailed") && p.includes("offline")));
+  console.log(real.length ? "\nPROBLEMS:\n" + real.join("\n") : "\nno problems");
+  console.log(`${n} screenshots in ${OUT}`);
+  process.exit(real.length ? 1 : 0);
+}
+// Settings, then a theme ("dark" or "system").
+async function pickTheme(v) {
+  await click('[data-act="go"][data-tab="settings"]');
+  await click(`[data-act="set-theme"][data-v="${v}"]`);
+}
 process.on("unhandledRejection", async (e) => {
   console.log("FAILED:", e.message);
   try {
@@ -139,6 +277,61 @@ process.on("unhandledRejection", async (e) => {
   process.exit(1);
 });
 const current = () => page.evaluate(() => JSON.parse(JSON.stringify(window.da1.current())));
+// The feedback sheet goes within 5 s (false when it stays). No button or field keeps the focus (Enter acts on it).
+const sheetGone = () =>
+  page
+    .waitForFunction(() => !document.querySelector(".sheet"), { timeout: 5000 })
+    .then(
+      () => true,
+      () => false,
+    );
+const noFocus = () => page.evaluate(() => !document.activeElement?.matches("button, input"));
+// Enter presses nothing: a button or link that kept the focus would get a click from it. Whether none did.
+const enterPressesNothing = async () => {
+  await page.evaluate(() => {
+    window.e2eClicks = [];
+    window.e2eOnClick = (e) => window.e2eClicks.push(e.target);
+    addEventListener("click", window.e2eOnClick, true);
+  });
+  await page.keyboard.press("Enter");
+  await sleep(100);
+  return page.evaluate(() => {
+    removeEventListener("click", window.e2eOnClick, true);
+    return window.e2eClicks.length === 0;
+  });
+};
+// The toast has gone (it shows 2.4 s, 6 s with an undo). A screenshot taken near its end would show it or not by
+// the machine's speed, so its text would differ between runs: such a shot waits for this first.
+const toastGone = () => page.waitForFunction(() => !document.querySelector("#toast.show"), { timeout: 8000 });
+// A toast that goes while a screen waits as `ready` left it: a file that is no backup, refused on Settings (it
+// changes nothing; 2.4 s). `ready` goes to the screen and sets it up; it runs again with a new toast until the toast
+// still shows when it is done (a slow machine). Then the toast goes; whether it showed until `ready` was done.
+const whileToast = async (ready) => {
+  const file = `${OUT}/not-a-backup.json`;
+  fs.writeFileSync(file, "{}");
+  let showing = false;
+  for (let i = 0; i < 3 && !showing; i++) {
+    await click('[data-act="go"][data-tab="settings"]');
+    await (await page.$("#import-file")).uploadFile(file);
+    await page.waitForSelector("#toast.show");
+    await ready();
+    showing = !!(await page.$("#toast.show"));
+  }
+  fs.rmSync(file);
+  await toastGone();
+  return showing;
+};
+// The keyboard on a toast that has gone: hideToast leaves its markup, so Tab from the last tab still reaches its
+// button (`act`), and Enter presses it; whether it got there. The focus is let go after it.
+const keyToToast = async (act) => {
+  await page.evaluate(() => [...document.querySelectorAll("#tabbar button")].at(-1).focus());
+  await page.keyboard.press("Tab");
+  const there = await page.evaluate((a) => document.activeElement?.matches(`#toast [data-act="${a}"]`), act);
+  if (there) await page.keyboard.press("Enter");
+  await sleep(100);
+  await page.evaluate(() => document.activeElement?.blur());
+  return there;
+};
 // Elements that stick out of the 390 px viewport (long words, tiles, calendar outside its scroller).
 const overflow = () =>
   page.evaluate(() => {
@@ -202,7 +395,7 @@ const cardBarOnlyNext = async (where) => {
 
 /* ---------------- first start ---------------- */
 
-await page.goto(BASE + "?debug", { waitUntil: "networkidle0" });
+await page.goto(APP + "?debug", { waitUntil: "networkidle0" });
 // a fresh device: the first-start window over a home screen with no set on (DESIGN 10.6)
 await page.waitForSelector("#modal .welcome");
 check(
@@ -359,6 +552,18 @@ check(!!(await progressOf(replacement[0])), "the word that took its place stays:
     !(await progressOf(added[0])) && (await progressOf(youngId)).s === 0,
     "undo: the word back at its level, the replacement out of the queue again",
   );
+  // the toast has gone and another tab is shown: its undo, reached from the keyboard, still undoes
+  await click('[data-act="know"]');
+  check((await progressOf(youngId)).iv >= 1, "word page: marked as known again");
+  await toastGone();
+  await click('[data-act="go"][data-tab="settings"]');
+  check(await keyToToast("undo-known"), "the keyboard reaches the undo of a toast that has gone");
+  check(
+    !(await progressOf(added[0])) && (await progressOf(youngId)).s === 0,
+    "the undo of a toast that has gone, on another tab, puts the word back",
+  );
+  await click('[data-act="go"][data-tab="words"]');
+  await page.waitForSelector('[data-act="close-word"]');
   await click('[data-act="close-word"]');
   await page.$eval("#word-search", (el) => {
     el.value = "";
@@ -374,13 +579,17 @@ ex = await exerciseFor(tag.id, 1);
 await levelIs("1");
 check(ex.options.length === 2 && ex.options.some((o) => o.text === "der Tag"), "two options, nouns with article");
 await shot("level1-choice");
-await click(`[data-act="choose"][data-i="${ex.options.findIndex((o) => o.ok)}"]`);
+// picked from the keyboard: the option does not keep the focus, so Enter goes on from the sheet below
+await page.focus(`[data-act="choose"][data-i="${ex.options.findIndex((o) => o.ok)}"]`);
+await page.keyboard.press("Enter");
 await page.waitForSelector(".sheet.good");
+check(await noFocus(), "an option picked with Enter keeps no focus");
 await click(".sheet .hint-btn");
 check(await trShown(".sheet"), "light bulb in the feedback sheet shows the translation");
 await shot("level1-right");
 check((await text(".sheet")).includes("der Tag"), "feedback shows the word with its article");
-await click("#fb-next");
+await page.keyboard.press("Enter");
+check(await sheetGone(), "… and Enter goes on from the sheet");
 
 /* ---------------- level 2: vowels, a long word ---------------- */
 
@@ -392,10 +601,15 @@ check(!!(await page.$('[data-act="check-vowels"][disabled]')), "Check is off unt
 await shot("level2-vowels");
 await noOverflow("level 2 long word");
 const vs = ex.vowels;
-// fill every blank, the first one wrong: nothing is judged while filling
+// fill every blank, the first one wrong: nothing is judged while filling. Real taps (a tapped button gets the
+// focus): the keys and blanks keep none, as app.js drew the screen anew, so the keyboard goes on from them
+const tap = async (sel) => {
+  await page.click(sel);
+  await sleep(60);
+};
 const wrongFirst = vs.options.find((c) => c !== vs.need[0]);
-await click(`[data-act="vowel"][data-c="${wrongFirst}"]`);
-for (const c of vs.need.slice(1)) await click(`[data-act="vowel"][data-c="${c}"]`);
+await tap(`[data-act="vowel"][data-c="${wrongFirst}"]`);
+for (const c of vs.need.slice(1)) await tap(`[data-act="vowel"][data-c="${c}"]`);
 check(
   !(await page.$(".sheet")) && !(await page.$(".boxes .cell.ok, .boxes .cell.bad, .boxes .cell.shown")),
   "a wrong letter is not judged while filling, and nothing is coloured right or wrong",
@@ -405,14 +619,24 @@ check(
   "every blank filled, in order",
 );
 await shot("level2-filled");
-// one tap on the wrong blank clears and selects it; the next letter goes there
-await click('[data-act="vblank"][data-b="0"]');
+// a letter key tapped with no blank left does nothing, and app.js drew nothing: the key keeps the focus
+await tap(`[data-act="vowel"][data-c="${vs.options[0]}"]`);
+check(
+  (await page.evaluate((c) => document.activeElement?.matches(`[data-act="vowel"][data-c="${c}"]`), vs.options[0])) &&
+    (await current()).vowels.filled.join("") === [wrongFirst, ...vs.need.slice(1)].join(""),
+  "a letter key tapped with no blank left keeps the focus, and changes nothing",
+);
+await page.evaluate(() => document.activeElement?.blur());
+// one tap on the wrong blank clears and selects it; the next letter, typed, goes there, and Enter checks (the
+// blank keeps no focus: Enter on it would clear the letter again)
+await tap('[data-act="vblank"][data-b="0"]');
 let cur = await current();
 check(cur.vowels.filled[0] === null && cur.vowels.sel === 0, "tapping a filled blank clears and selects it");
-await click(`[data-act="vowel"][data-c="${vs.need[0]}"]`);
+check(await noFocus(), "a tapped blank keeps no focus");
+await page.keyboard.press(vs.need[0]);
 check((await current()).vowels.filled.join("") === vs.need.join(""), "the right letter replaces it");
-await click('[data-act="check-vowels"]');
-await page.waitForSelector(".sheet.good");
+await page.keyboard.press("Enter");
+await page.waitForSelector(".sheet.good", { timeout: 3000 });
 check((await page.$$(".boxes .cell.ok")).length === 4, "after Check every blank is marked right");
 await shot("level2-right");
 await click("#fb-next");
@@ -420,13 +644,14 @@ await click("#fb-next");
 const name = byAnswer("Name");
 ex = await exerciseFor(name.id, 2);
 const nv = ex.vowels;
-await page.keyboard.press(nv.need[0]);
+await tap(`[data-act="vowel"][data-c="${nv.need[0]}"]`);
+check(await noFocus(), "a tapped letter key keeps no focus");
 await page.keyboard.press(nv.options.find((c) => c !== nv.need[1]) || nv.need[1]);
 await page.keyboard.press("Backspace");
 cur = await current();
 check(cur.vowels.filled[1] === null && cur.vowels.filled[0] === nv.need[0], "Backspace clears the blank before");
 await page.keyboard.press("Enter");
-await page.waitForSelector(".sheet.bad");
+await page.waitForSelector(".sheet.bad", { timeout: 3000 });
 check(
   (await text(".compare .yours")).includes("_") && (await page.$$(".boxes .cell.shown")).length === 1,
   "Check with a blank left empty: wrong, the empty blank shown as _ and then with its letter",
@@ -484,11 +709,35 @@ check(ex.tiles.slots[3] === " ", "the space is fixed");
 await shot("level4-letters");
 await noOverflow("level 4 phrase");
 await place([..."AufWiederhröen"], ex);
-await click('[data-act="check-tiles"]');
+// a free tile tapped with every slot full does nothing, and app.js drew nothing: the tile keeps the focus
+const freeTile = (exo, ch) => {
+  const used = new Set(exo.tiles.used.filter((x) => x !== null));
+  return exo.tiles.tiles.find((t) => !used.has(t.id) && (ch === undefined || t.ch === ch));
+};
+const filled = async () => (await page.$$(".cell.slot.filled")).length;
+const spare = freeTile(await current());
+await tap(`[data-act="tile"][data-id="${spare.id}"]`);
+check(
+  (await page.evaluate((i) => document.activeElement?.matches(`[data-act="tile"][data-id="${i}"]`), spare.id)) &&
+    (await filled()) === 14,
+  "a tile tapped with every slot full keeps the focus, and places nothing",
+);
+await page.evaluate(() => document.activeElement?.blur());
+// the last letter taken back and its tile tapped again: the tile lets go of the focus, Enter places nothing more
+await click('[data-act="slot"][data-i="14"]');
+await tap(`[data-act="tile"][data-id="${freeTile(await current(), "n").id}"]`);
+check((await noFocus()) && (await filled()) === 14, "a tapped tile keeps no focus");
+await page.keyboard.press("Enter");
+await sleep(100);
+check((await filled()) === 14 && !(await page.$(".sheet")), "… Enter after it places nothing");
+// the bar's Check tapped lets go of the focus: Enter then goes on from the sheet
+await tap('[data-act="check-tiles"]');
 await page.waitForSelector(".sheet.bad");
+check(await noFocus(), "the exercise bar's tapped button keeps no focus");
 check((await text(".compare")).includes("Auf Wiederhröen"), "a wrong answer is shown against the right one");
 await shot("level4-wrong");
-await click("#fb-next");
+await page.keyboard.press("Enter");
+check(await sheetGone(), "… Enter after it goes on from the sheet");
 
 /* ---------------- level 5: gap in a sentence ---------------- */
 
@@ -551,15 +800,32 @@ await shot("level5a-recall");
 await page.keyboard.press("Enter");
 await page.waitForSelector(".fb-note.warn");
 check((await text(".fb-note.warn")).includes("артикль"), "asks for the article before checking");
+check((await page.$eval("#answer", (el) => el.value)) === "Straße", "… and keeps what was typed");
+// real taps (they move the focus): the field gets it back with its text, as the screen is drawn anew
+const answerFocused = () => page.$eval("#answer", (el) => (el === document.activeElement ? el.value : null));
+await page.click('form.typed button[type="submit"]');
+await sleep(60);
+check(
+  (await answerFocused()) === "Straße",
+  "“check” again without the article: the field keeps the text and the focus",
+);
 await click('[data-act="article"][data-a="die"]');
+check((await page.$eval("#answer", (el) => el.value)) === "Straße", "picking the article keeps what was typed");
+await page.click('[data-act="article"][data-a="die"]');
+await sleep(60);
+check((await answerFocused()) === "Straße", "the same article tapped again: the field keeps the text and the focus");
 await page.$eval("#answer", (el) => (el.value = "STRASSE"));
+// "check" pressed with Enter: the button, disabled under the sheet, keeps no focus, so Enter goes on from the sheet
+await page.focus('form.typed button[type="submit"]');
 await page.keyboard.press("Enter");
 await page.waitForSelector(".sheet.good");
+check(await noFocus(), "“check” pressed with Enter keeps no focus");
 check((await text(".sheet")).includes("вернётся через 1 день"), "both exercises of the first time done: rests 1 day");
 const strasseLearned = await progressOf(strasse.id);
 check(strasseLearned.iv === 1 && strasseLearned.st === 2.3065, 'learned for the first time: first("good")');
 await shot("level5a-right");
-await click("#fb-next");
+await page.keyboard.press("Enter");
+check(await sheetGone(), "… and Enter goes on from the sheet");
 
 /* ---------------- a review of a learned word: one exercise (DESIGN 14.3) ---------------- */
 
@@ -599,6 +865,14 @@ await click('[data-act="dont-know"]');
 await page.waitForSelector(".sheet.bad");
 await shot("dont-know");
 await click("#fb-next");
+// a typed answer's "don't know" pressed with Enter: disabled under the sheet, it keeps no focus; Enter goes on
+await exerciseFor(gapWord.id, 5);
+await page.focus('form.typed [data-act="dont-know"]');
+await page.keyboard.press("Enter");
+await page.waitForSelector(".sheet.bad");
+check(await noFocus(), "level 5: “don't know” pressed with Enter keeps no focus");
+await page.keyboard.press("Enter");
+check(await sheetGone(), "… and Enter goes on from the sheet");
 await click('[data-act="close-run"]');
 
 /* ---------------- done for today, RANDOM ---------------- */
@@ -685,7 +959,7 @@ check((await text(".qrows")).includes("Отдыхают"), "queue summary on the
     !(await page.$(".sheet")) && (await text(".fprompt .gap.ok")) === cur.target,
     "a right answer: no sheet, the form shown in place",
   );
-  await page.screenshot({ path: `${OUT}/${String(++n).padStart(2, "0")}-drill-right.png` });
+  await snap("drill-right");
   check((await recordOf(keyOf(cur)))?.x === 0, "the item's record: answered right");
   await page.waitForFunction(() => !document.querySelector(".drill-tap"), { timeout: 2000 });
   const second = await current();
@@ -737,8 +1011,7 @@ check((await text(".qrows")).includes("Отдыхают"), "queue summary on the
   await shot("drills-missed");
 
   // dark
-  await click('[data-act="go"][data-tab="settings"]');
-  await click('[data-act="set-theme"][data-v="dark"]');
+  await pickTheme("dark");
   await page.evaluate(() => (location.hash = "drills"));
   await page.waitForSelector(".drill-topic");
   await shot("dark-drills");
@@ -748,15 +1021,14 @@ check((await text(".qrows")).includes("Отдыхают"), "queue summary on the
   await page.type("#answer", cur.target);
   await page.keyboard.press("Enter");
   await page.waitForSelector("#answer.ok");
-  await page.screenshot({ path: `${OUT}/${String(++n).padStart(2, "0")}-dark-drill-right.png` });
+  await snap("dark-drill-right");
   await page.waitForFunction(() => !document.querySelector(".drill-tap"), { timeout: 2000 });
   await click('[data-act="dont-know"]');
   await page.waitForSelector(".sheet.bad");
   await shot("dark-drill-wrong");
   await click("#fb-next");
   await click('[data-act="close-run"]');
-  await click('[data-act="go"][data-tab="settings"]');
-  await click('[data-act="set-theme"][data-v="system"]');
+  await pickTheme("system");
   await click('[data-act="go"][data-tab="learn"]');
 }
 
@@ -785,7 +1057,7 @@ check((await text(".qrows")).includes("Отдыхают"), "queue summary on the
     topic.off && topic.text.includes("1 слово"),
     `too few items: the topic is disabled with its count (${verb.w}; ${dropped.w}, dropped out, not counted)`,
   );
-  await p.screenshot({ path: `${OUT}/${String(++n).padStart(2, "0")}-drills-disabled.png` });
+  await snap("drills-disabled", p);
   await p.evaluate(() => (location.hash = "learn"));
   await p.waitForSelector(".kpis");
   check(!(await p.$('[data-tab="drills"]')), "too few items: no drills button on the home screen");
@@ -827,7 +1099,7 @@ check((await text(".qrows")).includes("Отдыхают"), "queue summary on the
       !!(await page.$(`.art-pick .art.ok[data-a="${cur.art.right[0]}"]`)),
     "articles drill, right: the article in the gap, its button green, no sheet",
   );
-  await page.screenshot({ path: `${OUT}/${String(++n).padStart(2, "0")}-drill-articles-right.png` });
+  await snap("drill-articles-right");
   check((await recordOf(cur.id))?.x === 0, "articles drill: the record of the noun, answered right");
   await page.waitForFunction(() => !document.querySelector(".drill-tap"), { timeout: 2000 });
   const next = await current();
@@ -866,8 +1138,7 @@ check((await text(".qrows")).includes("Отдыхают"), "queue summary on the
   check((await learnNow()) === learnBefore, "articles drill: the learning state, st, df and lr included, is unchanged");
 
   // dark
-  await click('[data-act="go"][data-tab="settings"]');
-  await click('[data-act="set-theme"][data-v="dark"]');
+  await pickTheme("dark");
   await page.evaluate(() => (location.hash = "drills"));
   await page.waitForSelector('.drill-topic[data-topic="articles"]');
   await shot("dark-drills-both");
@@ -875,7 +1146,7 @@ check((await text(".qrows")).includes("Отдыхают"), "queue summary on the
   cur = await current();
   await shot("dark-drill-articles");
   await click(`[data-act="art-answer"][data-a="${cur.art.right[0]}"]`);
-  await page.screenshot({ path: `${OUT}/${String(++n).padStart(2, "0")}-dark-drill-articles-right.png` });
+  await snap("dark-drill-articles-right");
   await page.waitForFunction(() => !document.querySelector(".drill-tap"), { timeout: 2000 });
   cur = await current();
   await click(`[data-act="art-answer"][data-a="${["der", "die", "das"].find((a) => !cur.art.right.includes(a))}"]`);
@@ -883,8 +1154,7 @@ check((await text(".qrows")).includes("Отдыхают"), "queue summary on the
   await shot("dark-drill-articles-wrong");
   await click("#fb-next");
   await click('[data-act="close-run"]');
-  await click('[data-act="go"][data-tab="settings"]');
-  await click('[data-act="set-theme"][data-v="system"]');
+  await pickTheme("system");
   await click('[data-act="go"][data-tab="learn"]');
 }
 
@@ -892,6 +1162,36 @@ check((await text(".qrows")).includes("Отдыхают"), "queue summary on the
 
 await click('[data-act="go"][data-tab="words"]');
 await page.waitForSelector(".wrow");
+// a filter tapped within the search's 150 ms: the list is that of the search typed
+await page.$eval("#word-search", (el) => {
+  el.value = "sehens";
+  el.dispatchEvent(new Event("input", { bubbles: true }));
+  document.querySelector('[data-act="word-filter"][data-f="all"]').click();
+});
+check(
+  (await page.$$eval(".wrow", (els) => els.map((el) => el.dataset.id))).join() === sehens.id,
+  "a filter tapped right after typing keeps the search",
+);
+// the back gesture within the search's 150 ms: the search is kept for the return
+await page.$eval("#word-search", (el) => {
+  el.value = "sehe";
+  el.dispatchEvent(new Event("input", { bubbles: true }));
+  location.hash = "learn";
+});
+await page.waitForSelector('[data-act="start"]');
+await click('[data-act="go"][data-tab="words"]');
+await page.waitForSelector("#word-search");
+check(
+  (await page.$eval("#word-search", (el) => el.value)) === "sehe" &&
+    (await page.$$eval(".wrow", (els) => els.map((el) => el.dataset.id))).includes(sehens.id) &&
+    (await page.$$eval(".wrow", (els) => els.length)) < 10,
+  "the address bar routing right after typing keeps the search",
+);
+await page.$eval("#word-search", (el) => {
+  el.value = "";
+  el.dispatchEvent(new Event("input", { bubbles: true }));
+});
+await sleep(400);
 check((await text("#word-list .note")).includes(String(defaultSet.count)), "word list has the enabled set");
 await shot("words");
 await page.type("#word-search", "sehens");
@@ -899,6 +1199,14 @@ await sleep(400);
 check((await page.$$(".wrow")).length === 1, "search finds Sehenswürdigkeit (without umlaut typed)");
 await click('[data-act="open-word"]');
 await page.waitForSelector(".wcard");
+// Words tapped from another tab shows the card still open and lets go of the focus: Enter does not tap Words again
+// (Words on Words closes the card)
+await click('[data-act="go"][data-tab="learn"]');
+await tap('[data-act="go"][data-tab="words"]');
+check((await noFocus()) && !!(await page.$(".wcard")), "a tapped tab keeps no focus; the word's card is still open");
+await page.keyboard.press("Enter");
+await sleep(100);
+check(!!(await page.$(".wcard")), "… Enter after it leaves the card open");
 const cardHints = await page.$$eval(".examples li", (lis) => lis.map((li) => !!li.querySelector(".hint-btn")));
 check(!cardHints[0] && cardHints.slice(1).every(Boolean), "word card: a light bulb on each translated example");
 await click(".examples li:nth-child(2) .hint-btn");
@@ -920,11 +1228,20 @@ check(
 );
 await click('[data-act="relearn"]');
 check((await text('[data-act="know"]')) === "Уже знаю", "the word page's button has the exercise button's name");
-await click('[data-act="know"]');
+await page.click('[data-act="know"]');
+await sleep(60);
 const sehensKnown = await progressOf(sehens.id);
 check(
   sehensKnown.iv >= 2 && sehensKnown.iv <= 4 && sehensKnown.st === 8.2956,
   "I know this on the word card does the same",
+);
+// the tapped button keeps no focus (app.js drew the card anew): Enter does not mark the word again with a new
+// rest, which would also leave the toast's undo with the first mark
+await page.keyboard.press("Enter");
+await sleep(100);
+check(
+  JSON.stringify(await progressOf(sehens.id)) === JSON.stringify(sehensKnown),
+  "Enter after “I know this” on the word card marks nothing again",
 );
 check((await text(".wcard")).includes("выучено · отдыхает до"), "the card shows it learned, resting until its day");
 // mastered from a rest of three weeks (DESIGN 14.4)
@@ -946,7 +1263,10 @@ await click('[data-act="close-word"]');
 {
   const row = (id) => `.wrow[data-id="${id}"]`;
   const offset = (id) => page.$eval(row(id), (el) => el.style.transform);
-  const has = async (sel) => !!(await page.$(sel));
+  const exists = async (sel) => !!(await page.$(sel));
+  // the page's next rendered frame and the task after it: what the page does once a state shows (a hash change, a
+  // redraw) has happened by then, so a check that something did not happen reads after it
+  const frame = () => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => setTimeout(r))));
   const scrollY = () => page.evaluate(() => window.scrollY);
   const setFilter = async (f) => {
     await click(`[data-act="word-filter"][data-f="${f}"]`);
@@ -982,6 +1302,11 @@ await click('[data-act="close-word"]');
       await sleep(350);
     }
   };
+  // a click with the mouse (pointerdown, then click): Chrome sends no click for a touch tap this soon after a swipe
+  const mouseOn = async (sel) => {
+    const b = await (await page.$(sel)).boundingBox();
+    await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+  };
   const tapOn = async (sel, dx = 0) => {
     const b = await (await page.$(sel)).boundingBox();
     await page.touchscreen.tap(b.x + b.width / 2 + dx, b.y + b.height / 2);
@@ -1006,7 +1331,7 @@ await click('[data-act="close-word"]');
     localStorage.setItem("da1:v2:learn", JSON.stringify(learn));
     return saved;
   });
-  await page.waitForFunction(() => !document.querySelector("#toast.show"), { timeout: 8000 }); // the card toast is gone
+  await toastGone(); // the card toast
   await click('[data-act="go"][data-tab="words"]');
   await setSearch("");
   await setFilter("new");
@@ -1026,7 +1351,7 @@ await click('[data-act="close-word"]');
       (await page.$eval(knowBtn, (el) => Math.round(el.getBoundingClientRect().width))) === 96,
     "swipe: the green Уже знаю button is in view at the right edge",
   );
-  check(!(await has(".wcard")) && (await scrollY()) === y0, "swipe: the word does not open, the list stays put");
+  check(!(await exists(".wcard")) && (await scrollY()) === y0, "swipe: the word does not open, the list stays put");
   await noSideScroll("open row");
   await shot("words-swipe-know");
   // a tap on the button marks the word learned; the row leaves the "new" list, the list keeps its place
@@ -1035,7 +1360,7 @@ await click('[data-act="close-word"]');
   check(knownEntry?.iv >= 1, "swipe: a tap on Уже знаю marks the word learned");
   await page.waitForSelector('#toast.show [data-act="undo-known"]');
   check(
-    !(await has(row(fresh))) && (await count()) !== countBefore,
+    !(await exists(row(fresh))) && (await count()) !== countBefore,
     "swipe: the word leaves the list of new words (the filter no longer matches)",
   );
   check(
@@ -1045,23 +1370,94 @@ await click('[data-act="close-word"]');
   );
   await click('#toast [data-act="undo-known"]');
   check(
-    (await progressOf(fresh)) === null && (await has(row(fresh))) && (await count()) === countBefore,
+    (await progressOf(fresh)) === null && (await exists(row(fresh))) && (await count()) === countBefore,
     "swipe: undo makes the word new again, back in the list",
   );
   check((await scrollY()) === y0, "swipe: undo keeps the scroll position");
+  // the toast's undo clicked as a full swipe's row slides out (200 ms, with motion): app.js's timer acts after the
+  // click, so the undo takes back the word of the toast clicked (the swipe before), and then the swipe acts. Which
+  // toast showed at the click is read as the click starts (a slow machine may let the swipe act first, even between
+  // the mouse's press and its click).
+  {
+    await page.emulateMediaFeatures([]); // motion, also with E2E_STILL
+    const first = await rowAtMiddle();
+    const second = await page.$eval(`.wrows li:has(> ${row(first)}) + li .wrow`, (el) => el.dataset.id);
+    const stateOf = () =>
+      page.evaluate(
+        (ids) => JSON.stringify([ids.map((id) => window.da1.state.learn.progress[id]), window.da1.state.days]),
+        [first, second],
+      );
+    const stateBefore = await stateOf();
+    await swipeRow(first, -320);
+    await page.waitForSelector('#toast.show [data-act="undo-known"]');
+    check((await progressOf(first))?.iv >= 1, "swipe: a full swipe left marks the word learned");
+    // on window, capturing: before any listener of the page
+    await page.evaluate((id) => {
+      addEventListener(
+        "click",
+        (e) => {
+          if (e.target.closest?.("#toast")) window.e2eSwipedAtTap ??= !!window.da1.state.learn.progress[id];
+        },
+        true,
+      );
+    }, second);
+    await swipeRow(second, -320, { end: false });
+    await page.touchscreen.touchEnd();
+    await mouseOn('#toast [data-act="undo-known"]');
+    // the click is done, and so is the swipe (its 200 ms), unless it acted before the click and was undone by it;
+    // never so (the undo took back the swipe's word as it acted first): the check fails
+    const settled = await page
+      .waitForFunction(
+        (id) => window.e2eSwipedAtTap !== undefined && (window.e2eSwipedAtTap || !!window.da1.state.learn.progress[id]),
+        { timeout: 3000 },
+        second,
+      )
+      .then(
+        () => true,
+        () => false,
+      );
+    const swipedFirst = await page.evaluate(() => window.e2eSwipedAtTap);
+    const [undone, kept] = swipedFirst ? [second, first] : [first, second];
+    const ok = settled && (await progressOf(undone)) === null && (await progressOf(kept))?.iv >= 1;
+    check(
+      ok,
+      `swipe: the toast's undo clicked as a full swipe ends takes back the toast's word (${swipedFirst ? "the swipe's" : "the one before"}), the swipe acts`,
+    );
+    if (await page.$('#toast.show [data-act="undo-known"]')) await click('#toast [data-act="undo-known"]');
+    // what a failed check leaves (a word still learned, the day's count) is put back, so the test goes on; after a
+    // check that passed, the two undos leave the state as it was, and anything else is a difference the later
+    // shots show
+    if (!ok) {
+      await page.evaluate(
+        (ids, saved) => {
+          const S = window.da1.state;
+          const [entries, days] = JSON.parse(saved);
+          ids.forEach((id, i) => (entries[i] ? (S.learn.progress[id] = entries[i]) : delete S.learn.progress[id]));
+          for (const d of Object.keys(S.days)) delete S.days[d];
+          Object.assign(S.days, days);
+          localStorage.setItem("da1:v2:learn", JSON.stringify(S.learn));
+          localStorage.setItem("da1:v2:days", JSON.stringify(S.days));
+        },
+        [first, second],
+        stateBefore,
+      );
+      await setFilter("new");
+    }
+    await media(page);
+  }
 
   // a new word does not move to the right
   await swipeRow(fresh, 150);
   check(
-    (await offset(fresh)) === "" && !(await has(".wact.reset")) && (await progressOf(fresh)) === null,
+    (await offset(fresh)) === "" && !(await exists(".wact.reset")) && (await progressOf(fresh)) === null,
     "swipe: a new word cannot be swiped right",
   );
   // a move more up than sideways scrolls the list and swipes nothing
   await swipeRow(fresh, -40, { dy: -160 });
   check(
     (await offset(fresh)) === "" &&
-      !(await has(".wrows li.swiped")) &&
-      !(await has(".wcard")) &&
+      !(await exists(".wrows li.swiped")) &&
+      !(await exists(".wcard")) &&
       (await progressOf(fresh)) === null,
     "swipe: a move more up than sideways swipes nothing",
   );
@@ -1071,14 +1467,67 @@ await click('[data-act="close-word"]');
   await swipeRow(other, -130);
   check((await offset(other)) === "translateX(-96px)", "swipe: open again");
   await page.evaluate(() => window.scrollBy(0, 120));
-  await sleep(350);
+  await until(async () => (await offset(other)) === "");
   check((await offset(other)) === "", "swipe: a scroll of the list closes the open row");
+  // a search typed (no tap) draws the list anew, as app.js's renderWordList: an open row is closed, also when the
+  // search takes it out of the list and back. At the top of the list, so the search moves no scroll (a scroll
+  // closes an open row anyway)
+  {
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await sleep(200);
+    const typedRow = await page.$eval(".wrow", (el) => el.dataset.id);
+    const w = await page.evaluate((id) => window.da1.byId(id).w.toLowerCase(), typedRow);
+    const closed = async () => (await offset(typedRow)) === "" && !(await exists(".wrows .wact"));
+    const rowIds = () => page.$$eval(".wrow", (els) => els.map((el) => el.dataset.id).join());
+    const listBefore = await rowIds();
+    // the keys typed, then the list's redraw 150 ms after the last one: until `drawn` holds, which only the redraw
+    // can make true (the open row closed, or gone, or the whole list back); whether it did
+    const type = async (keys, drawn) => {
+      await page.focus("#word-search");
+      for (const k of keys) await (k.length === 1 ? page.keyboard.type(k) : page.keyboard.press(k));
+      return until(drawn);
+    };
+    const listBack = async () => (await rowIds()) === listBefore;
+    await swipeRow(typedRow, -130);
+    check((await offset(typedRow)) === "translateX(-96px)", "swipe: open before a search is typed");
+    await type([...w.slice(0, 4)], async () => (await exists(row(typedRow))) && (await closed()));
+    check(
+      (await scrollY()) === 0 && (await exists(row(typedRow))) && (await closed()),
+      "swipe: a search typed that keeps the open row closes it",
+    );
+    check(await type(Array(4).fill("Backspace"), listBack), "swipe: … the search taken back, the whole list is back");
+    await swipeRow(typedRow, -130);
+    // another word of the list (plain letters) that the open row's word and gloss do not contain: the list stays,
+    // with that word, and the open row leaves it
+    const otherWord = await page.$$eval(
+      ".wrow",
+      (els, id) => {
+        const of = (x) => window.da1.byId(x);
+        const own = of(id);
+        return els
+          .map((el) => of(el.dataset.id).w.toLowerCase())
+          .find((v) => /^[a-z]{3,}$/.test(v) && !own.w.toLowerCase().includes(v) && !own.ru.toLowerCase().includes(v));
+      },
+      typedRow,
+    );
+    await type([...otherWord], async () => !(await exists(row(typedRow))));
+    check(
+      !(await exists(row(typedRow))) && (await page.$$(".wrow")).length > 0,
+      `swipe: a search typed takes the open row out of the list, which stays (${otherWord})`,
+    );
+    await type(Array(otherWord.length).fill("Backspace"), listBack);
+    check(
+      (await page.$eval("#word-search", (el) => el.value)) === "" && (await exists(row(typedRow))) && (await closed()),
+      "swipe: … and back: the row comes back closed, without its buttons",
+    );
+    await page.evaluate(() => document.activeElement?.blur());
+  }
   // a tap on the open row closes it and does not open the word
   const tapped = await rowAtMiddle();
   await swipeRow(tapped, -130);
   await tapOn(row(tapped), -60);
   check(
-    (await offset(tapped)) === "" && !(await has(".wcard")),
+    (await offset(tapped)) === "" && !(await exists(".wcard")),
     "swipe: a tap on the open row closes it, the word does not open",
   );
   // a swipe of another row closes the open one
@@ -1092,9 +1541,13 @@ await click('[data-act="close-word"]');
   // a tap on a closed row opens the word as before
   const y1 = await scrollY();
   await tapOn(row(tapped));
-  check((await has(".wcard")) && (await text(".wcard .wde")).length > 0, "swipe: a tap on a closed row opens the word");
+  check(
+    (await exists(".wcard")) && (await text(".wcard .wde")).length > 0,
+    "swipe: a tap on a closed row opens the word",
+  );
   await click('[data-act="close-word"]');
   check((await scrollY()) === y1, "swipe: back from the word, the list is where it was");
+  check(!(await exists(".wrows .wact")), "swipe: back from the word, no row keeps its swipe buttons");
   // with the mouse: a drag opens the row, and the click after the drag does not open the word
   {
     const b = await (await page.$(row(tapped))).boundingBox();
@@ -1103,14 +1556,16 @@ await click('[data-act="close-word"]');
     await page.mouse.down();
     for (let i = 1; i <= 10; i++) await page.mouse.move(b.x + b.width - 30 - 13 * i, y);
     await page.mouse.up();
-    await sleep(350);
+    await until(async () => (await offset(tapped)) === "translateX(-96px)");
+    await frame();
     check(
-      (await offset(tapped)) === "translateX(-96px)" && !(await has(".wcard")),
+      (await offset(tapped)) === "translateX(-96px)" && !(await exists(".wcard")),
       "swipe: a mouse drag opens the row and does not open the word",
     );
     await page.mouse.click(b.x + 60, y);
-    await sleep(350);
-    check((await offset(tapped)) === "" && !(await has(".wcard")), "swipe: a click on the open row closes it");
+    await until(async () => (await offset(tapped)) === "");
+    await frame();
+    check((await offset(tapped)) === "" && !(await exists(".wcard")), "swipe: a click on the open row closes it");
   }
 
   // a long swipe right on a learned word: the red button fills the row, letting go makes the word new at once
@@ -1128,21 +1583,112 @@ await click('[data-act="close-word"]');
   check((await text(resetBtn)) === "Учить заново", "swipe: the red Учить заново button is at the left edge");
   await shot("words-swipe-reset");
   await swipeRow(learned, 300 - 96, { end: false }); // from the open row on: past half the row
-  check(await has(`${resetBtn}.full`), "swipe: past half the row the button fills it");
+  check(await exists(`${resetBtn}.full`), "swipe: past half the row the button fills it");
   await shot("words-swipe-full");
   await page.touchscreen.touchEnd();
-  await sleep(450);
+  await until(async () => (await progressOf(learned)) === null);
   check((await progressOf(learned)) === null, "swipe: letting go there makes the word new at once");
   await page.waitForSelector('#toast.show [data-act="undo-reset"]');
   check(
-    !(await has(row(learned))) && (await count()) !== learnedCount,
+    !(await exists(row(learned))) && (await count()) !== learnedCount,
     "swipe: the word leaves the list of learned words",
   );
   await click('#toast [data-act="undo-reset"]');
   check(
-    JSON.stringify(await progressOf(learned)) === learnedBefore && (await has(row(learned))),
+    JSON.stringify(await progressOf(learned)) === learnedBefore && (await exists(row(learned))),
     "swipe: undo puts the word back exactly as it was",
   );
+  // a tab tapped while the row slides out: the word is still made new
+  await swipeRow(learned, 300, { end: false });
+  await page.touchscreen.touchEnd();
+  await click('[data-act="go"][data-tab="learn"]');
+  await until(async () => (await progressOf(learned)) === null);
+  check((await progressOf(learned)) === null, "swipe: leaving the screen as the row slides out still acts");
+  if (await page.$('#toast.show [data-act="undo-reset"]')) await click('#toast [data-act="undo-reset"]');
+  check(JSON.stringify(await progressOf(learned)) === learnedBefore, "swipe: … and its undo puts it back");
+  await click('[data-act="go"][data-tab="words"]');
+  await page.waitForSelector(row(learned));
+  // With motion (also with E2E_STILL), a full swipe's action waits 200 ms for the row to slide out, and a search
+  // reaches the list 150 ms after the last key; within that time a click on a tab or the browser's back leaves the
+  // list: the swipe still acts, and the search typed is the list's when it comes back. The click is a tap elsewhere
+  // as a whole (on the new page its press sends the swipe, and its click would too; the press alone is checked below).
+  await page.emulateMediaFeatures([]);
+  // home after leaving the list; the swipe's toast undone; the list again
+  const backToList = async () => {
+    await page.waitForFunction(() => location.hash === "#learn" && !!document.querySelector('[data-act="start"]'));
+    if (await page.$('#toast.show [data-act="undo-reset"]')) await click('#toast [data-act="undo-reset"]');
+    await click('[data-act="go"][data-tab="words"]');
+    await page.waitForSelector("#word-search");
+  };
+  for (const [how, leave] of [
+    ["a click on a tab", () => mouseOn('[data-act="go"][data-tab="learn"]')],
+    ["the browser's back", () => page.evaluate(() => history.back())],
+  ]) {
+    await swipeRow(learned, 300, { end: false });
+    await page.touchscreen.touchEnd();
+    await leave();
+    await until(async () => (await progressOf(learned)) === null);
+    check((await progressOf(learned)) === null, `swipe: ${how} as the row slides out: the swipe acts`);
+    await backToList();
+    check(JSON.stringify(await progressOf(learned)) === learnedBefore, `swipe: … ${how}: its undo puts it back`);
+    await page.waitForSelector(row(learned));
+  }
+  // the new page's own path (app.js has no such send, its timer acts after 200 ms whatever happens): the press of a tap
+  // elsewhere sends the waiting action at once, before the finger lifts or any click comes. Read in the page as the
+  // press starts (window, capturing) and once the page's listeners have had it (window, bubbling); again when the
+  // swipe's timer came first (a slow machine).
+  {
+    const tabBox = await (await page.$('[data-act="go"][data-tab="learn"]')).boundingBox();
+    let press = null;
+    for (let i = 0; i < 3 && !press?.waiting; i++) {
+      await swipeRow(learned, 300, { end: false });
+      // the listeners after the swipe's own press, the finger still down
+      await page.evaluate((id) => {
+        const learnedNow = () => !!window.da1.state.learn.progress[id];
+        window.e2ePress = null;
+        addEventListener("pointerdown", () => (window.e2ePress = { waiting: learnedNow() }), {
+          capture: true,
+          once: true,
+        });
+        addEventListener("pointerdown", () => (window.e2ePress.acted = !learnedNow()), { once: true });
+      }, learned);
+      await page.touchscreen.touchEnd();
+      await page.touchscreen.touchStart(tabBox.x + tabBox.width / 2, tabBox.y + tabBox.height / 2);
+      press = await page.evaluate(() => window.e2ePress);
+      await page.touchscreen.touchEnd();
+      // the swipe's toast undone (a click may follow the lift, or none so soon after a swipe); the list again
+      await page.waitForSelector('#toast.show [data-act="undo-reset"]');
+      await click('#toast [data-act="undo-reset"]');
+      if (!(await page.$("#word-search"))) await click('[data-act="go"][data-tab="words"]');
+      await page.waitForSelector(row(learned));
+    }
+    check(
+      !!press?.waiting && press.acted === true && JSON.stringify(await progressOf(learned)) === learnedBefore,
+      "swipe: the press of a tap elsewhere sends the waiting swipe at once (the new page)",
+    );
+  }
+  await setFilter("all");
+  for (const [how, leave] of [
+    ["a click on a tab", () => mouseOn('[data-act="go"][data-tab="learn"]')],
+    ["the browser's back", () => page.evaluate(() => history.back())],
+  ]) {
+    await page.focus("#word-search");
+    await page.keyboard.type("sehensw");
+    await leave();
+    // the search's 150 ms pass while the list is away: nothing shows them (no list to draw), so this is time, not a
+    // state to wait for; what the check reads waits for its state below
+    await sleep(300);
+    await backToList();
+    await until(async () => (await page.$$eval(".wrow", (els) => els.map((el) => el.dataset.id).join())) === sehens.id);
+    check(
+      (await page.$eval("#word-search", (el) => el.value)) === "sehensw" &&
+        (await page.$$eval(".wrow", (els) => els.map((el) => el.dataset.id).join())) === sehens.id,
+      `words: a search typed just before ${how} is the list's when it comes back`,
+    );
+    await setSearch("");
+  }
+  await setFilter("learned");
+  await media(page);
   // letting go before half the row snaps back to the open row
   await swipeRow(learned, 170);
   check(
@@ -1159,9 +1705,42 @@ await click('[data-act="close-word"]');
     localStorage.setItem("da1:v2:learn", JSON.stringify(learn));
   }, madeNew);
 
+  // A full swipe deep in the list (all words, scrolled well down): app.js drew the list anew, and the rows above
+  // the viewport, never drawn since, took the placeholder height of `content-visibility` instead of the height
+  // Chrome had remembered, so what was in view moved down; the new page keeps the rows (the owner accepted it), and
+  // the run checks that: the row in the middle of the view before the swipe's action is the one after it, where it
+  // was.
+  {
+    await setFilter("all");
+    await setSearch("");
+    await page.evaluate(() => window.scrollTo(0, 2000));
+    await sleep(300);
+    const deep = await rowAtMiddle();
+    const deepBefore = JSON.stringify(await progressOf(deep));
+    const topOf = (id) => page.$eval(row(id), (el) => el.getBoundingClientRect().top);
+    const deepTop = await topOf(deep);
+    await swipeRow(deep, 300);
+    await page.waitForSelector('#toast.show [data-act="undo-reset"]');
+    check((await progressOf(deep)) === null, "swipe: a full swipe right deep in the list makes the word new");
+    {
+      // the same row, and where it was to the pixel: a shift by less than a row leaves the same row in the middle
+      const middle = await rowAtMiddle();
+      const top = await topOf(deep);
+      const same = middle === deep && Math.abs(top - deepTop) <= 1;
+      check(
+        same,
+        "swipe: deep in the list, the row in the middle of the view stays the same row (the new page)" +
+          (same ? "" : ` (${deep} at ${deepTop} before, ${middle} after, ${deep} at ${top})`),
+      );
+    }
+    await shot("words-swipe-deep");
+    await click('#toast [data-act="undo-reset"]');
+    check(JSON.stringify(await progressOf(deep)) === deepBefore, "swipe: … and its undo puts it back");
+    await toastGone();
+  }
+
   // dark theme, a long word
-  await click('[data-act="go"][data-tab="settings"]');
-  await click('[data-act="set-theme"][data-v="dark"]');
+  await pickTheme("dark");
   await click('[data-act="go"][data-tab="words"]');
   await setFilter("all");
   await setSearch("sehens");
@@ -1175,8 +1754,7 @@ await click('[data-act="close-word"]');
   await swipeRow(darkRow, -130);
   check((await offset(darkRow)) === "translateX(-96px)", "swipe (dark): open with Уже знаю");
   await shot("dark-words-swipe-know");
-  await click('[data-act="go"][data-tab="settings"]');
-  await click('[data-act="set-theme"][data-v="system"]');
+  await pickTheme("system");
   await click('[data-act="go"][data-tab="words"]');
   check(
     JSON.stringify(await progressOf(darkRow)) === darkBefore && (await offset(darkRow)) === "",
@@ -1229,7 +1807,7 @@ await click('[data-act="close-word"]');
   check(!!tisch && !!mail, `test nouns: Tisch and ${mail?.a.join("/")} ${mail?.w} (two articles)`);
 
   // right answer: nothing in the stored progress or the statistics changes
-  await page.waitForFunction(() => !document.querySelector("#toast.show"), { timeout: 8000 }); // the undo before
+  await toastGone(); // the undo before
   await openArt(tisch);
   const before = await stored();
   check((await text(".badge.lv")) === "Артикль", "article exercise: the badge reads Артикль, no level");
@@ -1330,8 +1908,7 @@ await click('[data-act="close-word"]');
   check(!(await page.$('[data-act="debug-try"]')), "no article exercise on the page of a verb");
 
   // dark
-  await click('[data-act="go"][data-tab="settings"]');
-  await click('[data-act="set-theme"][data-v="dark"]');
+  await pickTheme("dark");
   await openArt(sehens);
   await shot("dark-art-long");
   await click('[data-act="art-answer"][data-a="das"]');
@@ -1344,8 +1921,7 @@ await click('[data-act="close-word"]');
   await shot("dark-art-two-right");
   await click("#fb-next");
   check(JSON.stringify(await stored()) === JSON.stringify(before), "article exercises (try): still nothing stored");
-  await click('[data-act="go"][data-tab="settings"]');
-  await click('[data-act="set-theme"][data-v="system"]');
+  await pickTheme("system");
   // leave the word list as the test found it
   await searchWords("sehens");
   await sleep(400);
@@ -1361,6 +1937,72 @@ check((await page.$$(".cal .sq:not(.none)")).length > 170, "calendar shows 26 we
 check((await page.$$(".cal .sq.today")).length === 1, "today is outlined");
 await shot("stats");
 await noOverflow("statistics");
+// The calendar shows its end where app.js drew the screen: a toast that goes draws nothing, so the learner's
+// scroll stays; back in the foreground the screen is drawn and the calendar shows its end again.
+{
+  const calLeft = () => page.$eval("#cal-scroll", (el) => el.scrollLeft);
+  let end = 0;
+  const showing = await whileToast(async () => {
+    await click('[data-act="go"][data-tab="stats"]');
+    await page.waitForSelector(".cal");
+    end = await calLeft();
+    await page.$eval("#cal-scroll", (el) => (el.scrollLeft = 0));
+  });
+  await sleep(100);
+  check(end > 0 && showing && (await calLeft()) === 0, `the calendar keeps its scroll when a toast goes (${end})`);
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  const atEnd = await page
+    .waitForFunction((e) => document.querySelector("#cal-scroll").scrollLeft === e, { timeout: 2000 }, end)
+    .then(
+      () => true,
+      () => false,
+    );
+  check(atEnd, "back in the foreground the calendar shows its end again");
+}
+// The time on Home and on the statistics is read when the screen is drawn (app.js's viewHome, viewStats): time spent
+// since (a tap on a heading, which draws nothing) shows only at the next draw, not when a toast goes. A page whose
+// clock moves: a word marked known raises a toast for 6 s, the screen is drawn from its tab with the day's time at 0,
+// then the time is put just short of a minute, so the tap's half second goes over it. Again with the next word, at
+// most three times, until the toast still shows at the tap (a slow machine).
+async function timeStays(name, tab, ready, heading) {
+  const p = await newPage({ tick: true, name: `${name}'s time` });
+  await p.goto(APP + "?debug", { waitUntil: "networkidle0" });
+  await p.waitForSelector("#modal .welcome");
+  await p.$eval('[data-act="welcome-on"]', (el) => el.click());
+  await p.waitForFunction(() => document.querySelector("#modal").hidden && window.da1.order().length > 0);
+  const ids = await p.evaluate(() => window.da1.order().slice(0, 3));
+  const td = await p.evaluate(() => window.da1.today());
+  const setTime = (ms) => p.evaluate((d, v) => (window.da1.state.days[d].ms = v), td, ms);
+  const timeText = () => p.$eval(".kpis b", (el) => el.textContent.trim());
+  let r = null;
+  for (const id of ids) {
+    await p.$eval('[data-act="go"][data-tab="words"]', (el) => el.click());
+    if (await p.$('[data-act="close-word"]')) await p.$eval('[data-act="close-word"]', (el) => el.click());
+    await p.waitForSelector(`[data-act="open-word"][data-id="${id}"]`);
+    await p.$eval(`[data-act="open-word"][data-id="${id}"]`, (el) => el.click());
+    await p.waitForSelector('[data-act="know"]');
+    await p.$eval('[data-act="know"]', (el) => el.click()); // a toast for 6 s
+    await p.waitForSelector("#toast.show");
+    await setTime(0);
+    await (await p.$(`[data-act="go"][data-tab="${tab}"]`)).tap();
+    await p.waitForSelector(ready);
+    const drawn = await timeText();
+    await setTime(59_800);
+    await sleep(500);
+    await (await p.$(heading)).tap();
+    const ms = await p.evaluate((d) => window.da1.state.days[d].ms, td);
+    r = { drawn, ms, showing: !!(await p.$("#toast.show")) };
+    await p.waitForFunction(() => !document.querySelector("#toast.show"), { timeout: 8000 });
+    if (r.showing) break;
+  }
+  check(
+    r.showing && r.ms >= 60_000 && r.drawn === "0 мин" && (await timeText()) === r.drawn,
+    `${name}: the time drawn stays when a toast goes (${r.drawn}, now ${r.ms} ms)`,
+  );
+  await p.close();
+}
+await timeStays("home", "learn", ".queue", ".queue h2");
+await timeStays("statistics", "stats", ".cal", "h2");
 const sq = await page.$$('.cal [data-act="cal"]');
 await sq[sq.length - 10].evaluate((el) => el.click());
 await sleep(100);
@@ -1369,21 +2011,49 @@ await (await page.$("#cal-sel")).evaluate((e) => e.scrollIntoView({ block: "cent
 await shot("stats-day");
 await (await page.$(".bars")).evaluate((e) => e.scrollIntoView({ block: "center" }));
 await shot("stats-levels");
+// a picked day keeps the calendar's scroll (app.js's cal): the squares stay under the finger; then the day picked
+// above again, so the later shots show it as before
+{
+  const calLeft = () => page.$eval("#cal-scroll", (el) => el.scrollLeft);
+  const pick = (i) => page.$$eval('.cal [data-act="cal"]', (els, k) => els.at(k).click(), i);
+  await page.$eval("#cal-scroll", (el) => (el.scrollLeft = 60));
+  const left = await calLeft();
+  await pick(-20);
+  await sleep(100);
+  check(left > 0 && (await calLeft()) === left, `a picked day keeps the calendar's scroll (${left})`);
+  await pick(-10);
+  await sleep(100);
+  check((await calLeft()) === left, "… also at the next pick");
+  // a day tapped lets go of the focus (app.js drew the screen anew): Enter does not tap it again
+  await tap('.cal [data-act="cal"].sel');
+  const picked = await text("#cal-sel");
+  check(await noFocus(), "a tapped day of the calendar keeps no focus");
+  check((await enterPressesNothing()) && (await text("#cal-sel")) === picked, "… Enter after it presses nothing");
+}
 
 /* ---------------- word sets (DESIGN 10) ---------------- */
 
 const order = () => page.evaluate(() => window.da1.order().slice());
 const setsMsg = () => page.$eval("#sets-msg", (el) => el.textContent.trim());
+// The message shown before a file is picked or a question answered (null when none shows): the next waitMsg waits
+// for another one. (The test leaves the page's own elements alone: the new page keeps them between draws.)
+let msgBefore = null;
+const msgNow = () => page.evaluate(() => document.querySelector("#sets-msg")?.textContent.trim() ?? null);
 const waitMsg = async (part) => {
   await page.waitForFunction(
-    (p) => document.querySelector("#sets-msg")?.textContent.includes(p),
+    (p, before) => {
+      const msg = document.querySelector("#sets-msg")?.textContent.trim();
+      return !!msg?.includes(p) && msg !== before;
+    },
     { timeout: 8000 },
     part,
+    msgBefore,
   );
+  msgBefore = null;
   return setsMsg();
 };
 const upload = async (file) => {
-  await page.evaluate(() => (document.querySelector("#sets-msg").innerHTML = ""));
+  msgBefore = await msgNow();
   await (await page.$("#set-file")).uploadFile(file);
 };
 await click('[data-act="go"][data-tab="settings"]');
@@ -1396,7 +2066,13 @@ await click('[data-act="set-retention"][data-v="0.9"]');
 check((await page.evaluate(() => window.da1.state.settings.retention)) === 0.9, "target 90 % stored");
 check((await targetOn()) === "false false true", "… and shown");
 await shot("settings-target", true);
-await click('[data-act="set-retention"][data-v="0.95"]');
+// a tapped segment lets go of the focus (app.js drew the screen anew)
+await tap('[data-act="set-retention"][data-v="0.95"]');
+check(
+  (await noFocus()) && (await page.evaluate(() => window.da1.state.settings.retention)) === 0.95,
+  "a tapped segment of Settings keeps no focus",
+);
+check((await enterPressesNothing()) && (await targetOn()) === "true false false", "… Enter after it presses nothing");
 await click('[data-act="go"][data-tab="sets"]');
 await page.waitForSelector('[data-set-block="a1-core"]');
 check((await text(".tb-title")) === "Наборы слов", "Settings opens the Sets screen");
@@ -1465,6 +2141,31 @@ await click('[data-act="go"][data-tab="sets"]');
 
 // add from a link: a relative address on the same server
 await page.type("#set-link", "sets/e2e-kurs.json");
+// typing in the middle of the link keeps the caret: the screen drawn again at each key leaves the field as it is
+const typedLink = await page.$eval("#set-link", (el) => el.value);
+await page.focus("#set-link");
+await page.$eval("#set-link", (el) => el.setSelectionRange(4, 4));
+await page.keyboard.type("x");
+await page.keyboard.press("Backspace");
+check(
+  await page.$eval("#set-link", (el, v) => el.selectionStart === 4 && el.value === v, typedLink),
+  "typing in the middle of the link keeps the caret",
+);
+// a change of the app that app.js drew nothing for (a toast going): the field keeps what was typed and its caret
+const linkShown = await whileToast(async () => {
+  await click('[data-act="go"][data-tab="sets"]');
+  await page.focus("#set-link");
+  await page.$eval("#set-link", (el) => el.setSelectionRange(4, 4));
+});
+check(
+  linkShown &&
+    (await page.$eval(
+      "#set-link",
+      (el, v) => el === document.activeElement && el.selectionStart === 4 && el.value === v,
+      typedLink,
+    )),
+  "the link typed keeps its text and caret when a toast goes",
+);
 await click('.link-form [type="submit"]');
 check((await waitMsg("добавлен")).includes("2 слова"), "a set from a relative link is added");
 check((await text('[data-set-block="e2e-kurs"] .set-head small')).includes("sets/e2e-kurs.json"), "the link is shown");
@@ -1525,6 +2226,7 @@ fs.rmSync(bad);
 await upload("tools/fixtures/sample-set.json");
 await page.waitForSelector('[data-act="set-replace"]');
 await shot("sets-confirm-replace");
+msgBefore = await msgNow();
 await click('[data-act="set-replace"]');
 check((await waitMsg("без изменений")).length > 0, "re-importing the same file: no changes");
 check(
@@ -1532,15 +2234,41 @@ check(
   "the group stays off after an update",
 );
 
-// delete a set, keeping its progress
+// delete a set, keeping its progress. A real tap on its Delete, scrolled into view below the message of the replace:
+// app.js drew the screen anew at the same scroll, so what was below the message moved up by its height; the tapped
+// command lets go of the focus (app.js drew the screen anew), so Enter does not press it again (which would close
+// the question)
 await page.evaluate(() => window.da1.setLevel("e2e-cross:haus", 1));
-await click('[data-act="set-ask-delete"][data-set="e2e-cross"]');
+{
+  const del = '[data-act="set-ask-delete"][data-set="e2e-cross"]';
+  await page.$eval(del, (el) => el.scrollIntoView({ block: "center" }));
+  const before = await page.evaluate(() => ({ y: scrollY, msg: !!document.querySelector("#sets-msg .set-msg") }));
+  await tap(del);
+  const y = await page.evaluate(() => scrollY);
+  check(
+    before.y > 0 && before.msg && !(await page.$("#sets-msg .set-msg")) && y === before.y,
+    `a Delete tapped below a message keeps the page's scroll (${before.y} → ${y})`,
+  );
+}
+check(
+  (await noFocus()) && !!(await page.$('[data-act="set-delete"][data-keep="1"]')),
+  "a tapped command of Sets keeps no focus",
+);
+check(
+  (await enterPressesNothing()) && (await page.$$('[data-act="set-delete"][data-keep="1"]')).length === 1,
+  "… Enter after it presses nothing",
+);
+// a failed check (Enter pressed Delete again) leaves the question closed: it is asked again, so the test goes on
+if (!(await page.$('[data-act="set-delete"]'))) await click('[data-act="set-ask-delete"][data-set="e2e-cross"]');
 await shot("sets-confirm-delete");
 await click('[data-act="set-delete"][data-keep="1"]');
 await waitMsg("удалён");
 check(!(await page.$('[data-set-block="e2e-cross"]')), "a deleted set is gone");
 check(!!(await progressOf("e2e-cross:haus")), "its progress is kept when asked to");
 check(!(await order()).some((id) => id.startsWith("e2e-cross:")), "its words left the order");
+await tap('[data-act="set-ask-delete"][data-set="e2e-kurs"]');
+await tap('[data-act="sets-cancel"]');
+check((await noFocus()) && !(await page.$('[data-act="set-delete"]')), "… nor does its question's Cancel");
 
 // switching the extra set on adds its words
 await click('[data-set="a1-extra"]');
@@ -1907,6 +2635,10 @@ await keyboardCheck("forms-gap2", ".fsent");
 await page.type(".gap-in[data-i='0']", ex.targets[0]);
 await page.keyboard.press("Enter");
 check((await page.evaluate(() => document.activeElement?.dataset.i)) === "1", "Enter in the first gap moves on");
+check(
+  (await page.$eval(".gap-in[data-i='0']", (el) => el.value)) === ex.targets[0],
+  "… and the first gap keeps what was typed",
+);
 await shot("forms-gap2");
 await noOverflow("two gaps");
 await page.type(".gap-in[data-i='1']", ex.targets[1]);
@@ -2036,6 +2768,10 @@ for (let round = 0; round < 2; round++) {
   const before = JSON.stringify(await progressOf(V("zurückfahren")));
   await page.type(".gap-in[data-i='0']", ex.targets[0]);
   await click('[data-act="hint-forms"]');
+  check(
+    (await page.evaluate(() => document.activeElement?.dataset.i)) === "0",
+    "the bulb leaves the focus in the gap being typed",
+  );
   hs = await hintState();
   if (hs.tr !== null) {
     hintCases.add("translated");
@@ -2099,6 +2835,7 @@ await page.waitForSelector("#toast.show");
 check((await text("#toast")).includes("нет в ваших наборах"), "… and a tap says it is not in the sets");
 await shot("forms-word-page", true);
 await noOverflow("word page with forms");
+await toastGone(); // the next word pages and statistics without it
 await click('[data-act="close-word"]');
 await page.$eval("#word-search", (el) => {
   el.value = "können";
@@ -2145,6 +2882,17 @@ check(
 );
 const file = `${OUT}/export.json`;
 fs.writeFileSync(file, JSON.stringify(exported));
+// the question before the reset, shot, then cancelled: it goes, and nothing is reset
+const progressCount = () => page.evaluate(() => Object.keys(window.da1.state.learn.progress).length);
+const beforeReset = await progressCount();
+await click('[data-act="ask-reset"]');
+await page.waitForSelector('[data-act="reset-do"]', { visible: true });
+await shot("settings-confirm-reset", true);
+await click('[data-act="confirm-cancel"]');
+check(
+  !(await page.$('[data-act="reset-do"]')) && beforeReset > 0 && (await progressCount()) === beforeReset,
+  "reset: cancel closes the question and resets nothing",
+);
 await click('[data-act="ask-reset"]');
 await click('[data-act="reset-do"]');
 check(
@@ -2176,7 +2924,15 @@ await sleep(400);
 check((await text("#toast")).includes("не подходит"), "a foreign file is rejected");
 fs.rmSync(file);
 
+await page.evaluate(() => (window.e2eSamePage = true));
 await click('[data-act="set-lang"][data-v="en"]');
+check(
+  (await text(".tabbar")).includes(STR.en["tab.learn"]) && (await page.evaluate(() => window.e2eSamePage === true)),
+  "the language changes at once",
+);
+// the foreign file's toast goes first: on the new page a toast still showing follows the language, in app.js it keeps
+// its first one (docs/design/IMPLEMENTATION.md, "The screens")
+await toastGone();
 await shot("settings-en", true);
 check((await text(".tabbar")).includes("Learn"), "English interface");
 
@@ -2265,13 +3021,13 @@ await shot("dark-sets", true);
 // "system" follows the phone
 await click('[data-act="go"][data-tab="settings"]');
 await click('[data-act="set-theme"][data-v="system"]');
-await page.emulateMediaFeatures([{ name: "prefers-color-scheme", value: "dark" }]);
+await media(page, "dark");
 await shot("dark-system-settings");
 check(
   await page.evaluate(() => getComputedStyle(document.body).backgroundColor !== "rgb(242, 245, 244)"),
   "system theme follows prefers-color-scheme: dark",
 );
-await page.emulateMediaFeatures([{ name: "prefers-color-scheme", value: "light" }]);
+await media(page, "light");
 await click('[data-act="set-lang"][data-v="ru"]');
 
 /* ---------------- persistence and offline ---------------- */
@@ -2301,29 +3057,40 @@ check(await page.evaluate(async () => !!(await navigator.serviceWorker.ready).ac
   check((await checks()) === c0 + 1, "… and not again right after");
 }
 await sleep(1000);
-await page.setOfflineMode(true);
-await page.reload({ waitUntil: "domcontentloaded" });
-await page.waitForSelector(".kpis", { timeout: 8000 });
-await click('[data-act="start"][data-mode="learn"]');
-check(!!(await current()), "the app starts and teaches offline");
-await page.setOfflineMode(false);
+await offline(page, true);
+// the reload itself must succeed: one that never ends leaves the page from before it, whose .kpis would pass
+const reloaded = await page.reload({ waitUntil: "domcontentloaded" }).then(
+  () => true,
+  () => false,
+);
+const offlineStart =
+  reloaded &&
+  (await page.waitForSelector(".kpis", { timeout: 8000 }).then(
+    () => true,
+    () => false,
+  ));
+if (offlineStart) await click('[data-act="start"][data-mode="learn"]');
+check(offlineStart && !!(await current()), "the app starts and teaches offline");
+await offline(page, false);
+// a failed start leaves the browser's error page: the app again, so that the run goes on and reports the check
+if (!offlineStart) await page.goto(APP + "?debug", { waitUntil: "networkidle0" });
 
 /* ---------------- stored progress, and an imported backup ---------------- */
 
 // A fresh browser profile; `storage` (raw localStorage entries) is written from a page of the same origin
 // outside the app, so no app code runs in between.
 // A fresh device (no storage) gets the first-start window, which is answered with "switch on" unless
-// `welcome` is "keep".
-async function freshProfile(name, storage = {}, { welcome = "on" } = {}) {
-  const p = await (await browser.createBrowserContext()).newPage();
-  await p.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
-  p.on("pageerror", (e) => problems.push(`pageerror (${name}): ${e.message}`));
+// `welcome` is "keep". `init` runs in every new document before the page's scripts (after the frozen clock);
+// `now` is the page's frozen time instead of E2E_NOW.
+async function freshProfile(name, storage = {}, { welcome = "on", init, now } = {}) {
+  const p = await newPage({ name, now });
+  if (init) await p.evaluateOnNewDocument(init);
   await p.goto(new URL("/", BASE).href);
   await p.evaluate((raw) => {
     localStorage.clear();
     for (const [k, v] of Object.entries(raw)) localStorage.setItem(k, v);
   }, storage);
-  await p.goto(BASE + "?debug", { waitUntil: "networkidle0" });
+  await p.goto(APP + "?debug", { waitUntil: "networkidle0" });
   await p.waitForSelector(".kpis");
   if (welcome === "on" && (await p.$("#modal .welcome"))) {
     await p.$eval('[data-act="welcome-on"]', (el) => el.click());
@@ -2391,7 +3158,7 @@ const storageOf = (p) => p.evaluate(() => ({ ...localStorage }));
   );
   await p.$eval('[data-act="go"][data-tab="learn"]', (el) => el.click());
   await p.waitForSelector(".kpis");
-  await p.screenshot({ path: `${OUT}/${String(++n).padStart(2, "0")}-imported-progress.png` });
+  await snap("imported-progress", p);
   await nextIsSensible(p, "backup import");
   await p.close();
 }
@@ -2470,7 +3237,7 @@ const storageOf = (p) => p.evaluate(() => ({ ...localStorage }));
     `the built-in sets show their address (${srcs.slice(0, 2).join(", ")})`,
   );
   check(srcs.includes(PRESET), "the preset set shows its link before it is added");
-  await p.screenshot({ path: `${OUT}/${String(++n).padStart(2, "0")}-sets-preset.png` });
+  await snap("sets-preset", p);
   await stub(p);
   await p.$eval('[data-act="preset-add"]', (el) => el.click());
   await p.waitForFunction(() => window.da1.sets().some((x) => x.id === "artsiom-a1-lessons"), { timeout: 5000 });
@@ -2508,10 +3275,400 @@ const storageOf = (p) => p.evaluate(() => ({ ...localStorage }));
   await q.close();
 }
 
-await browser.close();
-server.close();
-crossServer.close();
-const real = problems.filter((p) => !(p.startsWith("requestfailed") && p.includes("offline")));
-console.log(real.length ? "\nPROBLEMS:\n" + real.join("\n") : "\nno problems");
-console.log(`${n} screenshots in ${OUT}`);
-process.exitCode = real.length ? 1 : 0;
+/* ---------------- without IndexedDB (set before load) ---------------- */
+
+// A browser that refuses IndexedDB (Decision 8 of the phase-6 plan), in a fresh profile each, set before the app's
+// scripts run: missing (`window.indexedDB` undefined), blocked (reading it throws a SecurityError, as a private
+// window may) and `indexedDB.open` throwing. Each stub checks itself in the same script (`e2eStub`). In all three
+// there are no added sets and learning works; missing or blocked, the Sets screen says it cannot keep added sets
+// and adding one answers that; when only `open` throws the browser has IndexedDB (no note) and the set fails to save.
+{
+  const noDb = STR.ru["sets.noDb"];
+  const saveFail = STR.ru["sets.saveFail"].split("{why}")[0];
+  const cases = [
+    {
+      name: "missing",
+      shot: "nodb-missing",
+      init: () => {
+        Object.defineProperty(window, "indexedDB", { value: undefined, configurable: true });
+        window.e2eStubHolds = () => typeof indexedDB === "undefined";
+        window.e2eStub = window.e2eStubHolds();
+      },
+    },
+    {
+      name: "blocked",
+      shot: "nodb-blocked",
+      init: () => {
+        Object.defineProperty(window, "indexedDB", {
+          get() {
+            throw new DOMException("denied", "SecurityError");
+          },
+          configurable: true,
+        });
+        const read = () => typeof indexedDB;
+        window.e2eStubHolds = () => {
+          try {
+            read();
+            return false;
+          } catch (e) {
+            return e.name === "SecurityError";
+          }
+        };
+        window.e2eStub = window.e2eStubHolds();
+      },
+    },
+    {
+      name: "open throws",
+      shot: "nodb-open-throws",
+      init: () => {
+        IDBFactory.prototype.open = () => {
+          throw new DOMException("no", "UnknownError");
+        };
+        window.e2eStubHolds = () => {
+          try {
+            indexedDB.open("e2e");
+            return false;
+          } catch (e) {
+            return typeof indexedDB === "object" && e.name === "UnknownError";
+          }
+        };
+        window.e2eStub = window.e2eStubHolds();
+      },
+    },
+  ];
+  for (const c of cases) {
+    const at = `IndexedDB ${c.name}`;
+    const p = await freshProfile(at, {}, { init: c.init });
+    // what the stub's own script found before the app, and the same again now that the app has started
+    check(
+      await p.evaluate(() => window.e2eStub === true && window.e2eStubHolds() === true),
+      `${at}: the stub is in place before the app's scripts run, and still after`,
+    );
+    const added = () => p.evaluate(() => window.da1.sets().filter((s) => !s.builtin));
+    check(!(await added()).length, `${at}: no added sets`);
+    await p.evaluate(() => (location.hash = "sets"));
+    // the screen is drawn with its sets and the field; missing or blocked, the note is waited for
+    await p.waitForSelector("#set-link");
+    await p.waitForSelector(".set-src");
+    if (c.name !== "open throws")
+      await p
+        .waitForFunction(
+          (t) => [...document.querySelectorAll(".warn-note")].some((el) => el.textContent.trim() === t),
+          { timeout: 5000 },
+          noDb,
+        )
+        .catch(() => {});
+    const notes = await p.$$eval(".warn-note", (els) => els.map((el) => el.textContent.trim()));
+    if (c.name === "open throws") check(!notes.includes(noDb), `${at}: no such note`);
+    else check(notes.includes(noDb), `${at}: the Sets screen says it cannot keep added sets`);
+    // Missing or blocked, Add from a file, the link field and its Add button are disabled: no set can be added (main
+    // answers a form sent by a script anyway with sets.noDb; the new page's app layer refuses a command whose control
+    // is disabled, IMPLEMENTATION.md, "The app layer"). When only `open` throws they work, and the set fails to save.
+    const off = await p.evaluate(() =>
+      ['[data-act="set-add-file"]', "#set-link", '[data-form="set-link"] [type="submit"]'].map(
+        (sel) => document.querySelector(sel).disabled,
+      ),
+    );
+    if (c.name !== "open throws") check(off.every(Boolean), `${at}: adding from a file or a link is disabled (${off})`);
+    else {
+      check(!off.some(Boolean), `${at}: adding from a file or a link is there (${off})`);
+      await p.type("#set-link", "sets/e2e-kurs.json");
+      await p.$eval('[data-form="set-link"] [type="submit"]', (el) => el.click());
+      await p
+        .waitForFunction(
+          (w) => document.querySelector("#sets-msg").textContent.trim().startsWith(w),
+          { timeout: 5000 },
+          saveFail,
+        )
+        .catch(() => {});
+      const said = await p.$eval("#sets-msg", (el) => el.textContent.trim());
+      check(said.startsWith(saveFail), `${at}: adding a set fails to save (${said})`);
+    }
+    check(!(await added()).length, `${at}: still no added set`);
+    await shot(c.shot, true, p);
+    await p.$eval('[data-act="go"][data-tab="learn"]', (el) => el.click());
+    await p.waitForSelector(".kpis");
+    await nextIsSensible(p, at);
+    await p.close();
+  }
+}
+
+/* ---------------- the ?debug helpers ---------------- */
+
+// main's window.da1 (Decision 7 of the phase-6 plan): `state` and 20 functions.
+const HELPERS = [
+  "state",
+  "words",
+  "conj",
+  "peek",
+  "lookup",
+  "examples",
+  "current",
+  "today",
+  "setLevel",
+  "again",
+  "updateChecks",
+  "exportData",
+  "sets",
+  "order",
+  "allLoaded",
+  "byId",
+  "shiftDays",
+  "restAll",
+  "translations",
+  "setTranslations",
+  "fakeHistory",
+];
+// the new page's da1 beyond main's: the word card's debug buttons (IMPLEMENTATION.md, "The app layer")
+const NEXT_HELPERS = ["level", "tryArt"];
+// The names of da1 (`names`) against main's HELPERS plus `more`: those it has beyond them, those it lacks.
+const helperNames = (names, more) => {
+  const want = [...HELPERS, ...more];
+  return { extra: names.filter((k) => !want.includes(k)).sort(), missing: want.filter((k) => !names.includes(k)) };
+};
+// In a fresh profile with the stored progress of tools/fixtures/progress-v2.json: the helpers are there; the sets
+// load, an exercise and a peek open; then each writing helper in turn, followed where it shows by a screenshot. Then
+// the day near midnight.
+{
+  const fixture = JSON.parse(fs.readFileSync(new URL("fixtures/progress-v2.json", import.meta.url)));
+  const p = await freshProfile("?debug", fixture.localStorage, { welcome: "keep" });
+  const go = (sel) => p.$eval(sel, (el) => el.click());
+  const tab = async (name, ready) => {
+    await go(`[data-act="go"][data-tab="${name}"]`);
+    await p.waitForSelector(ready);
+  };
+  const lacking = await p.evaluate(
+    (names) =>
+      names.filter((k) => typeof window.da1?.[k] !== (k === "state" ? "object" : "function") || !window.da1[k]),
+    HELPERS,
+  );
+  check(!lacking.length, `?debug: window.da1 has every helper of main${lacking.length ? ` (not ${lacking})` : ""}`);
+  // and nothing else: main's names exactly and the app's two more (level, tryArt)
+  const names = await p.evaluate(() => Object.keys(window.da1));
+  const { extra, missing } = helperNames(names, NEXT_HELPERS);
+  check(
+    !extra.length && !missing.length,
+    "?debug: window.da1 has no other helper than main's, level and tryArt" +
+      `${extra.length ? ` (also ${extra})` : ""}${missing.length ? ` (not ${missing})` : ""}`,
+  );
+  await p.waitForFunction(() => window.da1.allLoaded(), { timeout: 10000 });
+  await go('[data-act="start"][data-mode="learn"]');
+  await p.waitForFunction(() => window.da1.current());
+  await go('[data-act="close-run"]');
+  await p.waitForSelector('[data-act="start"][data-mode="learn"]');
+  // a word with an example sentence at step 5: a gap in a sentence whose other words can be tapped
+  const withEx = await p.evaluate(() => window.da1.order().find((id) => window.da1.examples()[id]?.length));
+  await p.evaluate((id) => window.da1.setLevel(id, 5), withEx);
+  await go('[data-act="start"][data-mode="learn"]');
+  await p.waitForSelector(".exercise .tw:not(.none)");
+  await go(".exercise .tw:not(.none)");
+  await p.waitForSelector(".sheet.peek");
+  await go('.peek-top [data-act="peek-close"]');
+  await go('[data-act="close-run"]');
+  await p.waitForSelector(".kpis");
+
+  const first = await p.evaluate(() => window.da1.order()[0]);
+  await p.evaluate((id) => window.da1.setLevel(id, 5), first);
+  await shot("debug-setlevel", false, p);
+  await p.evaluate((id) => window.da1.again(id), first);
+  await p.evaluate(() => window.da1.shiftDays(1));
+  await tab("settings", ".debug");
+  await p.$eval(".debug", (el) => el.scrollIntoView({ block: "center" }));
+  await shot("debug-shift", false, p);
+  await p.evaluate(() => window.da1.restAll());
+  await tab("learn", ".kpis");
+  await shot("debug-rest", false, p);
+  // two made-up translations, as the test's `injected`: the first two words of the order with an example
+  const [a, b] = await p.evaluate(() =>
+    window.da1
+      .order()
+      .filter((id) => window.da1.examples()[id]?.length)
+      .slice(0, 2),
+  );
+  await p.evaluate(
+    (ids) => {
+      const made = Object.fromEntries(ids.map((id) => [id, window.da1.examples()[id].map((s, i) => `RU ${id} ${i}`)]));
+      window.da1.setTranslations({ ...window.da1.translations(), ...made });
+    },
+    [a, b],
+  );
+  await tab("words", "#word-search");
+  await p.type("#word-search", await p.evaluate((id) => window.da1.byId(id).w, a));
+  await p.waitForSelector(`[data-act="open-word"][data-id="${a}"]`);
+  await go(`[data-act="open-word"][data-id="${a}"]`);
+  // its first example's translation open: the made-up one
+  await p.waitForSelector('.examples [data-act="hint"]');
+  await go('.examples [data-act="hint"]');
+  const shown = await p.$$eval(".examples .tr", (els) => els.filter((el) => !el.hidden).map((el) => el.textContent));
+  check(shown[0] === `RU ${a} 0`, `?debug: setTranslations: the word card shows a made-up translation (${shown})`);
+  await shot("debug-translations", false, p);
+  await go('[data-act="close-word"]');
+  await p.evaluate(() => window.da1.fakeHistory());
+  await tab("stats", ".bars");
+  await shot("debug-history", false, p);
+  await p.evaluate(() => {
+    window.da1.updateChecks(61 * 60 * 1000);
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await p.close();
+
+  // "today" is the local day near midnight, Berlin time
+  for (const [label, at, day] of [
+    ["before", "2026-11-28T23:30:00+01:00", "2026-11-28"],
+    ["after", "2026-11-29T00:30:00+01:00", "2026-11-29"],
+  ]) {
+    const q = await freshProfile(`midnight, ${label}`, fixture.localStorage, { welcome: "keep", now: Date.parse(at) });
+    await q.waitForFunction(() => window.da1.allLoaded(), { timeout: 10000 });
+    const today = await q.evaluate(() => window.da1.today());
+    check(today === day, `?debug: today is the local day ${label} midnight (${today})`);
+    await q.close();
+  }
+}
+
+/* ---------------- the service worker: install, offline, navigation, update ---------------- */
+
+// On the main page, which the service worker controls since the first start (Decision 6 of the phase-6 plan): the
+// install (one cache, holding every file of sw.js's list), every address of the app opened under it online and
+// offline, then a new version of the build (`served.bump`): the foreground check finds it, the banner shows, its
+// button reloads into the new version with the progress as it was, which starts offline. The run opens the folder,
+// index.html and the two addresses the new page had before the switch, each online and offline: the app opens under
+// the service worker at each, from the cached "./" where the build has no such file (Decision 2 of the phase-7
+// plan), and no 404 reaches the page (any HTTP error is a problem of the run).
+// The run also checks that the folder and index.html are the new interface (its script /js/index-…), and that the
+// reload is the same page. The last section: `served.bump` stays set.
+{
+  const list = JSON.parse(
+    /const ASSETS = (\[[\s\S]*?\]);/.exec(fs.readFileSync(path.join(WEB, "deu-trainer/sw.js"), "utf8"))[1],
+  ).map((u) => new URL(u, BASE).href);
+  check(list.length > 0, `sw.js lists the files it precaches (${list.length})`);
+  const cached = await page.evaluate(async (urls) => {
+    const keys = await caches.keys();
+    const cache = keys.length === 1 ? await caches.open(keys[0]) : null;
+    const missing = [];
+    for (const u of urls) if (!(await cache?.match(u))) missing.push(u);
+    return { keys, missing };
+  }, list);
+  check(
+    JSON.stringify(cached.keys) === JSON.stringify(["da1-" + VERSION]) && !cached.missing.length,
+    "the service worker installed one cache, da1-<VERSION>, with every file of its list " +
+      `(${cached.keys}${cached.missing.length ? `; not ${cached.missing}` : ""})`,
+  );
+
+  // the module scripts of the page shown: /js/index-… the app's
+  const scripts = () => page.$$eval('script[type="module"]', (els) => els.map((el) => el.src)).catch(() => []);
+  const ownScript = "/js/index-";
+  // An address of the app: it opens, the service worker controls it and the home screen shows (Chrome's error page
+  // has no navigator.serviceWorker); whether it did, and its scripts.
+  const opens = async (at) => {
+    const loaded = await page.goto(BASE + at + "?debug", { waitUntil: "domcontentloaded" }).then(
+      () => true,
+      () => false,
+    );
+    const home =
+      loaded &&
+      (await page.waitForSelector(".kpis", { timeout: 8000 }).then(
+        () => true,
+        () => false,
+      ));
+    const controlled = await page.evaluate(() => !!navigator.serviceWorker?.controller).catch(() => false);
+    return { app: home && controlled, scripts: await scripts() };
+  };
+  for (const how of ["online", "offline"]) {
+    await offline(page, how === "offline");
+    for (const at of ["", "index.html"]) {
+      const r = await opens(at);
+      const name = at || "the folder";
+      check(r.app, `${name} opens the app under the service worker, ${how}`);
+      check(r.app && r.scripts.some((s) => s.includes("/js/index-")), `… ${name} is the new interface, ${how}`);
+    }
+    for (const at of ["next.html", "next"]) {
+      const r = await opens(at);
+      check(r.app, `${at} opens the app under the service worker, ${how}`);
+    }
+  }
+  await offline(page, false);
+  await page.goto(APP + "?debug", { waitUntil: "networkidle0" });
+  await page.waitForSelector(".kpis");
+
+  // the update: the foreground check an hour after the last one asks for sw.js, which is a new version now (the
+  // registration may still be on its way after the load: asked again until the check is counted)
+  served.bump = true;
+  const c0 = await page.evaluate(() => window.da1.updateChecks());
+  await page
+    .waitForFunction(
+      (c) => {
+        if (window.da1.updateChecks() > c) return true;
+        window.da1.updateChecks(61 * 60 * 1000);
+        document.dispatchEvent(new Event("visibilitychange"));
+        return window.da1.updateChecks() > c;
+      },
+      { polling: 250, timeout: 10000 },
+      c0,
+    )
+    .catch(() => {});
+  const banner = await page
+    .waitForFunction(
+      () => {
+        const el = document.querySelector("#update");
+        return !!el && !el.hidden && !!el.querySelector('[data-act="update-reload"]');
+      },
+      { timeout: 10000 },
+    )
+    .then(
+      () => true,
+      () => false,
+    );
+  check(banner, "a new version shows the update banner");
+  await shot("update-banner");
+  const tick = await page.evaluate(() => window.da1.state.learn.tick);
+  if (banner)
+    await Promise.all([
+      page.waitForNavigation({ waitUntil: "networkidle0", timeout: 15000 }),
+      page.$eval('[data-act="update-reload"]', (el) => el.click()),
+    ]);
+  await page.waitForSelector(".kpis");
+  // the old cache goes when the new version activates, which may end just after the reload
+  const newCache = await page
+    .waitForFunction(
+      async (v) => JSON.stringify(await caches.keys()) === JSON.stringify([`da1-${v}-2`]),
+      { polling: 100, timeout: 5000 },
+      VERSION,
+    )
+    .then(
+      () => true,
+      () => false,
+    );
+  check(newCache, `the reload is the new version (${await page.evaluate(() => caches.keys())})`);
+  check(
+    (await scripts()).some((s) => s.includes(ownScript)),
+    `… the same page (${ownScript})`,
+  );
+  check(
+    tick > 0 && (await page.evaluate(() => window.da1.state.learn.tick)) === tick,
+    `… with the progress as it was (tick ${tick})`,
+  );
+  await click('[data-act="go"][data-tab="settings"]');
+  await page.waitForSelector(".about .mono");
+  const about = await text(".about .mono");
+  check(about.includes(VERSION + "-2"), `Settings' about line shows the new version (${about})`);
+  await page.$eval(".about", (el) => el.scrollIntoView({ block: "center" }));
+  await shot("update-settings");
+  await click('[data-act="go"][data-tab="learn"]');
+  await offline(page, true);
+  // the reload itself must succeed (one that never ends leaves the page from before it)
+  const reloaded = await page.reload({ waitUntil: "domcontentloaded" }).then(
+    () => true,
+    () => false,
+  );
+  const offlineHome =
+    reloaded &&
+    (await page.waitForSelector(".kpis", { timeout: 8000 }).then(
+      () => true,
+      () => false,
+    ));
+  if (offlineHome) await click('[data-act="start"][data-mode="learn"]');
+  check(offlineHome && !!(await current()), "the new version starts offline");
+  await offline(page, false);
+}
+
+await finish();

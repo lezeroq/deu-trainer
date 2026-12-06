@@ -6,11 +6,18 @@ UV ?= uv
 PORT ?= 8789
 # the build the e2e test runs against: `make e2e-run WEB=<dir>` after `python3 tools/build_app.py <dir>/deu-trainer`
 WEB ?= dist
+# what `make main-app` builds: the app phones run, unchanged, which `make upgrade` installs first
+MAIN_REF ?= main
+# every Node script of tools/ runs through the .ts hook (tools/ts-hooks.mjs), so it may import src/**/*.ts on any
+# Node 22: Ubuntu's node cannot strip types (docs/design/IMPLEMENTATION.md). The path is absolute: it works from
+# any folder. tools/build_app.py runs tools/check_sets.mjs the same way.
+NODE := node --import $(abspath tools/ts-register.mjs)
 PYFILES := tools/build_app.py tools/test_build_app.py tools/build_lessons.py tools/validate_lessons.py \
-	tools/validate_words.py tools/fsrs_vectors.py
+	tools/validate_words.py tools/fsrs_vectors.py tools/deploy/test_workflow.py
 
 .DEFAULT_GOAL := app
-.PHONY: app setup lint format test validate simulate check check-sets serve e2e e2e-run icons clean help
+.PHONY: app setup lint typecheck format test validate simulate check check-sets serve e2e e2e-run main-app upgrade \
+	icons clean help
 
 help:  ## list the targets
 	@grep -E '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | sed 's/:.*## /\t/' | expand -t 12
@@ -22,12 +29,17 @@ setup:  ## install the linters, formatters and the e2e test driver
 	npm ci
 	$(UV) sync
 
-lint:  ## check formatting, lint and type-check (no changes)
+lint: typecheck  ## check formatting, lint and type-check (no changes)
 	$(UV) run black --check --quiet $(PYFILES)
 	$(UV) run isort --check-only --quiet $(PYFILES)
 	npx pyright
 	npx eslint .
 	npx prettier --check --log-level warn .
+
+typecheck:  ## type-check TypeScript and Svelte (src/ without Node types, tools/**/*.ts with them)
+	npx tsc --noEmit -p tsconfig.json
+	npx tsc --noEmit -p tsconfig.tools.json
+	npx svelte-check --fail-on-warnings
 
 format:  ## format and auto-fix everything
 	$(UV) run isort --quiet $(PYFILES)
@@ -35,14 +47,16 @@ format:  ## format and auto-fix everything
 	npx eslint --fix .
 	npx prettier --write --log-level warn .
 
-test:  ## unit tests: learning engine, exercises, statistics, import check, interface strings, build
-	node --test --test-reporter=spec tools/unit.test.mjs
+# the unit tests are every tools/**/*.test.ts (the glob is Node's, not the shell's: quoted; Node skips node_modules/)
+test:  ## unit tests: learning engine, exercises, statistics, import check, interface strings, build, lint guards, CI
+	$(NODE) --test --test-reporter=spec 'tools/**/*.test.ts'
 	$(PYTHON) tools/test_build_app.py
 	bash tools/deploy/test-needs-deploy.sh
+	$(PYTHON) tools/deploy/test_workflow.py
 
 simulate:  ## play a virtual learner against the engine and the real word list (ARGS=--help for options)
 	$(PYTHON) tools/build_app.py >/dev/null
-	node tools/simulate.mjs $(ARGS)
+	$(NODE) tools/simulate.mjs $(ARGS)
 
 validate:  ## check the word list and the content: words, glosses, forms, conj, example sentences and translations
 	cd tools && $(PYTHON) validate_words.py
@@ -52,18 +66,42 @@ validate:  ## check the word list and the content: words, glosses, forms, conj, 
 check: lint test validate  ## lint, unit-test and validate; run before every commit
 
 check-sets:  ## run the app's own set check on the owner's sets (sets/*.json)
-	node tools/check_sets.mjs $(wildcard sets/*.json)
+	$(NODE) tools/check_sets.mjs $(wildcard sets/*.json)
 
 serve: app  ## serve dist/ at http://127.0.0.1:8789/deu-trainer/ (PORT=... to change)
 	$(PYTHON) -m http.server --bind 127.0.0.1 --directory dist $(PORT)
 
 e2e: app e2e-run  ## build, then click through the app in headless Chrome (set CHROME=/path/to/chrome)
 
-e2e-run:  ## click through the build in $(WEB) without building (it serves it itself at $(PORT) and $(PORT)+1)
-	node tools/e2e.mjs $(WEB) build/e2e $(PORT)
+e2e-run:  ## click through the app of the build in $(WEB) without building (port $(PORT), $(PORT)+1)
+	$(NODE) tools/e2e.mjs $(WEB) build/e2e $(PORT)
 
-icons:  ## render the PNG icons from app/icons/icon.svg and assets/icon-square.svg
-	node tools/render_icons.mjs
+# main's app as main builds it: from a detached worktree build/main-src of $(MAIN_REF), removed again whether the
+# build passed or not (the recipe keeps the build's exit status). The worktree gets a link to the repository's
+# node_modules (when there is one and the worktree has none), for a $(MAIN_REF) whose build runs Vite; the link is
+# removed before the worktree, so nothing follows it.
+main-app:  ## build $(MAIN_REF)'s app, unchanged, into build/main/deu-trainer (what make upgrade installs first)
+	if [ -L build/main-src/node_modules ]; then rm build/main-src/node_modules; fi
+	git worktree remove --force build/main-src 2>/dev/null || true
+	rm -rf build/main-src
+	git worktree prune
+	rm -rf build/main
+	git worktree add --detach build/main-src $(MAIN_REF)
+	if [ -d node_modules ] && [ ! -e build/main-src/node_modules ]; then \
+		ln -s $(abspath node_modules) build/main-src/node_modules; fi
+	status=0; (cd build/main-src && $(PYTHON) tools/build_app.py $(abspath build/main)/deu-trainer) || status=$$?; \
+		if [ -L build/main-src/node_modules ]; then rm build/main-src/node_modules; fi; \
+		git worktree remove --force build/main-src; git worktree prune; exit $$status
+	@echo "main-app: $(MAIN_REF) is $$(git rev-parse $(MAIN_REF))"
+
+# The upgrade gate (tools/e2e_upgrade.mjs): main's app installed in three fresh profiles with progress and an added
+# set, then the server switched to the build in $(WEB): the app open across the deploy, opened anew after it, and
+# opened anew after every page of it closed while the new version waited
+upgrade: main-app  ## install main's app, then update it to the build in $(WEB) as a phone does (banner, reload, cache, progress, offline)
+	$(NODE) tools/e2e_upgrade.mjs build/main $(WEB) build/upgrade $(PORT)
+
+icons:  ## render the PNG icons from public/icons/icon.svg and assets/icon-square.svg
+	$(NODE) tools/render_icons.mjs
 
 clean:  ## remove dist/ and build/
 	rm -rf dist build

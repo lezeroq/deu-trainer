@@ -1,0 +1,78 @@
+// What every module of the app gets (Decision 3 of the phase-4 plan): the ports and data objects the app runs over
+// (AppDeps), the state app.js keeps in `ui` (AppState, the same field names), and the context (Ctx) that carries
+// both with the stored progress, the catalog and the change signal.
+import type { AddedSets } from "../data/addedSets.ts";
+import type { SetFiles } from "../data/setFiles.ts";
+import type { Store, Stored } from "../data/store.ts";
+import type { EngineCtx } from "../domain/engine.ts";
+import type { Catalog } from "./catalog.ts";
+import type { SetsConfirm, SetsMessage, Toast } from "./codes.ts";
+import type { Undo } from "./marks.ts";
+import type { Hub } from "./observable.ts";
+import type { Clock, DebugShift, Rng, Speech, Timers, Updates } from "./ports.ts";
+import type { RunState } from "./run.ts";
+import type { Filter } from "./words.ts";
+
+// `clock` is the ?debug-shiftable clock (the day, the engine, time tracking), `realClock` real time (the export's
+// time, the stamps of an added set, the hourly update check); `page` holds location.href and document.baseURI at
+// the start; `debug` is the day shift, non-null exactly with ?debug.
+export interface AppDeps {
+  store: Store;
+  addedSets: AddedSets;
+  setFiles: SetFiles;
+  clock: Clock;
+  realClock: Clock;
+  rng: Rng;
+  timers: Timers;
+  speech: Speech;
+  updates: Updates;
+  page: { href: string; baseURI: string };
+  debug: DebugShift | null;
+}
+
+export type Tab = "learn" | "words" | "stats" | "settings" | "sets" | "drills";
+
+// app.js's `ui` and the start's status: `welcome` the first-start window (DESIGN 10.6) is open; `toast` the message
+// shown; `toastUndo` the undo button of the last toast, shown or not (app.js's hideToast keeps the toast's markup, so
+// the keyboard still reaches the button until another toast replaces it); `update` a new version waits (the
+// banner); `voice` a German voice is there (the speak buttons); `run` the learning run on the screen; `hints` the
+// example sentences whose translation is open ("<id>:<index>"), closed with every exercise; `undo` the last "I know
+// this" or "Learn again", until the next answer; `lastSentence` word id -> the index of the gap sentence shown last;
+// `calSel` the day picked in the statistics' calendar (it stays picked across routes); `wordId` the word whose card
+// is open on Words (it stays open across routes); `words` the list's filter, search and length; `peek` the card of a
+// word tapped in an example: the token and the words it can be; `confirm` the question open on Settings ("reset":
+// reset the progress?), closed by routing; `sets` the Sets screen: the message after an add, an update or a delete
+// (gone on another tab), the question open (closed by routing), the address typed and whether a link is being
+// fetched.
+export interface AppState {
+  status: "loading" | "failed" | "ready";
+  tab: Tab;
+  welcome: boolean;
+  toast: Toast | null;
+  toastUndo: "known" | "reset" | null;
+  update: boolean;
+  voice: boolean;
+  run: RunState | null;
+  hints: Set<string>;
+  undo: Undo | null;
+  lastSentence: Map<string, number>;
+  calSel: string | null;
+  wordId: string | null;
+  words: { filter: Filter; term: string; limit: number };
+  peek: { word: string; ids: string[] } | null;
+  confirm: "reset" | null;
+  sets: { msg: SetsMessage | null; confirm: SetsConfirm | null; link: string; busy: boolean };
+}
+
+export interface Ctx {
+  deps: AppDeps;
+  S: Stored;
+  save: Store["save"];
+  state: AppState;
+  catalog: Catalog;
+  hub: Hub;
+  today(): string; // the day of the ?debug-shiftable clock
+  engineCtx(): EngineCtx; // the engine's context for the learning flow
+  toast(t: Toast): void; // shows a toast (no notification: the command that shows it ends with changed())
+  hideToast(): void;
+}

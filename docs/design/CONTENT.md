@@ -112,6 +112,7 @@ examples, separately for each built-in set.
 - After every batch there is one line of progress, for example `batch 007 done, 350/938 core`.
 - If the work is interrupted, the next run continues from the files on disk. `tools/content_status.py` shows where
   it stands.
-- The content work does not touch `app/`, the `Makefile`, `data/words.json` or `tools/build_*.py`.
+- The content work does not touch the app (`src/`, `index.html`, `public/`), the `Makefile`, `data/words.json` or
+  `tools/build_*.py`.
 - A finished run is reported with the counts of `content_status.py`, the validator result, and a list of the words
   that have fewer sentences than the target, with the reason.
