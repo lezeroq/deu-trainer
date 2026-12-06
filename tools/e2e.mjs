@@ -3421,7 +3421,8 @@ const storageOf = (p) => p.evaluate(() => ({ ...localStorage }));
       shot: "nodb-missing",
       init: () => {
         Object.defineProperty(window, "indexedDB", { value: undefined, configurable: true });
-        window.e2eStub = typeof indexedDB === "undefined";
+        window.e2eStubHolds = () => typeof indexedDB === "undefined";
+        window.e2eStub = window.e2eStubHolds();
       },
     },
     {
@@ -3435,12 +3436,15 @@ const storageOf = (p) => p.evaluate(() => ({ ...localStorage }));
           configurable: true,
         });
         const read = () => typeof indexedDB;
-        try {
-          read();
-          window.e2eStub = false;
-        } catch (e) {
-          window.e2eStub = e.name === "SecurityError";
-        }
+        window.e2eStubHolds = () => {
+          try {
+            read();
+            return false;
+          } catch (e) {
+            return e.name === "SecurityError";
+          }
+        };
+        window.e2eStub = window.e2eStubHolds();
       },
     },
     {
@@ -3450,23 +3454,40 @@ const storageOf = (p) => p.evaluate(() => ({ ...localStorage }));
         IDBFactory.prototype.open = () => {
           throw new DOMException("no", "UnknownError");
         };
-        try {
-          indexedDB.open("e2e");
-          window.e2eStub = false;
-        } catch (e) {
-          window.e2eStub = typeof indexedDB === "object" && e.name === "UnknownError";
-        }
+        window.e2eStubHolds = () => {
+          try {
+            indexedDB.open("e2e");
+            return false;
+          } catch (e) {
+            return typeof indexedDB === "object" && e.name === "UnknownError";
+          }
+        };
+        window.e2eStub = window.e2eStubHolds();
       },
     },
   ];
   for (const c of cases) {
     const at = `IndexedDB ${c.name}`;
     const p = await freshProfile(at, {}, { init: c.init });
-    check(await p.evaluate(() => window.e2eStub === true), `${at}: the stub is in place before the app's scripts run`);
+    // what the stub's own script found before the app, and the same again now that the app has started
+    check(
+      await p.evaluate(() => window.e2eStub === true && window.e2eStubHolds() === true),
+      `${at}: the stub is in place before the app's scripts run, and still after`,
+    );
     const added = () => p.evaluate(() => window.da1.sets().filter((s) => !s.builtin));
     check(!(await added()).length, `${at}: no added sets`);
     await p.evaluate(() => (location.hash = "sets"));
+    // the screen is drawn with its sets and the field; missing or blocked, the note is waited for
     await p.waitForSelector("#set-link");
+    await p.waitForSelector(".set-src");
+    if (c.name !== "open throws")
+      await p
+        .waitForFunction(
+          (t) => [...document.querySelectorAll(".warn-note")].some((el) => el.textContent.trim() === t),
+          { timeout: 5000 },
+          noDb,
+        )
+        .catch(() => {});
     const notes = await p.$$eval(".warn-note", (els) => els.map((el) => el.textContent.trim()));
     if (c.name === "open throws") check(!notes.includes(noDb), `${at}: no such note`);
     else check(notes.includes(noDb), `${at}: the Sets screen says it cannot keep added sets`);
@@ -3528,6 +3549,13 @@ const HELPERS = [
   "setTranslations",
   "fakeHistory",
 ];
+// next.html's da1 beyond main's: the word card's debug buttons (IMPLEMENTATION.md, "The app layer")
+const NEXT_HELPERS = ["level", "tryArt"];
+// The names of da1 (`names`) against main's HELPERS plus `more`: those it has beyond them, those it lacks.
+const helperNames = (names, more) => {
+  const want = [...HELPERS, ...more];
+  return { extra: names.filter((k) => !want.includes(k)).sort(), missing: want.filter((k) => !names.includes(k)) };
+};
 // Every reading helper of `p`'s da1, in full, as JSON text, under "<label>#<k>/<what>" in da1.json: the helpers'
 // names, `state`, the lists, the clock's day, the exercise and the peek on the screen, the forms of the first verb
 // with forms and of the first noun of the order, a tapped word's lookup for a form, a plural and a word that is none,
@@ -3555,7 +3583,9 @@ async function dump(p, label) {
       if (!ex) return ex;
       const { typed, sentence, ...rest } = ex;
       if (typed !== null) rest.typed = typed;
-      if (sentence) {
+      if (!sentence) {
+        if (sentence !== undefined) rest.sentence = sentence;
+      } else {
         const { text, ru, ...s } = sentence;
         if (text !== da1.examples()[ex.id]?.[s.idx]) s.text = text;
         if (ru !== undefined && ru !== (da1.translations()[ex.id]?.[s.idx] ?? null)) s.ru = ru;
@@ -3608,12 +3638,22 @@ async function dump(p, label) {
     HELPERS,
   );
   check(!lacking.length, `?debug: window.da1 has every helper of main${lacking.length ? ` (not ${lacking})` : ""}`);
+  // and nothing else: main's names exactly, next.html's two more (level, tryArt) on the next run, so that the
+  // ACCEPTED entry of the dumps' key lists (tools/parity.ts) can cover no other name
+  const names = await p.evaluate(() => Object.keys(window.da1));
+  const { extra, missing } = helperNames(names, PAGE ? NEXT_HELPERS : []);
+  check(
+    !extra.length && !missing.length,
+    `?debug: window.da1 has no other helper${PAGE ? " than main's, level and tryArt" : " than main's"}` +
+      `${extra.length ? ` (also ${extra})` : ""}${missing.length ? ` (not ${missing})` : ""}`,
+  );
   await p.waitForFunction(() => window.da1.allLoaded(), { timeout: 10000 });
   await dump(p, "load");
   await go('[data-act="start"][data-mode="learn"]');
   await p.waitForFunction(() => window.da1.current());
   await dump(p, "exercise");
   await go('[data-act="close-run"]');
+  await p.waitForSelector('[data-act="start"][data-mode="learn"]');
   // a word with an example sentence at step 5: a gap in a sentence whose other words can be tapped
   const withEx = await p.evaluate(() => window.da1.order().find((id) => window.da1.examples()[id]?.length));
   await p.evaluate((id) => window.da1.setLevel(id, 5), withEx);
@@ -3706,6 +3746,7 @@ async function dump(p, label) {
   const list = JSON.parse(
     /const ASSETS = (\[[\s\S]*?\]);/.exec(fs.readFileSync(path.join(WEB, "deu-trainer/sw.js"), "utf8"))[1],
   ).map((u) => new URL(u, BASE).href);
+  check(list.length > 0, `sw.js lists the files it precaches (${list.length})`);
   const cached = await page.evaluate(async (urls) => {
     const keys = await caches.keys();
     const cache = keys.length === 1 ? await caches.open(keys[0]) : null;
@@ -3816,7 +3857,10 @@ async function dump(p, label) {
     (await scripts()).some((s) => s.includes(ownScript)),
     `… the same page (${ownScript})`,
   );
-  check((await page.evaluate(() => window.da1.state.learn.tick)) === tick, "… with the progress as it was");
+  check(
+    tick > 0 && (await page.evaluate(() => window.da1.state.learn.tick)) === tick,
+    `… with the progress as it was (tick ${tick})`,
+  );
   await click('[data-act="go"][data-tab="settings"]');
   await page.waitForSelector(".about .mono");
   const about = await text(".about .mono");
