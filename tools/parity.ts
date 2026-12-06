@@ -149,6 +149,24 @@ export interface Accepted {
 /** Who accepted a difference: `by` of an entry of ACCEPTED (Decision 4). */
 export const ACCEPTED_BY = /^(IMPLEMENTATION: .+, ".+"|owner: (pending|\d{4}-\d{2}-\d{2}))$/;
 
+/**
+ * Whether `markdown` (IMPLEMENTATION.md) holds what `by` cites: for `IMPLEMENTATION: <section>, "<words>"`, a line
+ * `## <section>` and `<words>` after it, before the next line starting `## ` (runs of white space count as one space,
+ * so a wrapped line still matches). Any other `by` (the owner's) cites nothing: true.
+ */
+export function citationFound(markdown: string, by: string): boolean {
+  const m = /^IMPLEMENTATION: (.+?), "(.+)"$/.exec(by);
+  if (!m) return true;
+  const [section, words] = [m[1] ?? "", m[2] ?? ""];
+  const lines = markdown.split("\n");
+  const start = lines.findIndex((l) => l.trimEnd() === `## ${section}`);
+  if (start < 0) return false;
+  const rest = lines.slice(start + 1);
+  const end = rest.findIndex((l) => l.startsWith("## "));
+  const flat = (s: string): string => s.replace(/\s+/g, " ");
+  return flat((end < 0 ? rest : rest.slice(0, end)).join("\n")).includes(flat(words));
+}
+
 /** The differences accepted so far; each must match one, or it is stale. */
 export const ACCEPTED: readonly Accepted[] = [
   // one cause, two differences of the one shot: where the rows are, and so which rows' text is in view

@@ -3,12 +3,14 @@
 // masks, how the differences are sorted and who accepted them.
 // Usage: node --import ./tools/ts-register.mjs --test tools/parity.test.ts   (or `make test`)
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
   ACCEPTED,
   ACCEPTED_BY,
   type Accepted,
   type Box,
+  citationFound,
   type Difference,
   judge,
   layoutDiff,
@@ -195,4 +197,23 @@ test("every entry of ACCEPTED says who accepted it (ACCEPTED_BY)", () => {
     "lead",
   ])
     assert.doesNotMatch(by, ACCEPTED_BY);
+});
+
+test("each IMPLEMENTATION citation of ACCEPTED is in IMPLEMENTATION.md under its section", () => {
+  const doc = readFileSync(new URL("../docs/design/IMPLEMENTATION.md", import.meta.url), "utf8");
+  for (const e of ACCEPTED) assert.ok(citationFound(doc, e.by), `${e.kind} ${String(e.key)}: ${e.by}`);
+  const md =
+    "# Title\n\n## The app layer\n\n- A word card has buttons.\n\n## The screens\n\n- A tappable word opens.\n";
+  assert.equal(citationFound(md, 'IMPLEMENTATION: The screens, "A tappable word"'), true);
+  assert.equal(citationFound(md, 'IMPLEMENTATION: The app layer, "A word card"'), true);
+  // the words under another section, a section that is none, a heading that only begins the same
+  assert.equal(citationFound(md, 'IMPLEMENTATION: The app layer, "A tappable word"'), false);
+  assert.equal(citationFound(md, 'IMPLEMENTATION: The screens, "A word card"'), false);
+  assert.equal(citationFound(md, 'IMPLEMENTATION: The queue, "A tappable word"'), false);
+  assert.equal(citationFound(md, 'IMPLEMENTATION: The app, "A word card"'), false);
+  // the words before the section's heading are not under it
+  assert.equal(citationFound(md, 'IMPLEMENTATION: The screens, "Title"'), false);
+  // an owner's entry cites no section
+  assert.equal(citationFound(md, "owner: 2026-12-06"), true);
+  assert.equal(citationFound(md, "owner: pending"), true);
 });

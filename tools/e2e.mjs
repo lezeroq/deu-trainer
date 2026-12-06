@@ -3,7 +3,10 @@
 //   (or `make e2e`, which builds dist/ first; `make e2e-run WEB=<dir>` tests another build)
 // One page, <page>: "next.html", the new interface (`make e2e-run`, and so CI), or "", the folder, which is main's
 // app.js in the reference run (below). Page "", also when <page> is left out, needs E2E_REF=1: without it the test
-// refuses to start. On next.html each screenshot also runs an accessibility audit (a11yProblems).
+// refuses to start. The reference run is told by E2E_REF and by the build: E2E_REF=1 must go with a build whose
+// index.html loads js/app.js (main's), and its absence with any other build, else the test refuses to start. Every
+// other run is of the new page (NEW): each screenshot also runs an accessibility audit (a11yProblems), and the end
+// of the run checks that every screenshot had it.
 // It serves <web-dir> itself at http://127.0.0.1:<port>/ (default dist, 8789), with a word set file at
 // deu-trainer/sets/e2e-kurs.json whose content the test changes, and a second, cross-origin server at <port>+1.
 // Set CHROME to the browser binary if it is not /usr/bin/google-chrome.
@@ -13,7 +16,7 @@
 // the seed in every new document), the time zone is E2E_TZ (default Europe/Berlin). E2E_STILL=1 also turns motion
 // off (prefers-reduced-motion) and hides the caret, for screenshots compared pixel by pixel.
 // The reference run: E2E_REF=1 with <page> "" against main's build (`make main-app`), as `make parity` runs it. The
-// checks of next.html only are skipped, and a failed check does not fail the exit status (only a crash does).
+// checks of the new page only are skipped, and a failed check does not fail the exit status (only a crash does).
 // Each run writes into <screenshot-dir> the screenshots, texts.json (the visible text at each one), layout.json (the
 // boxes of the visible elements, the rectangles that show the version and the version itself, at each one),
 // problems.json and da1.json (the readings of every ?debug helper, `dump`); `make parity` (tools/e2e_parity.mjs)
@@ -39,9 +42,22 @@ const SEED = +(process.env.E2E_SEED || 1);
 const TZ = process.env.E2E_TZ || "Europe/Berlin";
 const STILL = process.env.E2E_STILL === "1";
 const REF = process.env.E2E_REF === "1";
+// every run but the reference run is of the new page: its own checks key on this, never on the page's name
+const NEW = !REF;
 if (Number.isNaN(NOW) || !Number.isInteger(SEED)) throw new Error("E2E_NOW must be a date-time, E2E_SEED an integer");
 // page "" is main's app.js, tested only as the reference run: the branch's own index.html is no longer tested
 if (!PAGE && !REF) throw new Error('page "" is the reference run on main\'s build: set E2E_REF=1 (or pass next.html)');
+// main's build: its index.html has the module script js/app.js (the branch's page never had); the reference run
+// needs it, and the new page's run must not have it
+const MAIN_BUILD = (
+  fs.readFileSync(path.join(WEB, "deu-trainer/index.html"), "utf8").match(/<script\b[^>]*>/g) || []
+).some((tag) => /\stype="module"/.test(tag) && /\ssrc="(?:[^"]*\/)?js\/app\.js"/.test(tag));
+if (MAIN_BUILD !== REF)
+  throw new Error(
+    MAIN_BUILD
+      ? `${WEB} is main's build (index.html loads js/app.js): it needs the reference run, E2E_REF=1 with page ""`
+      : `${WEB} is not main's build (index.html does not load js/app.js): it needs a run without E2E_REF`,
+  );
 // the build's version: the elements that show it are masked in the pixel comparison (layout.json)
 const VERSION = /VERSION = "([^"]+)"/.exec(fs.readFileSync(path.join(WEB, "deu-trainer/js/version.js"), "utf8"))[1];
 fs.rmSync(OUT, { recursive: true, force: true });
@@ -250,7 +266,7 @@ const until = async (ready, ms = 5000) => {
   return true;
 };
 
-// What a run on next.html checks at every screenshot, in the page (Decision 13 of the phase-5 plan): every button,
+// What a run of the new page checks at every screenshot, in the page (Decision 13 of the phase-5 plan): every button,
 // link and field has an accessible name; every element with an action is a button (or hidden from assistive
 // technology); no positive tabindex; every icon is hidden; the view is main#view. Each problem is a line.
 function a11yProblems() {
@@ -350,6 +366,19 @@ const shots = {};
 // The ?debug readings of `dump`, by "<label>#<k>/<what>" (the k-th dump of that label), each a JSON text.
 const da1Dumps = {};
 const dumps = {};
+// On the new page, the accessibility audit of `p` as it is shown (a11yProblems), its problems under `name`; the
+// screenshots audited, which the end of the run checks against the screenshots taken.
+let audited = 0;
+const audit = async (name, p) => {
+  if (!NEW) return;
+  for (const a of await p.evaluate(a11yProblems)) problems.push(`a11y (${name}): ${a}`);
+  audited++;
+};
+// A screenshot at once, without shot's wait and readings (a state that lasts only a moment), then its audit.
+const snap = async (name, p = page) => {
+  await p.screenshot({ path: `${OUT}/${String(++n).padStart(2, "0")}-${name}.png` });
+  await audit(name, p);
+};
 const shot = async (name, full = false, p = page) => {
   await sleep(250);
   await p.screenshot({ path: `${OUT}/${String(++n).padStart(2, "0")}-${name}.png`, fullPage: full });
@@ -366,7 +395,7 @@ const shot = async (name, full = false, p = page) => {
     return visible;
   });
   layouts[`${name}#${shots[name]}`] = { full, version: VERSION, ...(await p.evaluate(layoutOf, VERSION)) };
-  if (PAGE) for (const a of await p.evaluate(a11yProblems)) problems.push(`a11y (${name}): ${a}`);
+  await audit(name, p);
 };
 const click = async (sel) => {
   await page.waitForSelector(sel, { visible: true, timeout: 5000 });
@@ -382,6 +411,7 @@ const check = (cond, msg) => {
 // (with E2E_REF it is 0: the reference run records its problems, `make parity` compares them). The ?debug readings
 // (`dump`) go to da1.json, which `make parity` compares key by key.
 async function finish() {
+  if (NEW) check(n > 0 && audited === n, `every screenshot was audited for accessibility (${audited} of ${n})`);
   fs.writeFileSync(`${OUT}/texts.json`, JSON.stringify(texts, null, 1) + "\n");
   fs.writeFileSync(`${OUT}/layout.json`, JSON.stringify(layouts, null, 1) + "\n");
   fs.writeFileSync(`${OUT}/da1.json`, JSON.stringify(da1Dumps, null, 1) + "\n");
@@ -1092,7 +1122,7 @@ check((await text(".qrows")).includes("Отдыхают"), "queue summary on the
     !(await page.$(".sheet")) && (await text(".fprompt .gap.ok")) === cur.target,
     "a right answer: no sheet, the form shown in place",
   );
-  await page.screenshot({ path: `${OUT}/${String(++n).padStart(2, "0")}-drill-right.png` });
+  await snap("drill-right");
   check((await recordOf(keyOf(cur)))?.x === 0, "the item's record: answered right");
   await page.waitForFunction(() => !document.querySelector(".drill-tap"), { timeout: 2000 });
   const second = await current();
@@ -1154,7 +1184,7 @@ check((await text(".qrows")).includes("Отдыхают"), "queue summary on the
   await page.type("#answer", cur.target);
   await page.keyboard.press("Enter");
   await page.waitForSelector("#answer.ok");
-  await page.screenshot({ path: `${OUT}/${String(++n).padStart(2, "0")}-dark-drill-right.png` });
+  await snap("dark-drill-right");
   await page.waitForFunction(() => !document.querySelector(".drill-tap"), { timeout: 2000 });
   await click('[data-act="dont-know"]');
   await page.waitForSelector(".sheet.bad");
@@ -1190,7 +1220,7 @@ check((await text(".qrows")).includes("Отдыхают"), "queue summary on the
     topic.off && topic.text.includes("1 слово"),
     `too few items: the topic is disabled with its count (${verb.w}; ${dropped.w}, dropped out, not counted)`,
   );
-  await p.screenshot({ path: `${OUT}/${String(++n).padStart(2, "0")}-drills-disabled.png` });
+  await snap("drills-disabled", p);
   await p.evaluate(() => (location.hash = "learn"));
   await p.waitForSelector(".kpis");
   check(!(await p.$('[data-tab="drills"]')), "too few items: no drills button on the home screen");
@@ -1232,7 +1262,7 @@ check((await text(".qrows")).includes("Отдыхают"), "queue summary on the
       !!(await page.$(`.art-pick .art.ok[data-a="${cur.art.right[0]}"]`)),
     "articles drill, right: the article in the gap, its button green, no sheet",
   );
-  await page.screenshot({ path: `${OUT}/${String(++n).padStart(2, "0")}-drill-articles-right.png` });
+  await snap("drill-articles-right");
   check((await recordOf(cur.id))?.x === 0, "articles drill: the record of the noun, answered right");
   await page.waitForFunction(() => !document.querySelector(".drill-tap"), { timeout: 2000 });
   const next = await current();
@@ -1279,7 +1309,7 @@ check((await text(".qrows")).includes("Отдыхают"), "queue summary on the
   cur = await current();
   await shot("dark-drill-articles");
   await click(`[data-act="art-answer"][data-a="${cur.art.right[0]}"]`);
-  await page.screenshot({ path: `${OUT}/${String(++n).padStart(2, "0")}-dark-drill-articles-right.png` });
+  await snap("dark-drill-articles-right");
   await page.waitForFunction(() => !document.querySelector(".drill-tap"), { timeout: 2000 });
   cur = await current();
   await click(`[data-act="art-answer"][data-a="${["der", "die", "das"].find((a) => !cur.art.right.includes(a))}"]`);
@@ -1761,11 +1791,11 @@ await click('[data-act="close-word"]');
     check(JSON.stringify(await progressOf(learned)) === learnedBefore, `swipe: … ${how}: its undo puts it back`);
     await page.waitForSelector(row(learned));
   }
-  // next.html's own path (app.js has no such send, its timer acts after 200 ms whatever happens): the press of a tap
+  // the new page's own path (app.js has no such send, its timer acts after 200 ms whatever happens): the press of a tap
   // elsewhere sends the waiting action at once, before the finger lifts or any click comes. Read in the page as the
   // press starts (window, capturing) and once the page's listeners have had it (window, bubbling); again when the
   // swipe's timer came first (a slow machine).
-  if (PAGE) {
+  if (NEW) {
     const tabBox = await (await page.$('[data-act="go"][data-tab="learn"]')).boundingBox();
     let press = null;
     for (let i = 0; i < 3 && !press?.waiting; i++) {
@@ -1792,7 +1822,7 @@ await click('[data-act="close-word"]');
     }
     check(
       !!press?.waiting && press.acted === true && JSON.stringify(await progressOf(learned)) === learnedBefore,
-      "swipe: the press of a tap elsewhere sends the waiting swipe at once (next.html)",
+      "swipe: the press of a tap elsewhere sends the waiting swipe at once (the new page)",
     );
   }
   await setFilter("all");
@@ -3260,7 +3290,7 @@ const storageOf = (p) => p.evaluate(() => ({ ...localStorage }));
   );
   await p.$eval('[data-act="go"][data-tab="learn"]', (el) => el.click());
   await p.waitForSelector(".kpis");
-  await p.screenshot({ path: `${OUT}/${String(++n).padStart(2, "0")}-imported-progress.png` });
+  await snap("imported-progress", p);
   await nextIsSensible(p, "backup import");
   await p.close();
 }
@@ -3339,7 +3369,7 @@ const storageOf = (p) => p.evaluate(() => ({ ...localStorage }));
     `the built-in sets show their address (${srcs.slice(0, 2).join(", ")})`,
   );
   check(srcs.includes(PRESET), "the preset set shows its link before it is added");
-  await p.screenshot({ path: `${OUT}/${String(++n).padStart(2, "0")}-sets-preset.png` });
+  await snap("sets-preset", p);
   await stub(p);
   await p.$eval('[data-act="preset-add"]', (el) => el.click());
   await p.waitForFunction(() => window.da1.sets().some((x) => x.id === "artsiom-a1-lessons"), { timeout: 5000 });
@@ -3521,7 +3551,7 @@ const HELPERS = [
   "setTranslations",
   "fakeHistory",
 ];
-// next.html's da1 beyond main's: the word card's debug buttons (IMPLEMENTATION.md, "The app layer")
+// the new page's da1 beyond main's: the word card's debug buttons (IMPLEMENTATION.md, "The app layer")
 const NEXT_HELPERS = ["level", "tryArt"];
 // The names of da1 (`names`) against main's HELPERS plus `more`: those it has beyond them, those it lacks.
 const helperNames = (names, more) => {
@@ -3610,13 +3640,13 @@ async function dump(p, label) {
     HELPERS,
   );
   check(!lacking.length, `?debug: window.da1 has every helper of main${lacking.length ? ` (not ${lacking})` : ""}`);
-  // and nothing else: main's names exactly, next.html's two more (level, tryArt) on the next run, so that the
+  // and nothing else: main's names exactly, the new page's two more (level, tryArt) on its run, so that the
   // ACCEPTED entry of the dumps' key lists (tools/parity.ts) can cover no other name
   const names = await p.evaluate(() => Object.keys(window.da1));
-  const { extra, missing } = helperNames(names, PAGE ? NEXT_HELPERS : []);
+  const { extra, missing } = helperNames(names, NEW ? NEXT_HELPERS : []);
   check(
     !extra.length && !missing.length,
-    `?debug: window.da1 has no other helper${PAGE ? " than main's, level and tryArt" : " than main's"}` +
+    `?debug: window.da1 has no other helper${NEW ? " than main's, level and tryArt" : " than main's"}` +
       `${extra.length ? ` (also ${extra})` : ""}${missing.length ? ` (not ${missing})` : ""}`,
   );
   await p.waitForFunction(() => window.da1.allLoaded(), { timeout: 10000 });
@@ -3734,7 +3764,7 @@ async function dump(p, label) {
 
   // the module scripts of the page shown: /js/index-… the branch's old page, /js/next-… next.html, js/app.js main's
   const scripts = () => page.$$eval('script[type="module"]', (els) => els.map((el) => el.src)).catch(() => []);
-  const ownScript = PAGE ? "/js/next-" : "/js/app.js";
+  const ownScript = NEW ? "/js/next-" : "/js/app.js";
   // An address of the app: it opens, the service worker controls it and the home screen shows (Chrome's error page
   // has no navigator.serviceWorker); whether it did, and its scripts.
   const opens = async (at) => {
