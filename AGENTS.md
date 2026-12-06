@@ -1,8 +1,8 @@
 # Deutsch Trainer (deu-trainer): notes for agents
 
-An offline phone app (PWA) for learning German words, for Russian speakers. `docs/design/DESIGN.md` is the specification; read it before changing
-behaviour. Sister project: lebenindeutschland, which shares the old stack until this rewrite is merged
-(ARCHITECTURE, "Relation to lebenindeutschland").
+An offline phone app (PWA) for learning German words, for Russian speakers. `docs/design/DESIGN.md` is the
+specification; read it before changing behaviour. Sister project: lebenindeutschland, which shares the old stack
+until this rewrite is merged (ARCHITECTURE, "Relation to lebenindeutschland").
 
 The app is plain HTML, CSS and ES modules: no framework, no bundler, no runtime dependencies, and no external
 requests except the ones the learner starts: Add and Resync of a set from a link, including the preset link of
@@ -90,9 +90,11 @@ The lead reviews every result before it goes live and sends it back to the same 
 | `tools/lint_guards.test.ts`                             | Tests that the ESLint rules for `src/` reject what they must                                                     |
 | `tools/node_hook.test.ts`                               | Tests that every Node script of `tools/` runs through the `.ts` hook                                             |
 | `tools/simulate.mjs`                                    | Virtual learner against the engine and the built sets (`make simulate`)                                          |
-| `tools/e2e.mjs`                                         | Headless Chrome through every screen, light and dark, own test server: old page, then `next.html` (`make e2e`)   |
-| `tools/e2e_texts.mjs`                                   | Compares the visible text of both pages at every screenshot of the two passes (`make e2e-run`)                   |
+| `tools/e2e.mjs`                                         | Headless Chrome through every screen, light and dark, own test server: `next.html`, or `main` (`make parity`)    |
+| `tools/parity.ts`, `tools/parity.test.ts`               | The comparison with `main`: shot keys, pixels or layout, text masks, `ACCEPTED`, and its test                    |
+| `tools/e2e_parity.mjs`                                  | Compares a run of the browser test on `main`'s build with one on `next.html`: `build/parity/` (`make parity`)    |
 | `tools/render_icons.mjs`                                | PNG icons from `app/icons/icon.svg` and `assets/icon-square.svg` (`make icons`)                                  |
+| `tools/serve.py`                                        | Serves a build on the local network with no-cache answers (the owner's phone check, port 8795)                   |
 | `tools/fsrs_vectors.py`                                 | Test vectors of the reference FSRS (py-fsrs) for `fsrs.ts`; needs the package, so not part of `make check`       |
 | `tools/fixtures/`                                       | Stored progress, a synthetic learner backup (format 2), a sample set, a set of verbs with forms, FSRS vectors    |
 | `sets/`                                                 | The owner's own set files (`docs/SET_FORMAT.md`), served at `/deu-trainer/sets/`                                 |
@@ -114,8 +116,10 @@ make            # build dist/deu-trainer/
 make serve      # http://127.0.0.1:8789/deu-trainer/  (?debug: jump words to levels, shift the clock)
 make typecheck  # tsc on both tsconfigs + svelte-check (part of make lint and make check)
 make check      # lint, type check, unit tests, data validators; run before every commit
-make e2e        # both pages: screenshots in build/e2e/ and build/e2e/next/, texts compared (CHROME=/path/to/chrome)
+make e2e        # build, then next.html in headless Chrome: screenshots in build/e2e/ (CHROME=/path/to/chrome)
 make e2e-run WEB=<dir>   # the same against a build in <dir>/deu-trainer, without building (no deploy)
+make main-app   # main's app, unchanged, built from a detached worktree into build/main/deu-trainer (MAIN_REF=main)
+make parity WEB=<dir>    # main-app, then the browser test on it and on next.html in <dir>, compared: build/parity/
 make check-sets # the app's set check on sets/*.json
 make validate   # word list, glosses, forms, conj, sentences and translations (part of make check)
 make deploy-dry-run  # build into build/deploy/site/ + wrangler deploy --dry-run (no token needed)
@@ -176,7 +180,8 @@ make format     # black, isort, eslint --fix, prettier
 - `make` writes `dist/`; the systemd user service at port 8788 serves another folder,
   so nothing here goes live by building. A branch build goes to `build/`, never to `dist/`: run
   `python3 tools/build_app.py build/<name>/deu-trainer`, serve `build/<name>` on another port, and test it with
-  `make e2e-run WEB=build/<name>`. Tests and `make serve` use port 8789 (e2e also 8790).
+  `make e2e-run WEB=build/<name>`. Tests and `make serve` use port 8789 (e2e also 8790); the owner's phone check
+  serves a build with `tools/serve.py` on port 8795.
 - No backward compatibility (owner's rule, DESIGN 10.2): the app is the owner's own and knows one shape of
   progress, the current one. Never add code for an older shape: no migration at start, no conversion on
   import, no "ran once" marker, no wider range in the backup check, no fixture or test of an old shape. When a

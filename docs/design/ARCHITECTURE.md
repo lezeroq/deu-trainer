@@ -140,13 +140,23 @@ Proof of parity:
 - `make simulate` gives the same numbers as on `main` for the same seed.
 - The browser test passes. In the first pass the new markup keeps the hooks the test uses (`data-act` values,
   class names, ids), so the test does not change. The hooks can be tidied once parity is proven.
-- The 146 screenshots of the browser test on the branch are compared with the ones from `main`, and every
-  difference is either fixed or accepted by the owner. For the comparison both runs get the same clock and a
-  seeded `Math.random`, set from the test (Puppeteer `evaluateOnNewDocument`), so `main` needs no change.
-- "The same" means the same rules, not the same random draws. The new app layer need not call the random source
-  in the order `app.js` does, so an exercise screen may show other distractors or another sentence than `main`
-  with the same seed. Those screens are compared by layout; screens without randomness (home, word list, word
-  card, statistics, settings, sets) are compared pixel by pixel.
+- `make parity` runs the browser test on `main`'s build, unchanged (`make main-app`), and on `next.html`, and
+  compares the two runs screenshot by screenshot; every difference is either fixed or accepted by the owner. Both
+  runs get the same clock and random source from the test (Puppeteer `evaluateOnNewDocument`), so `main` needs no
+  change: `new Date()` and `Date.now()` are frozen at one Saturday morning in Berlin's time zone, and `Math.random`
+  is a seeded generator that starts again from the seed in every new document. Motion is off and the caret hidden,
+  so a screenshot never catches a fade or a blink.
+- The new app layer takes its random draws in `app.js`'s order, so with the same seed an exercise screen shows the
+  same distractors and sentences as `main`. A screenshot is compared pixel by pixel when both runs show the same
+  text. Only an exercise screen whose text comes from a random draw and differs is compared by layout: the boxes of
+  its elements, the same elements in the same order, at the same places and sizes (a different word may widen its
+  own box). The one pixel mask is the version in Settings, which differs between the builds. The visible texts, the
+  problems each run found and the readings of every `?debug` helper are compared too.
+- A difference is accepted only by an entry of `ACCEPTED` in `tools/parity.ts` that names its bullet in
+  IMPLEMENTATION.md or the owner's answer; an entry that matches nothing fails the comparison, as an open
+  difference does. The report is `build/parity/report.md`, with the two images side by side for each difference.
+- Two runs of the same build give byte-identical screenshots and records, so a difference is the app's, not the
+  test's.
 
 ## Build
 
@@ -270,7 +280,8 @@ over to the branch by hand, into the `.ts` file for a moved module.
    could not be tapped. `app.js` is unchanged and uses nothing of it. Tests in `tools/app/` run over a booted app on
    stand-ins for every port; the run diff (the old and the new layer side by side, step by step: learning, RANDOM,
    Words and the peek, the done screen, drills) finds no difference, the simulation is unchanged, and the browser
-   test compares both pages' `da1` before and after the writing helpers. Where it differs from `app.js`:
+   test compared both pages' `da1` before and after the writing helpers (since phase 6 `make parity` compares
+   `main`'s with `next.html`'s). Where it differs from `app.js`:
    IMPLEMENTATION.md, "The app layer".
 5. **Screens.** The Svelte components, screen by screen, until the browser test passes in full. It also takes
    over from phase 3: a reactive wrapper over i18n's module-level language for the screens, and `hasKey` uses
@@ -294,9 +305,9 @@ over to the branch by hand, into the `.ts` file for a moved module.
    - Nested parts of a view are changed in place (`ex.vowels.filled`, `ex.tiles.used`, `ex.sit.results`): read
      them through the store's value; a `$derived` over the nested object alone does not update.
 
-   Known for this phase: the service worker answers every navigation in its scope with the cached `index.html`, so on a browser
-   that already runs the app `next.html` shows the old app until the service worker serves each page as itself;
-   and the new interface needs `js/version.js` at run time as `app.js` does (`vite.config.ts` marks it external
+   Known for this phase: the service worker answers every navigation in its scope with the cached `index.html`, so on
+   a browser that already runs the app `next.html` shows the old app until the service worker serves each page as
+   itself; and the new interface needs `js/version.js` at run time as `app.js` does (`vite.config.ts` marks it external
    for `app.js` only). Both are in place.
    Done: every screen is a Svelte 5 component in `src/ui/` on `next.html` (the shell and home, the exercise screen
    with every exercise type, the feedback sheet, the done screen and the keyboard, drills, the word list with its
@@ -308,17 +319,34 @@ over to the branch by hand, into the `.ts` file for a moved module.
    `app.css`, a one-time check (not committed) found both setting the same value; phase 6's pixel comparison with
    `main` is what confirms it. `src/platform/updates.ts` registers the service worker and shows the update
    banner as `app.js` does, and the service worker answers a navigation with the page asked for, also behind the
-   host's redirect of `x.html` to `x`. The browser test runs twice, on the old page and on `next.html`, both in full
-   (146 screenshots each), with the same checks; `tools/e2e_texts.mjs` finds the same visible text at every
-   screenshot whose text is not a random draw, and the next pass finds every button and field named. Where the new
-   page differs from `app.js`: IMPLEMENTATION.md, "The screens".
+   host's redirect of `x.html` to `x`. The browser test ran twice, on the old page and on `next.html`, both in full
+   (146 screenshots each), with the same checks; a text comparison (since phase 6 part of `make parity`) found the
+   same visible text at every screenshot whose text is not a random draw, and the next pass found every button and
+   field named. Where the new page differs from `app.js`: IMPLEMENTATION.md, "The screens".
 6. **Parity.** Screenshot comparison with `main`, service worker, `?debug`, the phone checked by the owner on a
    local build. It also takes over from phase 3: a browser-test case with `indexedDB` missing or throwing (set
    before load): added sets are `[]` and the Sets screen shows `sets.noDb`.
+   Done: `make parity` compares the browser test on `main`'s build (`3c79001`, built unchanged from a detached
+   worktree) with the one on `next.html`, as "Proof of parity" says. All 157 screenshots are compared pixel by
+   pixel, and all but one are equal apart from the version's glyphs; the visible texts, the problems found (none on
+   either page) and the readings of every `?debug` helper are the same. Three runs in a row gave the same result,
+   and each page's screenshots and records were byte-identical across them. The browser test now also covers, on
+   both pages: the service worker's install, navigation online and offline, the update with its banner and the
+   offline start after it; every `?debug` helper of `main`, read in full after each writing helper, and "today" at
+   23:30 and 00:30 Berlin time; a browser whose IndexedDB is missing, blocked or fails to open (no added sets, the
+   Sets screen says why, learning works). Differences found on the way were fixed in the new page: the undo of a
+   toast that has gone, the time drawn on Home and Statistics, the undo tapped while a swiped row slides out, a
+   search closing an open row, the scroll of Sets when a message above goes. One difference stays, accepted by the
+   owner: after a swipe deep in the word list the list stays where it was, where `main`'s jumped. Deviations from
+   `app.js` recorded in this phase: scroll anchoring off for the whole page (`overflow-anchor: none`), Words' send
+   of a waiting swipe at the press of a tap elsewhere, `window.da1`'s `level` and `tryArt`, and `current()` in the
+   app layer's shape (IMPLEMENTATION.md, "The app layer" and "The screens"). `make e2e-run`, and so CI, runs
+   `next.html` alone; nothing tests the branch's own `index.html`, which phase 7 deletes. The owner's check on the
+   phone, on a local build, is still to come.
 7. **Switch.** It also takes over from phase 3: drop the `existsSync` skip guard in `tools/domain/forms.test.ts`
-   (the lessons file is tracked). `app/` is removed, `AGENTS.md`, `README.md`, `IMPLEMENTATION.md` and DESIGN section 9 (which
-   still says "no framework, no bundler" and "the same stack as lebenindeutschland") describe the new layout, and
-   the branch is merged into `main` (which deploys) on the owner's go.
+   (the lessons file is tracked). `app/` is removed, `AGENTS.md`, `README.md`, `IMPLEMENTATION.md` and DESIGN
+   section 9 (which still says "no framework, no bundler" and "the same stack as lebenindeutschland") describe the
+   new layout, and the branch is merged into `main` (which deploys) on the owner's go.
 
 ## Relation to lebenindeutschland
 

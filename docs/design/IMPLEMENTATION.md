@@ -144,8 +144,8 @@ builds the app once for itself.
 
 ### Where it differs from `app.js`
 
-`src/app/` does what `app.js` does for every input `app.js` accepts (the run diff and the browser test compare
-them). Beyond that:
+`src/app/` does what `app.js` does for every input `app.js` accepts (the run diff compared them; `make parity`
+compares `next.html` with `main`). Beyond that:
 
 - A command does nothing where `app.js`'s button could not be tapped (another screen, the sheet or the peek
   open, a disabled button). In `app.js` the markup makes such a tap impossible; the app layer checks it.
@@ -166,8 +166,9 @@ them). Beyond that:
 - `next.html`'s `window.da1` also has `level(id, s)` and `tryArt(id)`, the word card's debug buttons (`debug-level`,
   `debug-try`), which `main` has as buttons only. Its `current()` is the run's exercise as the app layer holds it:
   its fields in another order, with `typed` (the text the field keeps, which `app.js` keeps in its markup) and the
-  sentence's `text` and `ru` (the sentence it was built with, as above). The browser test compares `current()` with
-  its keys sorted and without those three while they are null or what the example and its translation say.
+  sentence's `text` and `ru` (the sentence it was built with, as above). `make parity` compares `current()` with
+  `main`'s with its keys sorted and without those three while they are null or what the example and its translation
+  say.
 
 Kept as on `main`: a `put` that fails in the middle of an import leaves the sets stored before it, though
 `sets.saveFail` says nothing changed; the progress is not applied.
@@ -176,7 +177,8 @@ Kept as on `main`: a `put` that fails in the middle of an import leaves the sets
 
 ### Where the new page differs from `app.js`
 
-`src/ui/` draws what `app.js` draws, with the same texts (the browser test compares them at every screenshot).
+`src/ui/` draws what `app.js` draws, with the same texts (`make parity` compares them with `main`'s at every
+screenshot).
 Beyond that:
 
 - A toast still showing when the language changes is drawn again in the new language; `app.js` wrote its text
