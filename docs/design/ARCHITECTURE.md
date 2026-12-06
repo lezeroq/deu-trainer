@@ -148,10 +148,12 @@ Proof of parity:
   so a screenshot never catches a fade or a blink.
 - The new app layer takes its random draws in `app.js`'s order, so with the same seed an exercise screen shows the
   same distractors and sentences as `main`. A screenshot is compared pixel by pixel when both runs show the same
-  text. Only an exercise screen whose text comes from a random draw and differs is compared by layout: the boxes of
-  its elements, the same elements in the same order, at the same places and sizes (a different word may widen its
-  own box). The one pixel mask is the version in Settings, which differs between the builds. The visible texts, the
-  problems each run found and the readings of every `?debug` helper are compared too.
+  text. It is compared by layout when the texts differ and either it is an exercise screen whose text comes from a
+  random draw, or the texts are the same once `MASKS` in `tools/parity.ts` masks the two lines that name a random
+  draw: the rest days in the "I know this" toast and a drill topic's count of wrong items (`method()` there). Layout
+  means the boxes of its elements, the same elements in the same order, at the same places and sizes (a different
+  word may widen its own box). The one pixel mask is the version in Settings, which differs between the builds. The
+  visible texts, the problems each run found and the readings of every `?debug` helper are compared too.
 - A difference is accepted only by an entry of `ACCEPTED` in `tools/parity.ts` that names its bullet in
   IMPLEMENTATION.md or the owner's answer; an entry that matches nothing fails the comparison, as an open
   difference does. The report is `build/parity/report.md`, with the two images side by side for each difference.
@@ -326,23 +328,20 @@ over to the branch by hand, into the `.ts` file for a moved module.
 6. **Parity.** Screenshot comparison with `main`, service worker, `?debug`, the phone checked by the owner on a
    local build. It also takes over from phase 3: a browser-test case with `indexedDB` missing or throwing (set
    before load): added sets are `[]` and the Sets screen shows `sets.noDb`.
-   Done: `make parity` compares the browser test on `main`'s build (`3c79001`, built unchanged from a detached
-   worktree) with the one on `next.html`, as "Proof of parity" says. All 157 screenshots are compared pixel by
-   pixel, and all but one are equal apart from the version's glyphs; the visible texts, the problems found (none on
-   either page) and the readings of every `?debug` helper are the same. Three runs in a row gave the same result,
-   and each page's screenshots and records were byte-identical across them. The browser test now also covers, on
-   both pages: the service worker's install, navigation online and offline, the update with its banner and the
-   offline start after it; every `?debug` helper of `main`, read in full after each writing helper, and "today" at
-   23:30 and 00:30 Berlin time; a browser whose IndexedDB is missing, blocked or fails to open (no added sets, the
-   Sets screen says why, learning works). Differences found on the way were fixed in the new page: the undo of a
-   toast that has gone, the time drawn on Home and Statistics, the undo tapped while a swiped row slides out, a
-   search closing an open row, the scroll of Sets when a message above goes. One difference stays, accepted by the
-   owner: after a swipe deep in the word list the list stays where it was, where `main`'s jumped. Deviations from
-   `app.js` recorded in this phase: scroll anchoring off for the whole page (`overflow-anchor: none`), Words' send
-   of a waiting swipe at the press of a tap elsewhere, `window.da1`'s `level` and `tryArt`, and `current()` in the
-   app layer's shape (IMPLEMENTATION.md, "The app layer" and "The screens"). `make e2e-run`, and so CI, runs
-   `next.html` alone; nothing tests the branch's own `index.html`, which phase 7 deletes. The owner's check on the
-   phone, on a local build, is still to come.
+   Done: `make parity` compares the browser test on `main`'s build (`3c79001`, built unchanged from a detached worktree)
+   with the one on `next.html`, as "Proof of parity" says. All 158 screenshots are compared pixel by pixel, and all but
+   one are equal apart from the version's glyphs. The visible texts, the problems found (none on either page) and the
+   readings of every `?debug` helper are the same, except for the accepted differences: the text of
+   `words-swipe-deep#1`, and `da1`'s key list, where `next.html` also has `level` and `tryArt`. Three runs in a row,
+   before the reset question's screenshot was added, gave byte-identical screenshots and records on each page. The
+   browser test now also covers, on both pages, the service worker (install, navigation online and offline, the update
+   with its banner, the offline start after it), every `?debug` helper of `main`, "today" at 23:30 and 00:30 Berlin
+   time, and a browser without a working IndexedDB. The differences found on the way were fixed in the new page, each
+   with its check. One stays, accepted by the owner: after a swipe deep in the word list the list stays where it was,
+   where `main`'s jumped. The other deviations: IMPLEMENTATION.md, "The app layer" and "The screens". `make e2e-run`,
+   and so CI, runs `next.html` alone; nothing tests the branch's own `index.html`, which phase 7 deletes. The owner
+   checked `next.html` on the phone on 2026-12-06, on a local build over the local network: plain HTTP, so without
+   offline, install or the update, which the browser test proves against `main`.
 7. **Switch.** It also takes over from phase 3: drop the `existsSync` skip guard in `tools/domain/forms.test.ts`
    (the lessons file is tracked). `app/` is removed, `AGENTS.md`, `README.md`, `IMPLEMENTATION.md` and DESIGN
    section 9 (which still says "no framework, no bundler" and "the same stack as lebenindeutschland") describe the
