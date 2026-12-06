@@ -28,6 +28,7 @@ const NODE_TARGETS: [target: string, script: string][] = [
   ["simulate", "tools/simulate.mjs"],
   ["check-sets", "tools/check_sets.mjs"],
   ["e2e-run", "tools/e2e.mjs"],
+  ["upgrade", "tools/e2e_upgrade.mjs"],
   ["icons", "tools/render_icons.mjs"],
 ];
 
