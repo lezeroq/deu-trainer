@@ -24,7 +24,7 @@ function versionJs(): Plugin {
 export default defineConfig({
   base: "./",
   // public/ (manifest.webmanifest, icons/) is copied to the same paths: the page links them with `vite-ignore`, and
-  // their URLs never change
+  // their URLs never change. Vite copies its dotfiles too; build_app.py removes them
   publicDir: "public",
   plugins: [svelte(), versionJs()],
   build: {

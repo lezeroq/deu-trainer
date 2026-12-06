@@ -1,7 +1,7 @@
 """Unit tests for tools/build_app.py: which sentences are shipped, how their translations line up, the words of
 the built-in set files, the owner's own sets (copied unchanged, not precached), the set check (a rejected file
-warns, a crash of the check fails the build), and a whole build (Vite's page, the data, the version and the
-service worker) into a temporary folder.
+warns, a crash of the check fails the build), a whole build (Vite's page, the data, the version and the
+service worker) into a temporary folder, and one whose public/ holds dotfiles (none is built or precached).
 
 Usage: python3 tools/test_build_app.py   (part of `make test`)
 """
@@ -10,6 +10,7 @@ import contextlib
 import io
 import json
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -326,6 +327,40 @@ class Build(unittest.TestCase):
                 self.assertFalse(ref.startswith("/"), f"{page}: {ref} is not relative")
                 if not ref.startswith(("http:", "https:", "data:", "#")):
                     self.assertTrue((self.out / ref).is_file(), f"{page}: {ref} is not built")
+
+
+class PublicDotfiles(unittest.TestCase):
+    """A dotfile in public/ (an editor's swap file, .DS_Store, .gitkeep) is neither built nor precached: Vite's
+    publicDir copies every file. A whole build (build_app.main()) whose Vite config is vite.config.ts with publicDir a
+    copy of public/ that holds dotfiles; public/ itself is not touched."""
+
+    def test_a_dotfile_in_public_is_neither_built_nor_precached(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            public = Path(tmp) / "public"
+            shutil.copytree(ROOT / "public", public)
+            (public / ".DS_Store").write_text("x")
+            (public / "icons" / ".icon.svg.swp").write_text("x")
+            (public / ".hidden").mkdir()
+            (public / ".hidden" / "file.txt").write_text("x")
+            config = Path(tmp) / "dotfiles.config.ts"
+            config.write_text(
+                "import base from %s;\nexport default { ...base, publicDir: %s };\n"
+                % (json.dumps(str(ROOT / "vite.config.ts")), json.dumps(str(public))),
+                encoding="utf-8",
+            )
+            out = Path(tmp) / "deu-trainer"
+            saved = (build_app.VITE_CONFIG, build_app.DIST, sys.argv)
+            build_app.VITE_CONFIG, sys.argv = config, ["build_app.py", str(out)]
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    build_app.main()
+            finally:
+                build_app.VITE_CONFIG, build_app.DIST, sys.argv = saved
+            built = sorted(p.relative_to(out).as_posix() for p in out.rglob("*"))
+            self.assertIn("icons/icon.svg", built, "public/ is built")
+            self.assertEqual([f for f in built if any(part.startswith(".") for part in f.split("/"))], [])
+            assets = sw_value((out / "sw.js").read_text(encoding="utf-8"), "ASSETS")
+            self.assertEqual([a for a in assets if any(part.startswith(".") for part in a.split("/"))], ["./"])
 
 
 class FailedVite(unittest.TestCase):

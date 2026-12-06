@@ -4,7 +4,7 @@ Usage: python3 tools/build_app.py [out-dir]   (default dist/deu-trainer/)
 
 Runs Vite (vite.config.ts), which builds the app's one page, index.html (src/), with its scripts in js/ and its
 styles in assets/, and copies public/ (manifest.webmanifest, icons/: the page links them without Vite, so their
-URLs never change) to the same paths; copies docs/SET_FORMAT.md (as set-format.txt), then writes
+URLs never change) to the same paths, without dotfiles; copies docs/SET_FORMAT.md (as set-format.txt), then writes
   data/sets/<id>.json   every built-in word set in the set file format (docs/SET_FORMAT.md, DESIGN 10.1):
                         words in rank order with gloss, forms, present tense of verbs, examples and their
                         translations inside
@@ -360,6 +360,16 @@ def build_vite() -> None:
         fail(f"vite build failed (exit {res.returncode})")
 
 
+def drop_dotfiles() -> None:
+    """Vite copies every file of public/, dotfiles too (an editor's swap file, .DS_Store, .gitkeep): none is built, so
+    none is precached or in the version."""
+    for p in sorted(DIST.rglob(".*"), reverse=True):  # a dotfile inside a dot folder before the folder
+        if p.is_dir() and not p.is_symlink():
+            shutil.rmtree(p)
+        elif p.exists() or p.is_symlink():
+            p.unlink()
+
+
 def copy_app() -> None:
     # the set format description, linked from the Sets screen (plain text, so a phone shows it)
     shutil.copyfile(ROOT / "docs" / "SET_FORMAT.md", DIST / "set-format.txt")
@@ -392,6 +402,7 @@ def main() -> None:
     if len(sys.argv) > 1:
         DIST = Path(sys.argv[1]).resolve()
     build_vite()
+    drop_dotfiles()
     copy_app()
     built = build_data()
     build_sw()
