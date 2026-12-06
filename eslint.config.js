@@ -213,8 +213,11 @@ export default [
     languageOptions: { globals: { ...globals.serviceworker, __ASSETS__: "readonly" } },
   },
   { files: ["tools/**/*.mjs", "*.js"], languageOptions: { globals: globals.node } },
-  // the e2e test passes functions to the browser (page.evaluate)
-  { files: ["tools/e2e.mjs"], languageOptions: { globals: { ...globals.node, ...globals.browser } } },
+  // the e2e tests pass functions to the browser (page.evaluate)
+  {
+    files: ["tools/e2e.mjs", "tools/e2e_lib.mjs", "tools/e2e_upgrade.mjs"],
+    languageOptions: { globals: { ...globals.node, ...globals.browser } },
+  },
 
   // TypeScript: the type-aware recommended rules; src/ with the program of tsconfig.json (no Node types), the
   // tools with that of tsconfig.tools.json

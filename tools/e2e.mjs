@@ -31,6 +31,7 @@ import path from "node:path";
 import { orderedWords } from "../src/domain/sets.ts";
 import { STR } from "../src/i18n/i18n.ts";
 import { loadBuiltinSets } from "./builtin_sets.mjs";
+import { TYPES, preparePage, serveFile, watch as watchPage } from "./e2e_lib.mjs";
 
 const WEB = path.resolve(process.argv[2] || "dist");
 const OUT = process.argv[3] || "build/e2e";
@@ -86,16 +87,7 @@ function servedSet(v) {
   }
   return JSON.stringify({ format: 1, id: "e2e-kurs", title: "E2E: Kurs", groups, words });
 }
-const TYPES = {
-  ".html": "text/html; charset=utf-8",
-  ".js": "text/javascript; charset=utf-8",
-  ".css": "text/css; charset=utf-8",
-  ".json": "application/json",
-  ".webmanifest": "application/manifest+json",
-  ".svg": "image/svg+xml",
-  ".png": "image/png",
-  ".txt": "text/plain; charset=utf-8",
-};
+// The set file and `served.bump`, else the build as the host serves it (serveFile).
 function serveStatic(req, res) {
   const url = new URL(req.url, "http://x");
   if (url.pathname === "/deu-trainer/sets/e2e-kurs.json") {
@@ -107,27 +99,7 @@ function serveStatic(req, res) {
     res.writeHead(200, { "content-type": TYPES[".js"] });
     return res.end(fs.readFileSync(path.join(WEB, url.pathname), "utf8").replaceAll(VERSION, VERSION + "-2"));
   }
-  if (url.pathname === "/") {
-    res.writeHead(200, { "content-type": "text/html" });
-    // no icon: the browser asks for none (a missing /favicon.ico would be a failed response)
-    return res.end('<!doctype html><title>e2e</title><link rel="icon" href="data:,">');
-  }
-  const rel = decodeURIComponent(url.pathname);
-  let file = path.join(WEB, rel);
-  if (!file.startsWith(WEB)) return res.writeHead(403).end();
-  // HTML as the host serves it (wrangler.jsonc, "html_handling": "auto-trailing-slash"): x.html redirects to x
-  // (dir/index.html to dir/), a folder without its slash to dir/, and x is served from x.html
-  const isFile = (f) => fs.existsSync(f) && fs.statSync(f).isFile();
-  const redirect = (to) => res.writeHead(307, { location: to + url.search }).end();
-  if (rel.endsWith(".html") && isFile(file))
-    return redirect(url.pathname.replace(/\/index\.html$/, "/").replace(/\.html$/, ""));
-  if (fs.existsSync(file) && fs.statSync(file).isDirectory()) {
-    if (!rel.endsWith("/")) return redirect(url.pathname + "/");
-    file = path.join(file, "index.html");
-  } else if (!path.extname(rel) && isFile(file + ".html")) file += ".html";
-  if (!fs.existsSync(file)) return res.writeHead(404).end("not found");
-  res.writeHead(200, { "content-type": TYPES[path.extname(file)] || "application/octet-stream" });
-  fs.createReadStream(file).pipe(res);
+  serveFile(WEB, req, res);
 }
 const server = http.createServer(serveStatic).listen(PORT, "127.0.0.1");
 const crossServer = http
@@ -156,43 +128,6 @@ const firstWords = words.filter((w) => w.set === defaultSet.id);
 
 /* ---------------- the pages: one clock, one random sequence, one time zone ---------------- */
 
-// Runs in every new document of a prepared page, before the page's own scripts. `Date` becomes a subclass whose
-// `new Date()` and `Date.now()` give `now` (with `tick`, `now` plus the time since the document started); any other
-// use of `Date` is the real one. `Math.random` is mulberry32 from `seed`. With `still` no element shows a caret.
-function determinism({ now, seed, still, tick }) {
-  const Real = Date;
-  // with `tick` the clock restarts at `now` in every new document (a reload or a navigation goes back to it)
-  const start = performance.now();
-  const clock = tick ? () => now + Math.floor(performance.now() - start) : () => now;
-  class Frozen extends Real {
-    constructor(...args) {
-      if (args.length) super(...args);
-      else super(clock());
-    }
-    static now() {
-      return clock();
-    }
-    // a date made by the browser itself (structuredClone, IndexedDB) is a Date too
-    static [Symbol.hasInstance](x) {
-      return x instanceof Real;
-    }
-  }
-  // `Date()` called as a function gives the current time as a string, as the real one does
-  window.Date = new Proxy(Frozen, { apply: () => new Real(clock()).toString() });
-  let a = seed >>> 0;
-  Math.random = () => {
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-  if (still)
-    document.addEventListener("DOMContentLoaded", () => {
-      const style = document.createElement("style");
-      style.textContent = "* { caret-color: transparent !important; }";
-      document.head.append(style);
-    });
-}
 // The media features of every page: with E2E_STILL no motion; `scheme` sets prefers-color-scheme (null: the
 // browser's). Each call replaces all of them, so the dark-theme check goes through this too.
 const media = (p, scheme = null) =>
@@ -201,33 +136,14 @@ const media = (p, scheme = null) =>
     ...(scheme ? [{ name: "prefers-color-scheme", value: scheme }] : []),
   ]);
 // A page as the test opens it: phone size with touch, the time zone, the frozen clock and the seeded random (from
-// E2E_NOW, or `opts.now` for this page; `opts.tick` lets its clock run on from there), still with E2E_STILL.
-async function prepare(p, opts = {}) {
-  await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
-  await p.emulateTimezone(TZ);
-  await media(p);
-  await p.evaluateOnNewDocument(determinism, { now: opts.now ?? NOW, seed: SEED, still: STILL, tick: !!opts.tick });
-}
+// E2E_NOW, or `opts.now` for this page; `opts.tick` lets its clock run on from there), still with E2E_STILL
+// (preparePage, whose media features are media(p)'s).
+const prepare = (p, opts = {}) =>
+  preparePage(p, { now: opts.now ?? NOW, seed: SEED, tz: TZ, still: STILL, tick: !!opts.tick });
 const problems = [];
-// What every page reports: console errors, crashes and failed responses; `label` names a page other than the main
-// one in its problems. A load that fails without an answer (`net::…`) is the main page's `requestfailed` handler's;
-// on the other pages (`net`) its console line is reported, unless it is a navigation cut short (`net::ERR_ABORTED`).
-function watch(p, label = "", { net = false } = {}) {
-  const at = label ? ` (${label})` : "";
-  p.on("console", (m) => {
-    const t = m.text();
-    // a failed response is reported (or allowed) by the "response" handler below
-    const failedLoad = t.startsWith("Failed to load resource");
-    const netFailure = failedLoad && t.includes("net::") && !t.includes("net::ERR_ABORTED");
-    if (m.type() === "error" && (!failedLoad || (net && netFailure))) problems.push(`console${at}: ${t}`);
-  });
-  p.on("pageerror", (e) => problems.push(`pageerror${at}: ${e.message}`));
-  // the test asks for one missing set file on purpose; any other failed response is a problem
-  p.on("response", (r) => {
-    if (r.status() >= 400 && !r.url().endsWith("/sets/missing.json"))
-      problems.push(`HTTP ${r.status()}${at}: ${r.url()}`);
-  });
-}
+// What every page reports (watchPage): console errors, crashes and failed responses; `label` names a page other
+// than the main one in its problems, `net` reports its loads that fail without an answer.
+const watch = (p, label = "", opts = {}) => watchPage(p, problems, label, opts);
 // Still screenshots are drawn whole: with partial raster an edge's anti-aliasing next to what changed just before
 // can keep a pixel of a frame drawn in between, a level or two off, by the machine's speed.
 const browser = await puppeteer.launch({

@@ -17,7 +17,7 @@ PYFILES := tools/build_app.py tools/test_build_app.py tools/build_lessons.py too
 
 .DEFAULT_GOAL := app
 .PHONY: app setup lint typecheck format test validate simulate check check-sets serve e2e e2e-run main-app parity \
-	icons clean help
+	upgrade icons clean help
 
 help:  ## list the targets
 	@grep -E '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | sed 's/:.*## /\t/' | expand -t 12
@@ -76,17 +76,28 @@ e2e: app e2e-run  ## build, then click through the app in headless Chrome (set C
 e2e-run:  ## click through the app of the build in $(WEB) without building (port $(PORT), $(PORT)+1)
 	$(NODE) tools/e2e.mjs $(WEB) build/e2e $(PORT)
 
-# main's app as main builds it (Python and node, no Vite): from a detached worktree build/main-src of $(MAIN_REF),
-# removed again whether the build passed or not (the recipe keeps the build's exit status)
+# main's app as main builds it: from a detached worktree build/main-src of $(MAIN_REF), removed again whether the
+# build passed or not (the recipe keeps the build's exit status). The worktree gets a link to the repository's
+# node_modules (when there is one and the worktree has none), for a $(MAIN_REF) whose build runs Vite; the link is
+# removed before the worktree, so nothing follows it.
 main-app:  ## build $(MAIN_REF)'s app, unchanged, into build/main/deu-trainer (the reference of the parity comparison)
+	if [ -L build/main-src/node_modules ]; then rm build/main-src/node_modules; fi
 	git worktree remove --force build/main-src 2>/dev/null || true
 	rm -rf build/main-src
 	git worktree prune
 	rm -rf build/main
 	git worktree add --detach build/main-src $(MAIN_REF)
+	if [ -d node_modules ] && [ ! -e build/main-src/node_modules ]; then \
+		ln -s $(abspath node_modules) build/main-src/node_modules; fi
 	status=0; (cd build/main-src && $(PYTHON) tools/build_app.py $(abspath build/main)/deu-trainer) || status=$$?; \
+		if [ -L build/main-src/node_modules ]; then rm build/main-src/node_modules; fi; \
 		git worktree remove --force build/main-src; git worktree prune; exit $$status
 	@echo "main-app: $(MAIN_REF) is $$(git rev-parse $(MAIN_REF))"
+
+# The upgrade gate (tools/e2e_upgrade.mjs): main's app installed in two fresh profiles with progress and an added
+# set, then the server switched to the build in $(WEB): the app open across the deploy, and opened anew after it
+upgrade: main-app  ## install main's app, then update it to the build in $(WEB) as a phone does (banner, reload, cache, progress, offline)
+	$(NODE) tools/e2e_upgrade.mjs build/main $(WEB) build/upgrade $(PORT)
 
 # The parity comparison (tools/e2e_parity.mjs): main's build and the app of the build in $(WEB), each run once
 # with still screenshots (E2E_STILL), main's as the reference run (E2E_REF); the report in build/parity/report.md.
