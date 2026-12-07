@@ -69,7 +69,8 @@ vierzig, fünfzig, sechzig, siebzig, achtzig, neunzig, hundert, tausend; digits 
 
 - The German is natural, everyday German of the kind a teacher writes on the board, in the new orthography and
   correct in every detail: case, word order, article. A wrong sentence teaches a mistake.
-- The tense is the present. The verb is in a conjugated present form in every sentence. There is no imperative, no
+- The tense is the present (a past card's sentences: see "Past cards"). The verb is in a conjugated present form in
+  every sentence. There is no imperative, no
   infinitive of the verb itself (not `Ich will [[schlafen]].` for `schlafen`), no Perfekt or Präteritum of it, and
   no subordinate clause that joins a separable verb (`…, weil ich früh aufstehe`). For `wollen`, `können`, `mögen`
   and `möchten`, the infinitive of another verb after the modal is fine: `Ich [[kann]] gut schwimmen.`
@@ -112,6 +113,39 @@ has (`übernachten` in `Ich möchte in meiner Wohnung übernachten.`) is not all
 ```json
 { "id": "ich-habe-es-eilig", "group": "ausdruecke-1", "w": "Ich habe es eilig.", "ru": "Я спешу.", "pos": "sentence" }
 ```
+
+## Past cards
+
+A word with `"pos": "past"` is a verb's past card ([`DESIGN.md`](DESIGN.md), section 16): `w` is the Präteritum of
+`er` (`kam`), `ru` the past translation, `of` the id of the verb in this set (a verb with `conj`), `pret` the
+Präteritum by slot as `conj` has it, `aux` the helper of the Perfekt (`haben` or `sein`), `pp` the Partizip II and
+`wrong` the wrong options of levels 1 and 2. The id is the verb's id with `-past` (`kommen-past`).
+
+```json
+{ "id": "kommen-past", "group": "vergangenheit-1", "w": "kam", "ru": "пришёл, приехал", "pos": "past", "of": "kommen",
+  "pret": { "ich": "kam", "du": "kamst", "er": "kam", "wir": "kamen", "ihr": "kamt" }, "aux": "sein", "pp": "gekommen",
+  "wrong": { "pret": ["kommte", "kamm"], "perf": ["hat gekommen", "ist gekommt"] } }
+```
+
+Its sentences are in `examples/<id>.json` and follow the rules of the sentences above (vocabulary, quality bar,
+3 to 10 tokens, a translation), with these differences:
+
+- **Marks.** A sentence marks either a Präteritum form or a Perfekt form. The marks joined by a space are exactly one
+  slot's Präteritum (`Er [[kam]] gestern spät.`, separable `Er [[kam]] um acht [[an]].`) or one slot's Perfekt: the
+  present of `aux` and the participle, two marks (`Ich [[bin]] gestern [[gekommen]].`, `[[Hast]] du das
+  [[gemacht]]?`). A capital at the start of the sentence is fine. No Präteritum form and no participle of the verb
+  stands unmarked.
+- **Tense.** The sentence is in the tense it marks. Präteritum sentences are told or written (a story, a report,
+  yesterday's events) where that is natural; for `sein` (and `haben`) the Präteritum is everyday speech and fine
+  anywhere. A Perfekt sentence is everyday speech.
+- **Count.** About 24 sentences: 12 Präteritum and 12 Perfekt, the persons balanced in both. The validator needs at
+  least 10 of each.
+- **Vocabulary.** The card's own forms (its Präteritum, its Perfekt, the participle) are allowed in its sentences, in
+  addition to the words of the vocabulary limit. Other words' sentences may not use them.
+
+The validator also checks the card: `of` names a verb with `conj` of the set, `aux` is `haben` or `sein`, `pret` has
+`er`, `pp` is there, and there is no `from`. The app's set check (`tools/build_lessons.py` runs it) refuses a card
+whose `wrong` holds a right form.
 
 ## Copied words
 

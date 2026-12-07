@@ -7,9 +7,29 @@ import type { Article, Rng, Word } from "./types.ts";
 // The exercises by id, as the engine, the drills and the app name them: levels "0".."5" and "5a", a forms word's
 // forms choice "fc", forms typing "ft" and form in a sentence "fs", the article exercise "art" (ART), and a
 // sentence card's (DESIGN 15.2) choice of the translation "sc", word order "so", blanks "sg", first-letter hints
-// "sh" and the whole sentence "sw".
+// "sh" and the whole sentence "sw", and a past card's (DESIGN 16.2) Präteritum choice "pc", Perfekt choice "pp",
+// Präteritum typed "pt" and Perfekt typed "pf".
 export type ExerciseId =
-  "0" | "1" | "2" | "3" | "4" | "5" | "5a" | "fc" | "ft" | "fs" | "art" | "sc" | "so" | "sg" | "sh" | "sw";
+  | "0"
+  | "1"
+  | "2"
+  | "3"
+  | "4"
+  | "5"
+  | "5a"
+  | "fc"
+  | "ft"
+  | "fs"
+  | "art"
+  | "sc"
+  | "so"
+  | "sg"
+  | "sh"
+  | "sw"
+  | "pc"
+  | "pp"
+  | "pt"
+  | "pf";
 // What the display and article functions read of a word: the app's Word, a set's word, or less (no `a`, no `pl`).
 export type WordShape = Pick<Word, "w" | "pos"> & { a?: readonly string[] | null; pl?: string | null };
 // The verdict of judge().

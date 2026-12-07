@@ -251,6 +251,16 @@ export const EN: Strings = {
   "setErr.wordConj":
     "Word {n} ({word}): “conj” must be an object of forms by person ich, du, er, wir, ihr (texts, at least two)",
   "setErr.wordConjSlot": "Word {n} ({word}): “conj” has no person “{slot}”; use ich, du, er, wir, ihr",
+  "setErr.wordOf": "Word {n} ({word}): “of” “{of}” is no verb with “conj” in this set",
+  "setErr.wordPret":
+    "Word {n} ({word}): “pret” must be an object of Präteritum forms by person ich, du, er, wir, ihr (texts, at least two, er equal to “w”)",
+  "setErr.wordAux": "Word {n} ({word}): “aux” must be haben or sein",
+  "setErr.wordWrong": "Word {n} ({word}): “wrong” must be an object with non-empty lists “pret” and “perf”",
+  "setErr.wordWrongRight": "Word {n} ({word}): “wrong” holds the right form “{value}”",
+  "level.pc": "Präteritum",
+  "level.pp": "Perfekt",
+  "level.pt": "Präteritum, typed",
+  "level.pf": "Perfekt, typed",
   "level.fc": "Forms",
   "level.ft": "Forms, typed",
   "level.fs": "Form in a sentence",
