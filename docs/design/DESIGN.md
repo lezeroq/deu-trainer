@@ -566,9 +566,9 @@ A word in the middle of 1a or 4a continues under this rule.
 **The hint on step 7.** Step 7 does not name the verb. The learner works out from the German sentence which verb is missing and in which form, as in exercise 5. The light bulb has two stages:
 
 1. The first tap shows the sentence's Russian translation.
-2. The second tap adds the verb's infinitive: the bare German word, with no label, set apart from the translation. It stays with the translation. The bulb is then used up: it is dimmed and has no third state.
+2. The second tap adds the verb's infinitive: the bare German word, with no label, set apart from the translation. It stays with the translation. The bulb is then used up: it is dimmed and has no third state, unless the sentence has a translation: then a third tap closes the translation and switches the translation off (18).
 
-A sentence without a translation shows the infinitive on the first tap. Hints are free: they are no mistake and change nothing in the judging. They start closed with every sentence. The retry after "another word" (below) starts with the translation open, because the note points to it, and the infinitive closed. After the answer, right or wrong, the feedback shows the verb and its gloss.
+A sentence without a translation shows the infinitive on the first tap. Hints are free: they are no mistake and change nothing in the judging. The infinitive starts closed with every sentence; so does the translation, unless the learner has switched it on (18). The retry after "another word" (below) starts with the translation open, because the note points to it, and the infinitive closed. After the answer, right or wrong, the feedback shows the verb and its gloss.
 
 **Another word fits the gap.** A gap can fit several verbs ("Ich \_\_\_ in Berlin."). If what was typed is no form of this verb but a form of another word of the loaded sets, that is no mistake the first time. The app says "another word is meant here — see the hint", opens the translation and lets the learner answer once more. The second answer is judged normally. A wrong form of the right verb stays a mistake ("right verb, wrong form"). Two gaps are judged as a pair. The same holds in reviews and RANDOM.
 
