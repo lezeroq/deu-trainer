@@ -426,7 +426,7 @@ test("the owner's verbs (sets/artsiom-a1-lessons.json): which change their stem 
     "wissen",
     "wollen",
   ]);
-  assert.equal(kinds.regular!.length, 33);
+  assert.equal(kinds.regular!.length, 35); // schreiben and buchstabieren (Lektion 1) among them
 });
 
 test("regular verbs: no irregular person, so no table of forms (DESIGN 11.3)", () => {
