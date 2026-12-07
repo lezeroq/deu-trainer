@@ -397,7 +397,6 @@ test("the owner's verbs (sets/artsiom-a1-lessons.json): which change their stem 
     "helfen",
     "mitnehmen",
     "nehmen",
-    "sich treffen",
     "sprechen",
     "treffen",
     "vergessen",
