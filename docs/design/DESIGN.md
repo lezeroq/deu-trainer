@@ -1220,15 +1220,25 @@ it off for an hour; later the same day changed to three wrong of the card's last
   puts it back and takes back every word of `added` that is unanswered and not `onScreen`. "Уже знаю" passes its one
   replacement, the put-off the words introduced right after it. `answer`, `answerSlot`, `randomAnswer`, `markLearned`
   and the debug `placeAt` remove `sn`.
-- **App.** The count is `wrongRow` in the app's state, moved by `finish` and `sitAnswer` in mode `"learn"` only;
-  `SNOOZE_AFTER` is 3. "Уже знаю" and "Учить заново" set it back to 0. The run's view has `canSnooze`; `run.snooze()`
-  and `run.undoSnooze()` call `marks.ts`, and `run.snooze()` keeps the words its `advance` introduced in the undo. The
-  undo also gives back the count, so the next wrong answer offers the button again. When the card was the last active
-  one, the run shows the done screen, and the undo brings the card back, as the undo of "Уже знаю" does.
+- **Last answers.** `wr` on the word state, with the rule in the engine: `SNOOZE_AFTER` is 3 and `SNOOZE_WINDOW` 7;
+  `shiftWrong(wr, wrong)` is `((wr << 1) | wrong) & 127`, `wrongOfLast(wr)` counts its ones, `mayPutOff(e)` is
+  `wrongOfLast(e.wr) >= SNOOZE_AFTER`, and `noteAnswer(e, wrong)` shifts one answer in and removes `wr` when it is 0.
+  `snooze` and `markLearned` remove `wr`; `resetWord` and a reset take it with the whole state; `undoWord` and
+  `restoreWord` put back the state before, `wr` included. Nothing of the schedule, the levels or the statistics reads
+  `wr`: `answer`, `answerSlot` and `randomAnswer` leave it as it is.
+- **App.** `tally` in `run.ts` calls `noteAnswer` from `finish` and `sitAnswer` (each question of a sitting), in mode
+  `"learn"` only and not for the level-0 card, before the answer's own `save("learn", "days")`, so `wr` is stored
+  with the answer and is there after a restart. RANDOM goes through `randomAnswer`, a drill through `drillAnswer` and
+  `"try"` stores nothing, so none of them reaches `tally`. The run's view has `canSnooze`: mode `"learn"`, a wrong
+  answer on the sheet and `mayPutOff` of the card. `run.snooze()` and `run.undoSnooze()` call `marks.ts`, and
+  `run.snooze()` keeps the words its `advance` introduced in the undo. The undo puts back the state before the tap,
+  `wr` included, so the next wrong answer offers the button again. When the card was the last active one, the run
+  shows the done screen, and the undo brings the card back, as the undo of "Уже знаю" does.
 - **Screen.** "Отложить на час" and "Дальше" share the bottom row of the sheet: "Отложить на час" as wide as its
   words, "Дальше" the rest. "Дальше" stays the primary button on the right, and Enter goes on. The toast is
   "Отложено на час" with "Отменить".
 - **Backup.** `sn` is optional; when there, a time (ms, 0 or more). A value far ahead is harmless (the cap above).
+  `wr` is optional; when there, an integer 0..127.
 - **Simulation.** Nothing puts off (`now` 0), and `make simulate` gives the same output as before.
 
 ## 18. The translation stays on
