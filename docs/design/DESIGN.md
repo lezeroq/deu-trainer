@@ -1172,3 +1172,28 @@ Statistics and the home screen count a past card as a word.
   item, the lookup of `kam`, the links with the present card's group off. The e2e test plays every level of
   buchstabieren's card (the longest head line) and finden's sittings, the word list, both word pages and `kam`
   tapped, in light and dark. `tools/test_validate_lessons.py`: every tense and person of `pret` needs a sentence.
+
+## 17. Put a card off for an hour
+
+A card the learner keeps missing can block the queue: it keeps coming back, and while the queue is full no new
+words come in. Owner's decision of 2026-12-07: after three wrong answers in a row on one card, the learner may put
+it off for an hour.
+
+- **Counter.** The app counts wrong answers in a row per card: a wrong answer adds one, a right answer sets it to
+  0. It lives in memory only and starts at 0 when the app starts. Every judged answer of the card counts,
+  including each question of a forms sitting. "?" ("не знаю") is a wrong answer. Only the learning run (mode
+  `"learn"`) counts and offers the button; RANDOM, drills and `"try"` do not.
+- **Button.** When the counter of the card just answered is 3 or more, the feedback sheet shows a second button,
+  "Отложить на час" / "Put off for an hour", beside "Дальше". It is not shown after a right answer.
+- **What it does.** The card's stored state gets `sn`: the time (ms since the epoch) until which it is put off,
+  now + 1 hour. Its step, mistakes, `at` and everything else stay. The counter goes back to 0. The run moves on to
+  the next exercise, and a toast says "Отложено на час" with "Отменить", which restores the state before the tap
+  (as the toast of "Уже знаю" does).
+- **While put off** (`sn > now`) the card is left out of `active` (6.3): it is never chosen, it does not count
+  towards `MAX_ACTIVE`, `LOW_WATER` or `REVIEW_ROOM`, and RANDOM skips it. So new words can come in. It is still
+  listed in the word list with its level. A card whose `sn` has passed is active again as before; `sn` is removed
+  the next time the card is answered or marked.
+- **Not an answer.** Putting off changes no counter of the day, no `n`/`w`, no tick, and nothing in the memory state
+  of 14.2.
+- **Storage.** `sn` is an optional number in `progress[id]`; the backup check (format 2) accepts it as optional, so
+  older backups still import.
