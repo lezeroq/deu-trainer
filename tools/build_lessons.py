@@ -4,10 +4,11 @@
 Usage: python3 tools/build_lessons.py [--out sets/artsiom-a1-lessons.json]
 
 Every word of words.json gets `ex` from examples/<word id>.json in file order, or `ex: []` when there is no
-file yet. The fields that only the tools read (SOURCE_FIELDS: `from`, the built-in word a word was copied
-from) are left out of the set file. The output is formatted with the repository's Prettier when it is installed
-(so `make check` stays green) and then checked with the app's own set check (tools/check_sets.mjs, through the
-.ts hook as the Makefile runs it) when node is available.
+file yet; a sentence card (`"pos": "sentence"`, DESIGN 15) has no examples and gets no `ex`. The fields that only
+the tools read (SOURCE_FIELDS: `from`, the built-in word a word was copied from) are left out of the set file.
+The output is formatted with the repository's Prettier when it is installed (so `make check` stays green) and then
+checked with the app's own set check (tools/check_sets.mjs, through the .ts hook as the Makefile runs it) when
+node is available.
 This script does not validate the sentences: run tools/validate_lessons.py for that.
 """
 
@@ -23,6 +24,7 @@ LESSONS = ROOT / "data" / "lessons" / "artsiom-a1-lessons"
 DEFAULT_OUT = ROOT / "sets" / "artsiom-a1-lessons.json"
 # fields of words.json for the tools only (validate_lessons.py), not part of the set format
 SOURCE_FIELDS = ("from",)
+SENTENCE_POS = "sentence"  # a sentence card: learned as a whole, no examples (validate_lessons.py checks it)
 
 
 def build() -> tuple[dict, list[str], list[str]]:
@@ -32,6 +34,9 @@ def build() -> tuple[dict, list[str], list[str]]:
     missing: list[str] = []
     words = []
     for word in data["words"]:
+        if word.get("pos") == SENTENCE_POS:
+            words.append({k: v for k, v in word.items() if k not in SOURCE_FIELDS})
+            continue
         path = LESSONS / "examples" / f"{word['id']}.json"
         ex: list = []
         if path.exists():
@@ -66,7 +71,7 @@ def main(argv: list[str]) -> int:
         return 1
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    nex = sum(len(w["ex"]) for w in result["words"])
+    nex = sum(len(w.get("ex", [])) for w in result["words"])
     print(f"{out}: {len(result['words'])} words, {nex} examples")
     if missing:
         print(f"no examples yet ({len(missing)}): " + " ".join(missing))
