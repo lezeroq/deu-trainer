@@ -921,8 +921,8 @@ the home screen, the word list and the statistics count it without change.
 | 5     | `sw`        | The Russian only; one text input. The review stage: every review asks this                       | the typed sentence passes 15.3            |
 
 - **Level 1.** The wrong options are the `ru` of other sentence cards of the enabled sets, different from the right
-  one, in random order with it. With only one other sentence there are two options. The options never repeat a
-  translation.
+  one, in random order with it. When the other sentence cards give fewer than two different translations, the
+  `ru` of other enabled words fills up to three options. The options never repeat a translation.
 - **Level 2.** A tile is a word without the punctuation at its ends; the sentence's final punctuation is shown fixed
   after the slots. Tiles keep their spelling (the capital of the first word too). Two equal words are interchangeable.
   The tiles never start in the right order. "Проверить" is on when every tile is placed.
