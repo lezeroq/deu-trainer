@@ -77,6 +77,14 @@
         "en": "Set phrases 1"
       },
       "order": 9
+    },
+    {
+      "id": "vergangenheit-1",
+      "title": {
+        "ru": "Прошедшее время 1",
+        "en": "Past tense 1"
+      },
+      "order": 10
     }
   ],
   "words": [
@@ -8001,6 +8009,438 @@
         ["[[Bis morgen]] am Bahnhof!", "До завтра на вокзале!"],
         ["Wir sehen uns im Kurs. [[Bis morgen]]!", "Увидимся на курсе. До завтра!"],
         ["[[Bis morgen]], und vergiss den Schlüssel nicht!", "До завтра, и не забудь ключ!"]
+      ]
+    },
+    {
+      "id": "heißen-past",
+      "group": "vergangenheit-1",
+      "w": "hieß",
+      "ru": "назывался, звали",
+      "pos": "past",
+      "of": "heißen",
+      "pret": {
+        "ich": "hieß",
+        "du": "hießest",
+        "er": "hieß",
+        "wir": "hießen",
+        "ihr": "hießt"
+      },
+      "aux": "haben",
+      "pp": "geheißen",
+      "wrong": {
+        "pret": ["heißte", "hießte"],
+        "perf": ["hat geheißt", "ist geheißen"]
+      },
+      "ex": [
+        ["Früher [[hieß]] ich Anna Weber.", "Раньше меня звали Анна Вебер."],
+        ["Wie [[hast]] du als Kind [[geheißen]]?", "Как тебя звали в детстве?"],
+        ["Mein erster Lehrer [[hieß]] Herr Kraft.", "Моего первого учителя звали господин Крафт."],
+        ["Die beiden Hotels [[haben]] gleich [[geheißen]].", "Обе гостиницы назывались одинаково."],
+        ["Wie [[hießt]] ihr in der Schule?", "Как вас звали в школе?"],
+        ["Ich [[habe]] nie anders [[geheißen]].", "Меня никогда не звали по-другому."],
+        ["Als Kind [[hießest]] du bei uns nur Tom.", "В детстве мы звали тебя просто Том."],
+        ["Mein Opa [[hat]] auch Paul [[geheißen]].", "Моего дедушку тоже звали Пауль."],
+        ["Seine Töchter [[hießen]] Lena und Emma.", "Его дочерей звали Лена и Эмма."],
+        ["Wie [[habt]] ihr vor der Hochzeit [[geheißen]]?", "Какие у вас были фамилии до свадьбы?"],
+        ["In der Schule [[hieß]] ich nur Max.", "В школе меня звали просто Макс."],
+        ["[[Hast]] du nicht früher Weber [[geheißen]]?", "Разве у тебя раньше не была фамилия Вебер?"],
+        ["Unser Hund [[hieß]] Felix.", "Нашу собаку звали Феликс."],
+        ["[[Haben]] Ihre Eltern auch Schmidt [[geheißen]]?", "У ваших родителей тоже была фамилия Шмидт?"],
+        ["Ihr [[hießt]] früher beide Müller.", "Раньше у вас обоих была фамилия Мюллер."],
+        ["Bis letztes Jahr [[habe]] ich noch Meyer [[geheißen]].", "До прошлого года у меня была фамилия Майер."],
+        ["In Polen [[hießest]] du ganz anders.", "В Польше тебя звали совсем по-другому."],
+        ["Wie [[hat]] die Straße noch mal [[geheißen]]?", "Как там называлась улица?"],
+        ["Unsere Nachbarn in Bonn [[hießen]] Jungmann.", "Наших соседей в Бонне звали Юнгман."],
+        ["[[Habt]] ihr in Russland anders [[geheißen]]?", "В России вас звали по-другому?"],
+        ["Bis zur Hochzeit [[hieß]] ich Schulz.", "До свадьбы у меня была фамилия Шульц."],
+        ["Das Restaurant [[hat]] früher anders [[geheißen]].", "Раньше ресторан назывался по-другому."],
+        ["Das kleine Café [[hieß]] Paris.", "Маленькое кафе называлось «Париж»."],
+        ["Wie [[hat]] das Buch auf Deutsch [[geheißen]]?", "Как эта книга называлась по-немецки?"]
+      ]
+    },
+    {
+      "id": "kommen-past",
+      "group": "vergangenheit-1",
+      "w": "kam",
+      "ru": "пришёл, приехал",
+      "pos": "past",
+      "of": "kommen",
+      "pret": {
+        "ich": "kam",
+        "du": "kamst",
+        "er": "kam",
+        "wir": "kamen",
+        "ihr": "kamt"
+      },
+      "aux": "sein",
+      "pp": "gekommen",
+      "wrong": {
+        "pret": ["kommte", "kamm"],
+        "perf": ["hat gekommen", "ist gekommt"]
+      },
+      "ex": [
+        ["Gestern [[kam]] ich erst um zehn nach Hause.", "Вчера я пришёл домой только в десять."],
+        ["Wann [[bist]] du nach Hause [[gekommen]]?", "Когда ты пришёл домой?"],
+        ["Der Zug [[kam]] pünktlich um acht.", "Поезд пришёл вовремя, в восемь."],
+        ["Wir [[sind]] mit dem Auto [[gekommen]].", "Мы приехали на машине."],
+        ["Ihr [[kamt]] eine Stunde zu spät.", "Вы опоздали на час."],
+        ["Ich [[bin]] heute zu Fuß [[gekommen]].", "Сегодня я пришёл пешком."],
+        ["Du [[kamst]] wie immer zu spät.", "Ты, как всегда, опоздал."],
+        ["[[Ist]] Paul schon [[gekommen]]?", "Пауль уже пришёл?"],
+        ["Wir [[kamen]] spät in der Nacht ins Hotel.", "Мы добрались до гостиницы поздно ночью."],
+        ["[[Seid]] ihr gut nach Hause [[gekommen]]?", "Вы хорошо добрались до дома?"],
+        ["Ich [[kam]] mit dem Zug nach Berlin.", "Я приехал в Берлин на поезде."],
+        ["Du [[bist]] ja doch [[gekommen]]!", "Ты всё-таки пришёл!"],
+        ["Am Abend [[kam]] endlich der Arzt.", "Вечером наконец пришёл врач."],
+        ["Wie viele Gäste [[sind]] [[gekommen]]?", "Сколько гостей пришло?"],
+        ["Jeden Sommer [[kamt]] ihr zu uns nach Bremen.", "Каждое лето вы приезжали к нам в Бремен."],
+        ["Ich [[bin]] gerade erst [[gekommen]].", "Я только что пришёл."],
+        ["Am nächsten Tag [[kamst]] du mit Blumen.", "На следующий день ты пришёл с цветами."],
+        ["Mein Bruder [[ist]] gestern aus Polen [[gekommen]].", "Мой брат вчера приехал из Польши."],
+        ["Am Samstag [[kamen]] unsere Freunde aus Hamburg.", "В субботу приехали наши друзья из Гамбурга."],
+        ["Warum [[seid]] ihr nicht [[gekommen]]?", "Почему вы не пришли?"],
+        ["Vor drei Jahren [[kam]] ich nach Deutschland.", "Три года назад я приехал в Германию."],
+        ["Das Paket [[ist]] noch nicht [[gekommen]].", "Посылка ещё не пришла."],
+        ["Plötzlich [[kam]] ein Mann ins Zimmer.", "Вдруг в комнату вошёл мужчина."],
+        ["Endlich [[ist]] der Sommer [[gekommen]].", "Наконец пришло лето."]
+      ]
+    },
+    {
+      "id": "wohnen-past",
+      "group": "vergangenheit-1",
+      "w": "wohnte",
+      "ru": "жил",
+      "pos": "past",
+      "of": "wohnen",
+      "pret": {
+        "ich": "wohnte",
+        "du": "wohntest",
+        "er": "wohnte",
+        "wir": "wohnten",
+        "ihr": "wohntet"
+      },
+      "aux": "haben",
+      "pp": "gewohnt",
+      "wrong": {
+        "pret": ["wohnt", "wohnete"],
+        "perf": ["ist gewohnt", "hat gewohnen"]
+      },
+      "ex": [
+        ["Als Student [[wohnte]] ich in einem kleinen Zimmer.", "Студентом я жил в маленькой комнате."],
+        ["Wo [[hast]] du früher [[gewohnt]]?", "Где ты раньше жил?"],
+        ["Meine Oma [[wohnte]] in einem kleinen Dorf.", "Моя бабушка жила в маленькой деревне."],
+        ["Wir [[haben]] am Anfang im Hotel [[gewohnt]].", "Сначала мы жили в гостинице."],
+        ["Ihr [[wohntet]] lange in der Nähe vom Bahnhof.", "Вы долго жили недалеко от вокзала."],
+        ["Ich [[habe]] nie allein [[gewohnt]].", "Я никогда не жил один."],
+        ["Früher [[wohntest]] du direkt neben uns.", "Раньше ты жил прямо рядом с нами."],
+        ["Hier [[hat]] früher ein Arzt [[gewohnt]].", "Раньше здесь жил врач."],
+        ["Wir [[wohnten]] drei Jahre in Wien.", "Мы три года жили в Вене."],
+        ["Wo [[habt]] ihr in Barcelona [[gewohnt]]?", "Где вы жили в Барселоне?"],
+        ["Ich [[wohnte]] zwei Jahre bei meiner Tante.", "Два года я жил у тёти."],
+        ["[[Hast]] du lange in Hamburg [[gewohnt]]?", "Ты долго жил в Гамбурге?"],
+        ["Sie [[wohnte]] lange allein in Berlin.", "Она долго жила одна в Берлине."],
+        ["Meine Eltern [[haben]] nie in der Stadt [[gewohnt]].", "Мои родители никогда не жили в городе."],
+        ["Im Sommer [[wohntet]] ihr bei Freunden am See.", "Летом вы жили у друзей на озере."],
+        ["Ich [[habe]] schon in vielen Städten [[gewohnt]].", "Я жил уже во многих городах."],
+        ["In Dresden [[wohntest]] du in einer großen Wohnung.", "В Дрездене ты жил в большой квартире."],
+        ["Mein Bruder [[hat]] lange bei uns [[gewohnt]].", "Мой брат долго жил у нас."],
+        ["Die Studenten [[wohnten]] zusammen in einem Haus.", "Студенты жили вместе в одном доме."],
+        ["[[Habt]] ihr gern auf dem Land [[gewohnt]]?", "Вам нравилось жить в деревне?"],
+        ["Bis zum Studium [[wohnte]] ich bei meinen Eltern.", "До университета я жил у родителей."],
+        ["Sie [[hat]] nur ein Jahr in Bonn [[gewohnt]].", "Она прожила в Бонне всего год."],
+        ["Im Erdgeschoss [[wohnte]] ein alter Mann.", "На первом этаже жил старик."],
+        ["Wer [[hat]] vor Ihnen hier [[gewohnt]]?", "Кто жил здесь до вас?"]
+      ]
+    },
+    {
+      "id": "schreiben-past",
+      "group": "vergangenheit-1",
+      "w": "schrieb",
+      "ru": "писал, написал",
+      "pos": "past",
+      "of": "schreiben",
+      "pret": {
+        "ich": "schrieb",
+        "du": "schriebst",
+        "er": "schrieb",
+        "wir": "schrieben",
+        "ihr": "schriebt"
+      },
+      "aux": "haben",
+      "pp": "geschrieben",
+      "wrong": {
+        "pret": ["schreibte", "schrib"],
+        "perf": ["hat geschreibt", "ist geschrieben"]
+      },
+      "ex": [
+        ["Gestern [[schrieb]] ich einen langen Brief.", "Вчера я написал длинное письмо."],
+        ["[[Hast]] du ihm schon [[geschrieben]]?", "Ты ему уже написал?"],
+        ["Sie [[schrieb]] ihm eine kurze Nachricht.", "Она написала ему короткое сообщение."],
+        ["Wir [[haben]] heute einen Test [[geschrieben]].", "Сегодня мы писали контрольную."],
+        ["Ihr [[schriebt]] mir leider nie.", "Вы мне, к сожалению, никогда не писали."],
+        ["Ich [[habe]] die Adresse falsch [[geschrieben]].", "Я неправильно написал адрес."],
+        ["Jede Woche [[schriebst]] du mir aus Paris.", "Каждую неделю ты писал мне из Парижа."],
+        ["Wer [[hat]] dieses Buch [[geschrieben]]?", "Кто написал эту книгу?"],
+        ["Früher [[schrieben]] wir uns lange Briefe.", "Раньше мы писали друг другу длинные письма."],
+        ["[[Habt]] ihr alles richtig [[geschrieben]]?", "Вы всё правильно написали?"],
+        ["Als Kind [[schrieb]] ich oft an meine Oma.", "В детстве я часто писал бабушке."],
+        ["Was [[hast]] du da [[geschrieben]]?", "Что ты там написал?"],
+        ["Mein Opa [[schrieb]] Bücher über Berlin.", "Мой дедушка писал книги о Берлине."],
+        ["[[Haben]] Sie Ihren Namen auf das Formular [[geschrieben]]?", "Вы написали своё имя на бланке?"],
+        ["Im Kurs [[schriebt]] ihr kurze Texte.", "На курсе вы писали короткие тексты."],
+        ["Ich [[habe]] dir eine E-Mail [[geschrieben]].", "Я написал тебе по электронной почте."],
+        ["Du [[schriebst]] alles mit der Hand.", "Ты всё писал от руки."],
+        ["Er [[hat]] mir noch nicht [[geschrieben]].", "Он мне ещё не написал."],
+        ["Die Studenten [[schrieben]] bis spät in die Nacht.", "Студенты писали до поздней ночи."],
+        ["Ihr [[habt]] mir so eine schöne Karte [[geschrieben]]!", "Вы написали мне такую красивую открытку!"],
+        ["Nach dem Kurs [[schrieb]] ich die Prüfung.", "После курса я писал экзамен."],
+        ["Lisa [[hat]] uns eine Einladung [[geschrieben]].", "Лиза написала нам приглашение."],
+        ["Nach einer Woche [[schrieb]] mir die Firma.", "Через неделю мне написали из фирмы."],
+        ["Ich [[habe]] schon drei Seiten [[geschrieben]].", "Я уже написал три страницы."]
+      ]
+    },
+    {
+      "id": "buchstabieren-past",
+      "group": "vergangenheit-1",
+      "w": "buchstabierte",
+      "ru": "произносил по буквам",
+      "pos": "past",
+      "of": "buchstabieren",
+      "pret": {
+        "ich": "buchstabierte",
+        "du": "buchstabiertest",
+        "er": "buchstabierte",
+        "wir": "buchstabierten",
+        "ihr": "buchstabiertet"
+      },
+      "aux": "haben",
+      "pp": "buchstabiert",
+      "wrong": {
+        "pret": ["buchstabiert", "buchstabierete"],
+        "perf": ["hat gebuchstabiert", "ist buchstabiert"]
+      },
+      "ex": [
+        ["Im Hotel [[buchstabierte]] ich meinen Namen.", "В гостинице я продиктовал своё имя по буквам."],
+        ["[[Hast]] du deinen Familiennamen [[buchstabiert]]?", "Ты продиктовал свою фамилию по буквам?"],
+        ["Sie [[buchstabierte]] den Namen der Stadt.", "Она произнесла по буквам название города."],
+        ["[[Haben]] Sie Ihre Adresse [[buchstabiert]]?", "Вы продиктовали свой адрес по буквам?"],
+        ["Ihr [[buchstabiertet]] die Namen falsch.", "Вы неправильно продиктовали имена по буквам."],
+        ["Ich [[habe]] meinen Namen schon [[buchstabiert]].", "Я уже продиктовал своё имя по буквам."],
+        ["Du [[buchstabiertest]] deinen Namen sehr schnell.", "Ты очень быстро продиктовал своё имя по буквам."],
+        ["Er [[hat]] die Straße nicht [[buchstabiert]].", "Он не продиктовал по буквам название улицы."],
+        ["Am ersten Tag [[buchstabierten]] wir unsere Namen.", "В первый день мы произносили по буквам свои имена."],
+        ["Ihr [[habt]] sehr gut [[buchstabiert]]!", "Вы очень хорошо произнесли всё по буквам!"],
+        ["Am Telefon [[buchstabierte]] ich die Adresse.", "По телефону я продиктовал адрес по буквам."],
+        ["Du [[hast]] das falsch [[buchstabiert]].", "Ты неправильно это продиктовал по буквам."],
+        ["Der Lehrer [[buchstabierte]] jeden Namen zweimal.", "Учитель произносил каждое имя по буквам дважды."],
+        ["Wir [[haben]] im Kurs viel [[buchstabiert]].", "На курсе мы много произносили по буквам."],
+        ["Ihr [[buchstabiertet]] die Adresse ganz genau.", "Вы очень точно продиктовали адрес по буквам."],
+        ["Ich [[habe]] es dir doch [[buchstabiert]]!", "Я же тебе это продиктовал по буквам!"],
+        [
+          "In der Schule [[buchstabiertest]] du immer ohne Fehler.",
+          "В школе ты всегда произносил слова по буквам без ошибок."
+        ],
+        ["Die Lehrerin [[hat]] den Namen langsam [[buchstabiert]].", "Учительница медленно произнесла имя по буквам."],
+        ["Die Kinder [[buchstabierten]] laut und langsam.", "Дети произносили по буквам громко и медленно."],
+        ["Warum [[habt]] ihr nicht [[buchstabiert]]?", "Почему вы не продиктовали по буквам?"],
+        [
+          "Ich [[buchstabierte]] meinen Familiennamen ganz langsam.",
+          "Я очень медленно продиктовал свою фамилию по буквам."
+        ],
+        ["Wie [[hat]] er das [[buchstabiert]]?", "Как он это произнёс по буквам?"],
+        ["Das Kind [[buchstabierte]] laut seinen Vornamen.", "Ребёнок громко произнёс по буквам своё имя."],
+        [
+          "Die Frau an der Rezeption [[hat]] alles [[buchstabiert]].",
+          "Женщина на ресепшене всё продиктовала по буквам."
+        ]
+      ]
+    },
+    {
+      "id": "machen-past",
+      "group": "vergangenheit-1",
+      "w": "machte",
+      "ru": "делал, сделал",
+      "pos": "past",
+      "of": "machen",
+      "pret": {
+        "ich": "machte",
+        "du": "machtest",
+        "er": "machte",
+        "wir": "machten",
+        "ihr": "machtet"
+      },
+      "aux": "haben",
+      "pp": "gemacht",
+      "wrong": {
+        "pret": ["macht", "machete"],
+        "perf": ["ist gemacht", "hat gemachen"]
+      },
+      "ex": [
+        ["Früher [[machte]] ich jeden Morgen Sport.", "Раньше я каждое утро занимался спортом."],
+        ["Was [[hast]] du am Wochenende [[gemacht]]?", "Что ты делал на выходных?"],
+        ["Sie [[machte]] ihre Arbeit immer sehr gut.", "Она всегда очень хорошо делала свою работу."],
+        ["Wir [[haben]] eine kurze Pause [[gemacht]].", "Мы сделали короткий перерыв."],
+        ["Nach dem Kurs [[machtet]] ihr oft Musik.", "После курса вы часто играли музыку."],
+        ["Ich [[habe]] einen Fehler [[gemacht]].", "Я ошибся."],
+        ["Du [[machtest]] immer die besten Fotos.", "Ты всегда делал лучшие фотографии."],
+        ["Wer [[hat]] das [[gemacht]]?", "Кто это сделал?"],
+        ["Im Sommer [[machten]] wir eine Reise nach Polen.", "Летом мы ездили в Польшу."],
+        ["Was [[habt]] ihr im Urlaub [[gemacht]]?", "Что вы делали в отпуске?"],
+        ["Nach der Schule [[machte]] ich ein Praktikum.", "После школы я проходил практику."],
+        ["[[Hast]] du die Hausaufgaben [[gemacht]]?", "Ты сделал домашнее задание?"],
+        ["Mein Vater [[machte]] jeden Sonntag Frühstück.", "Мой отец каждое воскресенье готовил завтрак."],
+        ["[[Haben]] Sie schon einen Termin [[gemacht]]?", "Вы уже записались на приём?"],
+        ["Ihr [[machtet]] jedes Jahr Urlaub am Meer.", "Вы каждый год отдыхали на море."],
+        ["Ich [[habe]] heute nichts [[gemacht]].", "Я сегодня ничего не делал."],
+        ["Du [[machtest]] alles allein.", "Ты всё делал сам."],
+        ["Das [[hat]] mir viel Spaß [[gemacht]].", "Мне это очень понравилось."],
+        ["Die Nachbarn [[machten]] eine laute Party.", "Соседи устроили шумную вечеринку."],
+        ["Ihr [[habt]] das super [[gemacht]]!", "Вы отлично справились!"],
+        ["Im Mai [[machte]] ich einen Ausflug nach Bonn.", "В мае я съездил в Бонн."],
+        ["Mein Mann [[hat]] heute den Kuchen [[gemacht]].", "Сегодня пирог испёк мой муж."],
+        ["Die Firma [[machte]] viel Geld.", "Фирма зарабатывала много денег."],
+        ["Ich [[habe]] gestern ein Foto von dir [[gemacht]].", "Вчера я тебя сфотографировал."]
+      ]
+    },
+    {
+      "id": "lernen-past",
+      "group": "vergangenheit-1",
+      "w": "lernte",
+      "ru": "учил, выучил",
+      "pos": "past",
+      "of": "lernen",
+      "pret": {
+        "ich": "lernte",
+        "du": "lerntest",
+        "er": "lernte",
+        "wir": "lernten",
+        "ihr": "lerntet"
+      },
+      "aux": "haben",
+      "pp": "gelernt",
+      "wrong": {
+        "pret": ["lernt", "lernete"],
+        "perf": ["ist gelernt", "hat gelernen"]
+      },
+      "ex": [
+        ["In der Schule [[lernte]] ich Englisch.", "В школе я учил английский."],
+        ["Wo [[hast]] du Russisch [[gelernt]]?", "Где ты выучил русский?"],
+        ["Mein Bruder [[lernte]] in Berlin Deutsch.", "Мой брат учил немецкий в Берлине."],
+        ["Wir [[haben]] die ganze Nacht [[gelernt]].", "Мы занимались всю ночь."],
+        ["Ihr [[lerntet]] zusammen für die Prüfung.", "Вы вместе готовились к экзамену."],
+        ["Ich [[habe]] zwei Jahre Deutsch [[gelernt]].", "Я два года учил немецкий."],
+        ["Du [[lerntest]] schneller als alle anderen.", "Ты учился быстрее всех остальных."],
+        ["Er [[hat]] aus seinen Fehlern [[gelernt]].", "Он научился на своих ошибках."],
+        ["Im Kurs [[lernten]] wir viel über Deutschland.", "На курсе мы многое узнали о Германии."],
+        ["Was [[habt]] ihr heute im Kurs [[gelernt]]?", "Что вы сегодня проходили на курсе?"],
+        ["Mit sechs Jahren [[lernte]] ich schwimmen.", "В шесть лет я научился плавать."],
+        ["[[Hast]] du für den Test [[gelernt]]?", "Ты готовился к контрольной?"],
+        ["Sie [[lernte]] erst mit dreißig Auto fahren.", "Она научилась водить машину только в тридцать."],
+        ["[[Haben]] Sie das in der Schule [[gelernt]]?", "Вы этому научились в школе?"],
+        ["Ihr [[lerntet]] am Wochenende nie.", "На выходных вы никогда не занимались."],
+        ["Ich [[habe]] heute viel [[gelernt]].", "Сегодня я многому научился."],
+        ["Du [[lerntest]] jeden Tag eine Stunde.", "Ты каждый день занимался по часу."],
+        ["Meine Tochter [[hat]] gerade lesen [[gelernt]].", "Моя дочь только что научилась читать."],
+        ["Die Studenten [[lernten]] in der Bibliothek.", "Студенты занимались в библиотеке."],
+        ["Ihr [[habt]] schnell Deutsch [[gelernt]].", "Вы быстро выучили немецкий."],
+        ["Ich [[lernte]] jeden Abend bis elf Uhr.", "Я каждый вечер занимался до одиннадцати."],
+        ["Paul [[hat]] im Praktikum viel [[gelernt]].", "Пауль многому научился на практике."],
+        ["Das Kind [[lernte]] sehr schnell laufen.", "Ребёнок очень быстро научился ходить."],
+        ["Das [[habe]] ich von meiner Mutter [[gelernt]].", "Этому я научился у мамы."]
+      ]
+    },
+    {
+      "id": "fragen-past",
+      "group": "vergangenheit-1",
+      "w": "fragte",
+      "ru": "спрашивал, спросил",
+      "pos": "past",
+      "of": "fragen",
+      "pret": {
+        "ich": "fragte",
+        "du": "fragtest",
+        "er": "fragte",
+        "wir": "fragten",
+        "ihr": "fragtet"
+      },
+      "aux": "haben",
+      "pp": "gefragt",
+      "wrong": {
+        "pret": ["fragt", "fragete"],
+        "perf": ["ist gefragt", "hat gefragen"]
+      },
+      "ex": [
+        ["Ich [[fragte]] einen Mann nach dem Weg.", "Я спросил дорогу у одного мужчины."],
+        ["[[Hast]] du ihn schon [[gefragt]]?", "Ты его уже спросил?"],
+        ["Der Arzt [[fragte]] nach meinem Namen.", "Врач спросил, как меня зовут."],
+        ["Wir [[haben]] den Nachbarn [[gefragt]].", "Мы спросили соседа."],
+        ["Ihr [[fragtet]] mich immer nach Russland.", "Вы всегда расспрашивали меня о России."],
+        ["Ich [[habe]] dich etwas [[gefragt]].", "Я тебя кое о чём спросил."],
+        ["Du [[fragtest]] mich nach meiner Adresse.", "Ты спросил мой адрес."],
+        ["[[Hat]] jemand nach mir [[gefragt]]?", "Меня кто-нибудь спрашивал?"],
+        ["Wir [[fragten]] die Kellnerin nach der Rechnung.", "Мы попросили у официантки счёт."],
+        ["Was [[habt]] ihr ihn [[gefragt]]?", "Что вы у него спросили?"],
+        ["Im Hotel [[fragte]] ich nach einem Zimmer.", "В гостинице я спросил насчёт номера."],
+        ["Warum [[hast]] du nicht [[gefragt]]?", "Почему ты не спросил?"],
+        ["Sie [[fragte]] leise nach ihrem Sohn.", "Она тихо спросила о своём сыне."],
+        ["[[Haben]] Sie an der Rezeption [[gefragt]]?", "Вы спрашивали на ресепшене?"],
+        ["Ihr [[fragtet]] eure Eltern nicht.", "Вы не спросили своих родителей."],
+        ["Ich [[habe]] schon zweimal [[gefragt]].", "Я уже дважды спросил."],
+        ["Am Telefon [[fragtest]] du nach dem Preis.", "По телефону ты спросил о цене."],
+        ["Die Lehrerin [[hat]] mich nach dir [[gefragt]].", "Учительница спрашивала меня о тебе."],
+        ["Die Kinder [[fragten]] nach ihrer Mutter.", "Дети спрашивали про маму."],
+        ["[[Habt]] ihr nach dem Weg [[gefragt]]?", "Вы спросили дорогу?"],
+        ["Ich [[fragte]] den Lehrer noch einmal.", "Я ещё раз спросил учителя."],
+        ["Er [[hat]] nicht einmal [[gefragt]].", "Он даже не спросил."],
+        ["Niemand [[fragte]] nach uns.", "Никто о нас не спросил."],
+        ["Das [[habe]] ich mich auch [[gefragt]].", "Я тоже себя об этом спрашивал."]
+      ]
+    },
+    {
+      "id": "sein-past",
+      "group": "vergangenheit-1",
+      "w": "war",
+      "ru": "был",
+      "pos": "past",
+      "of": "sein",
+      "pret": {
+        "ich": "war",
+        "du": "warst",
+        "er": "war",
+        "wir": "waren",
+        "ihr": "wart"
+      },
+      "aux": "sein",
+      "pp": "gewesen",
+      "wrong": {
+        "pret": ["seinte", "ist"],
+        "perf": ["hat gewesen", "ist geseint"]
+      },
+      "ex": [
+        ["Ich [[war]] gestern im Kino.", "Вчера я был в кино."],
+        ["Wo [[bist]] du so lange [[gewesen]]?", "Где ты так долго был?"],
+        ["Das Wetter [[war]] am Wochenende schön.", "Погода на выходных была хорошая."],
+        ["Wir [[sind]] zwei Wochen in Polen [[gewesen]].", "Мы две недели были в Польше."],
+        ["Wo [[wart]] ihr im Urlaub?", "Где вы были в отпуске?"],
+        ["Ich [[bin]] noch nie in Hamburg [[gewesen]].", "Я никогда не был в Гамбурге."],
+        ["Wo [[warst]] du gestern?", "Где ты был вчера?"],
+        ["Wie [[ist]] die Prüfung [[gewesen]]?", "Как прошёл экзамен?"],
+        ["Wir [[waren]] im Sommer am Meer.", "Летом мы были на море."],
+        ["[[Seid]] ihr schon mal in Dresden [[gewesen]]?", "Вы когда-нибудь были в Дрездене?"],
+        ["Letztes Jahr [[war]] ich in Paris.", "В прошлом году я был в Париже."],
+        ["Du [[bist]] mir immer ein guter Freund [[gewesen]].", "Ты всегда был мне хорошим другом."],
+        ["Der Film [[war]] sehr lang.", "Фильм был очень длинный."],
+        ["[[Sind]] Sie schon beim Arzt [[gewesen]]?", "Вы уже были у врача?"],
+        ["[[Wart]] ihr gestern auch auf der Party?", "Вы тоже были вчера на вечеринке?"],
+        ["Ich [[bin]] den ganzen Tag zu Hause [[gewesen]].", "Я весь день был дома."],
+        ["Du [[warst]] gestern so leise.", "Ты вчера был такой тихий."],
+        ["Er [[ist]] lange krank [[gewesen]].", "Он долго болел."],
+        ["Die Gäste [[waren]] sehr nett.", "Гости были очень милые."],
+        ["Ihr [[seid]] wirklich eine große Hilfe [[gewesen]].", "Вы мне очень помогли."],
+        ["Gestern Abend [[war]] ich sehr müde.", "Вчера вечером я очень устал."],
+        ["Das [[ist]] ein schöner Tag [[gewesen]].", "Это был прекрасный день."],
+        ["Die Wohnung [[war]] zu klein.", "Квартира была слишком маленькой."],
+        ["Es [[ist]] gestern sehr kalt [[gewesen]].", "Вчера было очень холодно."]
       ]
     }
   ]
