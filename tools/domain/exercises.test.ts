@@ -240,3 +240,153 @@ test("article exercise (DESIGN 13): nouns with an article only; either of two ar
   // the article question of levels 3, 4 and 5a is not asked on the article exercise itself
   assert.equal(X.asksArticle(tisch, X.ART, true), false);
 });
+
+/* ---------------- sentence cards (DESIGN 15) ---------------- */
+
+test("isSentence: pos 'sentence' only", () => {
+  assert.ok(X.isSentence({ pos: "sentence" }));
+  assert.ok(!X.isSentence({ pos: "noun" }));
+  assert.ok(!X.isSentence({ pos: null }));
+  assert.ok(!X.isSentence({}));
+});
+
+test("checkSentence: case, umlauts as ae/oe/ue/ss and punctuation do not matter", () => {
+  const ok = (typed: string, right: string) => X.checkSentence(typed, right);
+  assert.deepEqual(ok("Ich habe es eilig.", "Ich habe es eilig."), { ok: true, typos: [] }, "exact");
+  assert.deepEqual(ok("ich habe es eilig", "Ich habe es eilig."), { ok: true, typos: [] }, "case, no full stop");
+  assert.deepEqual(ok("kommst du mit", "Kommst Du mit?"), { ok: true, typos: [] }, "a capital inside");
+  assert.deepEqual(ok("Ich moechte in meiner Wohnung uebernachten", "Ich möchte in meiner Wohnung übernachten."), {
+    ok: true,
+    typos: [],
+  });
+  assert.deepEqual(ok("Strasse", "Straße"), { ok: true, typos: [] }, "ß as ss");
+  assert.deepEqual(ok("  Ruf   mich, bitte – an ! ", "Ruf mich bitte an!"), { ok: true, typos: [] }, "spaces, a dash");
+  assert.deepEqual(ok("„Hallo“, sagt er.", '"Hallo", sagt er'), { ok: true, typos: [] }, "quotes");
+  assert.deepEqual(ok("Wie geht’s?", "Wie geht's?"), { ok: true, typos: [] }, "a typographic apostrophe");
+});
+
+test("checkSentence: one typo in a word of up to 5 letters, two in a longer one; a swap of neighbours is one", () => {
+  const typos = (typed: string, right: string) => X.checkSentence(typed, right);
+  assert.deepEqual(typos("Ich hbe es eilig.", "Ich habe es eilig."), { ok: true, typos: [1] }, "1 in 4 letters");
+  assert.deepEqual(typos("Ich habe es eilig", "Ich habe es elig."), { ok: true, typos: [3] }, "an extra letter");
+  assert.deepEqual(typos("Ich habe es eiilg", "Ich habe es eilig."), { ok: true, typos: [3] }, "a swap (5 letters)");
+  assert.equal(typos("Ich habe es xilxg", "Ich habe es eilig.").ok, false, "2 in 5 letters");
+  assert.deepEqual(typos("Wohnnug", "Wohnung").typos, [0], "a swap is one");
+  assert.deepEqual(typos("Whonnug", "Wohnung"), { ok: true, typos: [0] }, "2 in 7 letters");
+  assert.equal(typos("Whonnugg", "Wohnung").ok, false, "3 in 7 letters");
+  assert.deepEqual(typos("bitee", "bitten"), { ok: true, typos: [0] }, "2 in 6 letters");
+  assert.equal(typos("bxtxx", "bitten").ok, false, "3 in 6 letters");
+  assert.deepEqual(typos("schon", "schön"), { ok: true, typos: [0] }, "schön is 6 letters as schoen: 1 is fine");
+  assert.deepEqual(typos("Ich mochte in meiner Wonung ubernachten", "Ich möchte in meiner Wohnung übernachten."), {
+    ok: true,
+    typos: [1, 4, 5],
+  });
+});
+
+test("checkSentence: a missing, an extra or a swapped word is wrong", () => {
+  assert.deepEqual(X.checkSentence("Ich habe eilig", "Ich habe es eilig."), { ok: false, typos: [] }, "missing");
+  assert.deepEqual(X.checkSentence("Ich habe es so eilig", "Ich habe es eilig."), { ok: false, typos: [] }, "extra");
+  assert.equal(X.checkSentence("Ich es habe eilig", "Ich habe es eilig.").ok, false, "swapped words");
+  assert.equal(X.checkSentence("", "Ich habe es eilig.").ok, false, "empty");
+  assert.equal(X.checkSentence("Hund", "Katze").ok, false, "one word, wrong");
+  assert.deepEqual(X.checkSentence("eilig", "eilig"), { ok: true, typos: [] }, "one word (a level 3 blank)");
+  assert.deepEqual(X.checkSentence("Dich", "dich"), { ok: true, typos: [] });
+});
+
+test("sentence words and end: tiles without the punctuation at their ends, the final punctuation apart", () => {
+  assert.deepEqual(X.sentenceWords("Kommst Du mit?"), ["Kommst", "Du", "mit"]);
+  assert.deepEqual(X.sentenceWords("Ruf mich bitte an!"), ["Ruf", "mich", "bitte", "an"]);
+  assert.deepEqual(X.sentenceWords("Ja, ich komme – gern."), ["Ja", "ich", "komme", "gern"]);
+  assert.deepEqual(X.sentenceWords("Wie geht's?"), ["Wie", "geht's"]);
+  assert.equal(X.sentenceEnd("Kommst Du mit?"), "?");
+  assert.equal(X.sentenceEnd("Ich habe es eilig."), ".");
+  assert.equal(X.sentenceEnd("Wirklich?!"), "?!");
+  assert.equal(X.sentenceEnd("Ruf mich bitte an !"), "!");
+  assert.equal(X.sentenceEnd("ohne Punkt"), "");
+});
+
+test("buildSentenceChoice: the right translation and up to two others, all different", () => {
+  const rng = E.seeded(4);
+  const word = { ru: "Я спешу." };
+  const none = X.buildSentenceChoice(word, [], rng);
+  assert.deepEqual(none, { options: ["Я спешу."], right: 0 });
+  for (let i = 0; i < 30; i++) {
+    const one = X.buildSentenceChoice(word, [{ ru: "Позвони мне!" }, { ru: "Я спешу." }], rng);
+    assert.equal(one.options.length, 2, "one other sentence: two options");
+    assert.equal(one.options[one.right], "Я спешу.");
+    const others = ["Позвони мне!", "Ты пойдёшь с нами?", "Я спешу.", "Позвони мне!", "Мне холодно.", "Удачи!"];
+    const five = X.buildSentenceChoice(
+      word,
+      others.map((ru) => ({ ru })),
+      rng,
+    );
+    assert.equal(five.options.length, 3);
+    assert.equal(new Set(five.options).size, 3, "no two equal options");
+    assert.equal(five.options[five.right], "Я спешу.");
+  }
+  const rights = new Set(
+    Array.from({ length: 40 }, () => X.buildSentenceChoice(word, [{ ru: "a" }, { ru: "b" }], rng).right),
+  );
+  assert.deepEqual([...rights].sort(), [0, 1, 2], "the right one anywhere");
+});
+
+test("buildOrder: the tiles never start in order; orderRight takes equal words in either place", () => {
+  const rng = E.seeded(8);
+  for (const w of ["Kommst Du mit?", "Ich habe es eilig.", "Ja ja.", "Nein, nein, nein!", "Bis morgen!"]) {
+    const words = X.sentenceWords(w);
+    for (let i = 0; i < 50; i++) {
+      const { tiles } = X.buildOrder(w, rng);
+      assert.deepEqual([...tiles].sort(), [...words].sort(), w);
+      if (new Set(words.map((x) => X.fold(x))).size >= 2)
+        assert.ok(!X.orderRight(tiles, w), `${w}: ${tiles.join(" ")}`);
+    }
+  }
+  assert.ok(X.orderRight(["Kommst", "Du", "mit"], "Kommst Du mit?"));
+  assert.ok(X.orderRight(["kommst", "du", "mit"], "Kommst Du mit?"), "compared as same()");
+  assert.ok(!X.orderRight(["Du", "Kommst", "mit"], "Kommst Du mit?"));
+  assert.ok(!X.orderRight(["Kommst", "Du"], "Kommst Du mit?"), "not all placed");
+  // a repeated word: either tile in either place
+  const w = "Du bist du.";
+  const tiles = ["Du", "bist", "du"];
+  assert.ok(X.orderRight(tiles, w));
+  assert.ok(X.orderRight(["du", "bist", "Du"], w));
+  const twice = "Ich sage es dir und ich sage es gern.";
+  assert.ok(X.orderRight(["Ich", "sage", "es", "dir", "und", "ich", "sage", "es", "gern"], twice));
+  assert.ok(!X.orderRight(["Ich", "sage", "dir", "es", "und", "ich", "sage", "es", "gern"], twice));
+});
+
+test("pickBlanks: 1 blank up to 4 words, else 2; words of 3 letters or more; other words next time", () => {
+  const rng = E.seeded(5);
+  const words = (w: string) => X.sentenceWords(w);
+  for (let i = 0; i < 50; i++) {
+    const a = X.pickBlanks("Ich habe es eilig.", rng);
+    assert.equal(a.length, 1);
+    assert.ok(words("Ich habe es eilig.")[a[0]!]!.length >= 3);
+    const b = X.pickBlanks("Ich möchte in meiner Wohnung übernachten.", rng);
+    assert.equal(b.length, 2);
+    assert.deepEqual(
+      b,
+      [...b].sort((x, y) => x - y),
+    );
+    assert.notEqual(b[0], b[1]);
+    assert.ok(b.every((k) => words("Ich möchte in meiner Wohnung übernachten.")[k]!.length >= 3));
+    const c = X.pickBlanks("Ja, du da, es ist so.", rng);
+    assert.equal(c.length, 2, "5+ words: 2 blanks, also when only one word has 3 letters");
+    assert.ok(c.includes(4), "ist, the one word of 3 letters");
+    assert.deepEqual(X.pickBlanks("Du da!", rng).length, 1, "no word of 3 letters: any word");
+    // the next time: other words where possible
+    const d = X.pickBlanks("Ich habe es eilig.", rng, [1]);
+    assert.ok([0, 3].includes(d[0]!), `${d.join()}`);
+    const only = X.pickBlanks("Ja, du da!", rng, [2]);
+    assert.deepEqual(only.length, 1);
+    assert.notEqual(only[0], 2, "any word, and another one");
+    assert.deepEqual(X.pickBlanks("Danke!", rng, [0]), [0], "one word: it again");
+  }
+});
+
+test("hintOf: the first letter of each word, a _ for each further letter, punctuation kept", () => {
+  assert.equal(X.hintOf("Ich habe es eilig."), "I__ h___ e_ e____.");
+  assert.equal(X.hintOf("Kommst Du mit?"), "K_____ D_ m__?");
+  assert.equal(X.hintOf("Ja, ich komme – gern!"), "J_, i__ k____ – g___!");
+  assert.equal(X.hintOf("Ich möchte übernachten."), "I__ m_____ ü__________.");
+});

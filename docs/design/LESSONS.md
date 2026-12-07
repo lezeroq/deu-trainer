@@ -100,6 +100,17 @@ verb's sentences, with two differences. Every mark is a form of the word (`w`, `
 does not stand unmarked elsewhere in the sentence (`Das [[Licht]] ist an.`). The word needs at least 5 sentences with
 exactly one mark (the gap exercise), not 50.
 
+## Sentence cards
+
+A word with `"pos": "sentence"` is a sentence card ([`DESIGN.md`](DESIGN.md), section 15): `w` is a whole German
+sentence, learned as a whole, and `ru` its Russian translation. It has no examples file and no sentences to write.
+The validator checks every sentence card, named or not: `w` ends with `.`, `?` or `!`, `ru` has Cyrillic letters,
+and the card is not a verb (no `conj`) and not copied (no `from`). `tools/build_lessons.py` writes it without `ex`.
+
+```json
+{ "id": "ich-habe-es-eilig", "group": "ausdruecke-1", "w": "Ich habe es eilig.", "ru": "Я спешу.", "pos": "sentence" }
+```
+
 ## Copied words
 
 A copied word keeps the sentences and translations of the built-in set unchanged, in the order the app ships them.

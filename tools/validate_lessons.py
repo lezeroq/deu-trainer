@@ -29,6 +29,10 @@ A word has one of two sources, and each has its own rules:
 
 Every word: its sentences all different (ignoring marks and case). Across words of the same source: no
 sentence under two words (a copied sentence may also be under a written word: neither is changed for it).
+
+A sentence card (`"pos": "sentence"`, DESIGN 15) is learned as a whole and has no examples file. Its `w` ends with
+. ! or ?, its `ru` is Cyrillic, and it is not a verb (no `conj`) and not copied (no `from`). Sentence cards are
+always checked, also when they are not named; a named one is checked without a file.
 """
 
 import argparse
@@ -44,6 +48,7 @@ LESSONS = ROOT / "data" / "lessons" / "artsiom-a1-lessons"
 WORDS = LESSONS / "words.json"
 EXAMPLES = LESSONS / "examples"
 SLOTS = ("ich", "du", "er", "wir", "ihr")
+SENTENCE_POS = "sentence"  # a sentence card (DESIGN 15): learned as a whole, no examples
 CYRILLIC = re.compile("[А-Яа-яЁё]")
 FROM_RE = re.compile(r"^([a-z0-9][a-z0-9-]*):(\S+)$")
 MIN_SINGLE = 5  # sentences with exactly one mark for a word without conj (the gap exercise, validate_examples.py)
@@ -70,6 +75,8 @@ class Word:
         self.id: str = word["id"]
         self.w: str = word["w"]
         self.source: str | None = word.get("from")
+        self.ru: str = word.get("ru", "")
+        self.is_sentence = word.get("pos") == SENTENCE_POS
         self.conj: dict[str, str] = word.get("conj") or {}
         self.forms: list[str] = word.get("forms", [])
         self.own_forms = {self.w, *self.forms} | ({word["pl"]} if word.get("pl") else set())
@@ -228,6 +235,24 @@ class Checker:
         return problems, slots, len(marks), german
 
 
+def sentence_card_problems(word: Word, has_file: bool) -> list[str]:
+    """Problems of a sentence card (pos "sentence"): its own text and translation, no examples, no verb."""
+    problems: list[str] = []
+    if not word.w.strip() or word.w.strip()[-1] not in ".?!":
+        problems.append("a sentence card's w must end with . ? or !")
+    if not word.ru.strip():
+        problems.append("a sentence card needs ru, its Russian translation")
+    elif not CYRILLIC.search(word.ru):
+        problems.append("a sentence card's ru has no Cyrillic letters")
+    if word.conj:
+        problems.append("a sentence card is not a verb: no conj")
+    if word.source is not None:
+        problems.append("a sentence card is written for the set: no from")
+    if has_file:
+        problems.append(f"a sentence card has no examples: remove {EXAMPLES.relative_to(ROOT)}/{word.id}.json")
+    return [f"{word.id}: {p}" for p in problems]
+
+
 def read_examples(path: Path) -> tuple[list | None, str]:
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
@@ -252,19 +277,24 @@ def main(argv: list[str]) -> int:
     problems: list[str] = []
     files = {p.stem: p for p in sorted(EXAMPLES.glob("*.json"))}
 
+    cards = [wid for wid, w in words.items() if w.is_sentence]
     if args.words:
         targets = []
         for a in args.words:
             wid = Path(a).stem if a.endswith(".json") else a
             if wid not in words:
                 problems.append(f"{wid}: not a word of the set")
+            elif words[wid].is_sentence:
+                pass  # checked below with every sentence card
             elif wid not in files:
                 problems.append(f"{wid}: no file {EXAMPLES.relative_to(ROOT)}/{wid}.json")
             else:
                 targets.append(wid)
     else:
-        targets = [wid for wid in words if wid in files]
+        targets = [wid for wid in words if wid in files and not words[wid].is_sentence]
         problems += [f"{stem}: {p.name} is not a word of the set" for stem, p in files.items() if stem not in words]
+    for wid in cards:
+        problems += sentence_card_problems(words[wid], wid in files)
 
     # every sentence on disk, for the check across words of the same source
     everything: dict[str, list] = {}
@@ -341,10 +371,11 @@ def main(argv: list[str]) -> int:
         print("\n".join(stats))
     for p in problems:
         print(p)
-    missing = [wid for wid in words if wid not in files]
+    missing = [wid for wid in words if wid not in files and not words[wid].is_sentence]
     if not args.words and missing:
         print(f"no file yet ({len(missing)}): " + " ".join(missing))
-    print(f"checked {nsent} sentences of {len(targets)} word(s): {len(problems)} problem(s)")
+    ncards = f" and {len(cards)} sentence card(s)" if cards else ""
+    print(f"checked {nsent} sentences of {len(targets)} word(s){ncards}: {len(problems)} problem(s)")
     return 1 if problems else 0
 
 
