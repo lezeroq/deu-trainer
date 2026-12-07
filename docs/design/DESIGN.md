@@ -944,7 +944,8 @@ A typed sentence (or a typed blank) is compared word by word with the right one:
   and dashes) removed; spaces collapsed. Words are split at spaces.
 - The number of words must be equal and the order the same: a missing, extra or swapped word is wrong.
 - Each word may differ from the right one by an edit distance (insert, delete, change one letter; a swap of two
-  neighbours counts as one) of at most 1 when the right word has up to 5 letters, at most 2 when it is longer.
+  neighbours counts as one) of 0 when the right word has up to 3 letters, at most 1 when it has 4 or 5, at most 2
+  when it is longer. A short word must be exact, so `mir` never passes for `dir` (owner, 2026-12-07).
 - An answer that passes with typos is right. The feedback sheet shows the right sentence with the words that had
   typos marked, and the learner's input under it.
 
