@@ -161,7 +161,7 @@
     {"id": "ich-bin-im-moment-nicht-in-leipzig", "group": "ausdruecke-1", "w": "Ich bin im Moment nicht in Leipzig.", "ru": "Сейчас меня нет в Лейпциге.", "pos": "sentence"},
     {"id": "ich-wohne-seit-sechs-monaten-hier", "group": "ausdruecke-1", "w": "Ich wohne seit sechs Monaten hier.", "ru": "Я живу здесь уже шесть месяцев.", "pos": "sentence"},
     {"id": "ich-möchte-in-meiner-wohnung-übernachten", "group": "ausdruecke-1", "w": "Ich möchte in meiner Wohnung übernachten.", "ru": "Я хочу переночевать в своей квартире.", "pos": "sentence"},
-    {"id": "kannst-du-mir-bitte-helfen", "group": "ausdruecke-1", "w": "Kannst Du mir bitte helfen?", "ru": "Ты можешь мне помочь?", "pos": "sentence"},
+    {"id": "kannst-du-mir-bitte-helfen", "group": "ausdruecke-1", "w": "Kannst Du mir bitte helfen?", "ru": "Ты можешь мне помочь, пожалуйста?", "pos": "sentence"},
     {"id": "vielen-dank-für-deine-einladung", "group": "ausdruecke-1", "w": "Vielen Dank für Deine Einladung!", "ru": "Большое спасибо за твоё приглашение!", "pos": "sentence"},
     {"id": "ich-komme-gern", "group": "ausdruecke-1", "w": "Ich komme gern.", "ru": "Я с удовольствием приду.", "pos": "sentence"},
     {"id": "wir-bringen-einen-tisch-mit", "group": "ausdruecke-1", "w": "Wir bringen einen Tisch mit.", "ru": "Мы привезём с собой стол.", "pos": "sentence"},

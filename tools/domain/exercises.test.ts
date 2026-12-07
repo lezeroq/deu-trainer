@@ -277,9 +277,16 @@ test("checkSentence: punctuation between two words parts them, a hyphen inside a
   assert.equal(ok("Bis dahinherzliche Grüße", "Bis dahin, herzliche Grüße.").ok, false, "no space, no comma");
 });
 
-test("checkSentence: one typo in a word of up to 5 letters, two in a longer one; a swap of neighbours is one", () => {
+test("checkSentence: none in a word of up to 3 letters, one up to 5, two in a longer one; a swap of neighbours is one", () => {
   const typos = (typed: string, right: string) => X.checkSentence(typed, right);
+  // up to 3 letters: exact (owner); 4–5 letters: 1; longer: 2
+  assert.equal(typos("Kannst Du dir bitte helfen", "Kannst Du mir bitte helfen?").ok, false, "dir for mir");
+  assert.equal(typos("Er geht", "Es geht").ok, false, "Er for Es");
+  assert.equal(typos("Wir treffen uns an Samstag", "Wir treffen uns am Samstag.").ok, false, "an for am");
+  assert.equal(typos("Ihc habe es eilig", "Ich habe es eilig.").ok, false, "a swap in 3 letters");
+  assert.equal(typos("Ich habe es eilig", "Ich habe es eilig.").ok, true, "3 letters exact");
   assert.deepEqual(typos("Ich hbe es eilig.", "Ich habe es eilig."), { ok: true, typos: [1] }, "1 in 4 letters");
+  assert.equal(typos("Ich hxbx es eilig", "Ich habe es eilig.").ok, false, "2 in 4 letters");
   assert.deepEqual(typos("Ich habe es eilig", "Ich habe es elig."), { ok: true, typos: [3] }, "an extra letter");
   assert.deepEqual(typos("Ich habe es eiilg", "Ich habe es eilig."), { ok: true, typos: [3] }, "a swap (5 letters)");
   assert.equal(typos("Ich habe es xilxg", "Ich habe es eilig.").ok, false, "2 in 5 letters");

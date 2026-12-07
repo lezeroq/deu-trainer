@@ -971,9 +971,10 @@ A typed sentence (or a typed blank) is compared word by word with the right one:
     - `isSentence`, `checkSentence` (returns `{ ok, typos }`), `sentenceWords`, `sentenceParts` (each word with the
       punctuation around it) and `sentenceEnd` (only `. ! ? …`, so `„Ja“.` ends in `.`).
     - `buildSentenceChoice`, `buildOrder`, `orderRight`, `pickBlanks` and `hintOf`.
-    - The 5/6 limit of 15.3 counts letters only (`geht's` has 5). Besides the listed punctuation, the check also
-      ignores `[ ] „ “ ” ‟ ‹ › …`. Typographic apostrophes (and `‚`) are read as `'`, kept inside a word and dropped
-      at its ends; the apostrophes and hyphens are the same set as `norm()`'s.
+    - The limits of 15.3 (0 up to 3 letters, 1 for 4–5, 2 for longer) count letters only (`geht's` has 5), in the
+      one function `typoLimit`. Besides the listed punctuation, the check also ignores `[ ] „ “ ” ‟ ‹ › …`.
+      Typographic apostrophes (and `‚`) are read as `'`, kept inside a word and dropped at its ends; the apostrophes
+      and hyphens are the same set as `norm()`'s.
     - Punctuation between two words without a space parts them (`dahin,herzliche` is two words); a hyphen or dash
       inside a word is removed (`E-Mail` is `Email`), as is a soft hyphen.
 - **Catalog.** `track(id)` is `sentence` for `pos: "sentence"`, even with a stray `conj`. The catalog drops a

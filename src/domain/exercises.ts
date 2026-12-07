@@ -396,11 +396,17 @@ function editDistance(a: string, b: string): number {
   return d[x.length]![y.length]!;
 }
 
+// The edit distance a word may be off by (DESIGN 15.3, owner): none for a right word of up to 3 letters (mir/dir,
+// Es/Er, am/an differ in meaning), 1 for 4–5 letters, 2 for longer ones; letters as normalised ("schön" is
+// "schoen", 6; an apostrophe is no letter).
+const typoLimit = (word: string): number => {
+  const n = [...word].filter(isLetter).length;
+  return n <= 3 ? 0 : n <= 5 ? 1 : 2;
+};
+
 // The spelling check of a typed sentence or a typed blank (DESIGN 15.3), word by word against the right one: the
-// same number of words in the same order, each within an edit distance of 1 when the right word has up to 5
-// letters (as normalised: "schön" is "schoen", 6; an apostrophe is no letter), of 2 when it is longer. Returns
-// { ok, typos }: typos are the indexes of the right words that were typed with a typo within their limit (none when
-// the word count differs).
+// same number of words in the same order, each within its typoLimit. Returns { ok, typos }: typos are the indexes
+// of the right words that were typed with a typo within their limit (none when the word count differs).
 export function checkSentence(typed: string, right: string): { ok: boolean; typos: number[] } {
   const t = checkWords(typed),
     r = checkWords(right);
@@ -409,7 +415,7 @@ export function checkSentence(typed: string, right: string): { ok: boolean; typo
   const typos: number[] = [];
   r.forEach((w, i) => {
     const d = editDistance(t[i]!, w);
-    if (d > ([...w].filter(isLetter).length <= 5 ? 1 : 2)) ok = false;
+    if (d > typoLimit(w)) ok = false;
     else if (d > 0) typos.push(i);
   });
   return { ok, typos };
