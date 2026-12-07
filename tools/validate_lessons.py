@@ -34,6 +34,13 @@ A sentence card (`"pos": "sentence"`, DESIGN 15) is learned as a whole and has n
 . ! or ?, its `ru` is Cyrillic, and it is not a verb (no `conj`) and not copied (no `from`). Sentence cards are
 always checked, also when they are not named; a named one is checked without a file. A sentence card's words do
 not widen the words allowed in the sentences.
+
+A past card (`"pos": "past"`, DESIGN 16) is written for the set: its `of` names a verb with `conj` of the set, `aux` is
+haben or sein, and it has `pret` (with er) and `pp` (always checked, also when not named). Its sentences follow the
+rules of a written sentence, with the marks rule of DESIGN 16.1: the marks joined by a space are exactly one slot's
+Präteritum (`[[kam]]`, `[[kam]] ... [[an]]`) or one slot's Perfekt, the present of `aux` plus `pp` (`[[bin]] ...
+[[gekommen]]`); no unmarked Präteritum form or participle. Its sentences may also use its own forms, which no other
+word's sentences may. Per card at least MIN_TENSE Präteritum and MIN_TENSE Perfekt sentences.
 """
 
 import argparse
@@ -50,6 +57,13 @@ WORDS = LESSONS / "words.json"
 EXAMPLES = LESSONS / "examples"
 SLOTS = ("ich", "du", "er", "wir", "ihr")
 SENTENCE_POS = "sentence"  # a sentence card (DESIGN 15): learned as a whole, no examples
+PAST_POS = "past"  # a past card (DESIGN 16): the Präteritum and Perfekt of a verb of the set
+MIN_TENSE = 10  # Präteritum sentences, and Perfekt sentences, a past card needs at least
+AUX = {
+    "haben": {"ich": "habe", "du": "hast", "er": "hat", "wir": "haben", "ihr": "habt"},
+    "sein": {"ich": "bin", "du": "bist", "er": "ist", "wir": "sind", "ihr": "seid"},
+}
+TENSES = {"pret": "Präteritum", "perf": "Perfekt"}
 CYRILLIC = re.compile("[А-Яа-яЁё]")
 FROM_RE = re.compile(r"^([a-z0-9][a-z0-9-]*):(\S+)$")
 MIN_SINGLE = 5  # sentences with exactly one mark for a word without conj (the gap exercise, validate_examples.py)
@@ -78,17 +92,32 @@ class Word:
         self.source: str | None = word.get("from")
         self.ru: str = word.get("ru", "")
         self.is_sentence = word.get("pos") == SENTENCE_POS
-        self.conj: dict[str, str] = word.get("conj") or {}
+        self.is_past = word.get("pos") == PAST_POS
+        # a past card: the verb's id, its Präteritum by slot, the helper, the participle; its Perfekt by slot
+        self.of: str = word.get("of", "") if self.is_past else ""
+        self.pret: dict[str, str] = (word.get("pret") or {}) if self.is_past else {}
+        self.aux: str = word.get("aux", "") if self.is_past else ""
+        self.pp: str = word.get("pp", "") if self.is_past else ""
+        self.perf: dict[str, str] = {}
+        if self.aux in AUX and self.pp:
+            self.perf = {s: f"{AUX[self.aux][s]} {self.pp}" for s in SLOTS if s in self.pret}
+        # a past card's conj is ignored (DESIGN 16.1)
+        self.conj: dict[str, str] = {} if self.is_past else (word.get("conj") or {})
         self.forms: list[str] = word.get("forms", [])
         self.own_forms = {self.w, *self.forms} | ({word["pl"]} if word.get("pl") else set())
+        if self.is_past:
+            self.own_forms = {self.w, *self.pret.values(), *self.perf.values()} | ({self.pp} if self.pp else set())
         self.prefix = ""
-        for form in self.conj.values():
+        for form in [*self.conj.values(), *self.pret.values()]:
             if " " in form:
                 self.prefix = form.split()[-1]
-        # finite forms that must not stand unmarked: the finite parts, and the joined forms of a separable verb
-        self.finite = {form.split()[0] for form in self.conj.values()}
+        # finite forms that must not stand unmarked: the finite parts, and the joined forms of a separable verb; a
+        # past card's participle too
+        self.finite = {form.split()[0] for form in [*self.conj.values(), *self.pret.values()]}
         if self.prefix:
             self.finite |= {self.prefix + f for f in self.finite}
+        if self.pp:
+            self.finite.add(self.pp)
 
     def tokens(self) -> set[str]:
         out: set[str] = set()
@@ -97,7 +126,21 @@ class Word:
         return out
 
     def table(self) -> str:
+        if self.is_past:
+            return "; ".join(
+                f"{name}: " + ", ".join(f"{s} {forms[s]}" for s in SLOTS if s in forms)
+                for name, forms in ((TENSES["pret"], self.pret), (TENSES["perf"], self.perf))
+            )
         return ", ".join(f"{s} {self.conj[s]}" for s in SLOTS if s in self.conj)
+
+    def past_slots(self, candidates: set[str]) -> list[str]:
+        """The tense and slot ("pret er") of every Präteritum or Perfekt form among the candidates."""
+        return [
+            f"{tense} {s}"
+            for tense, forms in (("pret", self.pret), ("perf", self.perf))
+            for s in SLOTS
+            if forms.get(s) in candidates
+        ]
 
 
 def load_words() -> dict[str, Word]:
@@ -137,16 +180,18 @@ class Checker:
     def __init__(self, words: dict[str, Word]):
         self.words = words
         self.vocab = Vocab()
-        # the words of the set (DESIGN 15: not a sentence card's, whose words are no vocabulary of the set)
+        # the words of the set (DESIGN 15: not a sentence card's, whose words are no vocabulary of the set; DESIGN 16:
+        # nor a past card's, whose forms only its own sentences may use)
         self.own: set[str] = set()
         for w in words.values():
-            if not w.is_sentence:
+            if not w.is_sentence and not w.is_past:
                 self.own |= w.tokens()
 
-    def token_ok(self, tok: str, start: bool) -> bool:
-        if self.vocab.token_ok(tok, start) or tok in self.own:
+    def token_ok(self, tok: str, start: bool, extra: frozenset[str] | set[str] = frozenset()) -> bool:
+        """A token a written sentence may use; `extra`: the words of the sentence's own past card."""
+        if self.vocab.token_ok(tok, start) or tok in self.own or tok in extra:
             return True
-        return start and tok[:1].isupper() and lower_first(tok) in self.own
+        return start and tok[:1].isupper() and (lower_first(tok) in self.own or lower_first(tok) in extra)
 
     def source_problem(self, word: Word) -> str:
         """Why a copied word's `from` names no built-in word for it ("" if it does)."""
@@ -197,12 +242,16 @@ class Checker:
         if copied:
             bad = [t for t, start in ptoks if not self.vocab.token_ok(t, start)]
         else:
-            bad = [t for t, start in ptoks if not self.token_ok(t, start)]
+            extra = word.tokens() if word.is_past else frozenset()
+            bad = [t for t, start in ptoks if not self.token_ok(t, start, extra)]
         if bad:
             problems.append("TOKEN not allowed: " + ", ".join(bad))
         slots: list[str] = []
         if not marks:
             problems.append("no [[mark]]")
+        elif word.is_past:
+            joined = " ".join(text.strip() for text, _ in marks)
+            slots = word.past_slots({joined, lower_first(joined)} if marks[0][1] else {joined})
         elif word.conj:
             joined = " ".join(text.strip() for text, _ in marks)
             candidates = {joined}
@@ -218,6 +267,11 @@ class Checker:
                 if not form_matches(text.strip(), formset, start)
             ]
             hits = unmarked_hits(stream, formset)
+        elif word.is_past:
+            if marks and not slots:
+                shown = " ".join(f"[[{text}]]" for text, _ in marks)
+                problems.append(f"marks {shown} are not one Präteritum or Perfekt form of {word.id} ({word.table()})")
+            hits = unmarked_hits(stream, word.finite)
         elif word.conj:
             if marks and not slots:
                 shown = " ".join(f"[[{text}]]" for text, _ in marks)
@@ -234,7 +288,8 @@ class Checker:
             ]
             hits = unmarked_hits(stream, word.own_forms)
         if hits:
-            problems.append(f"unmarked form of {'the verb' if word.conj else 'the word'}: " + ", ".join(hits))
+            verb = word.conj or word.is_past
+            problems.append(f"unmarked form of {'the verb' if verb else 'the word'}: " + ", ".join(hits))
         return problems, slots, len(marks), german
 
 
@@ -254,6 +309,95 @@ def sentence_card_problems(word: Word, has_file: bool) -> list[str]:
     if has_file:
         problems.append(f"a sentence card has no examples: remove {EXAMPLES.relative_to(ROOT)}/{word.id}.json")
     return [f"{word.id}: {p}" for p in problems]
+
+
+def past_card_problems(word: Word, words: dict[str, Word]) -> list[str]:
+    """Problems of a past card itself (pos "past"): its verb, its source, the fields its Perfekt is made of."""
+    problems: list[str] = []
+    verb = words.get(word.of)
+    if not verb or not verb.conj or verb.is_past:
+        problems.append(f"of {word.of!r} is no verb with conj of the set")
+    if word.source is not None:
+        problems.append("a past card is written for the set: no from")
+    if word.aux not in AUX:
+        problems.append("aux must be haben or sein")
+    if not word.pret.get("er") or not word.pp:
+        problems.append("a past card needs pret (with er) and pp")
+    return [f"{word.id}: {p}" for p in problems]
+
+
+def check_word(
+    checker: Checker,
+    word: Word,
+    data: list,
+    owners: dict[tuple[bool, str], set[str]] | None = None,
+    count: int = 50,
+    min_slot: int = 6,
+    listing: bool = False,
+) -> tuple[list[str], str]:
+    """Problems of a word's sentences (`data`, its examples file) and its statistics line. `owners`: the words of
+    every sentence on disk by (copied, normalized text), for the check across words; `count` and `min_slot`: what a
+    verb written for the set needs; `listing`: print every sentence with its slots."""
+    wid = word.id
+    problems: list[str] = []
+    copied = word.source is not None
+    if copied:
+        err = checker.source_problem(word)
+        if err:
+            problems.append(f"{wid}: {err}")
+    counts = {s: 0 for s in SLOTS if s in word.conj}
+    guessed = dict(counts)
+    tenses = {t: 0 for t in TENSES}
+    persons = {s: 0 for s in SLOTS if s in word.pret}
+    shared = False
+    single = 0
+    seen: dict[str, int] = {}
+    for n, entry in enumerate(data, 1):
+        errs, slots, nmarks, german = checker.sentence(word, entry)
+        key = normalized(german)
+        if key in seen:
+            errs.append(f"same sentence as #{seen[key]}")
+        else:
+            seen[key] = n
+        others = (owners or {}).get((copied, key), set()) - {wid}
+        if others:
+            errs.append("same sentence also under " + ", ".join(sorted(others)))
+        problems += [f"{wid} #{n}: {e} — {german}" for e in errs]
+        single += nmarks == 1
+        if word.is_past and slots:
+            for t in {k.split()[0] for k in slots}:
+                tenses[t] += 1
+            persons[guess_slot([k.split()[1] for k in slots], german)] += 1
+        elif slots:
+            for s in slots:
+                counts[s] += 1
+            guessed[guess_slot(slots, german)] += 1
+            shared = shared or len(slots) > 1
+        if listing:
+            print(f"{wid} #{n} [{'/'.join(slots) or '-'}] {german}")
+    source = f" | from {word.source}" if copied else ""
+    if word.is_past:
+        for t, name in TENSES.items():
+            if tenses[t] < MIN_TENSE:
+                problems.append(f"{wid}: {tenses[t]} {name} sentences (need {MIN_TENSE})")
+        line = f"{wid}: {len(data)} sentences | " + ", ".join(f"{TENSES[t]} {c}" for t, c in tenses.items())
+        line += " | by subject: " + ", ".join(f"{s} {c}" for s, c in persons.items())
+    elif word.conj:
+        per_slot = guessed if copied else counts
+        least = MIN_SLOT_COPIED if copied else min_slot
+        if not copied and len(data) != count:
+            problems.append(f"{wid}: {len(data)} sentences (need {count})")
+        few = [f"{s} {c}" for s, c in per_slot.items() if c < least]
+        if few:
+            problems.append(f"{wid}: fewer than {least} sentences for slot " + ", ".join(few))
+        line = f"{wid}: {len(data)} sentences | " + ", ".join(f"{s} {c}" for s, c in counts.items())
+        if shared:
+            line += " | by subject: " + ", ".join(f"{s} {c}" for s, c in guessed.items())
+    else:
+        if single < MIN_SINGLE and " ... " not in word.w:  # a split phrase (vom ... bis) has two marks
+            problems.append(f"{wid}: {single} sentences with exactly one mark (need {MIN_SINGLE})")
+        line = f"{wid}: {len(data)} sentences, {single} with one mark"
+    return problems, line + source
 
 
 def read_examples(path: Path) -> tuple[list | None, str]:
@@ -298,6 +442,9 @@ def main(argv: list[str]) -> int:
         problems += [f"{stem}: {p.name} is not a word of the set" for stem, p in files.items() if stem not in words]
     for wid in cards:
         problems += sentence_card_problems(words[wid], wid in files)
+    for wid, w in words.items():
+        if w.is_past:
+            problems += past_card_problems(w, words)
 
     # every sentence on disk, for the check across words of the same source
     everything: dict[str, list] = {}
@@ -320,55 +467,11 @@ def main(argv: list[str]) -> int:
     for wid in targets:
         if wid not in everything:
             continue
-        word = words[wid]
-        copied = word.source is not None
-        if copied:
-            err = checker.source_problem(word)
-            if err:
-                problems.append(f"{wid}: {err}")
-        counts = {s: 0 for s in SLOTS if s in word.conj}
-        guessed = dict(counts)
-        shared = False
-        single = 0
-        seen: dict[str, int] = {}
         data = everything[wid]
-        for n, entry in enumerate(data, 1):
-            nsent += 1
-            errs, slots, nmarks, german = checker.sentence(word, entry)
-            key = normalized(german)
-            if key in seen:
-                errs.append(f"same sentence as #{seen[key]}")
-            else:
-                seen[key] = n
-            others = owners.get((copied, key), set()) - {wid}
-            if others:
-                errs.append("same sentence also under " + ", ".join(sorted(others)))
-            problems += [f"{wid} #{n}: {e} — {german}" for e in errs]
-            single += nmarks == 1
-            for s in slots:
-                counts[s] += 1
-            if slots:
-                guessed[guess_slot(slots, german)] += 1
-                shared = shared or len(slots) > 1
-            if args.list:
-                print(f"{wid} #{n} [{'/'.join(slots) or '-'}] {german}")
-        source = f" | from {word.source}" if copied else ""
-        if word.conj:
-            per_slot = guessed if copied else counts
-            least = MIN_SLOT_COPIED if copied else args.min_slot
-            if not copied and len(data) != args.count:
-                problems.append(f"{wid}: {len(data)} sentences (need {args.count})")
-            few = [f"{s} {c}" for s, c in per_slot.items() if c < least]
-            if few:
-                problems.append(f"{wid}: fewer than {least} sentences for slot " + ", ".join(few))
-            line = f"{wid}: {len(data)} sentences | " + ", ".join(f"{s} {c}" for s, c in counts.items())
-            if shared:
-                line += " | by subject: " + ", ".join(f"{s} {c}" for s, c in guessed.items())
-        else:
-            if single < MIN_SINGLE and " ... " not in word.w:  # a split phrase (vom ... bis) has two marks
-                problems.append(f"{wid}: {single} sentences with exactly one mark (need {MIN_SINGLE})")
-            line = f"{wid}: {len(data)} sentences, {single} with one mark"
-        stats.append(line + source)
+        nsent += len(data)
+        found, line = check_word(checker, words[wid], data, owners, args.count, args.min_slot, args.list)
+        problems += found
+        stats.append(line)
 
     if args.stats:
         print("\n".join(stats))

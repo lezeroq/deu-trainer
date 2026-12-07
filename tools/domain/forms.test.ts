@@ -718,3 +718,251 @@ test("words without forms behave exactly as before when a track is given", () =>
   };
   assert.deepEqual(run(true), run(false));
 });
+
+/* ---------------- past cards (DESIGN 16) ---------------- */
+
+// A past card as the set check gives it (DESIGN 16.1): the Präteritum by slot, the helper and the Partizip II.
+const past = (w: string, pret: string[], aux: string, pp: string) => ({
+  w,
+  pos: "past",
+  pret: conjOf(...pret),
+  aux,
+  pp,
+});
+const kommenPast = () => past("kam", ["kam", "kamst", "kam", "kamen", "kamt"], "sein", "gekommen");
+const ankommenPast = () =>
+  past("kam an", ["kam an", "kamst an", "kam an", "kamen an", "kamt an"], "sein", "angekommen");
+const machenPast = () => past("machte", ["machte", "machtest", "machte", "machten", "machtet"], "haben", "gemacht");
+const seinPast = () => past("war", ["war", "warst", "war", "waren", "wart"], "sein", "gewesen");
+const heissenPast = (du = "hießest") => past("hieß", ["hieß", du, "hieß", "hießen", "hießt"], "haben", "geheißen");
+// A past card's track in an engine state: "p" ids have an irregular Präteritum slot, "q" ids none.
+const PCTX = (extra: Partial<E.EngineCtx> = {}) => ({
+  today: TODAY,
+  rng: E.seeded(1),
+  track: (id: string): E.Track => (id.startsWith("p") ? "past" : id.startsWith("q") ? "pastRegular" : "word"),
+  ...extra,
+});
+
+test("past card: pos 'past' alone makes one", () => {
+  assert.equal(F.isPast(kommenPast()), true);
+  assert.equal(F.isPast({ w: "kommen", pos: "verb" }), false);
+  assert.equal(F.isPast({ w: "kam", pos: undefined }), false);
+  assert.equal(F.isPast(null), false);
+});
+
+test("the regular Präteritum from the er form: weak -te, strong; -est after s/ß/z, -et after t/d (DESIGN 16.3)", () => {
+  const row = (er: string) => F.SLOTS.map((s) => F.regularPret(er)[s]).join(" ");
+  assert.equal(row("machte"), "machte machtest machte machten machtet", "weak: er + st, n, t");
+  assert.equal(row("arbeitete"), "arbeitete arbeitetest arbeitete arbeiteten arbeitetet");
+  assert.equal(row("kam"), "kam kamst kam kamen kamt", "strong: er + st, en, t");
+  assert.equal(row("war"), "war warst war waren wart");
+  assert.equal(row("hieß"), "hieß hießest hieß hießen hießt", "after ß the du form takes -est");
+  assert.equal(row("las"), "las lasest las lasen last");
+  assert.equal(row("fand"), "fand fandst fand fanden fandet", "after d the ihr form takes -et");
+  assert.equal(row("hielt"), "hielt hieltst hielt hielten hieltet");
+  assert.equal(row("kam an"), "kam an kamst an kam an kamen an kamt an", "a separable verb: the prefix stays last");
+});
+
+test("irregular Präteritum slots: those that differ from the pattern; du of hieß with or without -e-", () => {
+  assert.deepEqual(F.pretIrregularSlots(kommenPast()), []);
+  assert.deepEqual(F.pretIrregularSlots(machenPast()), []);
+  assert.deepEqual(F.pretIrregularSlots(seinPast()), [], "war, warst, war, waren, wart: strong and regular");
+  assert.deepEqual(F.pretIrregularSlots(ankommenPast()), []);
+  assert.deepEqual(F.pretIrregularSlots(heissenPast("hießest")), []);
+  assert.deepEqual(F.pretIrregularSlots(heissenPast("hießt")), [], "both du forms of hieß are regular");
+  const odd = past("kam", ["kam", "kamest", "kam", "kamen", "kamet"], "sein", "gekommen");
+  assert.deepEqual(F.pretIrregularSlots(odd), ["du", "ihr"]);
+  assert.deepEqual(F.pretIrregularSlots({ w: "kommen", pos: "verb" }), [], "no past card, no slots");
+  // the sittings of a past card ask its irregular Präteritum slots (drillSlots)
+  assert.deepEqual(F.drillSlots(odd), ["du", "ihr"]);
+  assert.deepEqual(F.drillSlots(kommenPast()), []);
+  // the accepted spellings of a slot: the du form of hieß either way
+  assert.deepEqual(F.pretVariants(heissenPast(), "du"), ["hießest", "hießt"]);
+  assert.deepEqual(F.pretVariants(heissenPast("hießt"), "du"), ["hießt", "hießest"]);
+  assert.deepEqual(F.pretVariants(heissenPast(), "ihr"), ["hießt"]);
+  assert.deepEqual(F.pretVariants(kommenPast(), "du"), ["kamst"]);
+  assert.deepEqual(F.pretVariants(odd, "du"), ["kamest"], "an irregular form has no variant");
+});
+
+test("the Präteritum table: endings apart, what differs marked, the table shows the du form as written", () => {
+  const show = (w: ReturnType<typeof past>) =>
+    F.pretTable(w)
+      .rows.map((r) => showParts(r.parts))
+      .join("  ");
+  assert.equal(show(kommenPast()), "kam  kam·st  kam  kam·en  kam·t");
+  assert.equal(show(machenPast()), "machte  machte·st  machte  machte·n  machte·t");
+  assert.equal(show(heissenPast()), "hieß  hieß·est  hieß  hieß·en  hieß·t");
+  assert.equal(show(heissenPast("hießt")), "hieß  hieß·t  hieß  hieß·en  hieß·t");
+  assert.equal(show(ankommenPast()), "kam an  kam·st an  kam an  kam·en an  kam·t an");
+  const odd = past("kam", ["kam", "kamest", "kam", "kamen", "kamet"], "sein", "gekommen");
+  assert.equal(show(odd), "kam  kam[e]st  kam  kam·en  kam[e]t");
+  assert.deepEqual(
+    [F.pretTable(kommenPast()).regular, F.pretTable(odd).regular, F.pretTable(odd).plain],
+    [true, false, false],
+  );
+  assert.deepEqual(
+    F.pretTable(odd).rows.map((r) => [r.slot, r.label, r.form, r.irregular]),
+    [
+      ["ich", "ich", "kam", false],
+      ["du", "du", "kamest", true],
+      ["er", "er/sie/es", "kam", false],
+      ["wir", "wir / sie / Sie", "kamen", false],
+      ["ihr", "ihr", "kamet", true],
+    ],
+  );
+});
+
+test("Perfekt: the present of the helper plus the Partizip II, for every slot", () => {
+  assert.deepEqual(
+    F.SLOTS.map((s) => F.perfektOf("haben", "gemacht", s)),
+    ["habe gemacht", "hast gemacht", "hat gemacht", "haben gemacht", "habt gemacht"],
+  );
+  assert.deepEqual(
+    F.SLOTS.map((s) => F.perfektOf("sein", "gekommen", s)),
+    ["bin gekommen", "bist gekommen", "ist gekommen", "sind gekommen", "seid gekommen"],
+  );
+  assert.deepEqual(F.pastForms(kommenPast()), {
+    pret: { ich: "kam", du: "kamst", er: "kam", wir: "kamen", ihr: "kamt" },
+    perf: { ich: "bin gekommen", du: "bist gekommen", er: "ist gekommen", wir: "sind gekommen", ihr: "seid gekommen" },
+  });
+  assert.equal(F.pastForms(seinPast()).perf.er, "ist gewesen");
+  const two = { ...machenPast(), pret: { er: "machte", wir: "machten" } };
+  assert.deepEqual(F.pastForms(two).perf, { er: "hat gemacht", wir: "haben gemacht" }, "the slots of pret only");
+});
+
+test("pastSlotOf: the marks of a sentence as a Präteritum or a Perfekt form, in any case", () => {
+  const k = kommenPast();
+  assert.deepEqual(F.pastSlotOf("kam", k), { tense: "pret", slot: "ich" }, "a form two slots share: the first");
+  assert.deepEqual(F.pastSlotOf("kamen", k), { tense: "pret", slot: "wir" });
+  assert.deepEqual(F.pastSlotOf("Kamst", k), { tense: "pret", slot: "du" }, "a capital at the start");
+  assert.deepEqual(F.pastSlotOf("ist gekommen", k), { tense: "perf", slot: "er" });
+  assert.deepEqual(F.pastSlotOf("Bist gekommen", k), { tense: "perf", slot: "du" }, "the helper first in a question");
+  assert.deepEqual(F.pastSlotOf("seid  gekommen", k), { tense: "perf", slot: "ihr" });
+  assert.deepEqual(F.pastSlotOf("hat gemacht", machenPast()), { tense: "perf", slot: "er" });
+  const an = ankommenPast();
+  assert.deepEqual(F.pastSlotOf("kamst an", an), { tense: "pret", slot: "du" }, "a separable Präteritum: two marks");
+  assert.deepEqual(F.pastSlotOf("sind angekommen", an), { tense: "perf", slot: "wir" });
+  assert.equal(F.pastSlotOf("kommt", k), null, "the present is no past form");
+  assert.equal(F.pastSlotOf("hat gekommen", k), null, "the wrong helper");
+  assert.equal(F.pastSlotOf("gekommen", k), null, "the participle alone");
+  assert.equal(F.pastSlotOf("kam", { w: "kommen", pos: "verb" }), null, "no past card");
+});
+
+test("step-7 sentences of a past card rotate between Präteritum and Perfekt and through the persons", () => {
+  const k = kommenPast();
+  const sentences = [
+    "Ich [[kam]] gestern spät.",
+    "Er [[kam]] mit dem Zug.",
+    "Du [[kamst]] zu spät.",
+    "Wir [[kamen]] um acht.",
+    "Ihr [[kamt]] nicht.",
+    "Ich [[bin]] gestern [[gekommen]].",
+    "[[Bist]] du gestern [[gekommen]]?",
+    "Sie [[ist]] nicht [[gekommen]].",
+    "Wir [[sind]] mit dem Bus [[gekommen]].",
+    "Ihr [[seid]] zu spät [[gekommen]].",
+    "Ich will morgen [[kommen]].",
+  ];
+  const picks = Array.from({ length: 10 }, (_, r) => F.pickPastSentence(sentences, k, { right: r, seed: 3 })!);
+  for (let i = 1; i < picks.length; i++) assert.notEqual(picks[i]!.tense, picks[i - 1]!.tense, `answer ${i}`);
+  assert.equal(new Set(picks.map((p) => `${p.tense} ${p.slot}`)).size, 10, "ten right answers: every form once");
+  for (const p of picks) assert.deepEqual(F.pastSlotOf(F.marksOf(sentences[p.idx]!).join(" "), k)?.tense, p.tense);
+  assert.ok(!picks.some((p) => p.idx === 10), "a sentence that spells no past form is never asked");
+  const again = F.pickPastSentence(sentences, k, { right: 0, seed: 3, avoid: picks[0]!.idx })!;
+  assert.notEqual(again.idx, picks[0]!.idx, "the sentence shown last is not repeated");
+  assert.equal(F.pickPastSentence(["Ich will [[kommen]]."], k), null);
+});
+
+test("past card path: card, Präteritum and Perfekt choice and typing, the sittings, a sentence at step 7", () => {
+  assert.deepEqual(E.TRACKS.past.steps, [0, 1, 2, 3, 4, 5, 6, 7]);
+  assert.deepEqual(E.TRACKS.pastRegular.steps, [0, 1, 2, 3, 4, 7]);
+  assert.deepEqual([E.TRACKS.past.sittings, E.TRACKS.pastRegular.sittings], [[5, 6], []]);
+  assert.deepEqual([E.TRACKS.past.review, E.TRACKS.pastRegular.review], [7, 7]);
+  const exs = [0, 1, 2, 3, 4, 5, 6, 7].map((s) => E.exerciseFor(word(s), E.seeded(1), "past"));
+  assert.deepEqual(exs, ["0", "pc", "pp", "pt", "pf", "fc", "ft", "fs"]);
+  const reg = E.TRACKS.pastRegular.steps.map((s) => E.exerciseFor(word(s), E.seeded(1), "pastRegular"));
+  assert.deepEqual(reg, ["0", "pc", "pp", "pt", "pf", "fs"]);
+  for (const track of ["past", "pastRegular"] as const)
+    assert.deepEqual(
+      [1, 2, 3, 4, 5, 6, 7].map((s) => E.TRACKS[track].drop(s)),
+      [2, 2, 2, 2, 3, 3, 3],
+      `${track}: drops as a verb with forms`,
+    );
+  assert.equal(E.isFormsTrack("past") && E.isFormsTrack("pastRegular"), true, "a step-7 path");
+  assert.deepEqual([E.isPastTrack("past"), E.isPastTrack("pastRegular"), E.isPastTrack("forms")], [true, true, false]);
+  // levels as a verb's: 1a and 4a counted under 4
+  for (let s = 0; s <= 8; s++) {
+    assert.deepEqual(E.levelOf("past", s), E.levelOf("forms", s), `past ${s}`);
+    assert.deepEqual(E.levelOf("pastRegular", s), E.levelOf("formsRegular", s), `pastRegular ${s}`);
+  }
+  // steps 1–4 go up on a right answer and down after two wrong
+  for (const s of [1, 2, 3, 4]) {
+    const st = { tick: 10, last: null, progress: { p1: word(s) } };
+    E.answer(st, "p1", exs[s]!, true, PCTX());
+    assert.equal(st.progress.p1.s, s + 1, `step ${s} right`);
+    const st2 = { tick: 10, last: null, progress: { p1: word(s) } };
+    E.answer(st2, "p1", exs[s]!, false, PCTX());
+    assert.equal(E.answer(st2, "p1", exs[s]!, false, PCTX()).dropped, true);
+    assert.equal(st2.progress.p1.s, s - 1, `step ${s} wrong twice`);
+  }
+  // a regular past card: from step 4 to the sentences, and three wrong sentences back to step 4
+  const st = { tick: 0, last: null, progress: { q1: word(4) } };
+  const r = E.answer(st, "q1", "pf", true, PCTX());
+  assert.deepEqual([r.entered, st.progress.q1.s], [true, 7]);
+  for (let i = 0; i < 3; i++) E.answer(st, "q1", "fs", false, PCTX());
+  assert.equal(st.progress.q1.s, 4);
+  // a sitting at step 5 of a past card with irregular slots: two slots right, then step 6
+  const st2 = { tick: 0, last: null, progress: { p2: word(5) } };
+  E.answerSlot(st2, "p2", true, PCTX());
+  E.answerSlot(st2, "p2", true, PCTX());
+  assert.deepEqual([E.endSitting(st2, "p2", true, PCTX()).passed, st2.progress.p2.s], [true, 6]);
+  // three mistakes of a sitting step: one step back
+  for (let i = 0; i < 3; i++) E.answerSlot(st2, "p2", false, PCTX());
+  assert.equal(st2.progress.p2.s, 5);
+});
+
+test("right answers until a past card is learned: 6 without an irregular slot, 1 + 4 + 2n + 1 with n", () => {
+  const rightsToLearn = (irr: number) => {
+    const track = (): E.Track => (irr ? "past" : "pastRegular");
+    const ctx = PCTX({ track });
+    const st = { tick: 0, last: null, progress: { x: E.fresh(0) } };
+    let rights = 0;
+    for (let i = 0; i < 40; i++) {
+      const ex = E.exerciseFor(st.progress.x, E.seeded(1), track());
+      if (ex === "fc" || ex === "ft") {
+        for (let j = 0; j < irr; j++) E.answerSlot(st, "x", true, ctx);
+        rights += irr;
+        E.endSitting(st, "x", true, ctx);
+      } else {
+        rights++;
+        const res = E.answer(st, "x", ex, true, ctx);
+        if (res.completed) return [rights, res.completed, st.progress.x.s, st.progress.x.iv > 0];
+      }
+    }
+    return null;
+  };
+  assert.deepEqual(rightsToLearn(0), [6, "first", 7, true]);
+  assert.deepEqual(rightsToLearn(2), [10, "first", 7, true]);
+});
+
+test("past card: RANDOM and reviews ask a sentence; 'I know this' rests it at step 7; other paths' states fitted", () => {
+  const st = { tick: 9, last: null, progress: { p1: word(7, { iv: 3, due: E.addDays(TODAY, 2), ...memory(ago(1)) }) } };
+  assert.deepEqual(E.randomNext(st, { order: ["p1"], rng: E.seeded(2), track: PCTX().track }), { id: "p1", ex: "fs" });
+  const due = { tick: 50, last: null, progress: { q1: word(7, { iv: 2, due: TODAY, ...memory(ago(2)) }) } };
+  E.wake(due, TODAY, ["q1"], PCTX().track);
+  assert.equal(due.progress.q1.s, 7, "wakes at step 7");
+  assert.equal((E.next(due, { order: ["q1"], ...PCTX() }) as Picked).ex, "fs");
+  const st2: Learn = { tick: 0, last: null, progress: {} };
+  E.markLearned(st2, "q1", TODAY, "pastRegular");
+  assert.deepEqual([st2.progress.q1!.s, st2.progress.q1!.iv > 0], [7, true]);
+  // a word's review stage with both bits, read on a past path: its count cut to one right answer
+  const a = word(5, { p: 3 });
+  E.fit(a, "past");
+  assert.deepEqual([a.s, a.p], [5, 1]);
+  const b = word(5, { p: 3, f: 1 });
+  E.fit(b, "pastRegular");
+  assert.deepEqual([b.s, b.f], [4, 0], "a step the path has not: the one before");
+  const c = word(7, { p: 1 });
+  E.fit(c, "sentence");
+  assert.deepEqual([c.s, c.p], [5, 0], "a past card's step 7 read as a sentence card");
+});

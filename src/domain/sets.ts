@@ -4,8 +4,20 @@
 //
 // A problem found in a file is { code, ...details }; the app and tools/check_sets.mjs turn it into text with
 // the "setErr.<code>" strings of src/i18n/, so this module holds no interface text.
-import { exampleSlots, marksOf, MIN_SLOTS, SLOTS } from "./forms.ts";
-import type { Article, Conj, Lang, Settings, SetFile, SetGroup, SetWord, Title } from "./types.ts";
+import { same } from "./exercises.ts";
+import {
+  exampleSlots,
+  isAux,
+  isFormsWord,
+  isPast,
+  marksOf,
+  MIN_SLOTS,
+  pastForms,
+  pastSlotOf,
+  pretVariants,
+  SLOTS,
+} from "./forms.ts";
+import type { Article, Conj, Lang, PastWrong, Settings, SetFile, SetGroup, SetWord, Title } from "./types.ts";
 
 // A problem or a warning: its code and the details its "setErr.<code>" string shows.
 type Coded<C extends string, D extends object = Record<never, never>> = { code: C } & D;
@@ -37,13 +49,19 @@ export type Problem =
   | Coded<"wordExample", WordAt & { i: number }>
   | Coded<"wordConj", WordAt>
   | Coded<"wordConjSlot", WordAt & { slot: string }>
+  | Coded<"wordOf", WordAt & { of: string }>
+  | Coded<"wordPret", WordAt>
+  | Coded<"wordAux", WordAt>
+  | Coded<"wordWrong", WordAt>
+  | Coded<"wordWrongRight", WordAt & { value: string }>
   | Coded<"more", { count: number }>;
 // What the file loads with (WARNING_CODES).
 export type Warning =
   | Coded<"unknownField", { field: string }>
   | Coded<"unknownGroupField", { n: number; field: string }>
   | Coded<"unknownWordField", { field: string }>
-  | Coded<"conjExamples", WordAt & { count: number; total: number }>;
+  | Coded<"conjExamples", WordAt & { count: number; total: number }>
+  | Coded<"pastExamples", WordAt & { count: number; total: number }>;
 // Every code a check reports: a key "setErr.<code>" of src/i18n/.
 export type ProblemCode = (Problem | Warning)["code"];
 // The result of the check: the normalised set, or null and the problems.
@@ -86,13 +104,17 @@ export const ARTICLES: Article[] = ["der", "die", "das"];
 
 const SET_KEYS = ["format", "id", "title", "groups", "words"];
 const GROUP_KEYS = ["id", "title", "order"];
-const WORD_KEYS = ["id", "group", "w", "ru", "pos", "a", "pl", "fem", "forms", "ex", "f", "conj"];
+const WORD_KEYS = [
+  ...["id", "group", "w", "ru", "pos", "a", "pl", "fem", "forms", "ex", "f", "conj"],
+  ...["of", "pret", "aux", "pp", "wrong"], // a past card's (DESIGN 16.1)
+];
 // Codes of the warnings (the file loads; tools/check_sets.mjs prints them). Everything else is a problem.
 export const WARNING_CODES: Warning["code"][] = [
   "unknownField",
   "unknownGroupField",
   "unknownWordField",
   "conjExamples",
+  "pastExamples",
 ];
 // eslint-disable-next-line no-control-regex
 const CONTROL = /[\u0000-\u001f\u007f]/;
@@ -100,6 +122,7 @@ const CONTROL = /[\u0000-\u001f\u007f]/;
 const isObj = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === "object" && !Array.isArray(v);
 const isText = (v: unknown): v is string => typeof v === "string" && v.trim() !== "";
 const marksOk = (s: string): boolean => s.split("[[").length === s.split("]]").length;
+const oneSpace = (s: string): string => s.trim().replace(/\s+/g, " ");
 
 // The identity of a word in the app and in the stored progress: "<set id>:<word id>".
 export const uidOf = (setId: string, wordId: string): string => `${setId}:${wordId}`;
@@ -155,7 +178,9 @@ export function parseSet(text: string): SetCheck & { file?: unknown } {
 // Checks a parsed set file and fills in the defaults of docs/SET_FORMAT.md.
 // Normalised set: { format, id, title, groups: [{ id, title, order }], words: [{ id, group, w, ru, pos, a, pl,
 // fem, forms, ex: [[german, russian | null]], f?, conj? }] } with every optional field present except f and conj
-// (conj: { slot: form } in the order of forms.SLOTS, only on a forms word, DESIGN 11.1).
+// (conj: { slot: form } in the order of forms.SLOTS, only on a forms word, DESIGN 11.1). A past card (`pos` "past",
+// DESIGN 16.1) has no conj; it has of, pret (as conj), aux, pp and wrong instead, and its `of` names a forms word
+// of the set.
 // A bad value is named in its problem as String() writes it ("[object Object]" for an object), as the app shows it.
 export function checkSet(obj: unknown): SetCheck {
   const problems: Problem[] = [];
@@ -208,6 +233,7 @@ export function checkSet(obj: unknown): SetCheck {
     return done();
   }
   const seen = new Set<string>();
+  const pastCards: { n: number; word: string; of: string }[] = [];
   const groupIds = new Set(out.groups.map((g) => g.id));
   const unknownFields = new Set<string>();
   (obj.words as unknown[]).forEach((x, i) => {
@@ -279,17 +305,21 @@ export function checkSet(obj: unknown): SetCheck {
       if (!Number.isFinite(x.f) || (x.f as number) < 0 || (x.f as number) > 1) return field("f");
       w.f = x.f as number;
     }
-    if (x.conj !== undefined && x.conj !== null) {
-      if (!isObj(x.conj)) return bad({ code: "wordConj", n, word });
-      const slot = Object.keys(x.conj).find((k) => !(SLOTS as string[]).includes(k));
-      if (slot !== undefined) return bad({ code: "wordConjSlot", n, word, slot });
-      const conj: Conj = {};
-      for (const s of SLOTS) {
-        if (x.conj[s] === undefined || x.conj[s] === null) continue;
-        if (!isText(x.conj[s])) return bad({ code: "wordConj", n, word });
-        conj[s] = x.conj[s].trim().replace(/\s+/g, " ");
-      }
-      if (Object.keys(conj).length < MIN_SLOTS) return bad({ code: "wordConj", n, word });
+    if (isPast(w)) {
+      // a past card (DESIGN 16.1): its `conj`, if any, is ignored; `of` is checked once every word is read
+      const fields = pastFields(x, word);
+      if ("code" in fields) return bad({ ...fields, n, word });
+      Object.assign(w, fields);
+      pastCards.push({ n, word, of: fields.of });
+      const odd = w.ex.filter((e) => {
+        const marks = marksOf(e[0]);
+        return marks.length && (marks.length > 2 || !pastSlotOf(marks.join(" "), w));
+      }).length;
+      if (odd) warnings.push({ code: "pastExamples", n, word, count: odd, total: w.ex.length });
+    } else if (x.conj !== undefined && x.conj !== null) {
+      const conj = slotForms(x.conj);
+      if (conj === null) return bad({ code: "wordConj", n, word });
+      if (typeof conj === "string") return bad({ code: "wordConjSlot", n, word, slot: conj });
       w.conj = conj;
       // examples whose marks spell no slot's form are only shown on the card, never asked (DESIGN 11.1)
       const odd = w.ex.filter((e) => marksOf(e[0]).length && !exampleSlots(e[0], conj).length).length;
@@ -297,8 +327,63 @@ export function checkSet(obj: unknown): SetCheck {
     }
     out.words.push(w);
   });
+  // a past card's `of`: a verb with forms of this set, as the check accepted it
+  const byId = new Map(out.words.map((w) => [w.id, w]));
+  for (const p of pastCards) {
+    const verb = byId.get(p.of);
+    if (!verb || isPast(verb) || !isFormsWord(verb)) bad({ code: "wordOf", n: p.n, word: p.word, of: p.of });
+  }
   for (const f of unknownFields) warnings.push({ code: "unknownWordField", field: f });
   return done();
+}
+
+// Forms by person as `conj` has them (DESIGN 11.1): { slot: form } in the order of SLOTS, at least MIN_SLOTS, each a
+// text with single spaces. Returns them, the name of a key that is no slot, or null for anything else.
+function slotForms(v: unknown): Conj | string | null {
+  if (!isObj(v)) return null;
+  const slot = Object.keys(v).find((k) => !(SLOTS as string[]).includes(k));
+  if (slot !== undefined) return slot;
+  const out: Conj = {};
+  for (const s of SLOTS) {
+    if (v[s] === undefined || v[s] === null) continue;
+    if (!isText(v[s])) return null;
+    out[s] = oneSpace(v[s]);
+  }
+  return Object.keys(out).length < MIN_SLOTS ? null : out;
+}
+
+// What a past card has besides a word's fields (DESIGN 16.1), or the problem of the first that is missing or wrong
+// (without the word's row and text). `of` is not looked up here.
+type PastProblem =
+  | Coded<"wordMissing" | "wordField", { field: string }>
+  | Coded<"wordPret" | "wordAux" | "wordWrong">
+  | Coded<"wordWrongRight", { value: string }>;
+function pastFields(
+  x: Record<string, unknown>,
+  word: string,
+): Required<Pick<SetWord, "of" | "pret" | "aux" | "pp" | "wrong">> | PastProblem {
+  const absent = (k: string) => x[k] === undefined || x[k] === null;
+  for (const field of ["of", "pret", "aux", "pp", "wrong"]) if (absent(field)) return { code: "wordMissing", field };
+  if (!isText(x.of)) return { code: "wordField", field: "of" };
+  const pret = slotForms(x.pret);
+  if (pret === null || typeof pret === "string" || !pret.er || pret.er !== oneSpace(word)) return { code: "wordPret" };
+  if (!isAux(x.aux)) return { code: "wordAux" };
+  if (!isText(x.pp)) return { code: "wordField", field: "pp" };
+  const card = { w: word, pos: "past", pret, aux: x.aux, pp: x.pp.trim() };
+  const wrong = isObj(x.wrong) ? x.wrong : {};
+  const lists = {} as PastWrong;
+  for (const k of ["pret", "perf"] as const) {
+    const v = wrong[k];
+    if (!Array.isArray(v) || !v.every((o) => typeof o === "string")) return { code: "wordWrong" };
+    lists[k] = [...new Set(v.map(oneSpace).filter(Boolean))];
+    if (!lists[k].length) return { code: "wordWrong" };
+  }
+  // the right forms: every slot's Präteritum (both du of hieß) and Perfekt
+  const { perf } = pastForms(card);
+  const right = [...SLOTS.flatMap((s) => pretVariants(card, s)), ...Object.values(perf)];
+  for (const value of [...lists.pret, ...lists.perf])
+    if (right.some((r) => same(r, value))) return { code: "wordWrongRight", value };
+  return { of: x.of.trim(), pret, aux: x.aux, pp: card.pp, wrong: lists };
 }
 
 /* ---------------- learning order (DESIGN 10.5) ---------------- */
