@@ -476,9 +476,9 @@ Settings has a **Sets** screen. It is one tap from Settings and from the "done" 
 
 The first start is told by content, not by which keys are stored. Progress saved while the window is open (the app going to the background) or another setting (language, theme) does not end it, and the window comes again. A fresh device that imports a backup takes its sets and progress from the backup, and the window closes. A device with progress never sees the window.
 
-**Network.** The app fetches only what the learner starts: Add and Resync of a set from a link, the preset link included (`raw.githubusercontent.com`). The service worker never caches another origin and never answers a `no-store` request. There is no Content-Security-Policy.
+**Network.** The app fetches only what the learner starts: Add and Resync of a set from a link, the preset link included (`raw.githubusercontent.com`), and its own `js/version.js` to learn the current version (19). The service worker never caches another origin and never answers a `no-store` request. There is no Content-Security-Policy.
 
-**New versions.** The browser looks for a new service worker when the page loads. The app also calls `registration.update()` when it comes back to the foreground (`visibilitychange`), at most once an hour, so an installed app that stays open for days still shows the update banner.
+**New versions.** The browser looks for a new service worker when the page loads. The app also calls `registration.update()` when it comes back to the foreground (`visibilitychange`), at most once an hour, so an installed app that stays open for days still shows the update banner. The app also asks its server for the version itself (19).
 
 Home and the statistics show progress per set, counting enabled groups only. The word card shows the set and the group.
 
@@ -1275,3 +1275,31 @@ every time.
 - **Elsewhere.** `run.hint(key)` (the level-0 card, the sheet; the word card has its own) never touches `tr`. Since
   the sheet shares the sentence's key, closing the translation on the sheet closes it on the exercise above too; the
   switch stays.
+
+## 19. Asking the server for the version
+
+Owner's request of 2026-12-07: the installed app on the owner's iPhone stayed on an old version for hours and never
+showed the update banner, while Safari had the new one; only deleting and adding the app again helped. The service
+worker's update can stall on a device in a way the app cannot see. So the app also asks the server which version is
+current, and can always load it. The owner also asked for a button right next to the version number, the size of
+its text.
+
+- **The server's version.** The app reads `js/version.js` next to the page with `cache: "no-store"` (so the service
+  worker passes it to the network, 10.6 "Network") and takes the hash from `VERSION = "<hash>"`. Any failure (no
+  network, an error status, a file without a hash) means "unknown": nothing is shown and nothing changes.
+- **When.** Once after the start and each time the app comes back to the foreground, next to `registration.update()`
+  (10.6 "New versions"). It is one small request to the app's own server.
+- **A newer version.** When the server's hash differs from the app's own `VERSION`, the update banner shows, as if
+  the service worker had found it. Settings → About then reads "Version <own> → <server's>".
+- **Taking it (the banner's button, and the button in About).** A waiting service worker takes over as before
+  (`skipWaiting`). When there is none, the app does a full update: it first checks that the server answers (the page
+  `./` with `no-store`); if not, a toast says there is no connection and nothing changes. Then it deletes the app's
+  caches (the names starting `da1-`), unregisters its service worker and reloads. The page comes from the network,
+  and the new service worker installs and precaches as on a first visit. Progress, settings and added sets
+  (`localStorage`, IndexedDB) are not touched.
+- **The button in About.** A small round-arrow button right after "Version <hash>", the height of that text, with
+  the accessible name "Проверить обновление" / "Check for an update". It asks the server at once: a newer version →
+  taking it, as above; the same version → a toast "Это последняя версия" / "This is the latest version"; unknown → a
+  toast "Нет связи с сервером" / "Couldn't reach the server". It cannot be pressed again while a check runs.
+- **Where there is no service worker** (an old browser, the dev server) the check still runs; taking a version is a
+  plain reload.
