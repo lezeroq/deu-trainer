@@ -1303,3 +1303,40 @@ its text.
   toast "Нет связи с сервером" / "Couldn't reach the server". It cannot be pressed again while a check runs.
 - **Where there is no service worker** (an old browser, the dev server) the check still runs; taking a version is a
   plain reload.
+
+### 19.1 As built
+
+- **Port.** `Updates` (`src/app/ports.ts`) has four more calls: `waiting()` (a new service worker waits),
+  `versionFile()` (the text of `js/version.js`, asked with `no-store`; null on no answer or an error status),
+  `reachable()` (the page `./` with `no-store` answers ok) and `reinstall()` (deletes the caches whose names start
+  `da1-`, unregisters this page's registration only, so another app of the same origin keeps its own, and reloads,
+  whatever failed). `src/platform/updates.ts` implements them; the service worker template is unchanged, since it
+  already passes a `no-store` request to the network.
+- **Decisions.** `src/app/shell.ts`: `versionOf(text)` takes the hash out of `VERSION = "<hash>"` (letters, digits,
+  `.`, `-`), else null. `createVersionCheck` has `ask()` ("newer", "same" or "unknown") and `take()`. The app's own
+  version comes in as `version` in `AppDeps` (main.ts passes `VERSION`). The state has `server` (the server's version
+  when it differs, else null) and `checking`; the shell's view shows both.
+- **When.** `boot` asks once its start has ended, also a failed start, since a newer version may start where this one
+  cannot. `visibility(true)` asks every time, a run open or not, next to `registration.update()`; the hourly counted
+  check stays as it was.
+- **Same again.** When the server is back at the app's own version, `server` goes back to null and the banner goes,
+  unless a service worker waits (then it stays, as before). Unknown changes nothing, also after a newer version was
+  seen.
+- **Taking.** The banner's button: a waiting worker takes over at once (`apply`), as before; else `take()`: the
+  server answers → `reinstall()`, else the toast "update.offline". The About button: `ask()`, then newer → `take()`,
+  same → "update.latest", unknown → "update.offline". Without a service worker `reinstall()` deletes no cache and
+  unregisters nothing: it is the plain reload, after the same check that the server answers.
+- **Busy.** `checking` is set while the About button's check runs, and while the banner's full update checks the
+  server; then the About button is disabled (its arrow turns, unless the learner asked for less motion), and both
+  buttons do nothing. It stays set when the page is about to reload.
+- **Strings.** "about.versionNew" ("Версия {v} → {s}"), "update.check" (the button's name and title),
+  "update.latest", "update.offline"; the two toasts are codes of the app.
+- **Screen.** The button is `.recheck` in Settings → About, right after the version text inside its line: the icon
+  `reload` (the round arrow of `again`, mirrored to turn clockwise) at 1em, in the accent colour. Its padding widens
+  the tap area to about 34 px and negative margins as large keep the line's height.
+- **Tests.** `tools/app/version.test.ts` (the port's stand-in in `harness.ts`: `updates.server`, `waiting`);
+  `tools/e2e.mjs` serves another `js/version.js` (`served.version`): the banner and About's arrow, the About button's
+  "latest" toast, and the full update (a `da1-` cache gone, another cache kept, the page reloaded, the service worker
+  installed anew, the progress kept). The service worker's own update path now waits for the new worker before its
+  banner is tapped, since the server's version may show the banner first. A version request that a navigation cuts
+  short (`net::ERR_ABORTED`) is no problem of the browser tests (`leftBehind` in `tools/e2e_lib.mjs`).
