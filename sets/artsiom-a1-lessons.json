@@ -7076,13 +7076,6 @@
       "w": "sich treffen",
       "ru": "встречаться (друг с другом, по договорённости)",
       "pos": "verb",
-      "conj": {
-        "ich": "treffe",
-        "du": "triffst",
-        "er": "trifft",
-        "wir": "treffen",
-        "ihr": "trefft"
-      },
       "forms": ["sich treffen", "treffen", "treffe", "triffst", "trifft", "trefft", "triff", "getroffen"],
       "ex": [
         ["Wir [[treffen]] uns am Samstag.", "Мы встречаемся в субботу."],
