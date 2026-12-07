@@ -2,7 +2,8 @@
 // a KeyPress, asks keyCommand what it does over the run's view, prevents the browser's own action where app.js
 // does, and applies the command. Enter goes on from the feedback sheet, the card and a sitting's shown form; 1/2
 // pick an option of the choice (1–3 of a sentence card's choice, 1–9 a form, 1–3 der/die/das); level 2 takes its
-// vowels, Backspace and Enter; Escape closes the card of a tapped word, and nothing else works while it is open.
+// vowels, Backspace and Enter; a sentence card's level 2 takes Enter once every tile is placed; Escape closes the
+// card of a tapped word, and nothing else works while it is open.
 import type { Peek } from "../../app/peek.ts";
 import type { Run, RunView } from "../../app/run.ts";
 import * as X from "../../domain/exercises.ts";
@@ -25,6 +26,7 @@ export type KeyCommand =
   | { kind: "vowel"; ch: string }
   | { kind: "clearVowel" }
   | { kind: "checkVowels" }
+  | { kind: "checkOrder" }
   | { kind: "fchoose"; i: number }
   | { kind: "next" }
   | { kind: "cardNext" }
@@ -57,6 +59,9 @@ export function keyCommand(k: KeyPress, view: RunView | null, peekOpen: boolean)
     if (k.key === "Enter" && k.target !== "button") return act({ kind: "checkVowels" });
     return null;
   }
+  // a sentence card's level 2: Enter checks once every tile is placed (from a button: the button's own click)
+  if (k.key === "Enter" && ex?.screen === "so" && !fb && k.target === "other" && !ex.order.used.includes(null))
+    return act({ kind: "checkOrder" });
   if (/^[1-9]$/.test(k.key) && ex?.screen === "fc" && !fb && k.target !== "input") {
     // the options lock while the right form is shown (aria-disabled: the click does nothing)
     const i = ex.sit.shown ? null : option(k.key, ex.options.length);
@@ -93,6 +98,8 @@ export function applyKey(cmd: KeyCommand, run: Run, peek: Peek): void {
       return run.clearVowel();
     case "checkVowels":
       return run.checkVowels();
+    case "checkOrder":
+      return run.checkOrder();
     case "fchoose":
       return run.fchoose(cmd.i);
     case "next":

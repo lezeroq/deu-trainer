@@ -2934,13 +2934,23 @@ await shot("stats-levels-forms");
     check(!!(await page.$('[data-act="check-order"][disabled]')), "level 2: Check waits for every tile");
     await shot(`${pre}sentence-order`);
     await noOverflow("sentence order");
+    // the keyboard goes on from a placed tile to the next one not placed, and then to Check
     const taken = [];
+    const focusOn = () =>
+      page.evaluate(() => {
+        const a = document.activeElement;
+        return a?.dataset.act === "order-tile" ? `tile ${a.dataset.i}` : (a?.dataset.act ?? null);
+      });
+    let onTiles = true;
     for (const w of sentWords(LONG.w)) {
       const i = ex.order.tiles.findIndex((t, k) => t === w && !taken.includes(k));
       taken.push(i);
       await tap(`[data-act="order-tile"][data-i="${i}"]`);
+      const f = await focusOn();
+      if (taken.length < 6) onTiles &&= /^tile \d$/.test(f) && !taken.includes(Number(f.slice(5)));
+      else check(f === "check-order", `level 2: with every tile placed the focus is on Check (${f})`);
     }
-    check(await noFocus(), "level 2: a tapped tile keeps no focus");
+    check(onTiles, "level 2: after a tile the focus is on a tile not placed yet");
     check(
       (await page.$$eval('[data-act="order-slot"]', (b) => b.map((x) => x.textContent.trim()).join(" "))) ===
         sentWords(LONG.w).join(" "),
@@ -2948,8 +2958,9 @@ await shot("stats-levels-forms");
     );
     await shot(`${pre}sentence-order-placed`);
     await noOverflow("sentence order, every tile placed");
-    await click('[data-act="check-order"]');
+    await page.keyboard.press("Enter");
     await page.waitForSelector(".sheet.good");
+    check(await noFocus(), "level 2: Enter on Check checks, and the sheet keeps no focus");
     check((await page.$$(".exercise .slot.ok")).length === 6, "level 2, right: every slot green");
     await shot(`${pre}sentence-order-right`);
     await click("#fb-next");

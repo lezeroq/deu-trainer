@@ -309,7 +309,7 @@ export const RU = {
   "level.art": "Артикль",
   "debug.try": "Попробовать упражнение",
   // sentence cards (DESIGN 15): the exercises' lines, the field and slot names, the sheet's and the card's notes, the
-  // part of speech
+  // part of speech, the quotes around a sentence in a toast
   "ex.sentence.choose": "Выберите перевод",
   "ex.sentence.order": "Соберите предложение",
   "ex.sentence.blank": "Вставьте пропущенное слово",
@@ -323,6 +323,7 @@ export const RU = {
   "fb.sentenceDropped": "Предложение вернулось на уровень ниже.",
   "fb.sentenceRelearn": "Предложение снова в очереди на изучение.",
   "pos.sentence": "предложение",
+  quoted: "«{text}»",
   "card.know.noteSentence": "Предложение сразу станет выученным.",
 } satisfies Record<string, string | Plural>;
 

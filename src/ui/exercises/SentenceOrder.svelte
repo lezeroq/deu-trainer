@@ -3,6 +3,7 @@
   // punctuation after them, and the words as tiles. A tile goes into the first empty slot, a filled slot tapped gives
   // its tile back; the last slot keeps the punctuation at its side. Once answered each slot is green where its word
   // stands right, red where not. The order is the run's, changed in place: every read goes through the view.
+  import { tick } from "svelte";
   import type { Order } from "../../app/exercise.ts";
   import type { RunView } from "../../app/run.ts";
   import * as X from "../../domain/exercises.ts";
@@ -28,11 +29,22 @@
     if (!v.fb || !v.ex) return " filled";
     return X.same(placed(o, i), X.sentenceWords(v.ex.word.w)[i]) ? " filled ok" : " filled bad";
   };
-  // A tile or a filled slot tapped: the screen is drawn anew, which leaves the focus on nothing.
-  function tile(i: number): void {
+  // A tile placed: the focus goes on to the next tile not placed yet, or to "Проверить" once every tile is placed,
+  // so the keyboard goes on from there (Enter checks). A filled slot tapped: the screen is drawn anew, which leaves
+  // the focus on nothing.
+  async function tile(i: number): Promise<void> {
     const before = view;
     app.run.orderTile(i);
-    if (view !== before) dropFocus();
+    if (view === before || view.ex?.screen !== "so") return;
+    const used = view.ex.order.used;
+    const n = view.ex.order.tiles.length;
+    const next = [...Array(n).keys()].map((k) => (i + 1 + k) % n).find((k) => !used.includes(k));
+    await tick(); // the button is drawn on (the tile placed hides, "Проверить" turns on)
+    const el = document.querySelector<HTMLButtonElement>(
+      next === undefined ? '[data-act="check-order"]' : `[data-act="order-tile"][data-i="${next}"]`,
+    );
+    if (el) el.focus();
+    else dropFocus();
   }
   function slot(i: number): void {
     app.run.orderSlot(i);
