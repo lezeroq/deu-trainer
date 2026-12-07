@@ -202,3 +202,56 @@ test("RANDOM, a drill and a one-off exercise never count or offer it, nor does a
   choice(r, WOHNUNG, true);
   assert.equal(offered(r), false);
 });
+
+test("undo also takes back the new words the put-off let in, unless answered or on the screen (DESIGN 17, 6.2)", async () => {
+  // five young words (wohnung among them), the rest new: the put-off leaves four, too few, and a batch comes in
+  const setUp = async (at: number): Promise<H> => {
+    const h = await harness({ storage: BOTH });
+    for (const id of NOUNS) h.S.learn.progress[id] = word(1, { at });
+    threeWrong(h, WOHNUNG);
+    return h;
+  };
+  // the next card is one of the young words: every new word goes again
+  const h = await setUp(-100);
+  const before = Object.keys(h.S.learn.progress).sort();
+  h.app.run.snooze();
+  const added = Object.keys(h.S.learn.progress).filter((id) => !before.includes(id));
+  assert.equal(added.length, E.BATCH);
+  assert.ok(NOUNS.slice(1).includes(ex(h).id));
+  h.app.run.undoSnooze();
+  assert.deepEqual(Object.keys(h.S.learn.progress).sort(), before);
+  assert.equal(h.S.learn.progress[WOHNUNG]!.sn, undefined);
+  assert.equal(h.kv.get("da1:v2:learn"), JSON.stringify(h.S.learn));
+
+  // the next card is a new word: it stays, the others go
+  const k = await setUp(1000);
+  const keys = Object.keys(k.S.learn.progress);
+  k.app.run.snooze();
+  const shown = ex(k).id;
+  assert.ok(!keys.includes(shown), "a new word is on the screen");
+  k.app.run.undoSnooze();
+  assert.deepEqual(Object.keys(k.S.learn.progress).sort(), [...keys, shown].sort());
+});
+
+test('"Уже знаю" and "Учить заново" start the count of wrong answers in a row again', async () => {
+  const h = await harness();
+  h.S.learn.progress[WOHNUNG] = word(1);
+  choice(h, WOHNUNG, false);
+  choice(h, WOHNUNG, false);
+  h.startOne(WOHNUNG, "1", "learn");
+  h.app.run.knowNow();
+  h.S.learn.progress[WOHNUNG] = word(1);
+  choice(h, WOHNUNG, false);
+  assert.equal(offered(h), false, '"Уже знаю": the count was 0');
+  choice(h, WOHNUNG, false);
+  h.app.run.close();
+  h.app.shell.route("#words");
+  h.app.words.open(WOHNUNG);
+  h.app.words.relearn(WOHNUNG);
+  assert.equal(h.S.learn.progress[WOHNUNG], undefined);
+  choice(h, WOHNUNG, false);
+  assert.equal(offered(h), false, '"Учить заново": the count was 0');
+  choice(h, WOHNUNG, false);
+  choice(h, WOHNUNG, false);
+  assert.equal(offered(h), true);
+});

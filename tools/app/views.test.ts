@@ -74,7 +74,7 @@ test("home: today's numbers, the queue after waking, learn or done, RANDOM from 
   assert.equal(h.S.learn.progress[due].due, null);
   const v = home(h);
   assert.deepEqual(v.day, day({ ms: 90_000, ex: 7, ok: 5, new: 2, learned: 1 }));
-  assert.deepEqual(v.queue, E.queueSummary(h.S.learn, order, TODAY, trackOf(h)));
+  assert.deepEqual(v.queue, E.queueSummary(h.S.learn, order, TODAY, trackOf(h), h.clock.shifted));
   assert.equal(v.queue.fresh, 9); // 19 words, 10 with progress
   assert.equal(v.queue.active, 1); // the woken word
   assert.equal(v.queue.resting, 9);
@@ -134,7 +134,7 @@ test("done: the queue, RANDOM when anything is learned, the relearn note, the fi
   toDone(h);
   const order = h.app.debug!.order();
   let v = done(h);
-  assert.deepEqual(v.queue, E.queueSummary(h.S.learn, order, TODAY));
+  assert.deepEqual(v.queue, E.queueSummary(h.S.learn, order, TODAY, null, h.clock.shifted));
   assert.equal(v.queue.resting, 7);
   assert.equal(v.random, true); // learned words: the done screen's RANDOM
   assert.equal(v.relearned, false);
@@ -284,7 +284,7 @@ test("statistics: today with accuracy, totals by enabled set, streaks, total tim
   ]);
   assert.equal(v.months.length, 26);
   assert.deepEqual(v.weekdays, ["2024-01-01", null, "2024-01-03", null, "2024-01-05", null, "2024-01-07"]);
-  assert.deepEqual(v.steps, E.queueSummary(h.S.learn, h.app.debug!.order(), TODAY, trackOf(h)).steps);
+  assert.deepEqual(v.steps, E.queueSummary(h.S.learn, h.app.debug!.order(), TODAY, trackOf(h), h.clock.shifted).steps);
   assert.equal(v.steps.length, 6);
   assert.equal(
     v.steps.reduce((a, b) => a + b),

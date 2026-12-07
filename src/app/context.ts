@@ -76,7 +76,7 @@ export interface Ctx {
   catalog: Catalog;
   hub: Hub;
   today(): string; // the day of the ?debug-shiftable clock
-  engineCtx(): EngineCtx; // the engine's context for the learning flow
+  engineCtx(): EngineCtx & { now: number }; // the engine's context for the learning flow, with the clock
   toast(t: Toast): void; // shows a toast (no notification: the command that shows it ends with changed())
   hideToast(): void;
 }

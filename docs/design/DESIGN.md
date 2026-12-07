@@ -1204,17 +1204,23 @@ it off for an hour.
 
 ### 17.1 As built
 
-- **Engine.** `sn` on the word state, `SNOOZE_MS` (one hour), `isPutOff(e, now)`; `isActive(e, now)` is false for a
-  word put off. The context's `now` reaches `next`, `wake`, `randomNext`, `markLearned` (the young word's
-  replacement) and `queueSummary`, so a put-off word counts towards none of `LOW_WATER`, `MAX_ACTIVE` and
-  `REVIEW_ROOM` and is in no level of the queue summary (home and the levels of Statistics). `snooze(state, id, now)`
-  sets `sn` and returns the state before, which `undoWord` puts back. `answer`, `answerSlot`, `randomAnswer`,
-  `markLearned` and the debug `placeAt` remove `sn`.
+- **Engine.** `sn` on the word state, `SNOOZE_MS` (one hour), `isPutOff(e, now)`: `sn > now` and at most `SNOOZE_MS`
+  ahead, so a further `sn` counts as passed. `isActive(e, now)` is false for a word put off. `now` is a required
+  argument of every function that reads `sn`: `next`, `randomNext`, `wake`, `queueSummary`, `isPutOff`, `isActive`,
+  and `markLearned`'s context (the young word's replacement). A put-off word counts towards none of `LOW_WATER`,
+  `MAX_ACTIVE` (rule 1) and `REVIEW_ROOM`, and is in no level of the queue summary (home and the levels of
+  Statistics). `wake` alone still counts it towards `MAX_ACTIVE`, so with due reviews waiting the place goes to a new
+  batch. `snooze(state, id, now)` sets `sn` and returns the state before. `undoWord(state, id, prev, added, onScreen)`
+  puts it back and takes back every word of `added` that is unanswered and not `onScreen`. "Уже знаю" passes its one
+  replacement, the put-off the words introduced right after it. `answer`, `answerSlot`, `randomAnswer`, `markLearned`
+  and the debug `placeAt` remove `sn`.
 - **App.** The count is `wrongRow` in the app's state, moved by `finish` and `sitAnswer` in mode `"learn"` only;
-  `SNOOZE_AFTER` is 3. The run's view has `canSnooze`; `run.snooze()` and `run.undoSnooze()` call `marks.ts`. The
+  `SNOOZE_AFTER` is 3. "Уже знаю" and "Учить заново" set it back to 0. The run's view has `canSnooze`; `run.snooze()`
+  and `run.undoSnooze()` call `marks.ts`, and `run.snooze()` keeps the words its `advance` introduced in the undo. The
   undo also gives back the count, so the next wrong answer offers the button again. When the card was the last active
   one, the run shows the done screen, and the undo brings the card back, as the undo of "Уже знаю" does.
 - **Screen.** "Отложить на час" and "Дальше" share the bottom row of the sheet: "Отложить на час" as wide as its
-  words, "Дальше" the rest. "Дальше" stays the primary button on the right, and Enter goes on. The toast is "Отложено на час" with "Отменить".
-- **Backup.** `sn` is optional; when there, a time (ms, 0 or more).
-- **Simulation.** Nothing puts off, and `make simulate` gives the same output as before.
+  words, "Дальше" the rest. "Дальше" stays the primary button on the right, and Enter goes on. The toast is
+  "Отложено на час" with "Отменить".
+- **Backup.** `sn` is optional; when there, a time (ms, 0 or more). A value far ahead is harmless (the cap above).
+- **Simulation.** Nothing puts off (`now` 0), and `make simulate` gives the same output as before.

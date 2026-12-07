@@ -125,8 +125,9 @@ let stalledDays = 0;
 let reviewsAsked = 0, // the first answer of a review of a learned word (DESIGN 14.3)
   reviewsRight = 0;
 
-const activeCount = () => order.filter((id) => E.isActive(st.progress[id])).length;
-const ctxOf = (day) => ({ order, today: day, rng, track, target: TARGET });
+const activeCount = () => order.filter((id) => E.isActive(st.progress[id], 0)).length;
+// `now` 0: the learner never puts a card off (DESIGN 17), and every `t` stays 0 as before
+const ctxOf = (day) => ({ order, today: day, rng, track, target: TARGET, now: 0 });
 // Whether the learner answers right: a review's first answer (a learned word, not yet graded in this waking) by
 // the memory of DESIGN 14.7, every other answer by the accuracy of its level.
 function answers(id, ex, day) {
@@ -222,7 +223,7 @@ for (let d = 0; d < DAYS; d++) {
     }
     exIdx++;
   }
-  const q = E.queueSummary(st, order, day, track);
+  const q = E.queueSummary(st, order, day, track, 0);
   daily.push({
     day: d + 1,
     done,
