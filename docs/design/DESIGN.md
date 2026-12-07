@@ -155,7 +155,7 @@ Internally a word has a step `s`, its index on its path (6.1). The pure function
 
 - **Feedback sheet.** After every answer a sheet shows right or wrong, the full word with article and plural, the gloss, one example, the speaker button and "Дальше". After a wrong answer it also shows the learner's input against the right one.
 - **"?" button.** Levels 1 to 5a have a "?" button ("не знаю"). It counts as a wrong answer and shows the feedback sheet.
-- **Light bulb.** Every example sentence that has a translation (level 0 card, level 5 gap, feedback sheet, word card) has a light-bulb button. It shows the Russian translation under the sentence and hides it again. It is a hint: it never counts as an answer, never changes the schedule, and is closed at the start of every exercise.
+- **Light bulb.** Every example sentence that has a translation (level 0 card, level 5 gap, feedback sheet, word card) has a light-bulb button. It shows the Russian translation under the sentence and hides it again. It is a hint: it never counts as an answer and never changes the schedule. On the exercises that put a word into a sentence its translation stays open from one exercise to the next once the learner opens it (section 18).
 - **"Уже знаю".** Every exercise screen of a word, levels 0–5a and the card included, has the "Уже знаю" button in the same place: top right, next to the level badge, until the exercise is answered. The card's bottom bar has only "Дальше". The word card in "Слова" has the same action under the same name, "Уже знаю". It marks the word learned at once (6.2), moves straight on to the next exercise and shows a toast with "Отменить", which restores the word and the day's counters.
 
 ## 6. Learning rules
@@ -566,9 +566,9 @@ A word in the middle of 1a or 4a continues under this rule.
 **The hint on step 7.** Step 7 does not name the verb. The learner works out from the German sentence which verb is missing and in which form, as in exercise 5. The light bulb has two stages:
 
 1. The first tap shows the sentence's Russian translation.
-2. The second tap adds the verb's infinitive: the bare German word, with no label, set apart from the translation. It stays with the translation. The bulb is then used up: it is dimmed and has no third state.
+2. The second tap adds the verb's infinitive: the bare German word, with no label, set apart from the translation. It stays with the translation. The bulb is then used up: it is dimmed and has no third state, unless the sentence has a translation: then a third tap closes the translation and switches the translation off (18).
 
-A sentence without a translation shows the infinitive on the first tap. Hints are free: they are no mistake and change nothing in the judging. They start closed with every sentence. The retry after "another word" (below) starts with the translation open, because the note points to it, and the infinitive closed. After the answer, right or wrong, the feedback shows the verb and its gloss.
+A sentence without a translation shows the infinitive on the first tap. Hints are free: they are no mistake and change nothing in the judging. The infinitive starts closed with every sentence; so does the translation, unless the learner has switched it on (18). The retry after "another word" (below) starts with the translation open, because the note points to it, and the infinitive closed. After the answer, right or wrong, the feedback shows the verb and its gloss.
 
 **Another word fits the gap.** A gap can fit several verbs ("Ich \_\_\_ in Berlin."). If what was typed is no form of this verb but a form of another word of the loaded sets, that is no mistake the first time. The app says "another word is meant here — see the hint", opens the translation and lets the learner answer once more. The second answer is judged normally. A wrong form of the right verb stays a mistake ("right verb, wrong form"). Two gaps are judged as a pair. The same holds in reviews and RANDOM.
 
@@ -1224,3 +1224,54 @@ it off for an hour.
   "Отложено на час" with "Отменить".
 - **Backup.** `sn` is optional; when there, a time (ms, 0 or more). A value far ahead is harmless (the cap above).
 - **Simulation.** Nothing puts off (`now` 0), and `make simulate` gives the same output as before.
+
+## 18. The translation stays on
+
+Owner's request of 2026-12-07: in the exercises with a sentence, the Russian translation should be shown at once
+when the learner wants it, and stay so from one exercise to the next, instead of being opened with the light bulb
+every time.
+
+- **The switch is the light bulb's first stage.** Opening the translation on an exercise screen sets the setting
+  `settings.tr = true`; closing it sets `false`. While it is true, every exercise where the learner puts a word into
+  a sentence opens with the sentence's translation shown: the level 5 gap ("Вставьте слово"), step 7 of a verb with
+  forms ("Форма в предложении"), step 7 of a past card, and the same exercises in RANDOM and the drills (owner: "it's
+  just put a correct word in a sentence"). The bulb shows its on state. The level 0 card keeps the old bulb. The setting is stored with the settings (`da1:v2:` and the backup) and survives a restart. Absent means
+  false.
+- **The infinitive hint stays per exercise.** On step 7 the bulb's second stage (the infinitive, 11.2) still starts
+  closed with every sentence and closes the translation-and-infinitive pair back to "translation only" on the next
+  sentence, not to closed. With `tr` true the bulb's first tap on a new sentence shows the infinitive; tapping the
+  used-up bulb closes the translation and sets `tr = false`.
+- **Elsewhere** (the feedback sheet, the word card, the peek) the bulb keeps its old behaviour and does not change
+  `tr`. Sentence cards (15) show their Russian anyway and are not affected.
+- **Still a hint.** It never counts as an answer and never changes the schedule (5). "Another word fits the gap"
+  (11.2) opens the translation as before.
+- **Storage.** `tr` is an optional boolean in `settings`; the backup check (format 2) accepts it, so older backups
+  still import. Settings has no separate row for it: the bulb is the switch.
+
+### 18.1 As built
+
+- **Setting.** `tr?: boolean` in `Settings` (`src/domain/types.ts`), not in `DEFAULT_SETTINGS`: absent until the
+  learner first switches it, then stored as `true` or `false` at once (`c.save("settings")`). `checkBackup` takes `tr`
+  as an optional setting that must be true or false.
+- **Opening.** `build` in `src/app/run.ts` opens the translation of a new exercise's sentence (screens `5` and `fs`,
+  where it has one) while `tr` is true, by adding its key to the open translations (`hints`); `advance` and
+  `startOne` close them before. So learn, RANDOM, `"try"` and step 7 of verbs and past cards all follow the switch.
+  The drills' `forms` topic asks `ft`, which has no sentence: no drill shows one.
+- **Level 5.** `run.gapHint()` is the gap's bulb (`Example` with `switch`): it opens or closes the translation and
+  sets `tr` to match. It works under the sheet, not under the peek, and does nothing for a sentence without a
+  translation.
+- **Step 7.** The translation of a verb's sentence is now an open translation like any other (`hints`, the same key
+  as the sheet's); the exercise keeps only `infOpen`, the infinitive. `run.formsHint()`: translation closed → open,
+  `tr` true; open and the infinitive closed → the infinitive; both open → the translation closes, `tr` false, the
+  infinitive stays. So once the infinitive is out the bulb opens and closes the translation (and `tr`) and is never
+  disabled. Without a translation its one stage is the infinitive, after which it is used up (dimmed, disabled) as
+  before, and `tr` does not change.
+- **"Another word".** `otherWordRetry` opens the translation and closes the infinitive as before; it does not
+  change `tr`.
+- **The bulb's look.** `aria-pressed` is true while the translation is open (without one: while the infinitive is
+  shown). A pressed bulb sits on a soft gold disc (`--gold` mixed to 20%) with its filled glass, everywhere (the card,
+  the sheet and the word card too). The step-7 bulb's name is the next thing it shows: "Перевод предложения", or
+  "Какой глагол" while the translation is open alone, "Подсказки открыты" when used up.
+- **Elsewhere.** `run.hint(key)` (the level-0 card, the sheet; the word card has its own) never touches `tr`. Since
+  the sheet shares the sentence's key, closing the translation on the sheet closes it on the exercise above too; the
+  switch stays.

@@ -89,6 +89,7 @@ export interface Run {
   undoSnooze(): void; // undo-snooze: the toast's button
   sitNext(): void; // sit-next: on from a sitting's slot answered wrong
   hint(key: string): void; // a sentence's translation opens or closes ("<id>:<index>")
+  gapHint(): void; // the bulb of level 5's sentence: its translation and the switch `tr` together (DESIGN 18)
   choose(i: number): void; // choose: an option of the choice (level 1, a sentence card's level 1)
   fchoose(i: number): void; // fchoose: an option of the forms choice
   // level 2 (fillVowel, vblank, clearVowel, checkVowels): a letter key, a blank tapped, Backspace, "check"
@@ -109,7 +110,7 @@ export interface Run {
   // A verb's gaps (submitGaps): `values` one per gap, `from` the gap with the focus (-1: none). Where the focus goes
   // and whether the values stay (not after a retry); null when answered or nothing happened.
   submitGaps(values: readonly string[], from: number): { keep: boolean; focus: number } | null;
-  formsHint(): void; // hint-forms: the next stage of the verb's bulb (openFormsHint)
+  formsHint(): void; // hint-forms: the next stage of the verb's bulb (openFormsHint), and the switch `tr` (DESIGN 18)
   // A sentence card (DESIGN 15.2). Level 2: a tile into the first empty slot, a filled slot tapped gives its tile
   // back, "check" once every tile is placed.
   orderTile(i: number): void;
@@ -139,9 +140,21 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): RunInternal {
   let seq = 0; // exercises built
   let drillTimer = (): void => {}; // cancels the pause after a drill's right answer
 
+  // The sentence a word is put into (level 5, step 7), if the exercise has one.
+  const gapSentence = (ex: Exercise): Sentence | null => (ex.screen === "5" || ex.screen === "fs" ? ex.sentence : null);
+  // A new exercise. One that puts a word into a sentence (level 5, step 7) opens with the sentence's translation
+  // while the switch `tr` is on (DESIGN 18); the open translations were closed before (advance, startOne).
   const build = (id: string, level: ExerciseId, item: DrillItem | null = null): Exercise => {
     seq++;
-    return buildExercise(c, id, level, item);
+    const ex = buildExercise(c, id, level, item);
+    const s = gapSentence(ex);
+    if (S.settings.tr && s?.ru) state.hints.add(`${ex.id}:${s.idx}`);
+    return ex;
+  };
+  // The switch `tr` (DESIGN 18), stored with the settings at once.
+  const setTr = (on: boolean): void => {
+    S.settings.tr = on;
+    c.save("settings");
   };
   // the article exercise has no "I know this", nor has a drill (badge)
   const canKnow = (r: RunState): boolean => !!r.ex && !r.fb && r.mode !== "drill" && r.ex.screen !== "art";
@@ -382,8 +395,9 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): RunInternal {
     const s = ex.sentence;
     const hint = s && c.catalog.translation(ex.id, s.idx);
     if (hint) state.hints.add(`${ex.id}:${s.idx}`);
-    // a verb's sentence: the bulb starts again, with the translation the note points to open
-    if (ex.screen === "fs") ex.hintStage = hint ? 1 : 0;
+    // a verb's sentence: the bulb starts again, with the translation the note points to open; the switch `tr` stays
+    // as it is (the learner did not open it)
+    if (ex.screen === "fs") ex.infOpen = false;
     ex.note = hint ? "ex.otherWord" : "ex.otherWordNoHint";
   }
 
@@ -662,10 +676,23 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): RunInternal {
       sitNext();
       hub.changed();
     },
+    // the bulb of the level-0 card, the sheet and the word card: the translation only, never the switch `tr`
     hint(key) {
       if (state.peek) return; // the bulbs are under the peek's backdrop (Decision 10)
       if (state.hints.has(key)) state.hints.delete(key);
       else state.hints.add(key);
+      hub.changed();
+    },
+    // The bulb of a word's gap (level 5, DESIGN 18): its one stage opens or closes the translation, and the switch
+    // with it. As every bulb it is a hint, also under the sheet.
+    gapHint() {
+      const ex = state.run?.ex;
+      if (state.peek || ex?.screen !== "5" || !ex.sentence.ru) return;
+      const key = `${ex.id}:${ex.sentence.idx}`;
+      const on = !state.hints.has(key);
+      if (on) state.hints.add(key);
+      else state.hints.delete(key);
+      setTr(on);
       hub.changed();
     },
     choose(i) {
@@ -828,13 +855,22 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): RunInternal {
       hub.changed();
       return keep;
     },
-    // The next stage of the verb's bulb (DESIGN 11.2): the translation, then the infinitive; one stage without a
-    // translation. The bulb stays on the sentence under the sheet.
+    // The next stage of the verb's bulb (DESIGN 11.2, 18): the translation (and the switch `tr` on), then the
+    // infinitive; after both, the translation closes (and `tr` off) and opens again (and `tr` on). Without a
+    // translation its one stage is the infinitive. The bulb stays on the sentence under the sheet.
     formsHint() {
       const ex = state.run?.ex;
       if (state.peek || ex?.screen !== "fs" || !ex.sentence) return; // the bulb is under the peek's backdrop
-      const stages = c.catalog.translation(ex.id, ex.sentence.idx) ? 2 : 1;
-      ex.hintStage = Math.min(stages, ex.hintStage + 1);
+      const key = `${ex.id}:${ex.sentence.idx}`;
+      if (!ex.sentence.ru) ex.infOpen = true;
+      else if (!state.hints.has(key)) {
+        state.hints.add(key);
+        setTr(true);
+      } else if (!ex.infOpen) ex.infOpen = true;
+      else {
+        state.hints.delete(key);
+        setTr(false);
+      }
       hub.changed();
     },
   };

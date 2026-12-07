@@ -12,12 +12,11 @@ import { harness } from "../app/harness.ts";
 import {
   accuracyText,
   badgeText,
-  bulbStage,
   calendarNoteText,
   changesText,
   drillName,
   drillTopicText,
-  formsHintLabel,
+  formsBulb,
   gapLabel,
   infinitiveText,
   learnedOf,
@@ -176,25 +175,20 @@ test("the sitting's sheet and the slot prompt as app.js writes them (sittingFeed
   assert.equal(gapLabel(0, 2), "Пропуск 1");
   assert.equal(gapLabel(1, 2), "Пропуск 2");
   assert.equal(gapLabel(0, 1), "Форма глагола");
-  // the verb's bulb: the translation, then the verb, then used up; without a translation the verb at once
-  assert.deepEqual(bulbStage(0, true), { open: 0, used: false });
-  assert.deepEqual(bulbStage(1, true), { open: 1, used: false });
-  assert.deepEqual(bulbStage(2, true), { open: 2, used: true });
-  assert.deepEqual(bulbStage(3, true), { open: 2, used: true });
-  assert.deepEqual(bulbStage(0, false), { open: 0, used: false });
-  assert.deepEqual(bulbStage(1, false), { open: 1, used: true });
-  assert.deepEqual(bulbStage(2, false), { open: 1, used: true });
-  assert.equal(formsHintLabel(0, true), "Перевод предложения");
-  assert.equal(formsHintLabel(1, true), "Какой глагол");
-  assert.equal(formsHintLabel(2, true), "Подсказки открыты");
-  assert.equal(formsHintLabel(0, false), "Какой глагол");
-  assert.equal(formsHintLabel(1, false), "Подсказки открыты");
+  // the verb's bulb (DESIGN 11.2, 18): the translation, then the verb, then a switch of the translation; without a
+  // translation the verb at once, then used up
+  assert.deepEqual(formsBulb(true, false, false), { pressed: false, used: false, label: "Перевод предложения" });
+  assert.deepEqual(formsBulb(true, true, false), { pressed: true, used: false, label: "Какой глагол" });
+  assert.deepEqual(formsBulb(true, true, true), { pressed: true, used: false, label: "Перевод предложения" });
+  assert.deepEqual(formsBulb(true, false, true), { pressed: false, used: false, label: "Перевод предложения" });
+  assert.deepEqual(formsBulb(false, false, false), { pressed: false, used: false, label: "Какой глагол" });
+  assert.deepEqual(formsBulb(false, false, true), { pressed: true, used: true, label: "Подсказки открыты" });
 
   setLang("en");
   assert.equal(sheetHeadText("sit.right"), "Every form right!");
   assert.equal(sheetNoteText({ code: "sit.again" }), t("sit.again"));
   assert.equal(gapLabel(1, 2), "Gap 2");
-  assert.equal(formsHintLabel(0, true), "Translation of the sentence");
+  assert.equal(formsBulb(true, false, false).label, "Translation of the sentence");
 });
 
 test("the marker of a regular or a vowel-change verb after its infinitive (wordHead)", async () => {

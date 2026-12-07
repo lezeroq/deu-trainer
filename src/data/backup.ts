@@ -10,7 +10,7 @@ import { APP_ID, DEFAULT_SETTINGS, FORMAT } from "./store.ts";
 type Obj = Record<string, unknown>;
 
 const TOP_KEYS = ["app", "format", "exported", "settings", "learn", "days", "drills", "sets"];
-const SETTING_KEYS = [...Object.keys(DEFAULT_SETTINGS), "groupsOff", "retention"];
+const SETTING_KEYS = [...Object.keys(DEFAULT_SETTINGS), "groupsOff", "retention", "tr"];
 const WORD_KEYS = ["s", "f", "at", "p", "iv", "due", "clean", "n", "w", "t"];
 const DAY_KEYS = ["ms", "ex", "ok", "new", "learned", "reviewed"];
 const DRILL_KEYS = ["n", "w", "d", "x"];
@@ -125,7 +125,7 @@ export function checkBackup(obj: unknown, builtinSets: readonly string[]): strin
     for (const k of unknownKeys(s, SETTING_KEYS)) bad(`unknown setting ${k}`);
     if ("lang" in s && !Object.hasOwn(LANGS, s.lang as PropertyKey)) bad(`unknown language ${String(s.lang)}`);
     if ("theme" in s && !THEMES.includes(s.theme as string)) bad(`unknown theme ${String(s.theme)}`);
-    for (const k of ["articles", "autoplay"]) if (k in s && typeof s[k] !== "boolean") bad(`${k} is not true/false`);
+    for (const k of ["articles", "autoplay", "tr"]) if (k in s && typeof s[k] !== "boolean") bad(`${k} is not true/false`);
     if ("retention" in s && !TARGETS.includes(s.retention as number)) bad(`unknown retention ${String(s.retention)}`);
     if ("sets" in s) {
       if (!isObj(s.sets)) bad("sets is not an object");
