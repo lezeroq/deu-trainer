@@ -155,7 +155,7 @@ Internally a word has a step `s`, its index on its path (6.1). The pure function
 
 - **Feedback sheet.** After every answer a sheet shows right or wrong, the full word with article and plural, the gloss, one example, the speaker button and "Дальше". After a wrong answer it also shows the learner's input against the right one.
 - **"?" button.** Levels 1 to 5a have a "?" button ("не знаю"). It counts as a wrong answer and shows the feedback sheet.
-- **Light bulb.** Every example sentence that has a translation (level 0 card, level 5 gap, feedback sheet, word card) has a light-bulb button. It shows the Russian translation under the sentence and hides it again. It is a hint: it never counts as an answer, never changes the schedule, and is closed at the start of every exercise.
+- **Light bulb.** Every example sentence that has a translation (level 0 card, level 5 gap, feedback sheet, word card) has a light-bulb button. It shows the Russian translation under the sentence and hides it again. It is a hint: it never counts as an answer and never changes the schedule. On exercise screens its translation stays open from one exercise to the next once the learner opens it (section 18).
 - **"Уже знаю".** Every exercise screen of a word, levels 0–5a and the card included, has the "Уже знаю" button in the same place: top right, next to the level badge, until the exercise is answered. The card's bottom bar has only "Дальше". The word card in "Слова" has the same action under the same name, "Уже знаю". It marks the word learned at once (6.2), moves straight on to the next exercise and shows a toast with "Отменить", which restores the word and the day's counters.
 
 ## 6. Learning rules
@@ -1224,3 +1224,26 @@ it off for an hour.
   "Отложено на час" with "Отменить".
 - **Backup.** `sn` is optional; when there, a time (ms, 0 or more). A value far ahead is harmless (the cap above).
 - **Simulation.** Nothing puts off (`now` 0), and `make simulate` gives the same output as before.
+
+## 18. The translation stays on
+
+Owner's request of 2026-12-07: in the exercises with a sentence, the Russian translation should be shown at once
+when the learner wants it, and stay so from one exercise to the next, instead of being opened with the light bulb
+every time.
+
+- **The switch is the light bulb's first stage.** Opening the translation on an exercise screen sets the setting
+  `settings.tr = true`; closing it sets `false`. While it is true, every example sentence with a translation on an
+  exercise screen opens with its translation shown: the level 0 card, the level 5 gap, step 7 of a verb with forms
+  ("Форма в предложении"), step 7 of a past card, and the same screens in RANDOM and the drills. The bulb shows its
+  on state. The setting is stored with the settings (`da1:v2:` and the backup) and survives a restart. Absent means
+  false.
+- **The infinitive hint stays per exercise.** On step 7 the bulb's second stage (the infinitive, 11.2) still starts
+  closed with every sentence and closes the translation-and-infinitive pair back to "translation only" on the next
+  sentence, not to closed. With `tr` true the bulb's first tap on a new sentence shows the infinitive; tapping the
+  used-up bulb closes the translation and sets `tr = false`.
+- **Elsewhere** (the feedback sheet, the word card, the peek) the bulb keeps its old behaviour and does not change
+  `tr`. Sentence cards (15) show their Russian anyway and are not affected.
+- **Still a hint.** It never counts as an answer and never changes the schedule (5). "Another word fits the gap"
+  (11.2) opens the translation as before.
+- **Storage.** `tr` is an optional boolean in `settings`; the backup check (format 2) accepts it, so older backups
+  still import. Settings has no separate row for it: the bulb is the switch.
