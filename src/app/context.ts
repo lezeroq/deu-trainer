@@ -41,8 +41,7 @@ export type Tab = "learn" | "words" | "stats" | "settings" | "sets" | "drills";
 // button's check, or the banner's taking of a version, runs;
 // `voice` a German voice is there (the speak buttons); `run` the learning run on the screen; `hints` the example
 // sentences whose translation is open ("<id>:<index>"), closed with every exercise; `undo` the last "I know this",
-// "Learn again" or "Put off for an hour", until the next answer; `wrongRow` word id -> its wrong answers in a row in
-// the learning run (DESIGN 17; in memory only, from 0 at the start); `lastSentence` word id -> the index of the gap
+// "Learn again" or "Put off for an hour", until the next answer; `lastSentence` word id -> the index of the gap
 // sentence shown last; `lastBlanks` sentence card id -> the words blanked last time at its level 3 (in memory only:
 // other words next time); `calSel` the day picked in the statistics' calendar (it stays picked across routes); `wordId`
 // the word whose card is open on Words (it stays open across routes); `words` the list's filter, search and length;
@@ -63,7 +62,6 @@ export interface AppState {
   run: RunState | null;
   hints: Set<string>;
   undo: Undo | null;
-  wrongRow: Map<string, number>;
   lastSentence: Map<string, number>;
   lastBlanks: Map<string, number[]>;
   calSel: string | null;

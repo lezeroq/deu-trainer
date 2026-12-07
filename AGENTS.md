@@ -176,8 +176,9 @@ make format     # black, isort, eslint --fix, prettier
   `finish()` / `sitAnswer()` to `drillAnswer()`: the item's record (`drills`, a fourth stored part, optional in the
   backup) and the day's statistics, never `learn` (no tick, no `n`/`w`, no queue).
 - Put off for an hour (DESIGN 17): a word with `sn > now` is out of the queue. Count active, young or review-stage
-  words only through `engine.isActive(e, now)` with the clock (the context's `now`), never by `due === null` alone. The
-  count of wrong answers in a row (`wrongRow`) lives in memory and moves only in mode `"learn"`.
+  words only through `engine.isActive(e, now)` with the clock (the context's `now`), never by `due === null` alone. A
+  card's last seven answers (`wr`, optional in its stored state, `engine.noteAnswer`) move only in mode `"learn"`,
+  never with the level-0 card, and nothing of the schedule reads them.
 - The translation stays on (DESIGN 18): `settings.tr` (optional) is changed only by the bulb of a sentence a word is
   put into (`run.gapHint` on level 5, `run.formsHint` on step 7); `run.hint` (the card, the sheet) never touches it.
   A new exercise opens its sentence's translation in `build` (`src/app/run.ts`), for every mode.

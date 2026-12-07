@@ -60,7 +60,6 @@ export function createApp(deps: AppDeps): App {
     run: null,
     hints: new Set(),
     undo: null,
-    wrongRow: new Map(),
     lastSentence: new Map(),
     lastBlanks: new Map(),
     calSel: null,

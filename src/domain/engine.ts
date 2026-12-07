@@ -76,6 +76,8 @@ export const REVIEW = 5; // the review stage (exercises 5 and 5a)
 export const BIT_GAP = 1; // review stage: exercise 5 passed
 export const BIT_RECALL = 2; // review stage: exercise 5a passed
 export const SNOOZE_MS = 3_600_000; // how long a card put off is out of the queue (DESIGN 17): an hour
+export const SNOOZE_AFTER = 3; // wrong answers of the card's last SNOOZE_WINDOW before it may be put off (DESIGN 17)
+export const SNOOZE_WINDOW = 7; // the card's last judged answers that `wr` keeps (DESIGN 17)
 
 export const FORMS_DROP = 3; // mistakes (over the sittings of a step, or at step 7) that move a forms word down
 export const FORMS_NEED = 1; // right answers at step 7 that make a forms word learned (owner, 2026-12-02)
@@ -297,6 +299,26 @@ export const isActive = (e: WordState | null | undefined, now: number): boolean 
 export const isResting = (e: WordState | null | undefined, today: string): boolean => !!e && !!e.due && e.due > today; // hidden until its day
 export const isDue = (e: WordState | null | undefined, today: string): boolean => !!e && !!e.due && e.due <= today; // its day has come, waiting to wake
 export const isLearned = (e: WordState | null | undefined): boolean => !!e && e.iv >= 1;
+
+// The card's last SNOOZE_WINDOW judged answers (DESIGN 17): `wr`, bit 0 the latest, 1 for wrong; absent is 0.
+const WR_MASK = (1 << SNOOZE_WINDOW) - 1;
+// `wr` after one more judged answer: shifted, the answer in bit 0, older ones beyond the window dropped.
+export const shiftWrong = (wr: number, wrong: boolean): number => ((wr << 1) | (wrong ? 1 : 0)) & WR_MASK;
+// The wrong answers among the card's last SNOOZE_WINDOW (the ones of `wr`).
+export function wrongOfLast(wr: number | undefined): number {
+  let n = 0;
+  for (let x = (wr ?? 0) & WR_MASK; x; x &= x - 1) n++;
+  return n;
+}
+// Whether the card may be put off: SNOOZE_AFTER or more wrong of its last SNOOZE_WINDOW answers.
+export const mayPutOff = (e: WordState | null | undefined): boolean => wrongOfLast(e?.wr) >= SNOOZE_AFTER;
+// One judged answer of the learning run into the card's `wr` (the app calls it: only mode "learn", never the level-0
+// card). Read by nothing of the schedule. Stored absent when 0. Changes `e`.
+export function noteAnswer(e: WordState, wrong: boolean): void {
+  const wr = shiftWrong(e.wr ?? 0, wrong);
+  if (wr) e.wr = wr;
+  else delete e.wr;
+}
 
 // A resting word whose day has come re-enters the queue at the review stage, before everything else
 // (at = 0). Waking is gradual: only while fewer than REVIEW_ROOM review-stage words are active, the earliest
@@ -640,7 +662,8 @@ export function randomAnswer(
 // A young word of the queue (introduced, steps 0–2, never learned) marked as known gives its place to the next
 // new word in learning order at once, at step 0 and due now, when new words are left and the queue has room by
 // the rule of next() (DESIGN 6.2). `ctx.order` is needed for that; without it no word replaces.
-// `ctx.rng` spreads the rest (fuzz) and `ctx.target` sets it, as for any rest. A mark ends a put-off (DESIGN 17).
+// `ctx.rng` spreads the rest (fuzz) and `ctx.target` sets it, as for any rest. A mark ends a put-off and clears the
+// last answers `wr` (DESIGN 17).
 // Returns { prev, counted, added }: the previous entry (null if the word was new) for undoWord(), whether it
 // counts as a newly learned word in the statistics (not if it was already learned), and the id of the word
 // introduced in its place (or null).
@@ -656,6 +679,7 @@ export function markLearned(
   const e = old || fresh(st.tick);
   Object.assign(e, { s: reviewOf(track), p: 0, f: 0, clean: true });
   delete e.sn;
+  delete e.wr;
   remember(e, FS.first("easy"), today);
   rest(e, today, ctx);
   st.progress[id] = e;
@@ -670,14 +694,15 @@ export function markLearned(
   return { prev, counted: !isLearned(prev), added };
 }
 
-// Put off for an hour (DESIGN 17): the word is out of the queue until `now` + SNOOZE_MS; nothing else changes (no
-// answer, no tick, no memory state). Returns its state before, for undoWord(); null for a word without progress,
-// which is left as it is.
+// Put off for an hour (DESIGN 17): the word is out of the queue until `now` + SNOOZE_MS, and its last answers (`wr`)
+// start afresh; nothing else changes (no answer, no tick, no memory state). Returns its state before, for
+// undoWord(), which gives `wr` back too; null for a word without progress, which is left as it is.
 export function snooze(st: Learn, id: string, now: number): WordState | null {
   const e = st.progress[id];
   if (!e) return null;
   const prev = { ...e };
   e.sn = now + SNOOZE_MS;
+  delete e.wr;
   return prev;
 }
 
