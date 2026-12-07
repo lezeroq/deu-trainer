@@ -316,4 +316,11 @@ export const EN: Strings = {
   "pos.sentence": "sentence",
   quoted: "“{text}”",
   "card.know.noteSentence": "The sentence counts as learned at once.",
+  "ex.past.pret": "{inf} → Präteritum",
+  "ex.past.perf": "{inf} → Perfekt",
+  "forms.pret": "Präteritum",
+  "forms.perfekt": "Perfekt",
+  "forms.pretOf": "({inf}, Prät.)",
+  "card.past": "Past",
+  "pos.past": "past tense",
 };

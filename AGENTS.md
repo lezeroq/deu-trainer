@@ -28,11 +28,11 @@ The lead reviews every result before it goes live and sends it back to the same 
 
 | Path                                                    | What it is                                                                                                       |
 | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `src/domain/engine.ts`                                  | Learning rules (DESIGN 6, 11.2, 14, 15): word state, the paths (`TRACKS`), sittings, next exercise, RANDOM. Pure |
+| `src/domain/engine.ts`                                  | Learning rules (DESIGN 6, 11.2, 14–16): word state, the paths (`TRACKS`), sittings, next exercise, RANDOM. Pure  |
 | `src/domain/fsrs.ts`                                    | The review schedule's memory model (DESIGN 14.1): a port of the FSRS 6 formulas of py-fsrs (MIT). Pure           |
 | `src/domain/exercises.ts`                               | Building exercises (choice, vowels, tiles, gap, `art`, sentence cards) and judging answers, the spelling check   |
 | `src/domain/types.ts`                                   | Types of the stored data (`learn`, `days`, `settings`, `drills`), of a checked set file and of a word            |
-| `src/domain/forms.ts`                                   | Verbs with forms (DESIGN 11): table of forms and the regular pattern, step-7 sentences, tapped-word lookup. Pure |
+| `src/domain/forms.ts`                                   | Verbs with forms (DESIGN 11) and past cards (16): tables, regular patterns, step-7 sentences, word lookup. Pure  |
 | `src/domain/drills.ts`                                  | Drills by topic (DESIGN 12): the topic registry, items of a topic, what is asked next, the record update. Pure   |
 | `src/domain/stats.ts`                                   | Per-day statistics, streaks, calendar grid. Pure                                                                 |
 | `src/domain/sets.ts`                                    | Word sets (DESIGN 10): set file check, learning order, what changed, links. Pure                                 |
@@ -51,7 +51,7 @@ The lead reviews every result before it goes live and sends it back to the same 
 | `src/i18n/i18n.ts`                                      | The interface languages (`LANGS`), `t`/`tn` with the keys as a type, number, day and duration formats            |
 | `src/app/app.ts`, `context.ts`, `ports.ts`              | `createApp` over data and the ports (clocks, timers, speech, updates, `?debug` shift); the shared state          |
 | `src/app/observable.ts`, `codes.ts`                     | Stores over one change signal (every command ends with `changed()`); the codes the app returns (i18n keys)       |
-| `src/app/catalog.ts`                                    | The loaded sets and words: order, lookups, example sentences and their translations, switching a set             |
+| `src/app/catalog.ts`                                    | The loaded sets and words: order, lookups, sentences and translations, past and present cards, switching a set   |
 | `src/app/shell.ts`, `time.ts`                           | Tabs and routing, toast, first-start window, update banner and check; time tracking                              |
 | `src/app/run.ts`, `exercise.ts`, `feedback.ts`          | The run (learn, RANDOM, drill, try) and its answers; building exercises; the badge and the sheet                 |
 | `src/app/marks.ts`                                      | "I know this" and "Learn again" with their undo                                                                  |
@@ -95,7 +95,7 @@ The lead reviews every result before it goes live and sends it back to the same 
 | `tools/verbs_pdf.mjs`                                   | A printable list (PDF) of the verbs of a set file, classified as the app does                                    |
 | `tools/serve.py`                                        | Serves a build on the local network with no-cache answers (the owner's phone check, port 8795)                   |
 | `tools/fsrs_vectors.py`                                 | Test vectors of the reference FSRS (py-fsrs) for `fsrs.ts`; needs the package, so not part of `make check`       |
-| `tools/fixtures/`                                       | Stored progress, a synthetic learner backup (format 2), a sample set, verbs with forms, sentence cards, FSRS     |
+| `tools/fixtures/`                                       | Stored progress, a learner backup (format 2), a sample set, verbs with forms, sentence and past cards, FSRS      |
 | `sets/`                                                 | The owner's own set files (`docs/SET_FORMAT.md`), served at `/deu-trainer/sets/`                                 |
 | `data/words.json`                                       | The word list: hand-maintained source data (ids, word, pos, `set`, article, plural, frequency, rank)             |
 | `data/glosses.json`, `data/conj.json`                   | Russian gloss of every word; present tense of the built-in verbs                                                 |
@@ -151,6 +151,15 @@ make format     # black, isort, eslint --fix, prettier
   follows exactly the rules of DESIGN 6. A forms word keeps the stored shape: `s` goes up to 7 and `p` counts the
   right answers of step 7. The e2e test reaches every step with `da1.setLevel(id, step, p)` and repeats a
   sitting with `da1.again(id)`.
+- Past cards (DESIGN 16): `pos: "past"` alone makes a past card (never a set id, a group or a word id), and `isPast`
+  is asked before anything else. `track(id)` is "past" (irregular Präteritum slots, `forms.pretIrregularSlots`:
+  steps 0–7, exercises `0`, `pc`, `pp`, `pt`, `pf`, `fc`, `ft`, `fs`) or "pastRegular" (steps 0–4 and 7). The
+  catalog keeps `pret`, `aux`, `pp` and `wrong` on the word, `of` as the present card's key, infinitive and gloss
+  (shown also when that card is off), and derives `forms` (`forms.pastWordForms`); the Perfekt is never stored.
+  Levels 1–2 draw on the choice screen (`screen` "1"), 3–4 on 5a's (`exercise.PAST_LEVELS`), judged by
+  `forms.judgeForm`; the sittings and step 7 read `pret` for `conj`. The lookup takes a past card's Präteritum and
+  participle, never its helper. A past card keeps a forms word's stored shape. The e2e test uses
+  `tools/fixtures/past-set.json`.
 - Sentence cards (DESIGN 15): `pos: "sentence"` alone makes a word a sentence card (never a set id, a group or a
   word id). `track(id)` is "sentence" (steps 0–5, exercises `0`, `sc`, `so`, `sg`, `sh`, then `sw` at step 5 and in
   every review); its level is `levelOf("sentence", s)`, as for any word. The catalog drops its `a`, `pl`, `fem`,
@@ -160,11 +169,11 @@ make format     # black, isort, eslint --fix, prettier
   right, and the sheet marks those words. The e2e test reaches every step with `da1.setLevel(id, step)`.
 - Drills (DESIGN 12): a topic is one entry of `TOPICS` in `src/domain/drills.ts` (`id`, `items(words, progress)`,
   `exercise(item)`) plus its name `drill.<id>` in `src/i18n/`; no other code names a topic id. Topics: `articles`
-  (learned nouns with an article, exercise `art`) and `forms` (every slot of a learned verb with `conj`, `ft`). The
-  drill run (mode `"drill"` in `src/app/run.ts`) builds whatever exercise `exercise(item)` names with
-  `buildExercise(id, ex, item)`, and its answers go through `finish()` / `sitAnswer()` to `drillAnswer()`: the
-  item's record (`drills`, a fourth stored part, optional in the backup) and the day's statistics, never `learn`
-  (no tick, no `n`/`w`, no queue).
+  (learned nouns with an article, exercise `art`) and `forms` (every slot of a learned verb with `conj`, and every
+  Präteritum slot of a learned past card, `ft`). The drill run (mode `"drill"` in `src/app/run.ts`) builds
+  whatever exercise `exercise(item)` names with `buildExercise(id, ex, item)`, and its answers go through
+  `finish()` / `sitAnswer()` to `drillAnswer()`: the item's record (`drills`, a fourth stored part, optional in the
+  backup) and the day's statistics, never `learn` (no tick, no `n`/`w`, no queue).
 - Levels (DESIGN 5): the learner only ever sees levels 0–5 with letters for optional ones (5a, a verb's 1a and
   4a), counted in six buckets. Show a word's level only through `engine.levelOf(track, s)`; never print the
   internal step `s` or a counter (right sentences, mistakes) on a learner's screen.

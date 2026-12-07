@@ -309,7 +309,8 @@ export function checkSet(obj: unknown): SetCheck {
       // a past card (DESIGN 16.1): its `conj`, if any, is ignored; `of` is checked once every word is read
       const fields = pastFields(x, word);
       if ("code" in fields) return bad({ ...fields, n, word });
-      Object.assign(w, fields);
+      // `w` is the Präteritum of er as `pret` holds it, spaces collapsed (the head line shows it)
+      Object.assign(w, fields, { w: fields.pret.er });
       pastCards.push({ n, word, of: fields.of });
       const odd = w.ex.filter((e) => {
         const marks = marksOf(e[0]);

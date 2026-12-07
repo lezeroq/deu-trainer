@@ -108,6 +108,29 @@ class PastCard(unittest.TestCase):
         self.assertFalse(c.token_ok("kamst", False), "a past form is no word of the set for the other words")
         self.assertTrue(c.token_ok("kamst", False, c.words["kommen-past"].tokens()))
 
+    def test_every_tense_and_person_needs_a_sentence(self) -> None:
+        c = checker()
+        word = c.words["kommen-past"]
+        # no Perfekt of ihr: the totals pass, the missing person does not
+        no_ihr = [e for e in GOOD if "eid]]" not in e[0]]
+        no_ihr += [
+            ["Er [[ist]] gestern [[gekommen]].", "Он пришёл вчера."],
+            ["Du [[bist]] zu früh [[gekommen]].", "Ты пришёл слишком рано."],
+        ]
+        problems, _ = check_word(c, word, no_ihr)
+        self.assertEqual(problems, ["kommen-past: no sentence for perf ihr"])
+        # a form two persons share counts for both: "Ich kam" alone covers ich and er
+        kam = {"Ich [[kam]] gestern spät nach Hause.", "Er [[kam]] mit dem Zug."}
+        kam |= {"Am Montag [[kam]] der Brief.", "Meine Mutter [[kam]] aus Polen."}
+        only_ich = [e for e in GOOD if e[0] not in kam or e[0].startswith("Ich")]
+        only_ich += [
+            ["Du [[kamst]] spät.", "Ты пришёл поздно."],
+            ["Wir [[kamen]] spät.", "Мы пришли поздно."],
+            ["Ihr [[kamt]] spät.", "Вы пришли поздно."],
+        ]
+        problems, _ = check_word(c, word, only_ich)
+        self.assertEqual(problems, [])
+
     def test_a_bad_card(self) -> None:
         c = checker()
         word = c.words["kommen-past"]

@@ -5,6 +5,7 @@
 import * as E from "../domain/engine.ts";
 import type { Track } from "../domain/engine.ts";
 import * as X from "../domain/exercises.ts";
+import * as F from "../domain/forms.ts";
 import type { Title, Word, WordState } from "../domain/types.ts";
 import type { Sentence } from "./catalog.ts";
 import type { Ctx } from "./context.ts";
@@ -38,9 +39,11 @@ export interface WordRow {
 
 // The word's card: `group` only when its set has more than one; `relearn` "Learn again" is offered (the word has
 // progress); `debug` (?debug) the level buttons and whether a noun's article exercise can be tried; `hints` the
-// sentences whose translation is open ("<id>:<index>", run.hint opens and closes them).
+// sentences whose translation is open ("<id>:<index>", run.hint opens and closes them); `past` a present card's
+// past card with its head line (DESIGN 16.4; a past card's present card is its word's `of`).
 export interface WordCard {
   word: Word;
+  past: { id: string; head: string } | null;
   dots: Dots;
   status: Status;
   set: { id: string; title: Title };
@@ -69,6 +72,7 @@ export interface Words {
   search(term: string): void; // the search field's text (ui debounces it)
   more(): void; // words-more
   open(id: string): void; // open-word: a row of the list
+  openLinked(id: string): void; // open-linked: a past card's present card, or a present card's past card
   close(): void; // close-word: the card's back button
   markKnown(id: string): void; // know: the card's "I know this"
   relearn(id: string): void; // relearn: the card's "Learn again"
@@ -95,13 +99,15 @@ export function statusOf(e: WordState | undefined, track: Track, today: string):
   return { kind: "learning", level, learned: e.iv >= 1 && e.s >= E.reviewOf(track) };
 }
 
-// wordMatches: the filter by state, then the term in the German word (umlauts may be spelled out) or the gloss.
+// wordMatches: the filter by state, then the term in the German word (umlauts may be spelled out; a past card's head
+// line, both forms) or the gloss.
 function wordMatches(e: WordState | undefined, w: Word, term: string, filter: Filter): boolean {
   if (filter === "new" && e) return false;
   if (filter === "learning" && !(e && e.iv === 0)) return false;
   if (filter === "learned" && !(e && e.iv >= 1)) return false;
   if (!term) return true;
-  return X.fold(w.w).includes(X.fold(term)) || w.ru.toLowerCase().includes(term.toLowerCase());
+  const de = F.isPast(w) ? F.pastHead(w) : w.w;
+  return X.fold(de).includes(X.fold(term)) || w.ru.toLowerCase().includes(term.toLowerCase());
 }
 
 // viewWords: the card of `wordId` while it is a word of the loaded sets, else the list.
@@ -137,8 +143,10 @@ export function createWords(c: Ctx, run: Pick<Run, "undoKnown">): Words {
     const track = catalog.trackOf(w.id);
     const entry = catalog.setById(w.set)!; // the word's set is loaded
     const group = catalog.groupOf(w);
+    const past = catalog.pastOf(w.id);
     return {
       word: w,
+      past: past ? { id: past.id, head: F.pastHead(past) } : null,
       dots: dotsOf(e, track),
       status: statusOf(e, track, c.today()),
       set: { id: entry.id, title: entry.title },
@@ -190,6 +198,15 @@ export function createWords(c: Ctx, run: Pick<Run, "undoKnown">): Words {
     },
     open(id) {
       if (!listShown() || !shown(id)) return; // a row of the list on the screen
+      state.hints = new Set();
+      state.wordId = id;
+      hub.changed();
+    },
+    // The page of the word a card links to: from a past card its present card, from a present card its past card,
+    // also when that word is in a group or set that is off (DESIGN 16.4). Back goes to the list.
+    openLinked(id) {
+      const w = state.wordId ? cardWord(c) : undefined;
+      if (!w || !cardShown(c, w.id) || (w.of?.id !== id && catalog.pastOf(w.id)?.id !== id)) return;
       state.hints = new Set();
       state.wordId = id;
       hub.changed();

@@ -335,6 +335,15 @@ export const RU = {
   "pos.sentence": "предложение",
   quoted: "«{text}»",
   "card.know.noteSentence": "Предложение сразу станет выученным.",
+  // past cards (DESIGN 16): levels 1–4 name the infinitive and the tense; the table's heading and its Perfekt row;
+  // the person asked in a sitting or a drill; the present card's line to its past card; the part of speech
+  "ex.past.pret": "{inf} → Präteritum",
+  "ex.past.perf": "{inf} → Perfekt",
+  "forms.pret": "Präteritum",
+  "forms.perfekt": "Perfekt",
+  "forms.pretOf": "({inf}, Prät.)",
+  "card.past": "Прошедшее",
+  "pos.past": "прошедшее время",
 } satisfies Record<string, string | Plural>;
 
 // A key of the interface text.

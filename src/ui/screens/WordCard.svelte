@@ -2,21 +2,23 @@
   // The word's card in Words (app.js's viewWordCard, DESIGN 7): back to the list, the word with its gloss and table
   // of forms, its status, set, group and frequency, "I know this" and "Learn again", every example with its speak
   // button and light bulb (a sentence card has none, DESIGN 15.2), and with ?debug the level buttons and a noun's
-  // article exercise to try.
+  // article exercise to try. A past card's infinitive opens its present card's page, a present card's line
+  // "Прошедшее: kam · ist gekommen" its past card's (DESIGN 16.4).
   import type { At } from "../../app/peek.ts";
   import type { WordCard as CardView } from "../../app/words.ts";
   import * as X from "../../domain/exercises.ts";
   import { dropFocus } from "../actions/focus.ts";
-  import { closeWord } from "../actions/nav.ts";
+  import { closeWord, toTop } from "../actions/nav.ts";
   import { useUi } from "../context.ts";
   import { t } from "../i18n.svelte.ts";
   import Dots from "../parts/Dots.svelte";
   import Example from "../parts/Example.svelte";
   import FormsTable, { tableOf } from "../parts/FormsTable.svelte";
   import FreqBar from "../parts/FreqBar.svelte";
+  import PresentOf from "../parts/PresentOf.svelte";
   import Icon from "../parts/Icon.svelte";
   import WordHead from "../parts/WordHead.svelte";
-  import { posText, statusText, titleOf } from "../text.ts";
+  import { headParts, posText, statusText, titleOf } from "../text.ts";
 
   interface Props {
     card: CardView;
@@ -37,6 +39,12 @@
     cmd();
     dropFocus();
   }
+  // a linked word's page shows from its top; the focus goes with the page drawn anew
+  function openLinked(id: string): void {
+    app.words.openLinked(id);
+    dropFocus();
+    toTop();
+  }
 </script>
 
 <div class="subhead">
@@ -47,7 +55,20 @@
 <section class="card wcard">
   <WordHead word={card.word} big reg voice={$shell.voice} />
   <p class="gloss">{card.word.ru}</p>
+  <PresentOf word={card.word} open={openLinked} />
   {#if tableOf(card.word)}<FormsTable word={card.word} only={tableOf(card.word)?.only} />{/if}
+  {#if card.past}<button
+      type="button"
+      class="linked"
+      data-act="open-linked"
+      data-id={card.past.id}
+      onclick={() => card.past && openLinked(card.past.id)}
+    >
+      {t("card.past")}:
+      <b lang="de">
+        {#each headParts(card.past.head) as p, k (k)}{k ? " " : ""}<span class="wpart">{p}</span>{/each}
+      </b>
+    </button>{/if}
   <dl class="facts">
     <dt>{t("card.status")}</dt>
     <dd><Dots dots={card.dots} /> {statusText(card.status)}</dd>

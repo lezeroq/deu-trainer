@@ -9,6 +9,7 @@
   import { SvelteMap } from "svelte/reactivity";
   import type { Filter } from "../../app/words.ts";
   import * as X from "../../domain/exercises.ts";
+  import * as F from "../../domain/forms.ts";
   import { SEARCH_MS, debounce } from "../actions/debounce.ts";
   import { dropFocus } from "../actions/focus.ts";
   import { openWord } from "../actions/nav.ts";
@@ -19,6 +20,7 @@
   import Dots from "../parts/Dots.svelte";
   import FreqBar from "../parts/FreqBar.svelte";
   import Icon from "../parts/Icon.svelte";
+  import { headParts } from "../text.ts";
   import WordCard from "./WordCard.svelte";
 
   const { app } = useUi();
@@ -129,9 +131,13 @@
               onclick={() => openWord(app, row.word.id)}
             >
               <span class="wmain">
-                <span class="wde-s" lang="de">{X.withArticle(row.word)}</span><span
-                  class="wru{X.isSentence(row.word) ? ' whole' : ''}"
-                >
+                <span class="wde-s" lang="de">
+                  {#if F.isPast(row.word)}{#each headParts(F.pastHead(row.word)) as p, k (k)}{k ? " " : ""}<span
+                        class="wpart"
+                      >
+                        {p}
+                      </span>{/each}{:else}{X.withArticle(row.word)}{/if}
+                </span><span class="wru{X.isSentence(row.word) ? ' whole' : ''}">
                   {row.word.ru}
                 </span>
               </span>

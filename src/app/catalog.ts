@@ -76,6 +76,7 @@ export interface Catalog {
   enabledSets(): SetEntry[];
   groupOf(w: Word): SetGroup | undefined;
   trackOf(id: string): Track;
+  pastOf(id: string): Word | undefined; // the past card of a present card (DESIGN 16.4)
   translation(id: string, idx: number): string | null;
   countWords(words: readonly Word[]): Counts;
   setCounts(entry: SetEntry): Counts;
@@ -108,6 +109,7 @@ export function createCatalog(c: {
 }): Catalog {
   const { S, save } = c;
   const byId = new Map<string, Word>(); // "<set>:<word>" -> word
+  const pastBy = new Map<string, Word>(); // a present card's progress key -> its past card
   const idx = new Map<string, number>();
   const sameGloss = new Map<string, Word[]>(); // gloss -> words
 
@@ -129,11 +131,13 @@ export function createCatalog(c: {
   const wordOn = (w: Word): boolean => groupOn(w.set, w.group) && setOn(setById(w.set)!);
   const enabledSets = (): SetEntry[] => cat.sets.filter((x) => x.set && setOn(x));
   const groupOf = (w: Word): SetGroup | undefined => setById(w.set)?.set?.groups.find((g) => g.id === w.group);
-  // The path of a word in the engine: a sentence card (`pos` "sentence", DESIGN 15) is "sentence"; a word with
-  // `conj` is "forms" when some of its forms are irregular (they get the sittings), "formsRegular" when none is
-  // (DESIGN 11.2); every other word is "word". A sentence card has no conj (rebuild).
+  // The path of a word in the engine: a past card (`pos` "past", DESIGN 16) is "past" when some of its Präteritum
+  // forms are irregular (they get the sittings), "pastRegular" when none is (16.2); a sentence card (`pos`
+  // "sentence", DESIGN 15) is "sentence"; a word with `conj` is "forms" when some of its forms are irregular,
+  // "formsRegular" when none is (DESIGN 11.2); every other word is "word". A sentence or past card has no conj.
   const trackOf = (id: string): Track => {
     const w = byId.get(id);
+    if (w && F.isPast(w)) return w.irr.length ? "past" : "pastRegular";
     if (w && X.isSentence(w)) return "sentence";
     return !F.isFormsWord(w) ? "word" : w.irr.length ? "forms" : "formsRegular";
   };
@@ -146,31 +150,42 @@ export function createCatalog(c: {
     byId.clear();
     idx.clear();
     sameGloss.clear();
+    pastBy.clear();
     const examples: Record<string, string[]> = {};
     const translations: Record<string, (string | null)[]> = {};
+    const links: { card: Word; of: string }[] = []; // past cards and the progress keys of their present cards
     for (const { uid, set, word: x } of SE.orderedWords(cat.sets.filter((e) => e.set).map((e) => e.set!))) {
-      // a sentence card ignores a, pl, fem, forms, conj and ex (DESIGN 15.1)
+      // a sentence card ignores a, pl, fem, forms, conj and ex (DESIGN 15.1); a past card a, pl, fem, forms and
+      // conj, its forms derived from pret, aux and pp (DESIGN 16.1)
       const card = X.isSentence(x);
-      // app.js's keys in app.js's order (da1.byId shows the word as JSON)
+      const past = F.isPast(x) && !!x.pret;
+      const plain = card || past;
+      // app.js's keys in app.js's order (da1.byId shows the word as JSON), then a past card's
       const w: Word = {
         id: uid,
         wid: x.id,
         set: set.id,
         group: x.group,
         w: x.w,
-        a: card ? [] : x.a,
-        pl: card ? null : x.pl,
-        fem: card ? null : x.fem,
+        a: plain ? [] : x.a,
+        pl: plain ? null : x.pl,
+        fem: plain ? null : x.fem,
         ru: x.ru,
         pos: x.pos,
         f: x.f ?? null,
-        forms: card ? [] : x.forms,
-        conj: card ? null : (x.conj ?? null),
+        forms: past ? F.pastWordForms(x) : card ? [] : x.forms,
+        conj: plain ? null : (x.conj ?? null),
         vc: null,
         irr: [],
+        of: null,
+        pret: past ? x.pret! : null,
+        aux: past ? (x.aux ?? null) : null,
+        pp: past ? (x.pp ?? null) : null,
+        wrong: past ? (x.wrong ?? null) : null,
       };
       w.vc = F.vowelChange(w); // a stem-vowel change of du and er as a rule (e → i …), or null
       w.irr = F.drillSlots(w); // the persons asked in the sittings (levels 1a, 4a)
+      if (past && x.of) links.push({ card: w, of: SE.uidOf(set.id, x.of) });
       idx.set(uid, words.length);
       words.push(w);
       byId.set(uid, w);
@@ -180,6 +195,13 @@ export function createCatalog(c: {
         examples[uid] = x.ex.map((e) => e[0]);
         if (x.ex.some((e) => e[1])) translations[uid] = x.ex.map((e) => e[1]);
       }
+    }
+    // a past card's present card: `of` names a word of its set, maybe a later one (the set check made sure)
+    for (const { card, of } of links) {
+      const verb = byId.get(of);
+      if (!verb) continue;
+      card.of = { id: verb.id, w: verb.w, ru: verb.ru };
+      if (!pastBy.has(verb.id)) pastBy.set(verb.id, card);
     }
     cat.words = words;
     cat.examples = examples;
@@ -299,6 +321,7 @@ export function createCatalog(c: {
     enabledSets,
     groupOf,
     trackOf,
+    pastOf: (id) => pastBy.get(id),
     translation,
     countWords,
     setCounts,

@@ -452,6 +452,10 @@ h3 {
 .gloss.long {
   font-size: 21px;
 }
+/* what a past card's levels 1–4 ask: the infinitive and the tense (DESIGN 16.2) */
+.gloss.past-q {
+  font-size: 23px;
+}
 .gloss.small {
   font-size: var(--text-body);
   font-weight: 600;
@@ -742,6 +746,25 @@ h3 {
 }
 
 /* ---------- a screen under another: the back button (Drills, a word's page, Sets) ---------- */
+/* a part of a head line that stays whole on a line (a past card's "kam ·", "ist gekommen") */
+.wpart {
+  display: inline-block;
+}
+/* a line that opens the page of a linked word (DESIGN 16.4): a past card's infinitive, a present card's past card */
+.linked {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin: -10px 0;
+  padding: 10px 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 15.5px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
 .subhead {
   margin-bottom: -6px;
 }

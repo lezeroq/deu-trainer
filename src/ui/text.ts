@@ -76,8 +76,22 @@ export const sheetNoteText = (n: SheetNote): string =>
 // A person of a sitting, on its chip and before the gap of the slot prompt (app.js's F.SLOT_LABEL): "er/sie/es".
 export const slotLabel = (s: Slot): string => F.SLOT_LABEL[s];
 
-// The infinitive after the gap of the slot prompt (slotPrompt): "(sein)".
-export const infinitiveText = (w: Word): string => `(${w.w})`;
+// The infinitive of a verb: a past card's is its present card's (DESIGN 16.1), any other word's its own.
+export const infinitiveOf = (w: Word): string => w.of?.w ?? w.w;
+
+// The infinitive after the gap of the slot prompt (slotPrompt): "(sein)"; a past card's Präteritum "(kommen, Prät.)"
+// (DESIGN 16.2).
+export const infinitiveText = (w: Word): string =>
+  F.isPast(w) ? t("forms.pretOf", { inf: infinitiveOf(w) }) : `(${w.w})`;
+
+// A head line in its parts, each kept whole on a line (`.wpart`): a past card's two forms with the dot after the
+// first ("kam ·", "ist gekommen"), any other word's head as it is.
+export const headParts = (head: string): string[] =>
+  head.split(" · ").map((p, i, all) => (i < all.length - 1 ? `${p} ·` : p));
+
+// What a past card's levels 1–4 ask (DESIGN 16.2): "kommen → Präteritum", "kommen → Perfekt".
+export const pastPrompt = (w: Word, tense: F.Tense): string =>
+  t(tense === "pret" ? "ex.past.pret" : "ex.past.perf", { inf: infinitiveOf(w) });
 
 // The name of gap `i` of a verb's `n` gaps: two by number, one as the form of the verb (the fs case's field).
 export const gapLabel = (i: number, n: number): string =>

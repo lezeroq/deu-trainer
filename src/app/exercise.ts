@@ -69,6 +69,7 @@ export type Exercise = ExerciseBase &
     | {
         screen: "fs";
         sentence: GapSentence | null;
+        tense: F.Tense | null; // a past card's sentence: Präteritum or Perfekt (DESIGN 16.2); null for a verb's
         slot: Slot;
         targets: string[];
         target: string;
@@ -98,8 +99,11 @@ export function shuffle<T>(arr: readonly T[], rng: Rng): T[] {
   return a;
 }
 
-// The forms of a forms word: only a forms word is asked fc, ft or fs (app.js reads `word.conj` as it is).
-const conjOf = (word: Word): Conj => word.conj!;
+// The forms of a forms word: only a forms word is asked fc, ft or fs (app.js reads `word.conj` as it is); a past
+// card's are its Präteritum (DESIGN 16.2).
+const conjOf = (word: Word): Conj => (F.isPast(word) ? word.pret! : word.conj!);
+// A past card's level and the tense it asks (DESIGN 16.2): pc and pt the Präteritum, pp and pf the Perfekt.
+export const PAST_LEVELS: Partial<Record<ExerciseId, F.Tense>> = { pc: "pret", pt: "pret", pp: "perf", pf: "perf" };
 
 // Builds the exercise `level` of word `id`. `item`: the item of a drill (drills.ts), which says what to ask (forms:
 // one slot).
@@ -112,7 +116,7 @@ export function buildExercise(c: Ctx, id: string, level: ExerciseId, item: Drill
     level,
     word,
     step: e ? e.s : 0,
-    forms: F.isFormsWord(word),
+    forms: F.isFormsWord(word) || F.isPast(word),
     askArticle: false,
     article: null,
     retried: false,
@@ -131,6 +135,13 @@ export function buildExercise(c: Ctx, id: string, level: ExerciseId, item: Drill
     prepSlot(s, rng);
     ex = s;
   } else if (level === "fs") ex = buildFormGap(c, base, e);
+  else if (level === "pc" || level === "pp") {
+    // a past card's choice (DESIGN 16.2): the form of er and one wrong option, drawn as level 1
+    const ch = F.pastChoice(word, PAST_LEVELS[level]!, rng);
+    ex = { ...base, screen: "1", options: ch.options.map((text, i) => ({ text, ok: i === ch.right })), picked: null };
+  } else if (level === "pt" || level === "pf")
+    // a past card's form of er typed, drawn as level 5a
+    ex = { ...base, screen: "5a", target: F.pastRight(word, PAST_LEVELS[level]!), typed: null };
   else if (level === "1") {
     // a sentence card is no word's distractor (without any, the list and its draws are the same)
     const words = c.catalog.words.some(X.isSentence) ? c.catalog.words.filter((w) => !X.isSentence(w)) : null;
@@ -194,7 +205,10 @@ export function prepSlot(ex: SittingExercise, rng: Rng): void {
   ex.note = null;
   if (ex.screen === "fc") {
     ex.picked = null;
-    ex.options = F.formOptions(ex.word as Word & { conj: Conj }, rng).map((text) => ({
+    const options = F.isPast(ex.word)
+      ? F.pastFormOptions(ex.word, rng)
+      : F.formOptions(ex.word as Word & { conj: Conj }, rng);
+    ex.options = options.map((text) => ({
       text,
       ok: X.same(text, ex.target),
     }));
@@ -205,23 +219,31 @@ export function prepSlot(ex: SittingExercise, rng: Rng): void {
 }
 
 // Step 8: an example with the form missing (two gaps for a separable verb), rotating over slots and sentences; a
-// word without such a sentence gets one typed form instead.
+// word without such a sentence gets one typed form instead. A past card's sentences rotate between its Präteritum
+// and its Perfekt (DESIGN 16.2: two gaps for a Perfekt); without one it gets a typed Präteritum form.
 function buildFormGap(c: Ctx, base: ExerciseBase, e: WordState | undefined): Exercise {
   const { id, word } = base;
   const conj = conjOf(word);
   const list = c.catalog.examples[id] || [];
-  const pick = F.pickFormSentence(list, conj, {
+  const opts = {
     right: e ? e.n - e.w : 0,
     mistakes: e ? e.f : 0,
     seed: F.hashSeed(id),
     avoid: c.state.lastSentence.get(id) ?? -1,
-  });
+  };
+  let pick: { idx: number; slot: Slot; tense: F.Tense | null } | null;
+  if (F.isPast(word)) pick = F.pickPastSentence(list, word, opts);
+  else {
+    const p = F.pickFormSentence(list, conj, opts);
+    pick = p && { ...p, tense: null };
+  }
   const gaps = { typedGaps: null, hintStage: 0 };
+  const tense = F.isPast(word) ? ("pret" as const) : null;
   if (!pick) {
     const slots = F.conjSlots(conj);
     const slot = slots[Math.floor(c.deps.rng() * slots.length)]!;
     const targets = [conj[slot]!];
-    return { ...base, screen: "fs", slot, targets, target: targets[0]!, sentence: null, ...gaps };
+    return { ...base, screen: "fs", slot, tense, targets, target: targets[0]!, sentence: null, ...gaps };
   }
   c.state.lastSentence.set(id, pick.idx);
   const parts = X.parseSentence(list[pick.idx]!);
@@ -231,6 +253,7 @@ function buildFormGap(c: Ctx, base: ExerciseBase, e: WordState | undefined): Exe
     screen: "fs",
     sentence: { text: list[pick.idx]!, idx: pick.idx, ru: c.catalog.translation(id, pick.idx), parts },
     slot: pick.slot,
+    tense: pick.tense,
     targets,
     target: targets.join(" … "),
     ...gaps,

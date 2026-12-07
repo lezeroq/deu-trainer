@@ -499,12 +499,12 @@ test("the sheet: the comparison only after a wrong answer with something given, 
   h.S.learn.progress[SEIN] = word(7, { iv: 2, due: E.addDays(TODAY, 2), ...memory(TODAY) });
   const fs = exOf(SEIN, "fs") as Extract<Exercise, { screen: "fs" }>;
   const sfs = sheet(fs, { given: "war", res: { entered: true } })!;
-  assert.deepEqual(sfs.table, { kind: "slot", need: fs.slot });
+  assert.deepEqual(sfs.table, { kind: "slot", need: fs.slot, perf: false });
   assert.deepEqual(sfs.compare, { given: "war", right: fs.target, lang: "de" });
   assert.deepEqual(sfs.notes, [{ code: "fb.formsEntered" }]);
   assert.equal(sheet(fs, { correct: true })!.table, null);
   const ft = exOf(SEIN, "ft") as Extract<Exercise, { screen: "ft" }>;
-  assert.deepEqual(sheet(ft, { given: "bin" }, "drill")!.table, { kind: "slot", need: ft.slot });
+  assert.deepEqual(sheet(ft, { given: "bin" }, "drill")!.table, { kind: "slot", need: ft.slot, perf: false });
   // no sheet without an answer, nor for a drill's right answer
   assert.equal(sheet(one, { correct: true, quiet: true }, "drill"), null);
   assert.equal(sheetOf(c, { mode: "learn", ex: one, fb: null, done: false, relearned: 0 }), null);

@@ -40,7 +40,8 @@ haben or sein, and it has `pret` (with er) and `pp` (always checked, also when n
 rules of a written sentence, with the marks rule of DESIGN 16.1: the marks joined by a space are exactly one slot's
 Präteritum (`[[kam]]`, `[[kam]] ... [[an]]`) or one slot's Perfekt, the present of `aux` plus `pp` (`[[bin]] ...
 [[gekommen]]`); no unmarked Präteritum form or participle. Its sentences may also use its own forms, which no other
-word's sentences may. Per card at least MIN_TENSE Präteritum and MIN_TENSE Perfekt sentences.
+word's sentences may. Per card at least MIN_TENSE Präteritum and MIN_TENSE Perfekt sentences, and at least one of
+each tense for every person of `pret` (a form two persons share counts for both).
 """
 
 import argparse
@@ -349,6 +350,8 @@ def check_word(
     guessed = dict(counts)
     tenses = {t: 0 for t in TENSES}
     persons = {s: 0 for s in SLOTS if s in word.pret}
+    # the sentences of each tense and person ("pret er"); a form two persons share counts for both
+    keys = {f"{t} {s}": 0 for t in TENSES for s in SLOTS if s in word.pret}
     shared = False
     single = 0
     seen: dict[str, int] = {}
@@ -367,6 +370,8 @@ def check_word(
         if word.is_past and slots:
             for t in {k.split()[0] for k in slots}:
                 tenses[t] += 1
+            for k in slots:
+                keys[k] += 1
             persons[guess_slot([k.split()[1] for k in slots], german)] += 1
         elif slots:
             for s in slots:
@@ -380,6 +385,9 @@ def check_word(
         for t, name in TENSES.items():
             if tenses[t] < MIN_TENSE:
                 problems.append(f"{wid}: {tenses[t]} {name} sentences (need {MIN_TENSE})")
+        missing = [k for k, c in keys.items() if not c]
+        if missing:
+            problems.append(f"{wid}: no sentence for " + ", ".join(missing))
         line = f"{wid}: {len(data)} sentences | " + ", ".join(f"{TENSES[t]} {c}" for t, c in tenses.items())
         line += " | by subject: " + ", ".join(f"{s} {c}" for s, c in persons.items())
     elif word.conj:

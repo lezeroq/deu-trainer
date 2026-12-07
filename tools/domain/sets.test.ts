@@ -215,7 +215,7 @@ test("a past card (DESIGN 16.1): the example is accepted, its fields kept and no
   assert.deepEqual(
     [c2.w, c2.pret, c2.pp, c2.wrong, c2.conj],
     [
-      "kam  an",
+      "kam an",
       { ich: "kam an", du: "kamst an", er: "kam an" },
       "angekommen",
       { pret: ["kommte an"], perf: ["hat angekommen"] },

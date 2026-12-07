@@ -70,10 +70,10 @@ vierzig, fünfzig, sechzig, siebzig, achtzig, neunzig, hundert, tausend; digits 
 - The German is natural, everyday German of the kind a teacher writes on the board, in the new orthography and
   correct in every detail: case, word order, article. A wrong sentence teaches a mistake.
 - The tense is the present (a past card's sentences: see "Past cards"). The verb is in a conjugated present form in
-  every sentence. There is no imperative, no
-  infinitive of the verb itself (not `Ich will [[schlafen]].` for `schlafen`), no Perfekt or Präteritum of it, and
-  no subordinate clause that joins a separable verb (`…, weil ich früh aufstehe`). For `wollen`, `können`, `mögen`
-  and `möchten`, the infinitive of another verb after the modal is fine: `Ich [[kann]] gut schwimmen.`
+  every sentence. There is no imperative, no infinitive of the verb itself (not `Ich will [[schlafen]].` for
+  `schlafen`), no Perfekt or Präteritum of it, and no subordinate clause that joins a separable verb
+  (`…, weil ich früh aufstehe`). For `wollen`, `können`, `mögen` and `möchten`, the infinitive of another verb after
+  the modal is fine: `Ich [[kann]] gut schwimmen.`
 - The sentence uses the meaning of the owner's gloss: `haben` as "иметь" (not the Perfekt auxiliary), `werden` as
   "становиться" (not the future), `tun` as "делать", `sehen` as "видеть, смотреть".
 - Each slot has about 10 sentences. The validator needs at least 6. The subjects vary: for `er` also sie, es, man,
@@ -139,7 +139,8 @@ Its sentences are in `examples/<id>.json` and follow the rules of the sentences 
   yesterday's events) where that is natural; for `sein` (and `haben`) the Präteritum is everyday speech and fine
   anywhere. A Perfekt sentence is everyday speech.
 - **Count.** About 24 sentences: 12 Präteritum and 12 Perfekt, the persons balanced in both. The validator needs at
-  least 10 of each.
+  least 10 of each, and at least one of each tense for every person (a form two persons share, `kam`, counts for
+  both).
 - **Vocabulary.** The card's own forms (its Präteritum, its Perfekt, the participle) are allowed in its sentences, in
   addition to the words of the vocabulary limit. Other words' sentences may not use them.
 
