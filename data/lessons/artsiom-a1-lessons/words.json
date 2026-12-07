@@ -7,7 +7,8 @@
     {"id": "verben-2", "title": {"ru": "Глаголы 2", "en": "Verbs 2"}, "order": 2},
     {"id": "nomen-1", "title": {"ru": "Существительные 1", "en": "Nouns 1"}, "order": 3},
     {"id": "adverbien-1", "title": {"ru": "Наречия и время 1", "en": "Adverbs and time 1"}, "order": 4},
-    {"id": "praepositionen-1", "title": {"ru": "Предлоги 1", "en": "Prepositions 1"}, "order": 5}
+    {"id": "praepositionen-1", "title": {"ru": "Предлоги 1", "en": "Prepositions 1"}, "order": 5},
+    {"id": "ausdruecke-1", "title": {"ru": "Важные предложения", "en": "Important sentences"}, "order": 6}
   ],
   "words": [
     {"id": "sein", "group": "verben-1", "w": "sein", "ru": "быть", "pos": "verb", "conj": {"ich": "bin", "du": "bist", "er": "ist", "wir": "sind", "ihr": "seid"}, "forms": ["sein", "bin", "bist", "ist", "sind", "seid", "sei", "gewesen", "war", "warst", "waren", "wart", "wäre", "wärst", "wären", "wärt"]},
@@ -142,6 +143,26 @@
     {"id": "in", "group": "praepositionen-1", "w": "in", "ru": "в (где?) (+ Dat.)", "pos": "adj / adv / pronoun / prep / other", "forms": ["in", "im", "ins"], "f": 0.965, "from": "a1-core:w0027"},
     {"id": "nach", "group": "praepositionen-1", "w": "nach", "ru": "в (направление) (+ Dat.)", "pos": "adj / adv / pronoun / prep / other", "forms": ["nach"], "f": 0.875, "from": "a1-core:w0436"},
     {"id": "aus", "group": "praepositionen-1", "w": "aus", "ru": "из (+ Dat.)", "pos": "adj / adv / pronoun / prep / other", "forms": ["aus"], "f": 0.88, "from": "a1-core:w0024"},
-    {"id": "für", "group": "praepositionen-1", "w": "für", "ru": "для (+ Akk.)", "pos": "adj / adv / pronoun / prep / other", "forms": ["für", "fürs"], "f": 0.917, "from": "a1-core:w0175"}
+    {"id": "für", "group": "praepositionen-1", "w": "für", "ru": "для (+ Akk.)", "pos": "adj / adv / pronoun / prep / other", "forms": ["für", "fürs"], "f": 0.917, "from": "a1-core:w0175"},
+    {"id": "wie-geht-es-dir", "group": "ausdruecke-1", "w": "Wie geht es dir?", "ru": "Как у тебя дела?", "pos": "sentence"},
+    {"id": "ich-verstehe-deine-mail-nicht", "group": "ausdruecke-1", "w": "Ich verstehe Deine Mail nicht.", "ru": "Я не понимаю твоё письмо.", "pos": "sentence"},
+    {"id": "ich-habe-es-eilig", "group": "ausdruecke-1", "w": "Ich habe es eilig.", "ru": "Я спешу.", "pos": "sentence"},
+    {"id": "ich-antworte-nur-ganz-kurz", "group": "ausdruecke-1", "w": "Ich antworte nur ganz kurz.", "ru": "Я отвечу совсем коротко.", "pos": "sentence"},
+    {"id": "ich-möchte-dich-sehen", "group": "ausdruecke-1", "w": "Ich möchte Dich sehen.", "ru": "Я хочу тебя увидеть.", "pos": "sentence"},
+    {"id": "wann-kommst-du-an", "group": "ausdruecke-1", "w": "Wann kommst Du an?", "ru": "Когда ты прибываешь?", "pos": "sentence"},
+    {"id": "wir-treffen-uns-am-samstag", "group": "ausdruecke-1", "w": "Wir treffen uns am Samstag.", "ru": "Мы встречаемся в субботу.", "pos": "sentence"},
+    {"id": "kommst-du-mit", "group": "ausdruecke-1", "w": "Kommst Du mit?", "ru": "Ты пойдёшь / поедешь с нами?", "pos": "sentence"},
+    {"id": "ruf-mich-bitte-an", "group": "ausdruecke-1", "w": "Ruf mich bitte an!", "ru": "Позвони мне, пожалуйста!", "pos": "sentence"},
+    {"id": "ich-bin-im-moment-nicht-in-leipzig", "group": "ausdruecke-1", "w": "Ich bin im Moment nicht in Leipzig.", "ru": "Сейчас меня нет в Лейпциге.", "pos": "sentence"},
+    {"id": "ich-wohne-seit-sechs-monaten-hier", "group": "ausdruecke-1", "w": "Ich wohne seit sechs Monaten hier.", "ru": "Я живу здесь уже шесть месяцев.", "pos": "sentence"},
+    {"id": "ich-möchte-in-meiner-wohnung-übernachten", "group": "ausdruecke-1", "w": "Ich möchte in meiner Wohnung übernachten.", "ru": "Я хочу переночевать в своей квартире.", "pos": "sentence"},
+    {"id": "kannst-du-mir-bitte-helfen", "group": "ausdruecke-1", "w": "Kannst Du mir bitte helfen?", "ru": "Ты можешь мне помочь?", "pos": "sentence"},
+    {"id": "vielen-dank-für-deine-einladung", "group": "ausdruecke-1", "w": "Vielen Dank für Deine Einladung!", "ru": "Большое спасибо за твоё приглашение!", "pos": "sentence"},
+    {"id": "ich-komme-gern", "group": "ausdruecke-1", "w": "Ich komme gern.", "ru": "Я с удовольствием приду.", "pos": "sentence"},
+    {"id": "wir-bringen-einen-tisch-mit", "group": "ausdruecke-1", "w": "Wir bringen einen Tisch mit.", "ru": "Мы привезём с собой стол.", "pos": "sentence"},
+    {"id": "brauchst-du-sonst-noch-etwas", "group": "ausdruecke-1", "w": "Brauchst Du sonst noch etwas?", "ru": "Тебе ещё что-нибудь нужно?", "pos": "sentence"},
+    {"id": "ich-bin-sehr-glücklich", "group": "ausdruecke-1", "w": "Ich bin sehr glücklich.", "ru": "Я очень счастлив(а).", "pos": "sentence"},
+    {"id": "wir-heiraten", "group": "ausdruecke-1", "w": "Wir heiraten!", "ru": "Мы женимся!", "pos": "sentence"},
+    {"id": "bis-dahin-herzliche-grüße", "group": "ausdruecke-1", "w": "Bis dahin herzliche Grüße!", "ru": "До тех пор сердечные приветы!", "pos": "sentence"}
   ]
 }
