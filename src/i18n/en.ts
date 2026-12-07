@@ -290,7 +290,7 @@ export const EN: Strings = {
   "level.art": "Article",
   "debug.try": "Try an exercise",
   // sentence cards (DESIGN 15): the exercises' lines, the field and slot names, the sheet's and the card's notes, the
-  // part of speech
+  // part of speech, the quotes around a sentence in a toast
   "ex.sentence.choose": "Pick the translation",
   "ex.sentence.order": "Put the sentence together",
   "ex.sentence.blank": "Fill in the missing word",
@@ -304,5 +304,6 @@ export const EN: Strings = {
   "fb.sentenceDropped": "The sentence moved one level down.",
   "fb.sentenceRelearn": "The sentence is back in the learning queue.",
   "pos.sentence": "sentence",
+  quoted: "“{text}”",
   "card.know.noteSentence": "The sentence counts as learned at once.",
 };

@@ -971,20 +971,24 @@ A typed sentence (or a typed blank) is compared word by word with the right one:
       punctuation around it) and `sentenceEnd` (only `. ! ? …`, so `„Ja“.` ends in `.`).
     - `buildSentenceChoice`, `buildOrder`, `orderRight`, `pickBlanks` and `hintOf`.
     - The 5/6 limit of 15.3 counts letters only (`geht's` has 5). Besides the listed punctuation, the check also
-      ignores `[ ] „ “ ” ‟ ‹ › …`. Typographic apostrophes are read as `'`.
+      ignores `[ ] „ “ ” ‟ ‹ › …`. Typographic apostrophes (and `‚`) are read as `'`, kept inside a word and dropped
+      at its ends; the apostrophes and hyphens are the same set as `norm()`'s.
+    - Punctuation between two words without a space parts them (`dahin,herzliche` is two words); a hyphen or dash
+      inside a word is removed (`E-Mail` is `Email`), as is a soft hyphen.
 - **Catalog.** `track(id)` is `sentence` for `pos: "sentence"`, even with a stray `conj`. The catalog drops a
   card's `a`, `pl`, `fem`, `forms`, `conj` and `ex`.
   - A card is not in the lookup of a tapped word (11.4): `Wohnung` in an example never opens a sentence.
   - A card is never the wrong option of a word's level 1.
 - **Level 1 (`sc`).** The German sentence, then three Russian options. Keys 1–3 pick. The wrong options are the `ru`
-  of the other sentence cards of the enabled sets and groups. When they give fewer than two different translations
-  (one other card, or one with the same `ru`, or none), the `ru` of other enabled words fill up: there are always
-  three different options (two when only one other translation exists at all). This goes beyond 15.2's "with only
-  one other sentence there are two options" (lead's ruling, review of Task 2).
+  of the other sentence cards of the enabled sets and groups. As 15.2 says, when they give fewer than two different
+  translations (one other card, one with the same `ru`, or none), the `ru` of other enabled words fills up: there
+  are always three different options (two when only one other translation exists at all).
 - **Level 2 (`so`).**
   - A slot per word, with the final punctuation after the last one (they wrap together), and the tiles under them.
   - A tile goes into the first empty slot. A filled slot tapped gives its tile back. "Проверить" is on when every
     tile is placed.
+  - By keyboard: after a tile the focus goes on to the next tile not placed yet, and to "Проверить" once every tile
+    is placed. Enter checks once every tile is placed.
   - Once answered, a slot is green where its word stands right and red where not.
 - **Level 3 (`sg`).** The sentence with a field in each blank. Enter in a blank moves to an empty one first, and an
   empty blank gets a note. Each blank is checked alone by 15.3. The blanks of the last time are kept in memory only
@@ -1000,6 +1004,8 @@ A typed sentence (or a typed blank) is compared word by word with the right one:
   - After a right answer with typos: the sentence with those words marked, and "Ваш ответ" with what was typed under
     it. A wrong answer marks nothing.
   - The notes say "Предложение" (learned, review stage reached, one level down, back in the queue).
+- **Toasts.** "Уже знаю" and "Учить заново" quote a sentence card: «Ich habe es eilig.»: выучено, вернётся через 1
+  день (English “…”). Words are not quoted.
 - **Word list and word page.** The row's translation wraps as the sentence does. The word page has no examples
   section; its part of speech reads "предложение", and the note under "Уже знаю" says "Предложение".
 - **Tests.**

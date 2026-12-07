@@ -40,13 +40,18 @@ function sample<T>(arr: readonly T[], n: number, rng: Rng): T[] {
 
 /* ---------------- comparing typed text ---------------- */
 
+// The kinds of apostrophe read as "'" (‚ too, the German low quote) and of hyphen read as "-" (the soft hyphen
+// too): norm() and the spelling check of sentences (checkWords) read typed text the same way.
+const APOSTROPHES = /[\u2018\u2019\u201a\u201b\u02bc\u0060\u00b4]/g;
+const HYPHENS = /[\u2010-\u2015\u2212\u00ad]/g;
+
 // Lower case, one kind of apostrophe, hyphen and space, no trailing sentence punctuation.
 export function norm(s: string | null | undefined): string {
   return String(s ?? "")
     .normalize("NFC")
     .toLowerCase()
-    .replace(/[\u2018\u2019\u201a\u201b\u02bc\u0060\u00b4]/g, "'")
-    .replace(/[\u2010-\u2015\u2212\u00ad]/g, "-")
+    .replace(APOSTROPHES, "'")
+    .replace(HYPHENS, "-")
     .replace(/[\s\u00a0\u2000-\u200b\u202f\u205f\u3000]+/g, " ")
     .replace(/\s*-\s*/g, "-")
     .trim()
@@ -355,19 +360,23 @@ const PUNCT_RUN = new RegExp(`[${PUNCT}]+`, "gu");
 const PUNCT_ENDS = new RegExp(`^[${PUNCT}]+|[${PUNCT}]+$`, "gu");
 const SENTENCE_END = /[.!?…]+$/u; // what ends a sentence; a closing quote or bracket stays with the last word
 
-// The words of a typed or right sentence for the check: lower case, ä ö ü ß spelled out, punctuation removed,
-// split at spaces.
+// The words of a typed or right sentence for the check: lower case, ä ö ü ß spelled out, a hyphen inside a word
+// removed ("E-Mail" is "email"), any other punctuation a space ("dahin,herzliche" is two words), split at spaces;
+// apostrophes stay inside a word ("geht's") and go at its ends (‚ja‘).
 function checkWords(s: string): string[] {
   return String(s ?? "")
     .normalize("NFC")
     .toLowerCase()
-    .replace(/[\u2018\u2019\u201b\u02bc\u0060\u00b4]/g, "'")
+    .replace(APOSTROPHES, "'")
+    .replace(HYPHENS, "-")
     .replace(/ä/g, "ae")
     .replace(/ö/g, "oe")
     .replace(/ü/g, "ue")
     .replace(/ß/g, "ss")
-    .replace(PUNCT_RUN, "")
+    .replace(/(?<=[\p{L}\p{N}])-+(?=[\p{L}\p{N}])/gu, "")
+    .replace(PUNCT_RUN, " ")
     .split(/[\s\u00a0\u2000-\u200b\u202f\u205f\u3000]+/)
+    .map((w) => w.replace(/^'+|'+$/g, ""))
     .filter(Boolean);
 }
 

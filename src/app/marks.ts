@@ -4,7 +4,7 @@
 import * as E from "../domain/engine.ts";
 import * as X from "../domain/exercises.ts";
 import * as ST from "../domain/stats.ts";
-import type { WordState } from "../domain/types.ts";
+import type { Word, WordState } from "../domain/types.ts";
 import type { Ctx } from "./context.ts";
 
 // The last "I know this" (the word's state before, whether it counted as learned today, the word introduced in its
@@ -12,6 +12,9 @@ import type { Ctx } from "./context.ts";
 export type Undo =
   | { kind: "known"; id: string; day: string; prev: WordState | null; counted: boolean; added: string | null }
   | { kind: "reset"; id: string; saved: { prev: WordState | null; last: boolean } };
+
+// A toast naming a sentence card says so: ui quotes the sentence (DESIGN 15.5).
+const sentence = (w: Word): { sentence?: true } => (X.isSentence(w) ? { sentence: true } : {});
 
 // "I know this" (exercise screens and the word card): learned at once, with an undo in the toast.
 export function markLearned(c: Ctx, id: string): void {
@@ -21,14 +24,16 @@ export function markLearned(c: Ctx, id: string): void {
   c.save("learn", "days");
   c.state.undo = { kind: "known", id, day, prev: res.prev, counted: res.counted, added: res.added };
   const days = c.S.learn.progress[id]!.iv;
-  c.toast({ code: "known.toast", word: X.withArticle(c.catalog.mustWord(id)), days, undo: "known" });
+  const w = c.catalog.mustWord(id);
+  c.toast({ code: "known.toast", word: X.withArticle(w), days, undo: "known", ...sentence(w) });
 }
 
 // "Learn again" (the word card and a swipe in the word list): the word is new, with an undo in the toast.
 export function relearn(c: Ctx, id: string): void {
   c.state.undo = { kind: "reset", id, saved: E.resetWord(c.S.learn, id) };
   c.save("learn");
-  c.toast({ code: "card.reset.toast", word: X.withArticle(c.catalog.mustWord(id)), undo: "reset" });
+  const w = c.catalog.mustWord(id);
+  c.toast({ code: "card.reset.toast", word: X.withArticle(w), undo: "reset", ...sentence(w) });
 }
 
 // The undo of "I know this": the word as it was and the day's count; the word that took its place goes again,

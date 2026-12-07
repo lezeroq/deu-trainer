@@ -175,6 +175,25 @@ test("a sentence card's level 1: 1, 2 and 3 pick its translations; its typed lev
   assert.equal(keyOf(h, press("1")), null);
 });
 
+test("a sentence card's level 2: Enter checks once every tile is placed, not from a button (keydown)", async () => {
+  const h = await harness({
+    storage: { "da1:v2:settings": '{"sets":{"kurs-herbst":true,"saetze-test":true}}' },
+    builtins: [
+      { file: sample(), default: true },
+      { file: sentenceSet(), default: true },
+    ],
+  });
+  h.startOne("saetze-test:kommst-du-mit", "so", "learn");
+  const ex = exOf(h, "so");
+  assert.equal(keyOf(h, press("Enter")), null); // not every tile placed
+  for (let i = 0; i < ex.order.tiles.length; i++) h.app.run.orderTile(i);
+  assert.deepEqual(keyOf(h, press("Enter")), { cmd: { kind: "checkOrder" }, prevent: true });
+  assert.equal(keyOf(h, press("Enter", "button")), null); // the button's own click
+  assert.equal(keyOf(h, press("Enter", "input")), null);
+  applyKey({ kind: "checkOrder" }, h.app.run, h.app.peek);
+  assert.ok(view(h).fb);
+});
+
 test("the article exercise: 1, 2, 3 are der, die, das (keydown)", async () => {
   const h = await harness();
   h.startOne(WOHNUNG, "art", "learn");

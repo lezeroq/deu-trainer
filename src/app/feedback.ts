@@ -18,9 +18,9 @@ export type Badge =
   { kind: "drill"; topic: string } | { kind: "art" } | { kind: "level"; random: boolean; n: string; name: ExerciseId };
 
 // The feedback sheet: its tone and head; what was given against the right answer (only after a wrong answer with
-// something given; in Russian after a sentence card's level 1, else German); a sentence card's right answer with typos: the words of the sentence to mark and what was
-// typed (DESIGN 15.3); a table of forms (a verb's slot that was asked, or a sitting's answers by slot); the sentence
-// shown with the word; the notes in order.
+// something given; in Russian after a sentence card's level 1, else German); a sentence card's right answer with
+// typos: the words of the sentence to mark and what was typed (DESIGN 15.3); a table of forms (a verb's slot that
+// was asked, or a sitting's answers by slot); the sentence shown with the word; the notes in order.
 export interface Sheet {
   tone: "good" | "bad";
   head: SheetHead;

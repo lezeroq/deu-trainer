@@ -112,6 +112,20 @@ test("a sentence card goes 0 → 5 with right answers, one exercise per level; o
   }
 });
 
+test("'I know this' marks a sentence card's toast as a sentence's (ui quotes it)", async () => {
+  const h = await boot();
+  h.startOne(LONG, "sw", "learn");
+  h.app.run.knowNow();
+  const e = h.S.learn.progress[LONG]!;
+  assert.deepEqual(h.value(h.app.shell.state).toast, {
+    code: "known.toast",
+    word: "Ich möchte in meiner Wohnung übernachten.",
+    days: e.iv,
+    undo: "known",
+    sentence: true,
+  });
+});
+
 test("the badge: the level through levelOf, the exercise's name; RANDOM level 5", async () => {
   const h = await boot();
   h.app.debug!.setLevel(LONG, 2);

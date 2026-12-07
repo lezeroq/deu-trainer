@@ -265,6 +265,18 @@ test("checkSentence: case, umlauts as ae/oe/ue/ss and punctuation do not matter"
   assert.deepEqual(ok("Wie geht’s?", "Wie geht's?"), { ok: true, typos: [] }, "a typographic apostrophe");
 });
 
+test("checkSentence: punctuation between two words parts them, a hyphen inside a word does not", () => {
+  const ok = (typed: string, right: string) => X.checkSentence(typed, right);
+  assert.deepEqual(ok("Bis dahin,herzliche Grüße", "Bis dahin, herzliche Grüße."), { ok: true, typos: [] }, "a,b");
+  assert.deepEqual(ok("Ja.Nein!Gut", "Ja. Nein! Gut."), { ok: true, typos: [] }, "a.b");
+  assert.deepEqual(ok("Ich lese meine E-Mail.", "Ich lese meine Email."), { ok: true, typos: [] }, "E-Mail");
+  assert.deepEqual(ok("Ich lese meine Email", "Ich lese meine E–Mail."), { ok: true, typos: [] }, "a dash");
+  assert.deepEqual(ok("Die Woh\u00adnung", "Die Wohnung"), { ok: true, typos: [] }, "a soft hyphen");
+  assert.deepEqual(ok("Er sagt ‚ja‘", "Er sagt: „Ja“."), { ok: true, typos: [] }, "German single quotes");
+  assert.deepEqual(ok("Wie geht‚s", "Wie geht's?"), { ok: true, typos: [] }, "‚ as an apostrophe, as norm() reads it");
+  assert.equal(ok("Bis dahinherzliche Grüße", "Bis dahin, herzliche Grüße.").ok, false, "no space, no comma");
+});
+
 test("checkSentence: one typo in a word of up to 5 letters, two in a longer one; a swap of neighbours is one", () => {
   const typos = (typed: string, right: string) => X.checkSentence(typed, right);
   assert.deepEqual(typos("Ich hbe es eilig.", "Ich habe es eilig."), { ok: true, typos: [1] }, "1 in 4 letters");
