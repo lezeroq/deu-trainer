@@ -34,28 +34,30 @@ export type Tab = "learn" | "words" | "stats" | "settings" | "sets" | "drills";
 
 // app.js's `ui` and the start's status: `welcome` the first-start window (DESIGN 10.6) is open; `toast` the message
 // shown; `toastUndo` the undo button of the last toast, shown or not (app.js's hideToast keeps the toast's markup, so
-// the keyboard still reaches the button until another toast replaces it); `update` a new version waits (the
-// banner); `voice` a German voice is there (the speak buttons); `run` the learning run on the screen; `hints` the
-// example sentences whose translation is open ("<id>:<index>"), closed with every exercise; `undo` the last "I know
-// this" or "Learn again", until the next answer; `lastSentence` word id -> the index of the gap sentence shown last;
-// `lastBlanks` sentence card id -> the words blanked last time at its level 3 (in memory only: other words next time);
-// `calSel` the day picked in the statistics' calendar (it stays picked across routes); `wordId` the word whose card
-// is open on Words (it stays open across routes); `words` the list's filter, search and length; `peek` the card of a
-// word tapped in an example: the token and the words it can be; `confirm` the question open on Settings ("reset":
-// reset the progress?), closed by routing; `sets` the Sets screen: the message after an add, an update or a delete
-// (gone on another tab), the question open (closed by routing), the address typed and whether a link is being
-// fetched.
+// the keyboard still reaches the button until another toast replaces it); `update` a new version waits (the banner);
+// `voice` a German voice is there (the speak buttons); `run` the learning run on the screen; `hints` the example
+// sentences whose translation is open ("<id>:<index>"), closed with every exercise; `undo` the last "I know this",
+// "Learn again" or "Put off for an hour", until the next answer; `wrongRow` word id -> its wrong answers in a row in
+// the learning run (DESIGN 17; in memory only, from 0 at the start); `lastSentence` word id -> the index of the gap
+// sentence shown last; `lastBlanks` sentence card id -> the words blanked last time at its level 3 (in memory only:
+// other words next time); `calSel` the day picked in the statistics' calendar (it stays picked across routes); `wordId`
+// the word whose card is open on Words (it stays open across routes); `words` the list's filter, search and length;
+// `peek` the card of a word tapped in an example: the token and the words it can be; `confirm` the question open on
+// Settings ("reset": reset the progress?), closed by routing; `sets` the Sets screen: the message after an add, an
+// update or a delete (gone on another tab), the question open (closed by routing), the address typed and whether a link
+// is being fetched.
 export interface AppState {
   status: "loading" | "failed" | "ready";
   tab: Tab;
   welcome: boolean;
   toast: Toast | null;
-  toastUndo: "known" | "reset" | null;
+  toastUndo: "known" | "reset" | "snooze" | null;
   update: boolean;
   voice: boolean;
   run: RunState | null;
   hints: Set<string>;
   undo: Undo | null;
+  wrongRow: Map<string, number>;
   lastSentence: Map<string, number>;
   lastBlanks: Map<string, number[]>;
   calSel: string | null;
@@ -74,7 +76,7 @@ export interface Ctx {
   catalog: Catalog;
   hub: Hub;
   today(): string; // the day of the ?debug-shiftable clock
-  engineCtx(): EngineCtx; // the engine's context for the learning flow
+  engineCtx(): EngineCtx & { now: number }; // the engine's context for the learning flow, with the clock
   toast(t: Toast): void; // shows a toast (no notification: the command that shows it ends with changed())
   hideToast(): void;
 }

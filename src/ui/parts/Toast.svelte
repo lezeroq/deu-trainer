@@ -34,6 +34,13 @@
         onclick={() => app.words.undoReset()}
       >
         {t("undo")}
+      </button>{:else if last.undo === "snooze"}<button
+        type="button"
+        class="toast-btn"
+        data-act="undo-snooze"
+        onclick={() => app.run.undoSnooze()}
+      >
+        {t("undo")}
       </button>{/if}{/if}
 </div>
 
