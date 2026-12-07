@@ -917,7 +917,7 @@ the home screen, the word list and the statistics count it without change.
 | 1     | `sc`        | The German sentence and three Russian translations (one right, two of other sentences); tap one | the right translation is tapped            |
 | 2     | `so`        | The Russian; the German words as shuffled tiles, tapped into order; a placed tile taps back     | the words are in the right order           |
 | 3     | `sg`        | The Russian; the German sentence with 1–2 words blanked, a text input in each blank             | every typed word passes the check of 15.3 |
-| 4     | `sh`        | The Russian; each German word as its first letter and a `_` per further letter (`I_ h___ e_ e_____.`); one text input | the typed sentence passes 15.3 |
+| 4     | `sh`        | The Russian; each German word as its first letter and a `_` per further letter (`I__ h___ e_ e____.`); one text input | the typed sentence passes 15.3 |
 | 5     | `sw`        | The Russian only; one text input. The review stage: every review asks this                       | the typed sentence passes 15.3            |
 
 - **Level 1.** The wrong options are the `ru` of other sentence cards of the enabled sets, different from the right
