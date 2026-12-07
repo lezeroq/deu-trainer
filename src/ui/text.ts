@@ -65,9 +65,9 @@ export function badgeText(b: Badge): string {
 // The head of the feedback sheet (feedbackHTML, sittingFeedbackHTML).
 export const sheetHeadText = (h: SheetHead): string => t(h);
 
-// A note of the feedback sheet: a word just learned counts its rest in days.
+// A note of the feedback sheet: a word or sentence just learned counts its rest in days.
 export const sheetNoteText = (n: SheetNote): string =>
-  n.code === "fb.completed" ? t(n.code, { days: tn("days", n.days) }) : t(n.code);
+  n.code === "fb.completed" || n.code === "fb.sentenceCompleted" ? t(n.code, { days: tn("days", n.days) }) : t(n.code);
 
 // A person of a sitting, on its chip and before the gap of the slot prompt (app.js's F.SLOT_LABEL): "er/sie/es".
 export const slotLabel = (s: Slot): string => F.SLOT_LABEL[s];

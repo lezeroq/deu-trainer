@@ -670,17 +670,19 @@ test("sentence: RANDOM asks sw; a mistake sends it back to step 5; 'I know this'
 });
 
 test("sentence: a stored state from another path is fitted (a step 6 or 7 of a verb, review counts and bits)", () => {
-  const cases: [Partial<ReturnType<typeof word>>, number, number][] = [
-    [{ s: 7, p: 1 }, 5, 0],
-    [{ s: 6, p: 0, f: 2 }, 5, 0],
-    [{ s: 5, p: 3 }, 5, 1],
-    [{ s: 5, p: 2 }, 5, 1],
-    [{ s: 5, p: 1 }, 5, 1],
-    [{ s: 3, p: 0 }, 3, 0],
+  // [stored, s, p, f]: a step lowered onto the path starts its mistakes again; a step kept keeps them
+  const cases: [Partial<ReturnType<typeof word>>, number, number, number][] = [
+    [{ s: 7, p: 1 }, 5, 0, 0],
+    [{ s: 6, p: 0, f: 2 }, 5, 0, 0],
+    [{ s: 7, p: 1, f: 1 }, 5, 0, 0],
+    [{ s: 5, p: 3 }, 5, 1, 0],
+    [{ s: 5, p: 2 }, 5, 1, 0],
+    [{ s: 5, p: 1, f: 1 }, 5, 1, 1],
+    [{ s: 3, p: 0, f: 1 }, 3, 0, 1],
   ];
-  for (const [state, s, p] of cases) {
+  for (const [state, s, p, f] of cases) {
     const e = E.fit(word(state.s!, state), "sentence");
-    assert.deepEqual([e.s, e.p], [s, p], JSON.stringify(state));
+    assert.deepEqual([e.s, e.p, e.f], [s, p, f], JSON.stringify(state));
   }
   // next() fits it before it asks: a verb's step 7 turned into a sentence asks sw
   const st = { tick: 5, last: null, progress: { s1: word(7, { at: 0 }) } };

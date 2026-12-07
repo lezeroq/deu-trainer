@@ -163,6 +163,7 @@ test("a wrong answer: the sheet waits for next, with the form table for a verb (
     tone: "bad",
     head: "fb.wrong",
     compare: { given: "xq", right: x.target },
+    typos: null,
     table: { kind: "slot", need: slot },
     sentence: {
       text: card,

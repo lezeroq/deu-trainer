@@ -32,7 +32,8 @@ sentence under two words (a copied sentence may also be under a written word: ne
 
 A sentence card (`"pos": "sentence"`, DESIGN 15) is learned as a whole and has no examples file. Its `w` ends with
 . ! or ?, its `ru` is Cyrillic, and it is not a verb (no `conj`) and not copied (no `from`). Sentence cards are
-always checked, also when they are not named; a named one is checked without a file.
+always checked, also when they are not named; a named one is checked without a file. A sentence card's words do
+not widen the words allowed in the sentences.
 """
 
 import argparse
@@ -136,9 +137,11 @@ class Checker:
     def __init__(self, words: dict[str, Word]):
         self.words = words
         self.vocab = Vocab()
+        # the words of the set (DESIGN 15: not a sentence card's, whose words are no vocabulary of the set)
         self.own: set[str] = set()
         for w in words.values():
-            self.own |= w.tokens()
+            if not w.is_sentence:
+                self.own |= w.tokens()
 
     def token_ok(self, tok: str, start: bool) -> bool:
         if self.vocab.token_ok(tok, start) or tok in self.own:

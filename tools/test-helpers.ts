@@ -71,6 +71,7 @@ interface Fixtures {
   // set files as a learner adds them, before the check
   "sample-set.json": SetFileJson;
   "forms-set.json": FormsSetJson;
+  "sentence-set.json": SetFileJson;
 }
 
 export const readFixture = <N extends keyof Fixtures>(name: N): Fixtures[N] =>
@@ -79,6 +80,8 @@ export const readFixture = <N extends keyof Fixtures>(name: N): Fixtures[N] =>
 export const sample = (): SetFileJson => readFixture("sample-set.json");
 // Verbs with forms (tools/fixtures/forms-set.json).
 export const formsSet = (): FormsSetJson => readFixture("forms-set.json");
+// Sentence cards (tools/fixtures/sentence-set.json): three in its first group, one in its second.
+export const sentenceSet = (): SetFileJson => readFixture("sentence-set.json");
 
 // A learner's backup (tools/fixtures/backup-v2.json) that imports with every state unchanged.
 export const learnerBackup = (): Backup => readFixture("backup-v2.json");

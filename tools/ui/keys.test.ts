@@ -7,6 +7,7 @@ import type { Exercise } from "../../src/app/exercise.ts";
 import type { RunView } from "../../src/app/run.ts";
 import { applyKey, keyCommand } from "../../src/ui/actions/keys.ts";
 import type { KeyPress, KeyTarget } from "../../src/ui/actions/keys.ts";
+import { sample, sentenceSet } from "../test-helpers.ts";
 import { harness } from "../app/harness.ts";
 import type { H } from "../app/harness.ts";
 
@@ -144,6 +145,34 @@ test("level 1: 1 and 2 pick (keydown)", async () => {
   applyKey({ kind: "choose", i: 1 }, h.app.run, h.app.peek);
   assert.equal(ex.picked, 1);
   assert.ok(view(h).fb);
+});
+
+test("a sentence card's level 1: 1, 2 and 3 pick its translations; its typed levels take no keys (keydown)", async () => {
+  const h = await harness({
+    storage: { "da1:v2:settings": '{"sets":{"kurs-herbst":true,"saetze-test":true}}' },
+    builtins: [
+      { file: sample(), default: true },
+      { file: sentenceSet(), default: true },
+    ],
+  });
+  const id = "saetze-test:kommst-du-mit";
+  h.startOne(id, "sc", "learn");
+  const ex = exOf(h, "sc");
+  assert.equal(ex.options.length, 3);
+  assert.deepEqual(keyOf(h, press("1")), { cmd: { kind: "choose", i: 0 }, prevent: false });
+  assert.deepEqual(keyOf(h, press("3")), { cmd: { kind: "choose", i: 2 }, prevent: false });
+  assert.equal(keyOf(h, press("4")), null);
+  assert.equal(keyOf(h, press("2", "input")), null);
+  applyKey({ kind: "choose", i: 2 }, h.app.run, h.app.peek);
+  assert.equal(ex.picked, 2);
+  assert.ok(view(h).fb);
+  assert.equal(keyOf(h, press("1")), null); // the options lock with the sheet
+  assert.deepEqual(keyOf(h, press("Enter", "input")), { cmd: { kind: "next" }, prevent: true });
+  // the sentence typed: Enter in its field is the field's own (it checks), digits are letters
+  h.startOne(id, "sw", "learn");
+  assert.equal(keyOf(h, press("Enter", "input")), null);
+  assert.equal(keyOf(h, press("1", "input")), null);
+  assert.equal(keyOf(h, press("1")), null);
 });
 
 test("the article exercise: 1, 2, 3 are der, die, das (keydown)", async () => {

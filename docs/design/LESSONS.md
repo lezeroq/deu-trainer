@@ -106,6 +106,8 @@ A word with `"pos": "sentence"` is a sentence card ([`DESIGN.md`](DESIGN.md), se
 sentence, learned as a whole, and `ru` its Russian translation. It has no examples file and no sentences to write.
 The validator checks every sentence card, named or not: `w` ends with `.`, `?` or `!`, `ru` has Cyrillic letters,
 and the card is not a verb (no `conj`) and not copied (no `from`). `tools/build_lessons.py` writes it without `ex`.
+A sentence card's words are not "words of the set" for the vocabulary rule above: a word that only a sentence card
+has (`übernachten` in `Ich möchte in meiner Wohnung übernachten.`) is not allowed in a written sentence.
 
 ```json
 { "id": "ich-habe-es-eilig", "group": "ausdruecke-1", "w": "Ich habe es eilig.", "ru": "Я спешу.", "pos": "sentence" }

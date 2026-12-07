@@ -960,3 +960,50 @@ A typed sentence (or a typed blank) is compared word by word with the right one:
 - Tests: unit tests of the path and the exercises; the e2e test reaches every level of a sentence with
   `da1.setLevel`, plays a right answer, a right answer with a typo and a wrong one, in light and dark, with the
   longest sentence of the owner's set.
+
+### 15.5 As built
+
+- **Domain (`src/domain/`).**
+  - `engine.ts`: the `sentence` track. `SENTENCE_NEED` is 1 and `SENTENCE_REVIEW` is `sw`. `fit` brings a stored
+    state from another path onto it: a step above 5 becomes 5 with `p` and `f` cleared, and `p` above 1 is cut to 1.
+  - `exercises.ts`:
+    - `isSentence`, `checkSentence` (returns `{ ok, typos }`), `sentenceWords`, `sentenceParts` (each word with the
+      punctuation around it) and `sentenceEnd` (only `. ! ? …`, so `„Ja“.` ends in `.`).
+    - `buildSentenceChoice`, `buildOrder`, `orderRight`, `pickBlanks` and `hintOf`.
+    - The 5/6 limit of 15.3 counts letters only (`geht's` has 5). Besides the listed punctuation, the check also
+      ignores `[ ] „ “ ” ‟ ‹ › …`. Typographic apostrophes are read as `'`.
+- **Catalog.** `track(id)` is `sentence` for `pos: "sentence"`, even with a stray `conj`. The catalog drops a
+  card's `a`, `pl`, `fem`, `forms`, `conj` and `ex`.
+  - A card is not in the lookup of a tapped word (11.4): `Wohnung` in an example never opens a sentence.
+  - A card is never the wrong option of a word's level 1.
+- **Level 1 (`sc`).** The German sentence, then three Russian options. Keys 1–3 pick. The wrong options are the `ru`
+  of the other sentence cards of the enabled sets and groups. A card alone among them takes the `ru` of other
+  enabled words, so it still has three options (two when only one other word exists).
+- **Level 2 (`so`).**
+  - A slot per word, with the final punctuation after the last one (they wrap together), and the tiles under them.
+  - A tile goes into the first empty slot. A filled slot tapped gives its tile back. "Проверить" is on when every
+    tile is placed.
+  - Once answered, a slot is green where its word stands right and red where not.
+- **Level 3 (`sg`).** The sentence with a field in each blank. Enter in a blank moves to an empty one first, and an
+  empty blank gets a note. Each blank is checked alone by 15.3. The blanks of the last time are kept in memory only
+  (`lastBlanks` in the app state), so after a reload any blanks may come.
+- **Levels 4 and 5 (`sh`, `sw`).** The Russian, at level 4 the first letters in a monospace line, and a field that
+  wraps (a textarea). Enter checks (it never makes a new line).
+- **Badge.** "Уровень n · <name>" with `n` from `levelOf("sentence", s)`, as for a verb. RANDOM shows level 5. The
+  names are Карточка, Перевод, Порядок слов, Пропуски, Первые буквы and Предложение.
+- **Sheet.**
+  - After a wrong answer: what was given against the sentence. At level 2 that is the words in the order placed; at
+    level 3 the sentence with the typed words in its blanks.
+  - After a right answer with typos: the sentence with those words marked, and "Ваш ответ" with what was typed under
+    it. A wrong answer marks nothing.
+  - The notes say "Предложение" (learned, review stage reached, one level down, back in the queue).
+- **Word list and word page.** The row's translation wraps as the sentence does. The word page has no examples
+  section; its part of speech reads "предложение", and the note under "Уже знаю" says "Предложение".
+- **Tests.**
+  - `tools/app/sentences.test.ts`: the path, the badge, a missed review, typos, level 1 with three, two and one
+    cards, the lookup, levels 2 and 3. `tools/ui/keys.test.ts`: the keys of level 1.
+  - The e2e test uses `tools/fixtures/sentence-set.json` (the longest owner sentence, `Kommst Du mit?`,
+    `Ruf mich bitte an!`, and one in a second group). It plays every level, light and dark, with a right answer, one
+    with a typo and wrong ones, and shows the word list and the word page. It then deletes the set with its progress.
+  - `tools/test_validate_lessons.py`: a sentence card's words do not widen the words allowed in the lessons
+    sentences (LESSONS.md).

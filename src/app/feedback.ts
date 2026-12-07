@@ -18,12 +18,14 @@ export type Badge =
   { kind: "drill"; topic: string } | { kind: "art" } | { kind: "level"; random: boolean; n: string; name: ExerciseId };
 
 // The feedback sheet: its tone and head; what was given against the right answer (only after a wrong answer with
-// something given); a table of forms (a verb's slot that was asked, or a sitting's answers by slot); the sentence
+// something given); a sentence card's right answer with typos: the words of the sentence to mark and what was
+// typed (DESIGN 15.3); a table of forms (a verb's slot that was asked, or a sitting's answers by slot); the sentence
 // shown with the word; the notes in order.
 export interface Sheet {
   tone: "good" | "bad";
   head: SheetHead;
   compare: { given: string; right: string } | null;
+  typos: { words: number[]; given: string } | null;
   table:
     | { kind: "slot"; need: Slot }
     | { kind: "results"; results: Partial<Record<Slot, { ok: boolean; given: string | null }>> }
@@ -42,8 +44,10 @@ export function badgeOf(c: Pick<Ctx, "catalog">, run: RunState): Badge | null {
   if (ex.screen === "art") return { kind: "art" };
   const random = run.mode === "random";
   const lv = ex.level === "5" && ex.screen === "5a" ? "5a" : ex.level;
-  // a forms word: the level of its step (DESIGN 11.2: 0–5, the forms choice 1a, the forms typing 4a)
-  const n = ex.forms ? E.levelOf(c.catalog.trackOf(ex.id), random ? E.FORMS_REVIEW : ex.step).label : lv;
+  // a forms word and a sentence card: the level of its step (DESIGN 11.2: 0–5, the forms choice 1a, the forms
+  // typing 4a; DESIGN 15.2: 0–5), in RANDOM its review step's
+  const track = c.catalog.trackOf(ex.id);
+  const n = track !== "word" ? E.levelOf(track, random ? E.reviewOf(track) : ex.step).label : lv;
   return { kind: "level", random, n, name: lv };
 }
 
@@ -67,6 +71,7 @@ export function sheetOf(c: Pick<Ctx, "S" | "catalog">, run: RunState): Sheet | n
       tone,
       head: fb.correct ? "sit.right" : fb.res.dropped ? "fb.wrong" : "sit.wrong",
       compare: null,
+      typos: null,
       table: {
         kind: "results",
         results: Object.fromEntries(sit.results.map((x) => [x.slot, { ok: x.ok, given: x.given }])),
@@ -86,16 +91,18 @@ export function sheetOf(c: Pick<Ctx, "S" | "catalog">, run: RunState): Sheet | n
   const text = own ? examples![own.idx]! : X.cardSentence(examples);
   const idx = own ? own.idx : text ? examples!.indexOf(text) : -1;
   const e = c.S.learn.progress[w.id];
+  const card = X.isSentence(w); // a sentence card's notes say "sentence" (DESIGN 15)
   const notes: SheetNote[] = [];
   if (fb.wrongForm) notes.push({ code: "ex.forms.wrongForm" });
-  if (fb.res.completed) notes.push({ code: "fb.completed", days: e!.iv });
-  if (fb.res.entered) notes.push({ code: ex.forms ? "fb.formsEntered" : "fb.entered" });
-  if (fb.res.dropped) notes.push({ code: "fb.dropped" });
-  if (fb.res.relearn) notes.push({ code: "fb.relearn" });
+  if (fb.res.completed) notes.push({ code: card ? "fb.sentenceCompleted" : "fb.completed", days: e!.iv });
+  if (fb.res.entered) notes.push({ code: card ? "fb.sentenceEntered" : ex.forms ? "fb.formsEntered" : "fb.entered" });
+  if (fb.res.dropped) notes.push({ code: card ? "fb.sentenceDropped" : "fb.dropped" });
+  if (fb.res.relearn) notes.push({ code: card ? "fb.sentenceRelearn" : "fb.relearn" });
   return {
     tone,
     head: fb.correct ? "fb.right" : fb.unknown ? "fb.unknown" : "fb.wrong",
     compare: !fb.correct && fb.given ? { given: fb.given, right } : null,
+    typos: fb.correct && fb.typos?.length ? { words: fb.typos, given: fb.given ?? "" } : null,
     table: (ex.screen === "fs" || ex.screen === "ft") && !fb.correct ? { kind: "slot", need: ex.slot } : null,
     sentence: text ? { text, idx, ru: c.catalog.translation(w.id, idx) } : null,
     notes,

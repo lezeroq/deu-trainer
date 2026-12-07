@@ -1,7 +1,8 @@
 <script lang="ts">
   // The feedback sheet after an answer (app.js's feedbackHTML and sittingFeedbackHTML) from the view's Sheet: right
-  // or wrong, what was given against the right answer, the word, its table of forms, its sentence, the notes, and
-  // "next", which stays at the bottom of a tall sheet.
+  // or wrong, what was given against the right answer, the word (a sentence card answered right with typos: its words
+  // with a typo marked and what was typed under it), its table of forms, its sentence, the notes, and "next", which
+  // stays at the bottom of a tall sheet.
   import type { At } from "../../app/peek.ts";
   import type { RunView } from "../../app/run.ts";
   import { useUi } from "../context.ts";
@@ -39,7 +40,11 @@
         <dt>{t("fb.correct")}</dt>
         <dd lang="de">{view.sheet.compare.right}</dd>
       </dl>{/if}
-    <WordHead word={view.ex.word} big={false} voice={$shell.voice} />
+    <WordHead word={view.ex.word} big={false} voice={$shell.voice} marks={view.sheet.typos?.words} />
+    {#if view.sheet.typos}<p class="typed-as">
+        <span>{t("fb.yours")}</span>
+        <span lang="de">{view.sheet.typos.given}</span>
+      </p>{/if}
     <p class="gloss small">{view.ex.word.ru}</p>
     {#if view.sheet.table?.kind === "slot"}<FormsTable
         word={view.ex.word}
@@ -107,6 +112,17 @@
     margin: 0;
     font-weight: 700;
     overflow-wrap: anywhere;
+  }
+  .typed-as {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--gap-m);
+    margin: -4px 0 0;
+    font-size: var(--text-m);
+    overflow-wrap: anywhere;
+  }
+  .typed-as span:first-child {
+    color: var(--muted);
   }
   .compare dd.yours {
     color: var(--bad);

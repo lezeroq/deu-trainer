@@ -2872,6 +2872,232 @@ check((await page.$$(".bars .bar")).length === 6, "statistics: six levels");
 await (await page.$(".bars")).evaluate((e) => e.scrollIntoView({ block: "center" }));
 await shot("stats-levels-forms");
 
+/* ---------------- sentence cards (DESIGN 15) ---------------- */
+
+// tools/fixtures/sentence-set.json: three sentences in its first group, the longest of the owner's among them, one in
+// its second. Every level through da1.setLevel; a right answer, a right one with a typo (the sheet marks the word),
+// a wrong one; the word list and the word page; light and dark. The set is deleted with its progress at the end.
+{
+  const SX = JSON.parse(fs.readFileSync(new URL("fixtures/sentence-set.json", import.meta.url)));
+  const S = (id) => `${SX.id}:${id}`;
+  const LONG = SX.words[0]; // "Ich möchte in meiner Wohnung übernachten."
+  const KOMMST = SX.words[1]; // "Kommst Du mit?"
+  const LONG_ID = S(LONG.id);
+  const sentWords = (w) => w.split(/\s+/).map((x) => x.replace(/^[.,!?„“"]+|[.,!?„“"]+$/g, ""));
+  const typo = (w) => w.slice(0, -2) + w.at(-1) + w.at(-2); // the last two letters swapped: one typo
+  const sheetNotes = () => page.$$eval(".sheet .fb-note", (els) => els.map((e) => e.textContent.trim()).join(" "));
+  // the words of the sheet's sentence marked as typos
+  const marked = () => page.$$eval(".sheet .wde mark.typo", (els) => els.map((e) => e.textContent));
+  await click('[data-act="go"][data-tab="settings"]');
+  await click('[data-act="go"][data-tab="sets"]');
+  await upload("tools/fixtures/sentence-set.json");
+  check((await waitMsg("добавлен")).includes("4 слова, 2 группы"), "a set of sentence cards is added");
+  await click('[data-act="go"][data-tab="learn"]');
+
+  // each level of the longest sentence, light then dark
+  const levels = async (dark) => {
+    const pre = dark ? "dark-" : "";
+    // level 0: the card
+    await exerciseFor(LONG_ID, 0);
+    check((await text(".badge.lv")) === "Уровень 0 · Карточка", "a sentence card's level 0 is the card");
+    check((await text(".wcard .wde")) === LONG.w && (await text(".wcard .gloss")) === LONG.ru, "card: sentence, ru");
+    check(!(await page.$(".wcard .ftable, .wcard .example, .wcard .wpl")), "card: no table, example or plural");
+    await cardBarOnlyNext("card of a sentence");
+    await shot(`${pre}sentence-card`);
+    await noOverflow("sentence card");
+    // level 1: its translation among two others, the number keys pick
+    let ex = await exerciseFor(LONG_ID, 1);
+    check(ex.screen === "sc" && (await text(".badge.lv")) === "Уровень 1 · Перевод", "level 1: the choice");
+    check((await text(".exercise .sent-de")) === LONG.w, "level 1: the German sentence");
+    const opts = await page.$$eval('[data-act="choose"]', (b) => b.map((x) => x.textContent.trim()));
+    check(
+      opts.length === 3 && new Set(opts).size === 3 && opts.includes(LONG.ru),
+      `level 1: three different translations, one right (${opts.join(" | ")})`,
+    );
+    await knowTopRight("sentence level 1");
+    await shot(`${pre}sentence-choice`);
+    await noOverflow("sentence choice");
+    await page.keyboard.press(String(ex.options.findIndex((o) => o.ok) + 1));
+    await page.waitForSelector(".sheet.good");
+    check(!!(await page.$('[data-act="choose"].is-correct')), "level 1: the right one green");
+    await shot(`${pre}sentence-choice-right`);
+    await noOverflow("sentence choice, sheet");
+    await page.keyboard.press("Enter");
+    check(await sheetGone(), "level 1: Enter goes on");
+    // level 2: the words as tiles in order, the full stop after the slots
+    ex = await exerciseFor(LONG_ID, 2);
+    check(ex.screen === "so" && (await text(".badge.lv")) === "Уровень 2 · Порядок слов", "level 2: word order");
+    check(
+      (await page.$$('[data-act="order-tile"]')).length === 6 && (await text(".exercise .end")) === ".",
+      "level 2: six tiles without punctuation, the full stop apart",
+    );
+    check(!!(await page.$('[data-act="check-order"][disabled]')), "level 2: Check waits for every tile");
+    await shot(`${pre}sentence-order`);
+    await noOverflow("sentence order");
+    const taken = [];
+    for (const w of sentWords(LONG.w)) {
+      const i = ex.order.tiles.findIndex((t, k) => t === w && !taken.includes(k));
+      taken.push(i);
+      await tap(`[data-act="order-tile"][data-i="${i}"]`);
+    }
+    check(await noFocus(), "level 2: a tapped tile keeps no focus");
+    check(
+      (await page.$$eval('[data-act="order-slot"]', (b) => b.map((x) => x.textContent.trim()).join(" "))) ===
+        sentWords(LONG.w).join(" "),
+      "level 2: the tiles stand in the slots in the order tapped",
+    );
+    await shot(`${pre}sentence-order-placed`);
+    await noOverflow("sentence order, every tile placed");
+    await click('[data-act="check-order"]');
+    await page.waitForSelector(".sheet.good");
+    check((await page.$$(".exercise .slot.ok")).length === 6, "level 2, right: every slot green");
+    await shot(`${pre}sentence-order-right`);
+    await click("#fb-next");
+    // level 3: two blanks in a sentence of six words; one typed with a typo is right, the word marked
+    ex = await exerciseFor(LONG_ID, 3);
+    check(ex.screen === "sg" && (await page.$$(".exercise .gap-in")).length === 2, "level 3: two blanks");
+    await shot(`${pre}sentence-blanks`);
+    await noOverflow("sentence blanks");
+    const words = sentWords(LONG.w);
+    const [b0, b1] = ex.blanks;
+    await page.type('.gap-in[data-i="0"]', words[b0]);
+    await page.keyboard.press("Enter"); // on to the empty blank
+    check(
+      await page.evaluate(() => document.activeElement?.matches('.gap-in[data-i="1"]')),
+      "level 3: Enter in a blank moves on to the empty one",
+    );
+    await page.type('.gap-in[data-i="1"]', typo(words[b1]));
+    await page.keyboard.press("Enter");
+    await page.waitForSelector(".sheet.good");
+    check(
+      JSON.stringify(await marked()) === JSON.stringify([words[b1]]) &&
+        (await text(".sheet .typed-as")).includes(typo(words[b1])),
+      `level 3, a typo in “${words[b1]}”: right, the word marked, what was typed under it`,
+    );
+    await shot(`${pre}sentence-blanks-typo`);
+    await noOverflow("sentence blanks, sheet with a typo");
+    await click("#fb-next");
+    // level 4: the first letters; a wrong sentence
+    ex = await exerciseFor(LONG_ID, 4);
+    check(
+      ex.screen === "sh" && (await text(".hint-line")) === "I__ m_____ i_ m_____ W______ ü__________.",
+      "level 4: first letters",
+    );
+    await shot(`${pre}sentence-hint`);
+    await noOverflow("sentence hint");
+    await page.type("#answer", "Ich möchte in meiner Wohnung schlafen");
+    await page.keyboard.press("Enter");
+    await page.waitForSelector(".sheet.bad");
+    check(
+      (await text(".sheet .compare .yours")) === "Ich möchte in meiner Wohnung schlafen" &&
+        (await page.$eval("#answer", (el) => el.value)) === "Ich möchte in meiner Wohnung schlafen",
+      "level 4, wrong: what was typed against the sentence, kept in the field",
+    );
+    await shot(`${pre}sentence-hint-wrong`);
+    await noOverflow("sentence hint, wrong");
+    await click("#fb-next");
+    // level 5: from memory, typos and no capitals or umlauts: right, learned
+    ex = await exerciseFor(LONG_ID, 5);
+    check(ex.screen === "sw" && (await text(".badge.lv")) === "Уровень 5 · Предложение", "level 5: the sentence");
+    check(!(await page.$(".hint-line")), "level 5: no first letters");
+    await shot(`${pre}sentence-write`);
+    await page.type("#answer", "ich mochte in meiner wohnung ubernachten");
+    await page.keyboard.press("Enter");
+    await page.waitForSelector(".sheet.good");
+    check(
+      JSON.stringify(await marked()) === JSON.stringify(["möchte", "übernachten"]) &&
+        (await sheetNotes()).includes("Предложение выучено"),
+      "level 5: ä/ö/ü typed as plain letters are typos within the limit; the sentence is learned",
+    );
+    await shot(`${pre}sentence-write-typo`);
+    await noOverflow("sentence written, sheet with typos");
+    await click("#fb-next");
+    // a question mark and a capital inside: the tiles without it, a wrong order
+    ex = await exerciseFor(S(KOMMST.id), 2);
+    check((await text(".exercise .end")) === "?", "level 2: the question mark after the slots");
+    for (let i = 0; i < 3; i++) await tap(`[data-act="order-tile"][data-i="${i}"]`);
+    await click('[data-act="check-order"]');
+    await page.waitForSelector(".sheet.bad");
+    check(
+      (await text(".sheet .compare .yours")) === `${ex.order.tiles.join(" ")}?` &&
+        (await page.$$(".exercise .slot.bad")).length >= 2,
+      "level 2, wrong: the order given, the slots out of place red",
+    );
+    await shot(`${pre}sentence-order-wrong`);
+    await click("#fb-next");
+    await click('[data-act="close-run"]');
+  };
+  await levels(false);
+
+  // the typed sentence stays in view above an on-screen keyboard
+  await exerciseFor(LONG_ID, 5);
+  await keyboardCheck("sentence-write", ".exercise .gloss");
+  await exerciseFor(LONG_ID, 3);
+  await keyboardCheck("sentence-blanks", ".exercise .gloss");
+  await click('[data-act="close-run"]');
+
+  // the word list wraps the sentence and its translation; the word page has no examples
+  const wordPage = async (dark) => {
+    const pre = dark ? "dark-" : "";
+    await click('[data-act="go"][data-tab="words"]');
+    if (await page.$('[data-act="close-word"]')) await click('[data-act="close-word"]');
+    await page.$eval("#word-search", (el) => {
+      el.value = "möchte";
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await page.waitForSelector(`[data-act="open-word"][data-id="${LONG_ID}"]`);
+    const row = await page.$eval(`[data-act="open-word"][data-id="${LONG_ID}"]`, (el) => ({
+      de: el.querySelector(".wde-s").textContent,
+      ru: el.querySelector(".wru").textContent,
+      cut: el.querySelector(".wru").scrollWidth > el.querySelector(".wru").clientWidth,
+    }));
+    check(row.de === LONG.w && row.ru === LONG.ru && !row.cut, "word list: the sentence and its translation, whole");
+    await shot(`${pre}sentence-word-list`);
+    await noOverflow("word list with a sentence");
+    await click(`[data-act="open-word"][data-id="${LONG_ID}"]`);
+    await page.waitForSelector(".wcard");
+    check(
+      (await text(".wcard .wde")) === LONG.w &&
+        !(await page.$(".section-h, .examples, .wcard .ftable")) &&
+        (await text(".wcard .facts")).includes("предложение"),
+      "word page: the sentence, no examples, no table; its part of speech",
+    );
+    check(
+      (await page.$$eval(".debug [data-act='debug-level']", (els) => els.map((e) => e.textContent.trim()))).join() ===
+        "0,1,2,3,4,5",
+      "debug: a sentence card's steps are the levels 0–5",
+    );
+    await shot(`${pre}sentence-word-page`, true);
+    await noOverflow("word page of a sentence");
+    await click('[data-act="close-word"]');
+    await page.$eval("#word-search", (el) => {
+      el.value = "";
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await sleep(300);
+  };
+  await wordPage(false);
+
+  await pickTheme("dark");
+  await click('[data-act="go"][data-tab="learn"]');
+  await levels(true);
+  await wordPage(true);
+  await pickTheme("system");
+
+  // the set goes with its progress: the backup below holds the sets it held before
+  await click('[data-act="go"][data-tab="sets"]');
+  await click(`[data-act="set-ask-delete"][data-set="${SX.id}"]`);
+  await click('[data-act="set-delete"][data-keep="0"]');
+  await waitMsg("удалён");
+  check(
+    !(await page.evaluate(
+      (p) => Object.keys(window.da1.state.learn.progress).some((id) => id.startsWith(p)),
+      `${SX.id}:`,
+    )),
+    "the sentence set and its progress are gone",
+  );
+}
+
 /* ---------------- settings: export, reset, import ---------------- */
 
 await click('[data-act="go"][data-tab="settings"]');

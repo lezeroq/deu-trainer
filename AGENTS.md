@@ -28,9 +28,9 @@ The lead reviews every result before it goes live and sends it back to the same 
 
 | Path                                                    | What it is                                                                                                       |
 | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `src/domain/engine.ts`                                  | Learning rules (DESIGN 6, 11.2, 14): word state, the two paths (`TRACKS`), sittings, next exercise, RANDOM. Pure |
+| `src/domain/engine.ts`                                  | Learning rules (DESIGN 6, 11.2, 14, 15): word state, the paths (`TRACKS`), sittings, next exercise, RANDOM. Pure |
 | `src/domain/fsrs.ts`                                    | The review schedule's memory model (DESIGN 14.1): a port of the FSRS 6 formulas of py-fsrs (MIT). Pure           |
-| `src/domain/exercises.ts`                               | Building exercises (choice, vowels, tiles, gap, the article exercise `art`) and judging answers. Pure            |
+| `src/domain/exercises.ts`                               | Building exercises (choice, vowels, tiles, gap, `art`, sentence cards) and judging answers, the spelling check   |
 | `src/domain/types.ts`                                   | Types of the stored data (`learn`, `days`, `settings`, `drills`), of a checked set file and of a word            |
 | `src/domain/forms.ts`                                   | Verbs with forms (DESIGN 11): table of forms and the regular pattern, step-7 sentences, tapped-word lookup. Pure |
 | `src/domain/drills.ts`                                  | Drills by topic (DESIGN 12): the topic registry, items of a topic, what is asked next, the record update. Pure   |
@@ -62,6 +62,7 @@ The lead reviews every result before it goes live and sends it back to the same 
 | `src/ui/drawn.svelte.ts`                                | A screen's view as `app.js` drew it: Home and Statistics take a new view only where `app.js` drew them again     |
 | `src/ui/text.ts`, `layout.ts`, `icons.ts`               | Text from the app's codes and values; classes from what an exercise shows; the icons as data                     |
 | `src/ui/screens/`, `exercises/`, `parts/`               | One component per screen, per exercise type, per piece shared by screens (badge, sheet, example, forms…)         |
+| `src/ui/exercises/Sentence*.svelte`                     | A sentence card's levels 1–5 (DESIGN 15.2): Choice, Order, Blanks, Typing (`sh` with the first letters, `sw`)    |
 | `src/ui/actions/`                                       | The keyboard map, the swipe, the search's debounce, focus, the viewport, the page's moves, the export            |
 | `src/styles/tokens.css`, `base.css`                     | Colours, radii, text sizes and gaps as custom properties; the page and the pieces several components share       |
 | `src/main.ts`, `src/version.d.ts`, `src/styles.d.ts`    | Composes data, platform, app and ui for `index.html`; `window.da1` with `?debug`; `js/version.js` at run time    |
@@ -94,7 +95,7 @@ The lead reviews every result before it goes live and sends it back to the same 
 | `tools/verbs_pdf.mjs`                                   | A printable list (PDF) of the verbs of a set file, classified as the app does                                    |
 | `tools/serve.py`                                        | Serves a build on the local network with no-cache answers (the owner's phone check, port 8795)                   |
 | `tools/fsrs_vectors.py`                                 | Test vectors of the reference FSRS (py-fsrs) for `fsrs.ts`; needs the package, so not part of `make check`       |
-| `tools/fixtures/`                                       | Stored progress, a synthetic learner backup (format 2), a sample set, a set of verbs with forms, FSRS vectors    |
+| `tools/fixtures/`                                       | Stored progress, a synthetic learner backup (format 2), a sample set, verbs with forms, sentence cards, FSRS     |
 | `sets/`                                                 | The owner's own set files (`docs/SET_FORMAT.md`), served at `/deu-trainer/sets/`                                 |
 | `data/words.json`                                       | The word list: hand-maintained source data (ids, word, pos, `set`, article, plural, frequency, rank)             |
 | `data/glosses.json`, `data/conj.json`                   | Russian gloss of every word; present tense of the built-in verbs                                                 |
@@ -105,6 +106,7 @@ The lead reviews every result before it goes live and sends it back to the same 
 | `tools/content_status.py`                               | How far the content work is: glosses, forms and sentences per built-in set                                       |
 | `data/lessons/`, `tools/build_lessons.py`               | The lessons set's source: words (`from`: a copied built-in word), sentences; `build_lessons.py` writes the set   |
 | `tools/validate_lessons.py`                             | The gate for the lessons set's sentences: written words by LESSONS.md, copied ones by the built-in rules         |
+| `tools/test_validate_lessons.py`                        | Tests of that gate: the words a written sentence may use (a sentence card's widen nothing)                       |
 | `wrangler.jsonc`                                        | The Cloudflare Worker `deu-trainer` (static assets only); a template that `tools/deploy/deploy.sh` fills in      |
 | `tools/deploy/`                                         | `deploy.sh` and the pinned wrangler (`package.json`, `package-lock.json`) used by `make deploy` and the workflow |
 | `.github/workflows/deploy.yml`                          | Push to `main`: check, build, deploy (unless only lessons changed). Push to `lezeroq/**`: check only             |
@@ -149,6 +151,13 @@ make format     # black, isort, eslint --fix, prettier
   follows exactly the rules of DESIGN 6. A forms word keeps the stored shape: `s` goes up to 7 and `p` counts the
   right answers of step 7. The e2e test reaches every step with `da1.setLevel(id, step, p)` and repeats a
   sitting with `da1.again(id)`.
+- Sentence cards (DESIGN 15): `pos: "sentence"` alone makes a word a sentence card (never a set id, a group or a
+  word id). `track(id)` is "sentence" (steps 0–5, exercises `0`, `sc`, `so`, `sg`, `sh`, then `sw` at step 5 and in
+  every review); its level is `levelOf("sentence", s)`, as for any word. The catalog drops its `a`, `pl`, `fem`,
+  `forms`, `conj` and `ex`, keeps it out of the tapped-word lookup and out of a word's level-1 options; its level 1
+  takes the other enabled sentence cards (other enabled words when it is alone); level 3's last blanks are kept in
+  memory only (`lastBlanks`). Typed answers go through `exercises.checkSentence`: a pass with typos is right, and
+  the sheet marks those words. The e2e test reaches every step with `da1.setLevel(id, step)`.
 - Drills (DESIGN 12): a topic is one entry of `TOPICS` in `src/domain/drills.ts` (`id`, `items(words, progress)`,
   `exercise(item)`) plus its name `drill.<id>` in `src/i18n/`; no other code names a topic id. Topics: `articles`
   (learned nouns with an article, exercise `art`) and `forms` (every slot of a learned verb with `conj`, `ft`). The
