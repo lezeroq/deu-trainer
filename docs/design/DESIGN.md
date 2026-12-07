@@ -155,7 +155,7 @@ Internally a word has a step `s`, its index on its path (6.1). The pure function
 
 - **Feedback sheet.** After every answer a sheet shows right or wrong, the full word with article and plural, the gloss, one example, the speaker button and "Дальше". After a wrong answer it also shows the learner's input against the right one.
 - **"?" button.** Levels 1 to 5a have a "?" button ("не знаю"). It counts as a wrong answer and shows the feedback sheet.
-- **Light bulb.** Every example sentence that has a translation (level 0 card, level 5 gap, feedback sheet, word card) has a light-bulb button. It shows the Russian translation under the sentence and hides it again. It is a hint: it never counts as an answer and never changes the schedule. On exercise screens its translation stays open from one exercise to the next once the learner opens it (section 18).
+- **Light bulb.** Every example sentence that has a translation (level 0 card, level 5 gap, feedback sheet, word card) has a light-bulb button. It shows the Russian translation under the sentence and hides it again. It is a hint: it never counts as an answer and never changes the schedule. On the exercises that put a word into a sentence its translation stays open from one exercise to the next once the learner opens it (section 18).
 - **"Уже знаю".** Every exercise screen of a word, levels 0–5a and the card included, has the "Уже знаю" button in the same place: top right, next to the level badge, until the exercise is answered. The card's bottom bar has only "Дальше". The word card in "Слова" has the same action under the same name, "Уже знаю". It marks the word learned at once (6.2), moves straight on to the next exercise and shows a toast with "Отменить", which restores the word and the day's counters.
 
 ## 6. Learning rules
@@ -1232,10 +1232,10 @@ when the learner wants it, and stay so from one exercise to the next, instead of
 every time.
 
 - **The switch is the light bulb's first stage.** Opening the translation on an exercise screen sets the setting
-  `settings.tr = true`; closing it sets `false`. While it is true, every example sentence with a translation on an
-  exercise screen opens with its translation shown: the level 0 card, the level 5 gap, step 7 of a verb with forms
-  ("Форма в предложении"), step 7 of a past card, and the same screens in RANDOM and the drills. The bulb shows its
-  on state. The setting is stored with the settings (`da1:v2:` and the backup) and survives a restart. Absent means
+  `settings.tr = true`; closing it sets `false`. While it is true, every exercise where the learner puts a word into
+  a sentence opens with the sentence's translation shown: the level 5 gap ("Вставьте слово"), step 7 of a verb with
+  forms ("Форма в предложении"), step 7 of a past card, and the same exercises in RANDOM and the drills (owner: "it's
+  just put a correct word in a sentence"). The bulb shows its on state. The level 0 card keeps the old bulb. The setting is stored with the settings (`da1:v2:` and the backup) and survives a restart. Absent means
   false.
 - **The infinitive hint stays per exercise.** On step 7 the bulb's second stage (the infinitive, 11.2) still starts
   closed with every sentence and closes the translation-and-infinitive pair back to "translation only" on the next
