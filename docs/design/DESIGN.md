@@ -1247,3 +1247,31 @@ every time.
   (11.2) opens the translation as before.
 - **Storage.** `tr` is an optional boolean in `settings`; the backup check (format 2) accepts it, so older backups
   still import. Settings has no separate row for it: the bulb is the switch.
+
+### 18.1 As built
+
+- **Setting.** `tr?: boolean` in `Settings` (`src/domain/types.ts`), not in `DEFAULT_SETTINGS`: absent until the
+  learner first switches it, then stored as `true` or `false` at once (`c.save("settings")`). `checkBackup` takes `tr`
+  as an optional setting that must be true or false.
+- **Opening.** `build` in `src/app/run.ts` opens the translation of a new exercise's sentence (screens `5` and `fs`,
+  where it has one) while `tr` is true, by adding its key to the open translations (`hints`); `advance` and
+  `startOne` close them before. So learn, RANDOM, `"try"` and step 7 of verbs and past cards all follow the switch.
+  The drills' `forms` topic asks `ft`, which has no sentence: no drill shows one.
+- **Level 5.** `run.gapHint()` is the gap's bulb (`Example` with `switch`): it opens or closes the translation and
+  sets `tr` to match. It works under the sheet, not under the peek, and does nothing for a sentence without a
+  translation.
+- **Step 7.** The translation of a verb's sentence is now an open translation like any other (`hints`, the same key
+  as the sheet's); the exercise keeps only `infOpen`, the infinitive. `run.formsHint()`: translation closed → open,
+  `tr` true; open and the infinitive closed → the infinitive; both open → the translation closes, `tr` false, the
+  infinitive stays. So once the infinitive is out the bulb opens and closes the translation (and `tr`) and is never
+  disabled. Without a translation its one stage is the infinitive, after which it is used up (dimmed, disabled) as
+  before, and `tr` does not change.
+- **"Another word".** `otherWordRetry` opens the translation and closes the infinitive as before; it does not
+  change `tr`.
+- **The bulb's look.** `aria-pressed` is true while the translation is open (without one: while the infinitive is
+  shown). A pressed bulb sits on a soft gold disc (`--gold` mixed to 20%) with its filled glass, everywhere (the card,
+  the sheet and the word card too). The step-7 bulb's name is the next thing it shows: "Перевод предложения", or
+  "Какой глагол" while the translation is open alone, "Подсказки открыты" when used up.
+- **Elsewhere.** `run.hint(key)` (the level-0 card, the sheet; the word card has its own) never touches `tr`. Since
+  the sheet shares the sentence's key, closing the translation on the sheet closes it on the exercise above too; the
+  switch stays.

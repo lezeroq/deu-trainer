@@ -785,8 +785,21 @@ await page.waitForSelector(".sheet.good");
 check(!!(await page.$(".sheet .hint-btn")), "the feedback sheet has the light bulb too");
 await shot("level5-right");
 await click("#fb-next");
+// DESIGN 18: the gap's bulb is a switch; opened in the exercise before, the next gap opens with its translation
 ex = await exerciseFor(gapWord.id, 5);
-check(!(await trShown(".exercise")), "the hint is closed again in the next exercise");
+const trSwitch = () => page.evaluate(() => window.da1.state.settings.tr);
+const bulbOn = () => page.$eval(".exercise .hint-btn", (b) => b.getAttribute("aria-pressed") === "true");
+check((await trSwitch()) === true, "the gap's bulb switched the translation on");
+check(
+  ex.screen === "5" && (await text(".exercise .tr")) === `RU ${gapWord.id} ${ex.sentence.idx}` && (await bulbOn()),
+  "the next gap opens with its translation, the bulb on",
+);
+await shot("level5-gap-tr-on");
+await noOverflow("level 5, translation on");
+await click(".exercise .hint-btn");
+check(!(await trShown(".exercise")) && !(await bulbOn()) && (await trSwitch()) === false, "the bulb switches it off");
+ex = await exerciseFor(gapWord.id, 5);
+check(!(await trShown(".exercise")), "off: the next gap opens closed");
 
 /* ---------------- level 5a: recall with article ---------------- */
 
@@ -2806,16 +2819,24 @@ await shot("forms-gap-wrong-short-screen");
 await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
 await click("#fb-next");
 
-// level 5 of a verb: the bulb in two stages (the translation, then the infinitive as well), then used up;
-// hints are free and start closed with every sentence. zurückfahren has a sentence with and one without a
-// translation, asked in turn.
+// level 5 of a verb: the bulb in two stages (the translation, then the infinitive as well), then a switch of the
+// translation (DESIGN 18); without a translation used up after the infinitive. Hints are free and start closed
+// with every sentence while the switch is off. zurückfahren has a sentence with and one without a translation,
+// asked in turn.
 const hintState = () =>
   page.evaluate(() => {
     const box = document.querySelector("#view .fsent").closest(".sent");
     const tr = box.querySelector('[data-hint="tr"]');
     const inf = box.querySelector('[data-hint="inf"]');
     const btn = box.querySelector('[data-act="hint-forms"]');
-    return { tr: tr ? !tr.hidden : null, inf: !inf.hidden, infText: inf.textContent, used: btn.disabled };
+    return {
+      tr: tr ? !tr.hidden : null,
+      inf: !inf.hidden,
+      infText: inf.textContent,
+      used: btn.disabled,
+      on: btn.getAttribute("aria-pressed") === "true",
+      sw: window.da1.state.settings.tr,
+    };
   });
 const hintCases = new Set();
 for (let round = 0; round < 2; round++) {
@@ -2832,15 +2853,19 @@ for (let round = 0; round < 2; round++) {
   hs = await hintState();
   if (hs.tr !== null) {
     hintCases.add("translated");
-    check(hs.tr && !hs.inf && !hs.used, "first tap: the translation only");
+    check(hs.tr && !hs.inf && !hs.used && hs.on && hs.sw === true, "first tap: the translation only, switched on");
     await shot("forms-hint-1");
     await click('[data-act="hint-forms"]');
     hs = await hintState();
     check(
-      hs.tr && hs.inf && hs.used && hs.infText === "zurückfahren",
-      "second tap: the infinitive as well, the bulb used up",
+      hs.tr && hs.inf && !hs.used && hs.on && hs.infText === "zurückfahren",
+      "second tap: the infinitive as well, the bulb still on",
     );
     await shot("forms-hint-2");
+    await click('[data-act="hint-forms"]');
+    hs = await hintState();
+    check(!hs.tr && hs.inf && !hs.on && hs.sw === false, "third tap: the translation closes, switched off");
+    await shot("forms-hint-3");
   } else {
     hintCases.add("untranslated");
     check(hs.inf && hs.used && hs.infText === "zurückfahren", "no translation: the first tap shows the infinitive");
@@ -3323,6 +3348,12 @@ await shot("stats-levels-forms");
     check((await text('[data-hint="inf"]')) === "buchstabieren", "the bulb's second stage: the infinitive");
     await shot(`${pre}past-sentence-perf-hint`);
     await noOverflow("past sentence, Perfekt");
+    await click('[data-act="hint-forms"]'); // the translation closes, the switch off again (DESIGN 18)
+    check(
+      (await page.evaluate(() => window.da1.state.settings.tr)) === false &&
+        (await page.$eval('[data-hint="tr"]', (el) => el.hidden)),
+      "the used-up bulb switches the translation off",
+    );
     await page.type(".gap-in[data-i='0']", "bin");
     await page.type(".gap-in[data-i='1']", "buchstabiert");
     await page.keyboard.press("Enter");
@@ -3580,6 +3611,23 @@ await click('[data-act="hint-forms"]');
 await shot("dark-forms-hint-1");
 await click('[data-act="hint-forms"]');
 await shot("dark-forms-hint-2");
+await click('[data-act="close-run"]');
+// the verb's bulb switched the translation on: a word's gap opens with it (DESIGN 18); its bulb switches it off
+await page.evaluate(
+  (id, ru) => window.da1.setTranslations({ ...window.da1.translations(), [id]: ru }),
+  gapWord.id,
+  fakeRu(gapWord.id),
+);
+ex = await exerciseFor(gapWord.id, 5);
+check(
+  (await page.evaluate(() => window.da1.state.settings.tr)) === true &&
+    (await text(".exercise .tr")) === `RU ${gapWord.id} ${ex.sentence.idx}` &&
+    (await page.$eval(".exercise .hint-btn", (b) => b.getAttribute("aria-pressed") === "true")),
+  "dark: the gap opens with its translation after the verb's bulb",
+);
+await shot("dark-level5-gap-tr-on");
+await click(".exercise .hint-btn");
+check((await page.evaluate(() => window.da1.state.settings.tr)) === false, "dark: the gap's bulb switches it off");
 await click('[data-act="close-run"]');
 await exerciseFor(tag.id, 5, 1);
 await page.type("#answer", "Nacht");

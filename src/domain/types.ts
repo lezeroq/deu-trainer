@@ -86,6 +86,7 @@ export interface Settings {
   theme: Theme;
   groupsOff?: Record<string, true>; // "<set id>:<group id>" -> true
   retention?: number; // one of engine TARGETS
+  tr?: boolean; // the translation of a gap's sentence opens by itself (DESIGN 18); absent means false
 }
 
 // Where an added set came from (checkBackup: sourceOk): a file the learner chose, or a link (http or https).

@@ -675,7 +675,12 @@ test("the peek's backdrop covers the run: no button or key of an exercise acts u
   covered(WOHNUNG, "1", [() => r.choose(0), () => r.choose(1), () => r.dontKnow(), () => r.knowNow(), () => r.close()]);
   covered(WOHNUNG, "2", [() => r.vowel("o"), () => r.vblank(0), () => r.clearVowel(), () => r.checkVowels()]);
   covered(WOHNUNG, "3", [() => r.tile(0), () => r.slot(0), () => r.checkTiles(), () => r.article("die")]);
-  covered(WOHNUNG, "5", [() => r.submitTyped("Wohnung"), () => r.article("die"), () => r.dontKnow()]);
+  covered(WOHNUNG, "5", [
+    () => r.submitTyped("Wohnung"),
+    () => r.article("die"),
+    () => r.dontKnow(),
+    () => r.gapHint(),
+  ]);
   covered(WOHNUNG, "art", [() => r.artAnswer("die")]);
   covered(SEIN, "fc", [() => r.fchoose(0), () => r.dontKnow()]);
   covered(SEIN, "ft", [() => r.submitSlot("bin")]);
