@@ -24,6 +24,7 @@ import type { Readable } from "./observable.ts";
 export type Mode = "learn" | "random" | "drill" | "try";
 
 export const DRILL_PAUSE = 700; // a drill moves on by itself this long after a right answer (DESIGN 12.5)
+export const SNOOZE_AFTER = 3; // wrong answers in a row on a card before the sheet offers to put it off (DESIGN 17)
 
 // An answer: right or wrong, what the engine said (`res`), what was given, "don't know" (`unknown`), another form
 // of the verb (`wrongForm`); `quiet` a drill's right answer (no sheet), `sitting` the end of a sitting; `typos` a
@@ -50,9 +51,10 @@ export interface RunState {
   drill?: { topic: Topic; items: DrillItem[]; run: DrillRun; item?: DrillItem | null };
 }
 
-// What ui shows of the run: the exercise, the sheet, the badge, whether "I know this" is offered, the level-0
-// card's sentence (a past card's: a Präteritum one, and a Perfekt one in `cardPerf`), the day's numbers over the run
-// (runTop), the open translations, and the done screen when nothing is left.
+// What ui shows of the run: the exercise, the sheet, the badge, whether "I know this" is offered, whether the sheet
+// offers "Put off for an hour" (DESIGN 17), the level-0 card's sentence (a past card's: a Präteritum one, and a
+// Perfekt one in `cardPerf`), the day's numbers over the run (runTop), the open translations, and the done screen when
+// nothing is left.
 export interface RunView {
   mode: Mode;
   seq: number;
@@ -62,6 +64,7 @@ export interface RunView {
   sheet: Sheet | null;
   badge: Badge | null;
   canKnow: boolean;
+  canSnooze: boolean;
   card: Sentence | null;
   cardPerf: Sentence | null;
   day: DayStats;
@@ -82,6 +85,8 @@ export interface Run {
   dontKnow(): void; // dont-know
   knowNow(): void; // know-now: "I know this"
   undoKnown(): void; // undo-known: the toast's button
+  snooze(): void; // snooze: the sheet's "Put off for an hour" (DESIGN 17)
+  undoSnooze(): void; // undo-snooze: the toast's button
   sitNext(): void; // sit-next: on from a sitting's slot answered wrong
   hint(key: string): void; // a sentence's translation opens or closes ("<id>:<index>")
   choose(i: number): void; // choose: an option of the choice (level 1, a sentence card's level 1)
@@ -140,6 +145,16 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): RunInternal {
   };
   // the article exercise has no "I know this", nor has a drill (badge)
   const canKnow = (r: RunState): boolean => !!r.ex && !r.fb && r.mode !== "drill" && r.ex.screen !== "art";
+  // the sheet after a wrong answer in learn, the card's SNOOZE_AFTER-th or later in a row (DESIGN 17)
+  const canSnooze = (r: RunState): boolean =>
+    r.mode === "learn" && !!r.ex && !!r.fb && !r.fb.correct && (state.wrongRow.get(r.ex.id) ?? 0) >= SNOOZE_AFTER;
+  // A judged answer of the learning run: a wrong one adds to the card's wrong answers in a row, a right one ends them
+  // (DESIGN 17). RANDOM, a drill and a one-off exercise do not count.
+  const tally = (r: RunState, id: string, correct: boolean): void => {
+    if (r.mode !== "learn") return;
+    if (correct) state.wrongRow.delete(id);
+    else state.wrongRow.set(id, (state.wrongRow.get(id) ?? 0) + 1);
+  };
 
   const view = hub.view((): RunView | null => {
     const r = state.run;
@@ -153,6 +168,7 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): RunInternal {
       sheet: sheetOf(c, r),
       badge: badgeOf(c, r),
       canKnow: canKnow(r),
+      canSnooze: canSnooze(r),
       card: r.ex?.screen === "0" ? cardSentence(r.ex.id) : null,
       cardPerf: r.ex?.screen === "0" ? cardSentence(r.ex.id, "perf") : null,
       day: { ...(S.days[c.today()] || ST.emptyDay()) },
@@ -230,6 +246,7 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): RunInternal {
     } else {
       const out = E.answer(S.learn, ex.id, ex.level, correct, ctx);
       ST.countAnswer(S.days, c.today(), correct, out);
+      tally(r, ex.id, correct);
       res = out;
     }
     if (r.mode !== "try") c.save("learn", "days");
@@ -261,6 +278,7 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): RunInternal {
     }
     const res = E.answerSlot(S.learn, ex.id, correct, c.engineCtx());
     ST.countAnswer(S.days, c.today(), correct, res);
+    tally(r, ex.id, correct);
     c.save("learn", "days");
     ex.sit.results.push({ slot: ex.slot, ok: correct, given });
     if (res.dropped) {
@@ -612,6 +630,22 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): RunInternal {
       // the toast's button: there until a newer toast replaces it (the toast's end only hides it)
       if (state.undo?.kind !== "known" || state.toastUndo !== "known") return;
       M.undoKnown(c);
+      if (state.run?.done) advance();
+      hub.changed();
+    },
+    // The sheet's second button (DESIGN 17): the card is put off for an hour and the run goes on without it.
+    snooze() {
+      const r = state.run;
+      if (state.peek || !r || !canSnooze(r)) return;
+      M.snooze(c, r.ex!.id);
+      advance();
+      autoPlay();
+      hub.changed();
+    },
+    undoSnooze() {
+      // the toast's button, as undoKnown's
+      if (state.undo?.kind !== "snooze" || state.toastUndo !== "snooze") return;
+      M.undoSnooze(c);
       if (state.run?.done) advance();
       hub.changed();
     },

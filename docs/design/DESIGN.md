@@ -1197,3 +1197,20 @@ it off for an hour.
   of 14.2.
 - **Storage.** `sn` is an optional number in `progress[id]`; the backup check (format 2) accepts it as optional, so
   older backups still import.
+
+### 17.1 As built
+
+- **Engine.** `sn` on the word state, `SNOOZE_MS` (one hour), `isPutOff(e, now)`; `isActive(e, now)` is false for a
+  word put off. The context's `now` reaches `next`, `wake`, `randomNext`, `markLearned` (the young word's
+  replacement) and `queueSummary`, so a put-off word counts towards none of `LOW_WATER`, `MAX_ACTIVE` and
+  `REVIEW_ROOM` and is in no level of the queue summary (home and the levels of Statistics). `snooze(state, id, now)`
+  sets `sn` and returns the state before, which `undoWord` puts back. `answer`, `answerSlot`, `randomAnswer`,
+  `markLearned` and the debug `placeAt` remove `sn`.
+- **App.** The count is `wrongRow` in the app's state, moved by `finish` and `sitAnswer` in mode `"learn"` only;
+  `SNOOZE_AFTER` is 3. The run's view has `canSnooze`; `run.snooze()` and `run.undoSnooze()` call `marks.ts`. The
+  undo also gives back the count, so the next wrong answer offers the button again. When the card was the last active
+  one, the run shows the done screen, and the undo brings the card back, as the undo of "Уже знаю" does.
+- **Screen.** "Отложить на час" and "Дальше" share the bottom row of the sheet: "Отложить на час" as wide as its
+  words, "Дальше" the rest. "Дальше" stays the primary button on the right, and Enter goes on. The toast is "Отложено на час" with "Отменить".
+- **Backup.** `sn` is optional; when there, a time (ms, 0 or more).
+- **Simulation.** Nothing puts off, and `make simulate` gives the same output as before.

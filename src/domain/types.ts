@@ -24,7 +24,8 @@ export type Slot = "ich" | "du" | "er" | "wir" | "ihr";
 // The present tense of a forms word by person (checkSet: `conj`, at least MIN_SLOTS of the SLOTS).
 export type Conj = Partial<Record<Slot, string>>;
 
-// One entry of learn.progress (checkBackup: WORD_KEYS, and MEMORY_KEYS all three or none, as wordProblem says).
+// One entry of learn.progress (checkBackup: WORD_KEYS, MEMORY_KEYS all three or none, `sn` optional, as wordProblem
+// says).
 export interface WordState {
   s: number; // the step: 0..5, a forms word 0..7
   f: number; // mistakes
@@ -39,6 +40,7 @@ export interface WordState {
   st?: number; // the memory state of DESIGN 14.2: stability (days)
   df?: number; // difficulty, 1..10
   lr?: string; // the day of the last review
+  sn?: number; // put off until this time, ms since the epoch (DESIGN 17); gone with the next answer or mark
 }
 
 // learn.progress (checkBackup): progress key "<set id>:<word id>" -> the word's state.
