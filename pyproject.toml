@@ -25,6 +25,7 @@ include = [
   "tools/build_app.py",
   "tools/test_build_app.py",
   "tools/build_lessons.py",
+  "tools/test_build_lessons.py",
   "tools/validate_lessons.py",
   "tools/validate_words.py",
   "tools/deploy/test_workflow.py",

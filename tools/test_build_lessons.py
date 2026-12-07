@@ -1,0 +1,129 @@
+"""Unit tests for tools/build_lessons.py: the set file without `mix` (words.json's order, the groups' own orders),
+and with it (one order for every group, the even spread of the words, every past card after its verb).
+
+Usage: python3 tools/test_build_lessons.py   (part of `make test`)
+"""
+
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from typing import Any
+
+from build_lessons import LESSONS, build, mix_groups, past_after_verb
+
+
+def group(gid: str, order: int) -> dict[str, Any]:
+    return {"id": gid, "title": {"ru": gid, "en": gid}, "order": order}
+
+
+def word(wid: str, gid: str) -> dict[str, Any]:
+    return {"id": wid, "group": gid, "w": wid, "ru": "слово"}
+
+
+def past(wid: str, gid: str, of: str) -> dict[str, Any]:
+    return {**word(wid, gid), "pos": "past", "of": of}
+
+
+def source(groups: list[dict[str, Any]], words: list[dict[str, Any]], **top: Any) -> dict[str, Any]:
+    return {"format": 1, "id": "test", "title": {"ru": "Тест", "en": "Test"}, **top, "groups": groups, "words": words}
+
+
+def built(data: dict[str, Any], examples: dict[str, list] | None = None) -> dict[str, Any]:
+    """build() over a lessons folder with words.json = `data` and examples/<id>.json = `examples`."""
+    with tempfile.TemporaryDirectory() as tmp:
+        folder = Path(tmp)
+        (folder / "examples").mkdir()
+        (folder / "words.json").write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        for wid, ex in (examples or {}).items():
+            (folder / "examples" / f"{wid}.json").write_text(json.dumps(ex, ensure_ascii=False), encoding="utf-8")
+        result, _, problems = build(folder)
+    if problems:
+        raise AssertionError(problems)
+    return result
+
+
+def ids(words: list[dict[str, Any]]) -> list[str]:
+    return [w["id"] for w in words]
+
+
+# groups of 4, 2 and 1 words, written group by group: the keys are a 1/8 3/8 5/8 7/8, b 1/4 3/4, c 1/2
+GROUPS = [group("a", 1), group("b", 2), group("c", 3)]
+WORDS = [word(w, w[0]) for w in ("a0", "a1", "a2", "a3", "b0", "b1", "c0")]
+
+
+class NoMix(unittest.TestCase):
+    def test_the_order_of_words_json(self) -> None:
+        data = source(GROUPS, WORDS)
+        result = built(data, {"a0": [["Das ist [[a0]].", "Это a0."]]})
+        self.assertEqual(result["groups"], GROUPS)
+        self.assertEqual(ids(result["words"]), ids(WORDS))
+        self.assertEqual(result["words"][0]["ex"], [["Das ist [[a0]].", "Это a0."]])
+        self.assertEqual(list(result), ["format", "id", "title", "groups", "words"])
+
+    def test_false_is_the_same_as_none(self) -> None:
+        plain = json.dumps(built(source(GROUPS, WORDS)), ensure_ascii=False, indent=2)
+        off = json.dumps(built(source(GROUPS, WORDS, mix=False)), ensure_ascii=False, indent=2)
+        self.assertEqual(off, plain)
+
+
+class Mix(unittest.TestCase):
+    def test_even_spread(self) -> None:
+        result = built(source(GROUPS, WORDS, mix=True))
+        self.assertEqual(ids(result["words"]), ["a0", "b0", "a1", "c0", "a2", "b1", "a3"])
+
+    def test_mix_is_not_written(self) -> None:
+        result = built(source(GROUPS, WORDS, mix=True))
+        self.assertNotIn("mix", result)
+        self.assertEqual(list(result), ["format", "id", "title", "groups", "words"])
+
+    def test_every_group_at_the_smallest_order(self) -> None:
+        groups = [group("a", 4), group("b", 2), group("c", 7)]
+        result = built(source(groups, WORDS, mix=True))
+        self.assertEqual(result["groups"], [group("a", 2), group("b", 2), group("c", 2)])
+
+    def test_a_group_keeps_its_file_order_wherever_its_words_are(self) -> None:
+        words = [word("b0", "b"), word("a0", "a"), word("a1", "a"), word("b1", "b")]
+        _, mixed = mix_groups([group("a", 1), group("b", 2)], words)
+        self.assertEqual(ids(mixed), ["a0", "b0", "a1", "b1"])
+
+    def test_a_tie_goes_by_group_order_then_file_position(self) -> None:
+        # x: 1/6 1/2 5/6; y and z: 1/2
+        groups = [group("x", 2), group("y", 1), group("z", 1)]
+        words = [word("x0", "x"), word("x1", "x"), word("x2", "x"), word("z0", "z"), word("y0", "y")]
+        _, mixed = mix_groups(groups, words)
+        self.assertEqual(ids(mixed), ["x0", "z0", "y0", "x1", "x2"])
+
+
+class PastAfterVerb(unittest.TestCase):
+    def test_a_past_card_moves_to_right_after_its_verb(self) -> None:
+        # v: 1/8 3/8 5/8 7/8, p: 1/4 3/4; v3-past lands before v3, ghost-past names no word
+        groups = [group("v", 1), group("p", 2)]
+        words = [word(f"v{i}", "v") for i in range(4)] + [past("v3-past", "p", "v3"), past("ghost-past", "p", "ghost")]
+        _, mixed = mix_groups(groups, words)
+        self.assertEqual(ids(mixed), ["v0", "v1", "v2", "ghost-past", "v3", "v3-past"])
+
+    def test_cards_moved_to_one_verb_keep_their_order(self) -> None:
+        # v: 1/4 3/4, p: 1/4 3/4; p's lower order puts both cards before their verb v1
+        groups = [group("v", 1), group("p", 0)]
+        words = [word("v0", "v"), word("v1", "v"), past("v1-a", "p", "v1"), past("v1-b", "p", "v1")]
+        result_groups, mixed = mix_groups(groups, words)
+        self.assertEqual(ids(mixed), ["v0", "v1", "v1-a", "v1-b"])
+        self.assertEqual([g["order"] for g in result_groups], [0, 0])
+
+    def test_a_card_after_its_verb_stays(self) -> None:
+        words = [word("v0", "v"), word("x", "v"), past("v0-past", "p", "v0"), past("self-past", "p", "self-past")]
+        self.assertEqual(past_after_verb(words), words)
+
+    def test_the_lessons_set(self) -> None:
+        result, _, problems = build(LESSONS)
+        self.assertEqual(problems, [])
+        where = {w["id"]: pos for pos, w in enumerate(result["words"])}
+        for pos, w in enumerate(result["words"]):
+            if w.get("pos") == "past" and w["of"] in where:
+                self.assertGreater(pos, where[w["of"]], w["id"])
+        self.assertNotIn("mix", result)
+
+
+if __name__ == "__main__":
+    unittest.main()

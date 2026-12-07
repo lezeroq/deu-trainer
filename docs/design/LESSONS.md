@@ -18,6 +18,11 @@ This document describes the files, the marks and the rules the sentences follow.
   (the infinitive of a verb), then the group, the owner's gloss and, for a verb, the present tense by slot (`conj`).
   A copied word also has `from`, which only the tools read: `tools/build_lessons.py` leaves it out of the set file.
   This file is not changed for the sentences, and neither are `data/forms.json` and the whitelist.
+- `"mix": true` at the top of `words.json` mixes the groups, so new words come from all groups in turn instead of
+  group by group. `tools/build_lessons.py` then gives every group the smallest `order` of the groups and writes the
+  words spread evenly: a group's words keep their order in `words.json` and are spaced out over the whole list. A
+  past card always comes after its verb. `mix` is not written to the set file. Without it, or with `false`, the set
+  file has the order of `words.json` and the groups keep their own `order`.
 - `data/lessons/artsiom-a1-lessons/incoming/` keeps the owner's word lists as he pasted them, the source of the
   words.
 - `data/lessons/artsiom-a1-lessons/examples/<word id>.json` has the sentences of one word, for example
