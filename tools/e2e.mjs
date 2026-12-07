@@ -898,17 +898,27 @@ await click('[data-act="close-run"]');
 
 /* ---------------- put off for an hour (DESIGN 17) ---------------- */
 
-// the card is a right answer (the count of wrong answers in a row starts at 0), then three wrong ones in a row
+// the card's last answers (`wr`) emptied here (the answers above counted); the plain card leaves them, then W R W W:
+// the third wrong of the last seven brings the button, the right answer between them or not
 await exerciseFor(name.id, 0);
+await page.evaluate((id) => delete window.da1.state.learn.progress[id].wr, name.id);
 await click('[data-act="card-next"]');
-for (let i = 1; i <= 3; i++) {
-  await exerciseFor(name.id, 1);
-  await click('[data-act="dont-know"]');
-  await page.waitForSelector(".sheet.bad");
+check((await progressOf(name.id)).wr === undefined, "the plain card leaves the last answers as they are");
+const putOffSeq = "WRWW";
+for (let i = 0; i < putOffSeq.length; i++) {
+  ex = await exerciseFor(name.id, 1);
+  if (putOffSeq[i] === "W") await click('[data-act="dont-know"]');
+  else await click(`[data-act="choose"][data-i="${ex.options.findIndex((o) => o.ok)}"]`);
+  await page.waitForSelector(putOffSeq[i] === "W" ? ".sheet.bad" : ".sheet.good");
   const offered = !!(await page.$('.sheet [data-act="snooze"]'));
-  check(offered === (i === 3), `wrong ${i} in a row: “Отложить на час” ${i === 3 ? "offered" : "not offered"}`);
-  if (i < 3) await click("#fb-next");
+  const last = i === putOffSeq.length - 1;
+  check(offered === last, `${putOffSeq.slice(0, i + 1)}: “Отложить на час” ${last ? "offered" : "not offered"}`);
+  if (!last) await click("#fb-next");
 }
+check(
+  (await page.evaluate((id) => JSON.parse(localStorage.getItem("da1:v2:learn")).progress[id].wr, name.id)) === 0b1011,
+  "the last answers are stored with the card: wr 0b1011",
+);
 const snoozeRow = await page.evaluate(() => {
   const s = document.querySelector('.sheet [data-act="snooze"]').getBoundingClientRect();
   const n = document.querySelector("#fb-next").getBoundingClientRect();
@@ -929,16 +939,18 @@ await page.waitForSelector('#toast.show [data-act="undo-snooze"]');
 const snoozed = await progressOf(name.id);
 check(
   snoozed.sn > (await page.evaluate(() => Date.now())) &&
-    JSON.stringify({ ...snoozed, sn: undefined }) === JSON.stringify({ ...snoozedBefore, sn: undefined }),
-  "put off: sn in an hour, the rest of the word's state as it was",
+    snoozed.wr === undefined &&
+    JSON.stringify({ ...snoozed, sn: undefined }) ===
+      JSON.stringify({ ...snoozedBefore, sn: undefined, wr: undefined }),
+  "put off: sn in an hour, wr gone, the rest of the word's state as it was",
 );
 check((await todayEx()) === exSnooze, "putting off is no exercise of the day");
 check((await current()).id !== name.id, "the run moves on to another card");
 check((await text("#toast")).includes("Отложено на час"), "the toast says the card is put off");
 await shot("snooze-toast");
 await click('#toast [data-act="undo-snooze"]');
-check(JSON.stringify(await progressOf(name.id)) === JSON.stringify(snoozedBefore), "undo restores the card");
-// dark: the fourth wrong answer in a row (the undo gave the count back); Enter goes on and puts nothing off
+check(JSON.stringify(await progressOf(name.id)) === JSON.stringify(snoozedBefore), "undo restores the card, wr too");
+// dark: one more wrong answer, four of the last seven (the undo gave them back); Enter goes on and puts nothing off
 await click('[data-act="close-run"]');
 await pickTheme("dark");
 await click('[data-act="go"][data-tab="learn"]');

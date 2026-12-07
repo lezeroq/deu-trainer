@@ -1,6 +1,6 @@
 // The strict check of a backup (format 2) before it is imported (store.ts: applyBackup). The problems are English
 // diagnostics for the console, not interface text: the learner sees only that the file is not a backup.
-import { BIT_GAP, BIT_RECALL, FORMS_REVIEW, MAX_IV, TARGETS } from "../domain/engine.ts";
+import { BIT_GAP, BIT_RECALL, FORMS_REVIEW, MAX_IV, SNOOZE_WINDOW, TARGETS } from "../domain/engine.ts";
 import { checkSet, ID_RE, isUid } from "../domain/sets.ts";
 import { LANG_IDS } from "../domain/types.ts";
 import type { Backup } from "../domain/types.ts";
@@ -35,11 +35,14 @@ const unknownKeys = (obj: Obj, allowed: readonly string[]) => Object.keys(obj).f
 // and review bits 0..3 in p; a forms word has steps 0..7 and, at step 7, counts right answers in p (0..1).
 // Which path a word follows is in its set, which may not be present, so the check takes the wider range.
 // The memory state of DESIGN 14.2 (st, df, lr) comes as a whole: all three or none, and a learned word (iv >= 1)
-// has it. iv is 0..MAX_IV. `sn`, a card put off until a time (DESIGN 17), may be there.
+// has it. iv is 0..MAX_IV. `sn`, a card put off until a time, and `wr`, its last answers (DESIGN 17), may be there.
 const MAX_P = BIT_GAP | BIT_RECALL;
 const MEMORY_KEYS = ["st", "df", "lr"];
 // A card put off (DESIGN 17): until a time, optional.
 const SNOOZE_KEY = "sn";
+// The card's last SNOOZE_WINDOW judged answers as bits (DESIGN 17): an integer 0..MAX_WR, optional.
+const WRONG_KEY = "wr";
+const MAX_WR = (1 << SNOOZE_WINDOW) - 1;
 const memoryOk = (e: Obj) =>
   Number.isFinite(e.st) &&
   (e.st as number) > 0 &&
@@ -52,10 +55,11 @@ function wordProblem(e: unknown): string | null {
   if (
     !isObj(e) ||
     !WORD_KEYS.every((k) => k in e) ||
-    unknownKeys(e, [...WORD_KEYS, ...MEMORY_KEYS, SNOOZE_KEY]).length
+    unknownKeys(e, [...WORD_KEYS, ...MEMORY_KEYS, SNOOZE_KEY, WRONG_KEY]).length
   )
     return "is malformed";
   if (SNOOZE_KEY in e && !isTime(e.sn)) return `has sn ${JSON.stringify(e.sn)}, not a time`;
+  if (WRONG_KEY in e && !between(e.wr, 0, MAX_WR)) return `has wr ${JSON.stringify(e.wr)}, not 0..${MAX_WR}`;
   if (!between(e.s, 0, FORMS_REVIEW)) return `has step ${JSON.stringify(e.s)}, not 0..${FORMS_REVIEW}`;
   if (!between(e.p, 0, MAX_P)) return `has p ${JSON.stringify(e.p)}, not 0..${MAX_P}`;
   const missing = MEMORY_KEYS.filter((k) => !(k in e));
