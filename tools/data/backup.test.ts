@@ -138,6 +138,13 @@ test("checkBackup accepts a backup, with the progress of sets that are not there
   putOff.learn.progress["kurs-herbst:wohnung"]!.sn = Date.UTC(2026, 2, 27, 12);
   putOff.learn.progress["a1-core:w0001"]!.sn = 0;
   assert.deepEqual(checkBackup(putOff, BUILTIN), [], "sn is optional");
+  // the card's last answers (DESIGN 17): `wr`, an integer 0..127, may be there on any word
+  for (const wr of [0, 1, 0b1011, 127]) {
+    const last = backup();
+    last.learn.progress["kurs-herbst:wohnung"]!.wr = wr;
+    last.learn.progress["a1-core:w0001"]!.wr = 127 - wr;
+    assert.deepEqual(checkBackup(last, BUILTIN), [], `wr ${wr} is optional`);
+  }
   // the translation switch (DESIGN 18): optional, true or false
   for (const tr of [true, false]) {
     const withTr = backup();
@@ -180,6 +187,11 @@ test("checkBackup rejects broken backups", () => {
     "put off until a text": (b) => ((b.learn.progress["a1-core:w0001"] as unknown as Loose).sn = "1774612800000"),
     "put off until a negative time": (b) => (b.learn.progress["a1-core:w0001"]!.sn = -1),
     "put off until null": (b) => ((b.learn.progress["a1-core:w0001"] as unknown as Loose).sn = null),
+    "last answers negative": (b) => (b.learn.progress["a1-core:w0001"]!.wr = -1),
+    "last answers 128": (b) => (b.learn.progress["a1-core:w0001"]!.wr = 128),
+    "last answers not an integer": (b) => (b.learn.progress["a1-core:w0001"]!.wr = 1.5),
+    "last answers as text": (b) => ((b.learn.progress["a1-core:w0001"] as unknown as Loose).wr = "3"),
+    "last answers null": (b) => ((b.learn.progress["a1-core:w0001"] as unknown as Loose).wr = null),
     "missing field": (b) => delete (b.learn.progress["kurs-herbst:wohnung"] as Partial<WordState>).clean,
     "extra field": (b) => ((b.learn.progress["kurs-herbst:wohnung"] as unknown as Loose).x = 1),
     "more wrong than answers": (b) => (b.learn.progress["a1-core:w0001"]!.w = 99),
@@ -243,6 +255,7 @@ test("checkBackup knows one shape of progress: this app, steps 0–7, p 0–3, s
     ],
     ["a bad stability", (b, e) => (e.st = 0), "progress a1-core:w0001 has a bad memory state (st, df, lr)"],
     ["put off until a text", (b, e, young) => ((young as unknown as Loose).sn = "soon"), 'progress kurs-herbst:wohnung has sn "soon", not a time'],
+    ["last answers 128", (b, e, young) => (young.wr = 128), "progress kurs-herbst:wohnung has wr 128, not 0..127"],
   ];
   for (const [name, change, problem] of cases) assert.deepEqual(problems(change), [problem], name);
   // a word in learning without memory, and one that dropped out of its review stage with it, are fine

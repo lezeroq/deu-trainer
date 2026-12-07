@@ -167,6 +167,7 @@ export const RU = {
     "Код — MIT, слова с переводами и примерами — CC BY-SA 4.0. Автор: Artsiom Kaval, https://github.com/lezeroq/deu-trainer",
   "about.privacy": "Без рекламы, аналитики и cookies. Приложение работает офлайн, данные не покидают устройство.",
   "about.version": "Версия {v}",
+  "about.versionNew": "Версия {v} → {s}",
   // the review schedule (DESIGN 14)
   "set.retention": "Цель повторений",
   "set.retention.v": "{n} %",
@@ -174,6 +175,9 @@ export const RU = {
     "Расписание повторений — FSRS 6, перенесено из py-fsrs (open-spaced-repetition, MIT, © 2022 Open Spaced Repetition).",
   "update.text": "Есть новая версия",
   "update.reload": "Обновить",
+  "update.check": "Проверить обновление",
+  "update.latest": "Это последняя версия",
+  "update.offline": "Нет связи с сервером",
   "error.load": "Не удалось загрузить слова. Откройте приложение снова, когда будет связь.",
   loading: "Загрузка…",
   "time.h": "{h} ч {m} мин",

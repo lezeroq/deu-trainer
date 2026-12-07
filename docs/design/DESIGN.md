@@ -476,9 +476,9 @@ Settings has a **Sets** screen. It is one tap from Settings and from the "done" 
 
 The first start is told by content, not by which keys are stored. Progress saved while the window is open (the app going to the background) or another setting (language, theme) does not end it, and the window comes again. A fresh device that imports a backup takes its sets and progress from the backup, and the window closes. A device with progress never sees the window.
 
-**Network.** The app fetches only what the learner starts: Add and Resync of a set from a link, the preset link included (`raw.githubusercontent.com`). The service worker never caches another origin and never answers a `no-store` request. There is no Content-Security-Policy.
+**Network.** The app fetches only what the learner starts: Add and Resync of a set from a link, the preset link included (`raw.githubusercontent.com`), and its own `js/version.js` to learn the current version (19). The service worker never caches another origin and never answers a `no-store` request. There is no Content-Security-Policy.
 
-**New versions.** The browser looks for a new service worker when the page loads. The app also calls `registration.update()` when it comes back to the foreground (`visibilitychange`), at most once an hour, so an installed app that stays open for days still shows the update banner.
+**New versions.** The browser looks for a new service worker when the page loads. The app also calls `registration.update()` when it comes back to the foreground (`visibilitychange`), at most once an hour, so an installed app that stays open for days still shows the update banner. The app also asks its server for the version itself (19).
 
 Home and the statistics show progress per set, counting enabled groups only. The word card shows the set and the group.
 
@@ -1177,16 +1177,21 @@ Statistics and the home screen count a past card as a word.
 
 A card the learner keeps missing can block the queue: it keeps coming back, and while the queue is full no new
 words come in. Owner's decision of 2026-12-07: after three wrong answers in a row on one card, the learner may put
-it off for an hour.
+it off for an hour; later the same day changed to three wrong of the card's last seven answers.
 
-- **Counter.** The app counts wrong answers in a row per card: a wrong answer adds one, a right answer sets it to
-  0. It lives in memory only and starts at 0 when the app starts. Every judged answer of the card counts,
-  including each question of a forms sitting. "?" ("не знаю") is a wrong answer. Only the learning run (mode
-  `"learn"`) counts and offers the button; RANDOM, drills and `"try"` do not.
-- **Button.** When the counter of the card just answered is 3 or more, the feedback sheet shows a second button,
+- **Counter.** (Owner's change of 2026-12-07: "If in the last 7 passes I make 3 errors", instead of three in a row,
+  which a lucky right answer or a drop to the plain card broke, and which an app start set back to 0.) Each card
+  keeps its last 7 judged answers as one small number, `wr` in its stored state: bit 0 is the latest answer, 1 for
+  wrong, 0 for right. An answer shifts it: `wr = ((wr << 1) | wrong) & 127`. A card without `wr` has 0, so a card
+  with fewer than 7 answers simply has fewer ones. Every judged answer of the card counts, including each question
+  of a forms sitting; "?" ("не знаю") is a wrong answer. The plain card (level 0/1, no question) is no answer: it
+  leaves `wr` as it is. Only the learning run (mode `"learn"`) counts and offers the button; RANDOM, drills and
+  `"try"` do not touch `wr`.
+- **Button.** When `wr` of the card just answered has 3 or more ones (3 wrong of its last 7 answers), the feedback sheet shows a second button,
   "Отложить на час" / "Put off for an hour", beside "Дальше". It is not shown after a right answer.
 - **What it does.** The card's stored state gets `sn`: the time (ms since the epoch) until which it is put off,
-  now + 1 hour. Its step, mistakes, `at` and everything else stay. The counter goes back to 0. The run moves on to
+  now + 1 hour. Its step, mistakes, `at` and everything else stay. `wr` goes back to 0 (removed), so after the hour
+  the card starts afresh. The run moves on to
   the next exercise, and a toast says "Отложено на час" with "Отменить", which restores the state before the tap
   (as the toast of "Уже знаю" does).
 - **While put off** (`sn > now`) the card is left out of `active` (6.3): it is never chosen, it does not count
@@ -1199,8 +1204,9 @@ it off for an hour.
   the screen (as the undo of "Уже знаю" does with its replacement, 6.2).
 - **Not an answer.** Putting off changes no counter of the day, no `n`/`w`, no tick, and nothing in the memory state
   of 14.2.
-- **Storage.** `sn` is an optional number in `progress[id]`; the backup check (format 2) accepts it as optional, so
-  older backups still import.
+- **Storage.** `sn` is an optional number in `progress[id]`, and so is `wr` (an integer 0..127, absent when 0); the
+  backup check (format 2) accepts both as optional, so older backups still import. Undo of a put-off restores `wr`
+  too. "Уже знаю", "Учить заново" and a reset clear `wr` with the rest of the card's state.
 
 ### 17.1 As built
 
@@ -1214,15 +1220,25 @@ it off for an hour.
   puts it back and takes back every word of `added` that is unanswered and not `onScreen`. "Уже знаю" passes its one
   replacement, the put-off the words introduced right after it. `answer`, `answerSlot`, `randomAnswer`, `markLearned`
   and the debug `placeAt` remove `sn`.
-- **App.** The count is `wrongRow` in the app's state, moved by `finish` and `sitAnswer` in mode `"learn"` only;
-  `SNOOZE_AFTER` is 3. "Уже знаю" and "Учить заново" set it back to 0. The run's view has `canSnooze`; `run.snooze()`
-  and `run.undoSnooze()` call `marks.ts`, and `run.snooze()` keeps the words its `advance` introduced in the undo. The
-  undo also gives back the count, so the next wrong answer offers the button again. When the card was the last active
-  one, the run shows the done screen, and the undo brings the card back, as the undo of "Уже знаю" does.
+- **Last answers.** `wr` on the word state, with the rule in the engine: `SNOOZE_AFTER` is 3 and `SNOOZE_WINDOW` 7;
+  `shiftWrong(wr, wrong)` is `((wr << 1) | wrong) & 127`, `wrongOfLast(wr)` counts its ones, `mayPutOff(e)` is
+  `wrongOfLast(e.wr) >= SNOOZE_AFTER`, and `noteAnswer(e, wrong)` shifts one answer in and removes `wr` when it is 0.
+  `snooze` and `markLearned` remove `wr`; `resetWord` and a reset take it with the whole state; `undoWord` and
+  `restoreWord` put back the state before, `wr` included. Nothing of the schedule, the levels or the statistics reads
+  `wr`: `answer`, `answerSlot` and `randomAnswer` leave it as it is.
+- **App.** `tally` in `run.ts` calls `noteAnswer` from `finish` and `sitAnswer` (each question of a sitting), in mode
+  `"learn"` only and not for the level-0 card, before the answer's own `save("learn", "days")`, so `wr` is stored
+  with the answer and is there after a restart. RANDOM goes through `randomAnswer`, a drill through `drillAnswer` and
+  `"try"` stores nothing, so none of them reaches `tally`. The run's view has `canSnooze`: mode `"learn"`, a wrong
+  answer on the sheet and `mayPutOff` of the card. `run.snooze()` and `run.undoSnooze()` call `marks.ts`, and
+  `run.snooze()` keeps the words its `advance` introduced in the undo. The undo puts back the state before the tap,
+  `wr` included, so the next wrong answer offers the button again. When the card was the last active one, the run
+  shows the done screen, and the undo brings the card back, as the undo of "Уже знаю" does.
 - **Screen.** "Отложить на час" and "Дальше" share the bottom row of the sheet: "Отложить на час" as wide as its
   words, "Дальше" the rest. "Дальше" stays the primary button on the right, and Enter goes on. The toast is
   "Отложено на час" with "Отменить".
 - **Backup.** `sn` is optional; when there, a time (ms, 0 or more). A value far ahead is harmless (the cap above).
+  `wr` is optional; when there, an integer 0..127.
 - **Simulation.** Nothing puts off (`now` 0), and `make simulate` gives the same output as before.
 
 ## 18. The translation stays on
@@ -1275,3 +1291,68 @@ every time.
 - **Elsewhere.** `run.hint(key)` (the level-0 card, the sheet; the word card has its own) never touches `tr`. Since
   the sheet shares the sentence's key, closing the translation on the sheet closes it on the exercise above too; the
   switch stays.
+
+## 19. Asking the server for the version
+
+Owner's request of 2026-12-07: the installed app on the owner's iPhone stayed on an old version for hours and never
+showed the update banner, while Safari had the new one; only deleting and adding the app again helped. The service
+worker's update can stall on a device in a way the app cannot see. So the app also asks the server which version is
+current, and can always load it. The owner also asked for a button right next to the version number, the size of
+its text.
+
+- **The server's version.** The app reads `js/version.js` next to the page with `cache: "no-store"` (so the service
+  worker passes it to the network, 10.6 "Network") and takes the hash from `VERSION = "<hash>"`. Any failure (no
+  network, an error status, a file without a hash) means "unknown": nothing is shown and nothing changes.
+- **When.** Once after the start and each time the app comes back to the foreground, next to `registration.update()`
+  (10.6 "New versions"). It is one small request to the app's own server.
+- **A newer version.** When the server's hash differs from the app's own `VERSION`, the update banner shows, as if
+  the service worker had found it. Settings → About then reads "Version <own> → <server's>".
+- **Taking it (the banner's button, and the button in About).** A waiting service worker takes over as before
+  (`skipWaiting`). When there is none, the app does a full update: it first checks that the server answers (the page
+  `./` with `no-store`); if not, a toast says there is no connection and nothing changes. Then it deletes the app's
+  caches (the names starting `da1-`), unregisters its service worker and reloads. The page comes from the network,
+  and the new service worker installs and precaches as on a first visit. Progress, settings and added sets
+  (`localStorage`, IndexedDB) are not touched.
+- **The button in About.** A small round-arrow button right after "Version <hash>", the height of that text, with
+  the accessible name "Проверить обновление" / "Check for an update". It asks the server at once: a newer version →
+  taking it, as above; the same version → a toast "Это последняя версия" / "This is the latest version"; unknown → a
+  toast "Нет связи с сервером" / "Couldn't reach the server". It cannot be pressed again while a check runs.
+- **Where there is no service worker** (an old browser, the dev server) the check still runs; taking a version is a
+  plain reload.
+
+### 19.1 As built
+
+- **Port.** `Updates` (`src/app/ports.ts`) has four more calls: `waiting()` (a new service worker waits),
+  `versionFile()` (the text of `js/version.js`, asked with `no-store`; null on no answer or an error status),
+  `reachable()` (the page `./` with `no-store` answers ok) and `reinstall()` (deletes the caches whose names start
+  `da1-`, unregisters this page's registration only, so another app of the same origin keeps its own, and reloads,
+  whatever failed). `src/platform/updates.ts` implements them; the service worker template is unchanged, since it
+  already passes a `no-store` request to the network.
+- **Decisions.** `src/app/shell.ts`: `versionOf(text)` takes the hash out of `VERSION = "<hash>"` (letters, digits,
+  `.`, `-`), else null. `createVersionCheck` has `ask()` ("newer", "same" or "unknown") and `take()`. The app's own
+  version comes in as `version` in `AppDeps` (main.ts passes `VERSION`). The state has `server` (the server's version
+  when it differs, else null) and `checking`; the shell's view shows both.
+- **When.** `boot` asks once its start has ended, also a failed start, since a newer version may start where this one
+  cannot. `visibility(true)` asks every time, a run open or not, next to `registration.update()`; the hourly counted
+  check stays as it was.
+- **Same again.** When the server is back at the app's own version, `server` goes back to null and the banner goes,
+  unless a service worker waits (then it stays, as before). Unknown changes nothing, also after a newer version was
+  seen.
+- **Taking.** The banner's button: a waiting worker takes over at once (`apply`), as before; else `take()`: the
+  server answers → `reinstall()`, else the toast "update.offline". The About button: `ask()`, then newer → `take()`,
+  same → "update.latest", unknown → "update.offline". Without a service worker `reinstall()` deletes no cache and
+  unregisters nothing: it is the plain reload, after the same check that the server answers.
+- **Busy.** `checking` is set while the About button's check runs, and while the banner's full update checks the
+  server; then the About button is disabled (its arrow turns, unless the learner asked for less motion), and both
+  buttons do nothing. It stays set when the page is about to reload.
+- **Strings.** "about.versionNew" ("Версия {v} → {s}"), "update.check" (the button's name and title),
+  "update.latest", "update.offline"; the two toasts are codes of the app.
+- **Screen.** The button is `.recheck` in Settings → About, right after the version text inside its line: the icon
+  `reload` (the round arrow of `again`, mirrored to turn clockwise) at 1em, in the accent colour. Its padding widens
+  the tap area to about 34 px and negative margins as large keep the line's height.
+- **Tests.** `tools/app/version.test.ts` (the port's stand-in in `harness.ts`: `updates.server`, `waiting`);
+  `tools/e2e.mjs` serves another `js/version.js` (`served.version`): the banner and About's arrow, the About button's
+  "latest" toast, and the full update (a `da1-` cache gone, another cache kept, the page reloaded, the service worker
+  installed anew, the progress kept). The service worker's own update path now waits for the new worker before its
+  banner is tapped, since the server's version may show the banner first. A version request that a navigation cuts
+  short (`net::ERR_ABORTED`) is no problem of the browser tests (`leftBehind` in `tools/e2e_lib.mjs`).

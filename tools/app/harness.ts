@@ -29,6 +29,7 @@ export interface HarnessOptions {
   voice?: boolean; // a German voice (default true)
   links?: Record<string, FetchedSet>; // what a fetch of a URL or path answers, before the built-in files
   hash?: string; // the address's hash the app starts on (default "": learn)
+  server?: string | null; // the text of the server's js/version.js from the start (default null: no answer)
 }
 
 export interface H {
@@ -42,7 +43,15 @@ export interface H {
   spoken: string[]; // every text spoken
   clock: { shifted: number; real: number }; // deps.clock and deps.realClock read these at every call
   timers: { advance(ms: number): void }; // runs the timers due within `ms`, in time order
-  updates: { calls: string[]; registered: boolean }; // the service worker's calls ("update", "apply")
+  // the service worker's and the full update's calls ("update", "apply", "reachable", "reinstall"); `registered`
+  // and `waiting` what the port says; `server` the server: the text of its js/version.js (null: no answer), how
+  // often it was asked, and `hold`, which (while set) the answer waits for; `up` whether it answers the page "./"
+  updates: {
+    calls: string[];
+    registered: boolean;
+    waiting: boolean;
+    server: { text: string | null; asked: number; hold: Promise<void> | null; up: boolean };
+  };
   voices(on: boolean): void; // the browser's voices change: a German one is there or not (voiceschanged)
   // app.js's startOne: one exercise of one word, "try" (the debug button's one-off run) unless told; ui has no such
   // command (app.run is a Run), so the tests open an exercise at a level through the run's internal startOne
@@ -51,6 +60,9 @@ export interface H {
 }
 
 export const NOON = new Date(`${TODAY}T12:00:00`).getTime(); // TODAY 12:00 local
+export const OWN_VERSION = "0a1b2c3d4e"; // the app's own version (js/version.js of its build)
+// js/version.js as tools/build_app.py writes it
+export const versionJs = (v: string): string => `export const VERSION = "${v}";\n`;
 const DAY = 864e5;
 
 // A response with `text`, or with a status that is not ok.
@@ -147,7 +159,12 @@ export async function harness(o: HarnessOptions = {}): Promise<H> {
   const spoken: string[] = [];
   let voice = o.voice ?? true;
   const voiceListeners: (() => void)[] = [];
-  const updates = { calls: [] as string[], registered: false };
+  const updates: H["updates"] = {
+    calls: [],
+    registered: false,
+    waiting: false,
+    server: { text: o.server ?? null, asked: 0, hold: null, up: true },
+  };
 
   const store = createStore(kv);
   const app = createApp({
@@ -166,8 +183,21 @@ export async function harness(o: HarnessOptions = {}): Promise<H> {
     updates: {
       registered: () => updates.registered,
       update: () => void updates.calls.push("update"),
+      waiting: () => updates.waiting,
       apply: () => void updates.calls.push("apply"),
+      async versionFile() {
+        const { server } = updates;
+        server.asked++;
+        if (server.hold) await server.hold;
+        return server.text;
+      },
+      reachable() {
+        updates.calls.push("reachable");
+        return Promise.resolve(updates.server.up);
+      },
+      reinstall: () => void updates.calls.push("reinstall"),
     },
+    version: OWN_VERSION,
     page: { href: "http://127.0.0.1:8789/deu-trainer/", baseURI: "http://127.0.0.1:8789/deu-trainer/" },
     debug:
       o.debug === false

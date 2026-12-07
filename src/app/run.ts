@@ -24,7 +24,6 @@ import type { Readable } from "./observable.ts";
 export type Mode = "learn" | "random" | "drill" | "try";
 
 export const DRILL_PAUSE = 700; // a drill moves on by itself this long after a right answer (DESIGN 12.5)
-export const SNOOZE_AFTER = 3; // wrong answers in a row on a card before the sheet offers to put it off (DESIGN 17)
 
 // An answer: right or wrong, what the engine said (`res`), what was given, "don't know" (`unknown`), another form
 // of the verb (`wrongForm`); `quiet` a drill's right answer (no sheet), `sitting` the end of a sitting; `typos` a
@@ -158,15 +157,14 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): RunInternal {
   };
   // the article exercise has no "I know this", nor has a drill (badge)
   const canKnow = (r: RunState): boolean => !!r.ex && !r.fb && r.mode !== "drill" && r.ex.screen !== "art";
-  // the sheet after a wrong answer in learn, the card's SNOOZE_AFTER-th or later in a row (DESIGN 17)
+  // the sheet after a wrong answer in learn, the card with SNOOZE_AFTER or more wrong of its last answers (DESIGN 17)
   const canSnooze = (r: RunState): boolean =>
-    r.mode === "learn" && !!r.ex && !!r.fb && !r.fb.correct && (state.wrongRow.get(r.ex.id) ?? 0) >= SNOOZE_AFTER;
-  // A judged answer of the learning run: a wrong one adds to the card's wrong answers in a row, a right one ends them
-  // (DESIGN 17). RANDOM, a drill and a one-off exercise do not count.
-  const tally = (r: RunState, id: string, correct: boolean): void => {
-    if (r.mode !== "learn") return;
-    if (correct) state.wrongRow.delete(id);
-    else state.wrongRow.set(id, (state.wrongRow.get(id) ?? 0) + 1);
+    r.mode === "learn" && !!r.ex && !!r.fb && !r.fb.correct && E.mayPutOff(S.learn.progress[r.ex.id]);
+  // A judged answer of the learning run into the card's stored last answers `wr` (DESIGN 17), saved with the answer.
+  // The level-0 card is no question and leaves them; RANDOM, a drill and a one-off exercise never get here.
+  const tally = (r: RunState, ex: Exercise, correct: boolean): void => {
+    const e = S.learn.progress[ex.id];
+    if (r.mode === "learn" && ex.level !== "0" && e) E.noteAnswer(e, !correct);
   };
 
   const view = hub.view((): RunView | null => {
@@ -265,7 +263,7 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): RunInternal {
     } else {
       const out = E.answer(S.learn, ex.id, ex.level, correct, ctx);
       ST.countAnswer(S.days, c.today(), correct, out);
-      tally(r, ex.id, correct);
+      tally(r, ex, correct);
       res = out;
     }
     if (r.mode !== "try") c.save("learn", "days");
@@ -297,7 +295,7 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): RunInternal {
     }
     const res = E.answerSlot(S.learn, ex.id, correct, c.engineCtx());
     ST.countAnswer(S.days, c.today(), correct, res);
-    tally(r, ex.id, correct);
+    tally(r, ex, correct);
     c.save("learn", "days");
     ex.sit.results.push({ slot: ex.slot, ok: correct, given });
     if (res.dropped) {

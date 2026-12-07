@@ -129,13 +129,14 @@ test("an update ready shows the banner; applying it asks the service worker (sho
   const h = await harness();
   h.updates.registered = true;
   const seen = notifications(h);
-  h.app.shell.applyUpdate(); // no banner, no button: nothing happens
+  void h.app.shell.applyUpdate(); // no banner, no button: nothing happens
   assert.deepEqual(h.updates.calls, []);
   assert.equal(h.value(h.app.shell.state).update, false);
+  h.updates.waiting = true; // the service worker found a new version waiting
   h.app.shell.updateReady();
   assert.equal(h.value(h.app.shell.state).update, true);
   assert.equal(seen.count(), 1);
-  h.app.shell.applyUpdate();
+  void h.app.shell.applyUpdate();
   assert.deepEqual(h.updates.calls, ["apply"]);
   assert.equal(seen.count(), 1); // update-reload draws nothing: the page reloads
   seen.stop();

@@ -2,7 +2,8 @@
   // Settings (app.js's viewSettings with its set-*, ask-reset, confirm-cancel, reset-do, export, import and debug-*
   // actions): the sets that are on with the way to Sets, the exercise switches and the review target, the language
   // and the theme, the data (export, import, reset with its question), with ?debug the clock and test helpers, and
-  // About with the version. A language or theme picked shows at once: App applies both from the shell's view.
+  // About with the version and the button that asks the server for a newer one (DESIGN 19). A language or theme
+  // picked shows at once: App applies both from the shell's view.
   import { LANG_IDS } from "../../domain/types.ts";
   import type { Theme } from "../../domain/types.ts";
   import { LANGS } from "../../i18n/i18n.ts";
@@ -177,7 +178,21 @@
   <p class="note">{t("about.licence")}</p>
   <p class="note">{t("about.schedule")}</p>
   <p class="note">{t("about.privacy")}</p>
-  <p class="note mono">{t("about.version", { v: version })}</p>
+  <p class="note mono">
+    {$shell.server
+      ? t("about.versionNew", { v: version, s: $shell.server })
+      : t("about.version", { v: version })}<button
+      type="button"
+      class="recheck"
+      data-act="update-check"
+      aria-label={t("update.check")}
+      title={t("update.check")}
+      disabled={$shell.checking}
+      onclick={() => void app.shell.checkUpdate()}
+    >
+      <Icon name="reload" />
+    </button>
+  </p>
 </section>
 
 <style>
@@ -194,5 +209,34 @@
   }
   .group > .btn {
     justify-content: flex-start;
+  }
+  /* ---------- About: the round arrow after the version, the height of its text ---------- */
+  /* The padding widens the tap area; the margins as large take it back, so the line keeps its height and the arrow
+     sits a third of the text's height after the version. */
+  .recheck {
+    display: inline-flex;
+    vertical-align: -0.15em;
+    padding: 10px;
+    margin: -10px -10px -10px calc(0.35em - 10px);
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--accent);
+  }
+  .recheck :global(svg) {
+    width: 1em;
+    height: 1em;
+  }
+  .recheck:disabled {
+    color: var(--muted);
+    cursor: default;
+  }
+  .recheck:disabled :global(svg) {
+    animation: turn 0.9s linear infinite;
+  }
+  @keyframes turn {
+    to {
+      transform: rotate(360deg);
+    }
   }
 </style>

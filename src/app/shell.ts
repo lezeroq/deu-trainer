@@ -1,6 +1,7 @@
 // The shell: tabs and routing (app.js's route and A.go), the toast, the first-start window (DESIGN 10.6), the
-// start's status, the update banner and the voice with its speak buttons. ui draws the view and keeps the address bar: it calls
-// `route(location.hash)` on hashchange, and `route` may be called again for the same tab.
+// start's status, the update banner with the version asked of the server (DESIGN 19) and the voice with its speak
+// buttons. ui draws the view and keeps the address bar: it calls `route(location.hash)` on hashchange, and `route`
+// may be called again for the same tab.
 import type { BuiltinEntry } from "./catalog.ts";
 import type { Toast } from "./codes.ts";
 import type { AppState, Ctx, Tab } from "./context.ts";
@@ -24,6 +25,8 @@ export interface ShellView {
   welcome: { sets: { id: string; title: Title; count: number }[] } | null; // the default sets with their size
   toast: Toast | null;
   update: boolean;
+  server: string | null; // the server's version when it is another than the app's own (About: "<own> → <server>")
+  checking: boolean; // the About button's check runs: it is disabled
   voice: boolean;
   lang: unknown; // the stored settings as they are (Decision 13); ui applies them to the document
   theme: unknown;
@@ -38,7 +41,8 @@ export interface Shell {
   speak(text: string): void; // speak: a word heading's or an example sentence's button
   visibility(visible: boolean): void; // the page is shown or hidden (visibilitychange)
   updateReady(): void; // a new version waits: the banner shows (showUpdate)
-  applyUpdate(): void; // the banner's button (update-reload)
+  applyUpdate(): Promise<void>; // the banner's button (update-reload): takes the new version (DESIGN 19)
+  checkUpdate(): Promise<void>; // the About button: asks the server, then takes a newer version or says why not
 }
 
 // app.js's checkForUpdate and its counter (`da1.updateChecks`): the counted check asks the service worker when one
@@ -62,6 +66,59 @@ export function createUpdateCheck(c: { updates: Updates; realClock: Clock }): Up
     checks(back = 0) {
       lastUpdateCheck -= back;
       return updateChecks;
+    },
+  };
+}
+
+// The version in the text of js/version.js (`export const VERSION = "<hash>";`, tools/build_app.py), else null.
+export function versionOf(text: string): string | null {
+  return /\bVERSION\s*=\s*"([\w.-]+)"/.exec(text)?.[1] ?? null;
+}
+
+// What the server said: another version than the app's own, the same, or nothing to go by (no answer, an error
+// status, a file without a version).
+export type ServerVersion = "newer" | "same" | "unknown";
+
+// The version asked of the server (DESIGN 19). `ask` reads the server's js/version.js: another version shows the
+// banner and About's "<own> → <server>"; the same takes that back (the banner stays while a service worker waits);
+// unknown changes nothing. `take` takes the new version: a waiting service worker takes over, else, when the server
+// answers, the full update (the app's caches and its service worker go, the page reloads from the network); without
+// an answer a toast says so and nothing changes. It says whether the page is reloading.
+export interface VersionCheck {
+  ask(): Promise<ServerVersion>;
+  take(): Promise<boolean>;
+}
+
+export function createVersionCheck(c: Ctx): VersionCheck {
+  const { state, hub } = c;
+  const { updates } = c.deps;
+  return {
+    async ask() {
+      const text = await updates.versionFile().catch(() => null);
+      const v = text === null ? null : versionOf(text);
+      if (v === null) return "unknown";
+      const was = { server: state.server, update: state.update };
+      if (v === c.deps.version) {
+        if (state.server !== null && !updates.waiting()) state.update = false;
+        state.server = null;
+      } else {
+        state.server = v;
+        state.update = true;
+      }
+      if (state.server !== was.server || state.update !== was.update) hub.changed();
+      return v === c.deps.version ? "same" : "newer";
+    },
+    async take() {
+      if (updates.waiting()) {
+        updates.apply();
+        return true;
+      }
+      if (await updates.reachable().catch(() => false)) {
+        updates.reinstall();
+        return true;
+      }
+      c.toast({ code: "update.offline" });
+      return false;
     },
   };
 }
@@ -90,7 +147,7 @@ export function createToaster(c: { state: AppState; timers: Timers; changed(): v
   return { toast, hide };
 }
 
-export function createShell(c: Ctx, time: TimeTracker, updateCheck: UpdateCheck): Shell {
+export function createShell(c: Ctx, time: TimeTracker, updateCheck: UpdateCheck, versions: VersionCheck): Shell {
   const { state, catalog, hub } = c;
   const defaults = (): BuiltinEntry[] => catalog.sets.filter((e): e is BuiltinEntry => e.builtin && e.default);
 
@@ -103,10 +160,27 @@ export function createShell(c: Ctx, time: TimeTracker, updateCheck: UpdateCheck)
       : null,
     toast: state.toast,
     update: state.update,
+    server: state.server,
+    checking: state.checking,
     voice: state.voice,
     lang: c.S.settings.lang,
     theme: c.S.settings.theme,
   }));
+
+  // `state.checking` while `job` runs, drawn as it starts and as it ends; it stays set when the job reloads the page.
+  async function busy(job: () => Promise<boolean>): Promise<void> {
+    state.checking = true;
+    hub.changed();
+    let leaving = false;
+    try {
+      leaving = await job();
+    } finally {
+      if (!leaving) {
+        state.checking = false;
+        hub.changed();
+      }
+    }
+  }
 
   function route(hash: string): void {
     const tab = hash.replace("#", "");
@@ -145,11 +219,12 @@ export function createShell(c: Ctx, time: TimeTracker, updateCheck: UpdateCheck)
       c.deps.speech.speak(text);
     },
     // app.js's two visibilitychange listeners in their order: hidden, time tracking saves and starts a new gap;
-    // visible, the service worker is asked each time, then the counted check, then the views are drawn again
-    // unless a run is open.
+    // visible, the service worker is asked each time, and the server for its version (DESIGN 19), then the counted
+    // check, then the views are drawn again unless a run is open.
     visibility(visible) {
       if (!visible) return time.hidden();
       if (c.deps.updates.registered()) c.deps.updates.update();
+      void versions.ask();
       updateCheck.check();
       if (!state.run) hub.changed();
     },
@@ -157,9 +232,19 @@ export function createShell(c: Ctx, time: TimeTracker, updateCheck: UpdateCheck)
       state.update = true;
       hub.changed();
     },
-    applyUpdate() {
-      if (!state.update) return; // the button is only on the banner (Decision 10)
-      c.deps.updates.apply(); // the page reloads: nothing to draw
+    async applyUpdate() {
+      if (!state.update || state.checking) return; // the button is only on the banner (Decision 10)
+      if (c.deps.updates.waiting()) return c.deps.updates.apply(); // the page reloads: nothing to draw
+      await busy(() => versions.take());
+    },
+    async checkUpdate() {
+      if (state.checking) return;
+      await busy(async () => {
+        const r = await versions.ask();
+        if (r === "newer") return versions.take();
+        c.toast({ code: r === "same" ? "update.latest" : "update.offline" });
+        return false;
+      });
     },
   };
 }

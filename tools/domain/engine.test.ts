@@ -778,6 +778,83 @@ test("put off: an answer (any kind) or a mark removes sn", () => {
   assert.equal("sn" in placed.progress.a!, false, "debug: a word put at a level comes next");
 });
 
+// The card's last answers `wr` (DESIGN 17): "W" wrong, "R" right, oldest first.
+const answers = (seq: string, e: WordState = word(1)): WordState => {
+  for (const x of seq) E.noteAnswer(e, x === "W");
+  return e;
+};
+
+test("last answers: wr shifts in each answer at bit 0 and keeps the last SNOOZE_WINDOW", () => {
+  assert.equal(E.SNOOZE_AFTER, 3);
+  assert.equal(E.SNOOZE_WINDOW, 7);
+  assert.equal(E.shiftWrong(0, true), 1);
+  assert.equal(E.shiftWrong(0, false), 0);
+  assert.equal(E.shiftWrong(0b101, true), 0b1011, "the latest answer in bit 0");
+  assert.equal(E.shiftWrong(0b101, false), 0b1010);
+  assert.equal(E.shiftWrong(127, false), 126, "the oldest of seven drops out");
+  assert.equal(E.shiftWrong(0b1000000, false), 0, "a wrong answer eight answers back is gone");
+  assert.equal(answers("WRWW").wr, 0b1011);
+  assert.equal(answers("WWWWWWWWWW").wr, 127, "never more than seven bits");
+  assert.deepEqual([0, 1, 0b1011, 127, 128, 0b10000011].map(E.wrongOfLast), [0, 1, 3, 7, 0, 2]);
+  assert.equal(E.wrongOfLast(undefined), 0, "absent is 0");
+});
+
+test("last answers: the card may be put off with SNOOZE_AFTER wrong of its last SNOOZE_WINDOW, in any order", () => {
+  assert.equal(E.mayPutOff(answers("WRWW")), true, "W R W W");
+  assert.equal(E.mayPutOff(answers("WRRRRRW")), false, "two wrong of seven");
+  assert.equal(E.mayPutOff(answers("WRRRRRWW")), false, "the first W is eight answers back: two of the last seven");
+  assert.equal(E.mayPutOff(answers("WRRRRRRWW")), false, "W R R R R R R W W: only the last seven count");
+  assert.equal(E.mayPutOff(answers("WRRRRWW")), true, "three of exactly seven");
+  assert.equal(E.mayPutOff(answers("WW")), false, "two wrong never");
+  assert.equal(E.mayPutOff(answers("WWR")), false);
+  assert.equal(E.mayPutOff(answers("WWW")), true);
+  assert.equal(E.mayPutOff(answers("WWWR")), true, "after a right answer the three are still among the last seven");
+  assert.equal(E.mayPutOff(null) || E.mayPutOff(undefined) || E.mayPutOff(word(1)), false);
+});
+
+test("last answers: wr is absent when 0 and read by nothing of the schedule", () => {
+  const e = answers("W");
+  assert.equal(e.wr, 1);
+  answers("RRRRRR", e);
+  assert.equal(e.wr, 64);
+  answers("R", e);
+  assert.equal("wr" in e, false, "seven right answers: removed");
+  // the same answers with and without wr give the same state otherwise
+  const order = ids(3);
+  const plain: Learn = { tick: 5, last: null, progress: { w0001: word(2), w0002: word(3, { at: 9 }) } };
+  const marked = structuredClone(plain);
+  marked.progress.w0001!.wr = 0b1011;
+  for (const st of [plain, marked]) {
+    E.answer(st, "w0001", "2", false, ctx(order, { rng: E.seeded(4) }));
+    E.answer(st, "w0001", "1", true, ctx(order, { rng: E.seeded(4) }));
+  }
+  delete marked.progress.w0001!.wr;
+  assert.deepEqual(marked, plain);
+  assert.deepEqual(E.queueSummary(marked, order, TODAY, null, 0), E.queueSummary(plain, order, TODAY, null, 0));
+});
+
+test('last answers: putting off and "I know this" clear wr; their undo gives it back; reset takes it with the state', () => {
+  const st: Learn = { tick: 10, last: null, progress: { a: word(2, { wr: 0b1011 }), b: word(1, { wr: 7 }) } };
+  const prev = E.snooze(st, "a", NOW)!;
+  assert.equal("wr" in st.progress.a!, false, "put off: wr removed");
+  assert.equal(prev.wr, 0b1011);
+  E.undoWord(st, "a", prev);
+  assert.equal(st.progress.a!.wr, 0b1011, "the undo restores it");
+  const known = E.markLearned(st, "a", TODAY, "word", { now: NOW });
+  assert.equal("wr" in st.progress.a!, false, '"I know this": wr removed');
+  E.undoWord(st, "a", known.prev);
+  assert.equal(st.progress.a!.wr, 0b1011, "its undo restores it");
+  const saved = E.resetWord(st, "b");
+  assert.equal(st.progress.b, undefined, '"Learn again": the state is gone, wr with it');
+  E.restoreWord(st, "b", saved);
+  assert.equal(st.progress.b!.wr, 7);
+  // RANDOM's answers leave it
+  const r: Learn = { tick: 0, last: null, progress: { c: word(5, { iv: 3, ...memory(ago(3)), wr: 5 }) } };
+  E.randomAnswer(r, "c", false, ctx(["c"]));
+  E.randomAnswer(r, "c", true, ctx(["c"]));
+  assert.equal(r.progress.c!.wr, 5, "RANDOM does not touch wr");
+});
+
 /* ---------------- sentence cards (DESIGN 15.2) ---------------- */
 
 // A sentence card in an engine state: track() says which ids are sentences ("s").

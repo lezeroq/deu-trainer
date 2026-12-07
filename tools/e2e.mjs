@@ -25,7 +25,7 @@ import path from "node:path";
 import { orderedWords } from "../src/domain/sets.ts";
 import { STR } from "../src/i18n/i18n.ts";
 import { loadBuiltinSets } from "./builtin_sets.mjs";
-import { TYPES, preparePage, serveFile, testServer, watch as watchPage } from "./e2e_lib.mjs";
+import { TYPES, leftBehind, preparePage, serveFile, testServer, watch as watchPage } from "./e2e_lib.mjs";
 
 const WEB = path.resolve(process.argv[2] || "dist");
 const OUT = process.argv[3] || "build/e2e";
@@ -44,8 +44,9 @@ fs.mkdirSync(OUT, { recursive: true });
 /* ---------------- the test servers ---------------- */
 
 // A set file served by the test, same origin (relative link) and cross-origin; `served.v` picks its version. With
-// `served.bump` the build is a new version: sw.js and js/version.js are answered with VERSION-2 for VERSION.
-const served = { v: 1, hits: 0, bump: false };
+// `served.bump` the build is a new version: sw.js and js/version.js are answered with VERSION-2 for VERSION. With
+// `served.version` js/version.js alone names that version (DESIGN 19: the server's version, sw.js unchanged).
+const served = { v: 1, hits: 0, bump: false, version: null };
 function servedSet(v) {
   const words = [
     {
@@ -74,6 +75,10 @@ function serveStatic(req, res) {
     served.hits++;
     res.writeHead(200, { "content-type": "application/json", "cache-control": "max-age=3600" });
     return res.end(servedSet(served.v));
+  }
+  if (served.version && url.pathname === "/deu-trainer/js/version.js") {
+    res.writeHead(200, { "content-type": TYPES[".js"] });
+    return res.end(`export const VERSION = "${served.version}";\n`);
   }
   if (served.bump && ["/deu-trainer/sw.js", "/deu-trainer/js/version.js"].includes(url.pathname)) {
     res.writeHead(200, { "content-type": TYPES[".js"] });
@@ -143,8 +148,11 @@ async function newPage(opts = {}) {
 const page = await browser.newPage();
 await prepare(page);
 watch(page);
-// while offline, a load that cannot be made is marked so (no problem at the end: the offline checks say what failed)
-page.on("requestfailed", (r) => problems.push(`requestfailed${net.offline ? " (offline)" : ""}: ${r.url()}`));
+// while offline, a load that cannot be made is marked so (no problem at the end: the offline checks say what failed);
+// the version request a navigation cut short is none
+page.on("requestfailed", (r) => {
+  if (!leftBehind(r)) problems.push(`requestfailed${net.offline ? " (offline)" : ""}: ${r.url()}`);
+});
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // A state the app reaches on its own time (a debounce, a timer): `ready`, asked every 50 ms until it holds or `ms`
@@ -890,17 +898,27 @@ await click('[data-act="close-run"]');
 
 /* ---------------- put off for an hour (DESIGN 17) ---------------- */
 
-// the card is a right answer (the count of wrong answers in a row starts at 0), then three wrong ones in a row
+// the card's last answers (`wr`) emptied here (the answers above counted); the plain card leaves them, then W R W W:
+// the third wrong of the last seven brings the button, the right answer between them or not
 await exerciseFor(name.id, 0);
+await page.evaluate((id) => delete window.da1.state.learn.progress[id].wr, name.id);
 await click('[data-act="card-next"]');
-for (let i = 1; i <= 3; i++) {
-  await exerciseFor(name.id, 1);
-  await click('[data-act="dont-know"]');
-  await page.waitForSelector(".sheet.bad");
+check((await progressOf(name.id)).wr === undefined, "the plain card leaves the last answers as they are");
+const putOffSeq = "WRWW";
+for (let i = 0; i < putOffSeq.length; i++) {
+  ex = await exerciseFor(name.id, 1);
+  if (putOffSeq[i] === "W") await click('[data-act="dont-know"]');
+  else await click(`[data-act="choose"][data-i="${ex.options.findIndex((o) => o.ok)}"]`);
+  await page.waitForSelector(putOffSeq[i] === "W" ? ".sheet.bad" : ".sheet.good");
   const offered = !!(await page.$('.sheet [data-act="snooze"]'));
-  check(offered === (i === 3), `wrong ${i} in a row: “Отложить на час” ${i === 3 ? "offered" : "not offered"}`);
-  if (i < 3) await click("#fb-next");
+  const last = i === putOffSeq.length - 1;
+  check(offered === last, `${putOffSeq.slice(0, i + 1)}: “Отложить на час” ${last ? "offered" : "not offered"}`);
+  if (!last) await click("#fb-next");
 }
+check(
+  (await page.evaluate((id) => JSON.parse(localStorage.getItem("da1:v2:learn")).progress[id].wr, name.id)) === 0b1011,
+  "the last answers are stored with the card: wr 0b1011",
+);
 const snoozeRow = await page.evaluate(() => {
   const s = document.querySelector('.sheet [data-act="snooze"]').getBoundingClientRect();
   const n = document.querySelector("#fb-next").getBoundingClientRect();
@@ -921,16 +939,18 @@ await page.waitForSelector('#toast.show [data-act="undo-snooze"]');
 const snoozed = await progressOf(name.id);
 check(
   snoozed.sn > (await page.evaluate(() => Date.now())) &&
-    JSON.stringify({ ...snoozed, sn: undefined }) === JSON.stringify({ ...snoozedBefore, sn: undefined }),
-  "put off: sn in an hour, the rest of the word's state as it was",
+    snoozed.wr === undefined &&
+    JSON.stringify({ ...snoozed, sn: undefined }) ===
+      JSON.stringify({ ...snoozedBefore, sn: undefined, wr: undefined }),
+  "put off: sn in an hour, wr gone, the rest of the word's state as it was",
 );
 check((await todayEx()) === exSnooze, "putting off is no exercise of the day");
 check((await current()).id !== name.id, "the run moves on to another card");
 check((await text("#toast")).includes("Отложено на час"), "the toast says the card is put off");
 await shot("snooze-toast");
 await click('#toast [data-act="undo-snooze"]');
-check(JSON.stringify(await progressOf(name.id)) === JSON.stringify(snoozedBefore), "undo restores the card");
-// dark: the fourth wrong answer in a row (the undo gave the count back); Enter goes on and puts nothing off
+check(JSON.stringify(await progressOf(name.id)) === JSON.stringify(snoozedBefore), "undo restores the card, wr too");
+// dark: one more wrong answer, four of the last seven (the undo gave them back); Enter goes on and puts nothing off
 await click('[data-act="close-run"]');
 await pickTheme("dark");
 await click('[data-act="go"][data-tab="learn"]');
@@ -4217,6 +4237,101 @@ const helperNames = (names, more) => {
   await page.goto(APP + "?debug", { waitUntil: "networkidle0" });
   await page.waitForSelector(".kpis");
 
+  // DESIGN 19, the version asked of the server: js/version.js names another version (sw.js unchanged, so no service
+  // worker waits). Back in the foreground the app asks: the banner shows, and About reads "<own> → <server's>".
+  const OTHER = "e2e0other0";
+  const lang = await page.evaluate(() => document.documentElement.lang);
+  const bannerShown = () =>
+    page.evaluate(() => {
+      const el = document.querySelector("#update");
+      return !!el && !el.hidden && !!el.querySelector('[data-act="update-reload"]');
+    });
+  const foreground = () => page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  served.version = OTHER;
+  await foreground();
+  check(await until(bannerShown), "the server's other version shows the update banner (no service worker waits)");
+  await click('[data-act="go"][data-tab="settings"]');
+  await page.waitForSelector('.about [data-act="update-check"]');
+  const aboutLine = () => text(".about .mono");
+  check(
+    (await aboutLine()) === STR[lang]["about.versionNew"].replace("{v}", VERSION).replace("{s}", OTHER),
+    `About shows the server's version after the own (${await aboutLine()})`,
+  );
+  const button = await page.$eval('.about [data-act="update-check"]', (el) => {
+    const icon = el.querySelector("svg").getBoundingClientRect();
+    const line = el.parentElement;
+    return {
+      name: el.getAttribute("aria-label"),
+      icon: icon.height,
+      font: parseFloat(getComputedStyle(line).fontSize),
+      lineHeight: line.getBoundingClientRect().height,
+    };
+  });
+  check(
+    button.name === STR[lang]["update.check"] && Math.abs(button.icon - button.font) < 1,
+    `About's round arrow: named "${button.name}", the height of the text (${button.icon} px, text ${button.font} px)`,
+  );
+  check(button.lineHeight < button.font * 2, `… on the version's one line (${button.lineHeight} px)`);
+  await page.$eval(".about", (el) => el.scrollIntoView({ block: "center" }));
+  await shot("version-newer");
+
+  // the About button with the server at the app's own version: "the latest version", the banner and the arrow go
+  served.version = VERSION;
+  await click('.about [data-act="update-check"]');
+  const latest = await until(async () => (await text("#toast.show")) === STR[lang]["update.latest"]);
+  check(latest, `the About button, same version: the toast "${STR[lang]["update.latest"]}"`);
+  check(
+    (await aboutLine()) === STR[lang]["about.version"].replace("{v}", VERSION) && !(await bannerShown()),
+    `… About shows the own version alone, no banner (${await aboutLine()})`,
+  );
+  await snap("version-latest");
+  await toastGone().catch(() => {});
+
+  // the full update: the server names another version again, no service worker waits; the banner's button deletes
+  // the app's caches (da1-*) and its service worker and reloads the page from the network, which installs the
+  // service worker anew. A cache of another name stays; the progress stays.
+  await click('[data-act="go"][data-tab="learn"]');
+  served.version = OTHER;
+  await foreground();
+  check(await until(bannerShown), "the server's other version shows the banner again");
+  served.version = null; // the server's "new" version is the build itself, so the reloaded page is up to date
+  const before = await page.evaluate(async () => {
+    await (await caches.open("da1-e2e-left")).put("x", new Response("x"));
+    await (await caches.open("e2e-not-the-app")).put("x", new Response("x"));
+    window.e2eBeforeFull = true;
+    return { tick: window.da1.state.learn.tick, keys: await caches.keys() };
+  });
+  check(before.keys.includes("da1-" + VERSION), `before the full update: the app's cache is there (${before.keys})`);
+  await Promise.all([
+    page.waitForNavigation({ waitUntil: "networkidle0", timeout: 15000 }),
+    page.$eval('[data-act="update-reload"]', (el) => el.click()),
+  ]);
+  await page.waitForSelector(".kpis");
+  check(!(await page.evaluate(() => window.e2eBeforeFull)), "the full update reloads the page");
+  const after = await page
+    .waitForFunction(
+      async (v) => {
+        const keys = await caches.keys();
+        return !!navigator.serviceWorker.controller && keys.includes("da1-" + v) && keys;
+      },
+      { polling: 100, timeout: 10000 },
+      VERSION,
+    )
+    .then(
+      (h) => h.jsonValue(),
+      () => page.evaluate(() => caches.keys()),
+    );
+  check(
+    Array.isArray(after) && !after.includes("da1-e2e-left") && after.includes("e2e-not-the-app"),
+    `… the app's caches went, another stayed, and the new service worker controls the page with its cache (${after})`,
+  );
+  check(
+    (await page.evaluate(() => window.da1.state.learn.tick)) === before.tick,
+    `… with the progress as it was (tick ${before.tick})`,
+  );
+  check(!(await bannerShown()), "… and no banner: the server's version is the page's");
+  await page.evaluate(() => caches.delete("e2e-not-the-app"));
+
   // the update: the foreground check an hour after the last one asks for sw.js, which is a new version now (the
   // registration may still be on its way after the load: asked again until the check is counted)
   served.bump = true;
@@ -4247,6 +4362,11 @@ const helperNames = (names, more) => {
     );
   check(banner, "a new version shows the update banner");
   await shot("update-banner");
+  // the banner may come from the server's version first (DESIGN 19): the service worker's path needs it waiting
+  check(
+    await until(() => page.evaluate(async () => !!(await navigator.serviceWorker.getRegistration())?.waiting), 10000),
+    "the new service worker waits",
+  );
   const tick = await page.evaluate(() => window.da1.state.learn.tick);
   if (banner)
     await Promise.all([
