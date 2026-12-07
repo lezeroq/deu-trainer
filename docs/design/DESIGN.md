@@ -1177,16 +1177,21 @@ Statistics and the home screen count a past card as a word.
 
 A card the learner keeps missing can block the queue: it keeps coming back, and while the queue is full no new
 words come in. Owner's decision of 2026-12-07: after three wrong answers in a row on one card, the learner may put
-it off for an hour.
+it off for an hour; later the same day changed to three wrong of the card's last seven answers.
 
-- **Counter.** The app counts wrong answers in a row per card: a wrong answer adds one, a right answer sets it to
-  0. It lives in memory only and starts at 0 when the app starts. Every judged answer of the card counts,
-  including each question of a forms sitting. "?" ("не знаю") is a wrong answer. Only the learning run (mode
-  `"learn"`) counts and offers the button; RANDOM, drills and `"try"` do not.
-- **Button.** When the counter of the card just answered is 3 or more, the feedback sheet shows a second button,
+- **Counter.** (Owner's change of 2026-12-07: "If in the last 7 passes I make 3 errors", instead of three in a row,
+  which a lucky right answer or a drop to the plain card broke, and which an app start set back to 0.) Each card
+  keeps its last 7 judged answers as one small number, `wr` in its stored state: bit 0 is the latest answer, 1 for
+  wrong, 0 for right. An answer shifts it: `wr = ((wr << 1) | wrong) & 127`. A card without `wr` has 0, so a card
+  with fewer than 7 answers simply has fewer ones. Every judged answer of the card counts, including each question
+  of a forms sitting; "?" ("не знаю") is a wrong answer. The plain card (level 0/1, no question) is no answer: it
+  leaves `wr` as it is. Only the learning run (mode `"learn"`) counts and offers the button; RANDOM, drills and
+  `"try"` do not touch `wr`.
+- **Button.** When `wr` of the card just answered has 3 or more ones (3 wrong of its last 7 answers), the feedback sheet shows a second button,
   "Отложить на час" / "Put off for an hour", beside "Дальше". It is not shown after a right answer.
 - **What it does.** The card's stored state gets `sn`: the time (ms since the epoch) until which it is put off,
-  now + 1 hour. Its step, mistakes, `at` and everything else stay. The counter goes back to 0. The run moves on to
+  now + 1 hour. Its step, mistakes, `at` and everything else stay. `wr` goes back to 0 (removed), so after the hour
+  the card starts afresh. The run moves on to
   the next exercise, and a toast says "Отложено на час" with "Отменить", which restores the state before the tap
   (as the toast of "Уже знаю" does).
 - **While put off** (`sn > now`) the card is left out of `active` (6.3): it is never chosen, it does not count
@@ -1199,8 +1204,9 @@ it off for an hour.
   the screen (as the undo of "Уже знаю" does with its replacement, 6.2).
 - **Not an answer.** Putting off changes no counter of the day, no `n`/`w`, no tick, and nothing in the memory state
   of 14.2.
-- **Storage.** `sn` is an optional number in `progress[id]`; the backup check (format 2) accepts it as optional, so
-  older backups still import.
+- **Storage.** `sn` is an optional number in `progress[id]`, and so is `wr` (an integer 0..127, absent when 0); the
+  backup check (format 2) accepts both as optional, so older backups still import. Undo of a put-off restores `wr`
+  too. "Уже знаю", "Учить заново" and a reset clear `wr` with the rest of the card's state.
 
 ### 17.1 As built
 
