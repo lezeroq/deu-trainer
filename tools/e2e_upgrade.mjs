@@ -31,7 +31,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { shade } from "../src/domain/stats.ts";
-import { preparePage, serveFile, testServer, watch } from "./e2e_lib.mjs";
+import { leftBehind, preparePage, serveFile, testServer, watch } from "./e2e_lib.mjs";
 
 const [fromArg, toArg, OUT, portArg] = process.argv.slice(2);
 if (!fromArg || !toArg || !OUT || !portArg) {
@@ -100,8 +100,9 @@ async function openPage(context, label) {
   await preparePage(p, { now: NOW, seed: SEED, tz: TZ, still: false, tick: false });
   watch(p, problems, label);
   p.on("requestfailed", (r) => {
-    // while offline, the loads that cannot be made are no problem
-    if (!net.offline) problems.push(`requestfailed (${label}): ${r.url()} ${r.failure()?.errorText ?? ""}`);
+    // while offline, the loads that cannot be made are no problem; nor the version request a reload cut short
+    if (!net.offline && !leftBehind(r))
+      problems.push(`requestfailed (${label}): ${r.url()} ${r.failure()?.errorText ?? ""}`);
   });
   return p;
 }

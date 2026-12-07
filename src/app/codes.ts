@@ -59,6 +59,9 @@ export const CODES = [
   "sit.again",
   // ?debug: a word put at a level by the card's debug buttons
   "level.badge",
+  // the version asked of the server (DESIGN 19): the About button's answers, a full update without the server
+  "update.latest",
+  "update.offline",
 ] as const;
 
 export type Code = (typeof CODES)[number];
@@ -74,7 +77,14 @@ export type Toast =
   | {
       code: Extract<
         Code,
-        "error.load" | "ex.pickArticle" | "reset.toast" | "set.import.ok" | "set.import.bad" | "set.import.noDb"
+        | "error.load"
+        | "ex.pickArticle"
+        | "reset.toast"
+        | "set.import.ok"
+        | "set.import.bad"
+        | "set.import.noDb"
+        | "update.latest"
+        | "update.offline"
       >;
       undo?: undefined;
     }

@@ -20,7 +20,7 @@ import { createSettings } from "./settings.ts";
 import type { SettingsScreen } from "./settings.ts";
 import { createSets } from "./sets.ts";
 import type { SetsScreen } from "./sets.ts";
-import { createShell, createToaster, createUpdateCheck } from "./shell.ts";
+import { createShell, createToaster, createUpdateCheck, createVersionCheck } from "./shell.ts";
 import type { Shell } from "./shell.ts";
 import { createStatistics } from "./statistics.ts";
 import type { Statistics } from "./statistics.ts";
@@ -54,6 +54,8 @@ export function createApp(deps: AppDeps): App {
     toast: null,
     toastUndo: null,
     update: false,
+    server: null,
+    checking: false,
     voice: false,
     run: null,
     hints: new Set(),
@@ -100,13 +102,21 @@ export function createApp(deps: AppDeps): App {
 
   const time = createTime(c);
   const updateCheck = createUpdateCheck(deps); // the last check starts now, in real time
+  const versions = createVersionCheck(c);
 
   const failed = (): void => {
     state.status = "failed";
     hub.changed();
   };
 
+  // Once the start has ended, ready or failed, the server is asked for its version (DESIGN 19): a newer one shows
+  // the banner, which also helps a version that cannot start.
   async function boot(hash: string): Promise<void> {
+    await start(hash);
+    void versions.ask();
+  }
+
+  async function start(hash: string): Promise<void> {
     let index, added;
     try {
       [index, added] = await Promise.all([deps.setFiles.loadIndex(), deps.addedSets.loadAddedSets()]);
@@ -173,7 +183,7 @@ export function createApp(deps: AppDeps): App {
       });
   }
 
-  const shell = createShell(c, time, updateCheck);
+  const shell = createShell(c, time, updateCheck, versions);
   const run = createRun(c, (tab) => shell.go(tab));
   return {
     boot,
