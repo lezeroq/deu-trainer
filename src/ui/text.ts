@@ -97,19 +97,18 @@ export const pastPrompt = (w: Word, tense: F.Tense): string =>
 export const gapLabel = (i: number, n: number): string =>
   n > 1 ? t("ex.forms.gapInput", { n: i + 1 }) : t("ex.forms.input");
 
-// A verb sentence's bulb at `stage` (formsHintBlock): the stages open of its stages (two with a translation: the
-// translation, then the verb; one without: the verb), and whether it is used up.
-export function bulbStage(stage: number, translated: boolean): { open: number; used: boolean } {
-  const stages = translated ? 2 : 1;
-  const open = Math.min(stage, stages);
-  return { open, used: open >= stages };
-}
-
-// The name of a verb sentence's bulb at `stage` (formsHintBlock): the translation first where there is one, then
-// the verb, then used up.
-export function formsHintLabel(stage: number, translated: boolean): string {
-  const { open, used } = bulbStage(stage, translated);
-  return t(used ? "hint.used" : translated && open === 0 ? "hint.label" : "hint.verb");
+// A verb sentence's bulb (formsHintBlock, DESIGN 11.2 and 18) with the translation open (`tr`) or not and the
+// infinitive shown (`inf`) or not. With a translation: the first stage is the translation, the second the
+// infinitive, and after that the bulb opens and closes the translation; it is on (`pressed`) while the translation
+// is open, and its name is what the next tap shows (the verb while the translation is open alone). Without one: its
+// one stage is the infinitive, and then it is used up.
+export function formsBulb(
+  translated: boolean,
+  tr: boolean,
+  inf: boolean,
+): { pressed: boolean; used: boolean; label: string } {
+  if (!translated) return { pressed: inf, used: inf, label: t(inf ? "hint.used" : "hint.verb") };
+  return { pressed: tr, used: false, label: t(tr && !inf ? "hint.verb" : "hint.label") };
 }
 
 // The quiet marker after a verb's infinitive where no table of forms says it (app.js's wordHead with `reg`): a

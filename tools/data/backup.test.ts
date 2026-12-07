@@ -138,6 +138,13 @@ test("checkBackup accepts a backup, with the progress of sets that are not there
   putOff.learn.progress["kurs-herbst:wohnung"]!.sn = Date.UTC(2026, 2, 27, 12);
   putOff.learn.progress["a1-core:w0001"]!.sn = 0;
   assert.deepEqual(checkBackup(putOff, BUILTIN), [], "sn is optional");
+  // the translation switch (DESIGN 18): optional, true or false
+  for (const tr of [true, false]) {
+    const withTr = backup();
+    withTr.settings.tr = tr;
+    assert.deepEqual(checkBackup(withTr, BUILTIN), [], `tr ${tr}`);
+  }
+  assert.equal("tr" in backup().settings, false, "a backup without tr is valid (above)");
 });
 
 test("checkBackup rejects broken backups", () => {
@@ -166,6 +173,9 @@ test("checkBackup rejects broken backups", () => {
     "bad day of the last review": (b) => (b.learn.progress["a1-core:w0001"]!.lr = "2026-3-1"),
     "unknown retention": (b) => (b.settings.retention = 0.8),
     "retention as text": (b) => ((b.settings as Loose).retention = "0.95"),
+    "translation switch as text": (b) => ((b.settings as Loose).tr = "true"),
+    "translation switch as a number": (b) => ((b.settings as Loose).tr = 1),
+    "translation switch as null": (b) => ((b.settings as Loose).tr = null),
     "bad due day": (b) => (b.learn.progress["a1-core:w0001"]!.due = "tomorrow"),
     "put off until a text": (b) => ((b.learn.progress["a1-core:w0001"] as unknown as Loose).sn = "1774612800000"),
     "put off until a negative time": (b) => (b.learn.progress["a1-core:w0001"]!.sn = -1),

@@ -177,6 +177,9 @@ make format     # black, isort, eslint --fix, prettier
 - Put off for an hour (DESIGN 17): a word with `sn > now` is out of the queue. Count active, young or review-stage
   words only through `engine.isActive(e, now)` with the clock (the context's `now`), never by `due === null` alone. The
   count of wrong answers in a row (`wrongRow`) lives in memory and moves only in mode `"learn"`.
+- The translation stays on (DESIGN 18): `settings.tr` (optional) is changed only by the bulb of a sentence a word is
+  put into (`run.gapHint` on level 5, `run.formsHint` on step 7); `run.hint` (the card, the sheet) never touches it.
+  A new exercise opens its sentence's translation in `build` (`src/app/run.ts`), for every mode.
 - Levels (DESIGN 5): the learner only ever sees levels 0–5 with letters for optional ones (5a, a verb's 1a and
   4a), counted in six buckets. Show a word's level only through `engine.levelOf(track, s)`; never print the
   internal step `s` or a counter (right sentences, mistakes) on a learner's screen.

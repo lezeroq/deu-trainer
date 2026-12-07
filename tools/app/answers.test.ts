@@ -362,7 +362,7 @@ test("the gaps: Enter moves to an empty later gap, a gap left empty is a note, a
   const y = ex(o, "fs");
   assert.deepEqual(o.app.run.submitGaps(["fährst", "zurück"], 1), { keep: false, focus: 0 });
   assert.equal(y.retried, true);
-  assert.equal(y.hintStage, 1);
+  assert.equal(y.infOpen, false);
   assert.equal(y.note, "ex.otherWord");
   assert.deepEqual([...view(o).hints], [`${AUF}:${y.sentence!.idx}`]);
   assert.equal(view(o).fb, null);
@@ -386,29 +386,37 @@ test("the gaps: Enter moves to an empty later gap, a gap left empty is a note, a
   assert.equal(z.note, "ex.empty");
 });
 
-test("the verb's bulb: the translation, then the infinitive, then used up; one stage without a translation (openFormsHint)", async () => {
+test("the verb's bulb: the translation, then the infinitive, then the translation closes; one stage without a translation (openFormsHint, DESIGN 18)", async () => {
   const h = await open();
   h.S.learn.progress[SEIN] = word(7);
   h.startOne(SEIN, "fs", "learn");
   const x = ex(h, "fs");
+  const key = `${SEIN}:${x.sentence!.idx}`;
+  const tr = () => view(h).hints.has(key);
   assert.ok(h.app.debug!.translations()[SEIN]![x.sentence!.idx]);
-  assert.equal(x.hintStage, 0);
+  assert.deepEqual([tr(), x.infOpen], [false, false]);
   h.app.run.formsHint();
-  assert.equal(x.hintStage, 1);
+  assert.deepEqual([tr(), x.infOpen], [true, false]);
   h.app.run.formsHint();
-  assert.equal(x.hintStage, 2);
-  h.app.run.formsHint(); // used up
-  assert.equal(x.hintStage, 2);
+  assert.deepEqual([tr(), x.infOpen], [true, true]);
+  h.app.run.formsHint(); // used up: the translation closes, the infinitive stays
+  assert.deepEqual([tr(), x.infOpen], [false, true]);
+  h.app.run.formsHint(); // and opens again
+  assert.deepEqual([tr(), x.infOpen], [true, true]);
 
   h.S.learn.progress[HABEN] = word(7);
   h.startOne(HABEN, "fs", "learn");
   const y = ex(h, "fs");
   assert.ok(y.sentence);
   assert.equal(h.app.debug!.translations()[HABEN], undefined);
+  const settings = JSON.stringify(h.S.settings);
   h.app.run.formsHint();
-  assert.equal(y.hintStage, 1);
-  h.app.run.formsHint();
-  assert.equal(y.hintStage, 1);
+  assert.equal(y.infOpen, true);
+  assert.deepEqual([...view(h).hints], []);
+  h.app.run.formsHint(); // used up
+  assert.equal(y.infOpen, true);
+  assert.deepEqual([...view(h).hints], []);
+  assert.equal(JSON.stringify(h.S.settings), settings, "no translation: the switch stays as it was");
 });
 
 test("buttons app.js disables do nothing: a used tile, check with nothing filled or a slot empty, a choice after the answer (click handler)", async () => {
@@ -457,6 +465,7 @@ test("buttons app.js disables do nothing: a used tile, check with nothing filled
     h.app.run.artAnswer("die");
     h.app.run.fchoose(0);
     h.app.run.formsHint();
+    h.app.run.gapHint();
   });
   // the typed answer after the sheet opened
   h.startOne(WOHNUNG, "5", "learn");
