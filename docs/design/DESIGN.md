@@ -1126,9 +1126,15 @@ Statistics and the home screen count a past card as a word.
   present card's progress key, infinitive and gloss, looked up once its set is read, so they show also when that
   card's group or set is off. Its `forms` are derived (`pastWordForms`: every Präteritum spelling, the Perfekt, the
   participle alone): what a typed answer may be mistaken for. `pastOf(id)` gives a present card's past card.
+- **One verb, two cards.** A past card and its present card count as one verb when a typed answer is judged
+  (`catalog.verbForms` takes the other card's forms too). The other tense (`kam` in `kommen`'s present sentence,
+  `kommt` in its past card's) is the right word in the wrong form: a mistake with the note "Это форма того же
+  глагола, но не та.", never the "another word" retry.
 - **Tapped words (11.4).** The lookup takes a past card's Präteritum (the verb part of a separable form, both du
   spellings) and its participle, not its Perfekt: the helper is a form of `haben` or `sein`, so `ist` never leads to
-  a past card. `kam` leads to the past card of `kommen`.
+  a past card. A past card comes first for its own forms, before a present card that lists them too (the built-in
+  `forms` of a verb hold its participle, `sein`'s also `war`): `kam` and `gekommen` lead to the past card of
+  `kommen`, `war` to `sein`'s.
 - **Levels 1 and 2 (`pc`, `pp`)** are drawn on the choice screen of level 1: "Выберите форму глагола", then
   "kommen → Präteritum" (or Perfekt) in place of the gloss, and the right form of `er` with one of `wrong` of the
   tense drawn at random. Keys 1 and 2 pick.

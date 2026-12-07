@@ -1050,3 +1050,26 @@ test("past card: the card's sentences, one of each tense; the lookup finds its P
   assert.deepEqual(F.lookupWord(map, "Kam", { start: true }), ["s:kommen-past"]);
   assert.deepEqual(F.lookupWord(map, "ist"), [], "the helper is no form of the past card");
 });
+
+test("the lookup: a past card's own forms lead to it first, also where its present card has them too", () => {
+  const map = F.buildLookup([
+    { id: "s:sein", w: "sein", pos: "verb", conj: { ich: "bin", er: "ist" }, forms: ["war", "warst", "gewesen"] },
+    { id: "s:kommen", w: "kommen", pos: "verb", conj: { ich: "komme", er: "kommt" }, forms: ["gekommen"] },
+    { id: "s:kommen-past", ...kommenPast() },
+    { id: "s:sein-past", ...seinPast() },
+  ]);
+  assert.deepEqual(F.lookupWord(map, "gekommen"), ["s:kommen-past", "s:kommen"]);
+  assert.deepEqual(F.lookupWord(map, "war"), ["s:sein-past", "s:sein"]);
+  assert.deepEqual(F.lookupWord(map, "War", { start: true }), ["s:sein-past", "s:sein"]);
+  assert.deepEqual(F.lookupWord(map, "gewesen"), ["s:sein-past", "s:sein"]);
+  assert.deepEqual(F.lookupWord(map, "ist"), ["s:sein"], "the present keeps its own forms");
+  // the sentence's own word still comes first
+  assert.deepEqual(F.lookupWord(map, "war", { own: "s:sein" }), ["s:sein", "s:sein-past"]);
+  // two past cards with a form in common: in learning order, both before the present card
+  const two = F.buildLookup([
+    { id: "s:kommen", w: "kommen", pos: "verb", conj: { ich: "komme", er: "kommt" }, forms: ["kam"] },
+    { id: "s:kommen-past", ...kommenPast() },
+    { id: "s:ankommen-past", ...ankommenPast() },
+  ]);
+  assert.deepEqual(F.lookupWord(two, "kam"), ["s:kommen-past", "s:ankommen-past", "s:kommen"]);
+});

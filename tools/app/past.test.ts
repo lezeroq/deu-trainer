@@ -348,3 +348,66 @@ test("the word pages link: the past card's infinitive to the present card, the p
     [KAM],
   );
 });
+
+// The present card's step 7 or the past card's: the first one whose sentence asks a single gap of `tense` (a
+// present verb: null).
+function oneGap(h: H, id: string, tense: "pret" | null): Of<"fs"> {
+  for (let right = 0; right < 10; right++) {
+    if (h.value(h.app.run.state)) h.app.run.close();
+    h.app.debug!.setLevel(id, 7);
+    h.S.learn.progress[id] = { ...h.S.learn.progress[id]!, n: right, w: 0 };
+    h.app.run.start("learn");
+    const ex = exOf(h, "fs");
+    if (ex.sentence && ex.targets.length === 1 && ex.tense === tense) return ex;
+  }
+  return assert.fail(`no one-gap sentence of ${id}`);
+}
+
+test("the other tense of the same verb is the right word in the wrong form: a mistake, no 'another word' retry", async () => {
+  const h = await boot();
+  // kommen's present sentence, kam typed
+  oneGap(h, KOMMEN, null);
+  assert.equal(h.app.run.submitGaps(["kam"], -1), null);
+  let v = view(h);
+  assert.equal(v.ex!.retried, false, "no retry");
+  assert.equal(v.fb!.correct, false);
+  assert.equal(v.fb!.wrongForm, true);
+  assert.deepEqual(v.sheet!.notes[0], { code: "ex.forms.wrongForm" });
+  // kommen's past card, its Präteritum gap, kommt typed
+  oneGap(h, KAM, "pret");
+  assert.equal(h.app.run.submitGaps(["kommt"], -1), null);
+  v = view(h);
+  assert.equal(v.ex!.retried, false, "no retry");
+  assert.equal(v.fb!.correct, false);
+  assert.equal(v.fb!.wrongForm, true);
+  // the Perfekt typed at the Präteritum's level 3, the present at the Perfekt's level 4: a wrong form
+  h.startOne(KAM, "pt", "learn");
+  h.app.run.submitTyped("ist gekommen");
+  assert.equal(view(h).fb!.wrongForm, true);
+  h.startOne(KAM, "pf", "learn");
+  h.app.run.submitTyped("kommt");
+  assert.equal(view(h).fb!.wrongForm, true);
+  // another verb of the sets still gets its retry
+  oneGap(h, KAM, "pret");
+  h.app.run.submitGaps(["fand"], -1);
+  assert.equal(exOf(h, "fs").note, "ex.otherWord");
+  assert.equal(view(h).fb, null);
+});
+
+test("a past form tapped leads to the past card first, also when its present card lists it", async () => {
+  const set = pastSet();
+  const kommen = set.words.find((w) => w.id === "kommen")!;
+  kommen.forms = ["gekommen", "kam"]; // as the built-in forms of a verb list its participle
+  const h = await boot({ builtins: [{ file: set, default: true }] });
+  h.app.shell.route("#words");
+  h.app.words.open(FAND);
+  for (const word of ["gekommen", "kam"]) {
+    h.app.peek.open(word, { start: false, mark: false, own: FAND });
+    assert.deepEqual(
+      h.value(h.app.peek.state)!.words.map((e) => e.word.id),
+      [KAM, KOMMEN],
+      word,
+    );
+    h.app.peek.close();
+  }
+});

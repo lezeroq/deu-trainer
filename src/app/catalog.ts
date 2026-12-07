@@ -269,8 +269,14 @@ export function createCatalog(c: {
   };
   const synonymsOf = (w: Word): { w: string; forms: string[] }[] =>
     (sameGloss.get(w.ru) || []).filter((o) => o.id !== w.id).map((o) => ({ w: o.w, forms: o.forms }));
-  // What a typed form of a forms word may be mistaken for: every form of the verb (DESIGN 11.2).
-  const verbForms = (w: Word): string[] => [...F.conjSlots(w.conj).map((s) => w.conj![s]!), ...w.forms];
+  // What a typed form of a forms word may be mistaken for: every form of the verb (DESIGN 11.2). A past card and its
+  // present card are one verb: each takes the other's forms too, so the other tense is the right word in the wrong
+  // form, never "another word" (DESIGN 16.2).
+  const ownForms = (w: Word): string[] => [...F.conjSlots(w.conj).map((s) => w.conj![s]!), ...w.forms];
+  const verbForms = (w: Word): string[] => {
+    const linked = w.of ? byId.get(w.of.id) : pastBy.get(w.id);
+    return linked ? [...ownForms(w), ...ownForms(linked)] : ownForms(w);
+  };
   // The same for one gap of a separable form: every word of every form.
   const verbParts = (w: Word): string[] => [...new Set(verbForms(w).flatMap((f) => f.split(" ")))];
 
