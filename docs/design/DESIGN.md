@@ -954,7 +954,7 @@ A typed sentence (or a typed blank) is compared word by word with the right one:
 - `src/domain/engine.ts`: the `sentence` track (steps 0–5, its exercise per step, review at 5 needing one right
   answer); `levelOf` gives the plain levels 0–5.
 - `src/domain/exercises.ts`: building `sc`, `so`, `sg`, `sh`, `sw` and judging them, the check of 15.3 as a pure
-  function with unit tests (case, umlauts, punctuation, the 5/6-letter limit, a swap, a missing word).
+  function with unit tests (case, umlauts, punctuation, the 3/4- and 5/6-letter limits, a swap, a missing word).
 - `src/app/catalog.ts`: `track(id)` is `sentence` for a word with `pos: "sentence"`.
 - `src/ui/exercises/`: one component per new exercise; the card, the word list, the word card and the sheet show a
   sentence. Interface text in `src/i18n/` for every language.
