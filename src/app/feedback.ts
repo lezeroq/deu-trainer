@@ -18,13 +18,13 @@ export type Badge =
   { kind: "drill"; topic: string } | { kind: "art" } | { kind: "level"; random: boolean; n: string; name: ExerciseId };
 
 // The feedback sheet: its tone and head; what was given against the right answer (only after a wrong answer with
-// something given); a sentence card's right answer with typos: the words of the sentence to mark and what was
+// something given; in Russian after a sentence card's level 1, else German); a sentence card's right answer with typos: the words of the sentence to mark and what was
 // typed (DESIGN 15.3); a table of forms (a verb's slot that was asked, or a sitting's answers by slot); the sentence
 // shown with the word; the notes in order.
 export interface Sheet {
   tone: "good" | "bad";
   head: SheetHead;
-  compare: { given: string; right: string } | null;
+  compare: { given: string; right: string; lang: "de" | "ru" } | null;
   typos: { words: number[]; given: string } | null;
   table:
     | { kind: "slot"; need: Slot }
@@ -80,12 +80,15 @@ export function sheetOf(c: Pick<Ctx, "S" | "catalog">, run: RunState): Sheet | n
       notes,
     };
   }
+  // a sentence card's level 1 picks among translations: its translation is the right one
   const right =
-    ex.screen === "5" || ex.screen === "fs" || ex.screen === "ft"
-      ? ex.target
-      : ex.askArticle || ex.screen === "art"
-        ? X.withArticle(w)
-        : w.w;
+    ex.screen === "sc"
+      ? w.ru
+      : ex.screen === "5" || ex.screen === "fs" || ex.screen === "ft"
+        ? ex.target
+        : ex.askArticle || ex.screen === "art"
+          ? X.withArticle(w)
+          : w.w;
   const examples = c.catalog.examples[w.id];
   const own = "sentence" in ex && ex.sentence ? ex.sentence : null;
   const text = own ? examples![own.idx]! : X.cardSentence(examples);
@@ -101,7 +104,7 @@ export function sheetOf(c: Pick<Ctx, "S" | "catalog">, run: RunState): Sheet | n
   return {
     tone,
     head: fb.correct ? "fb.right" : fb.unknown ? "fb.unknown" : "fb.wrong",
-    compare: !fb.correct && fb.given ? { given: fb.given, right } : null,
+    compare: !fb.correct && fb.given ? { given: fb.given, right, lang: ex.screen === "sc" ? "ru" : "de" } : null,
     typos: fb.correct && fb.typos?.length ? { words: fb.typos, given: fb.given ?? "" } : null,
     table: (ex.screen === "fs" || ex.screen === "ft") && !fb.correct ? { kind: "slot", need: ex.slot } : null,
     sentence: text ? { text, idx, ru: c.catalog.translation(w.id, idx) } : null,

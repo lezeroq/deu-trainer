@@ -36,9 +36,9 @@
     </p>
     {#if view.sheet.compare}<dl class="compare">
         <dt>{t("fb.yours")}</dt>
-        <dd class="yours" lang="de">{view.sheet.compare.given}</dd>
+        <dd class="yours" lang={view.sheet.compare.lang}>{view.sheet.compare.given}</dd>
         <dt>{t("fb.correct")}</dt>
-        <dd lang="de">{view.sheet.compare.right}</dd>
+        <dd lang={view.sheet.compare.lang}>{view.sheet.compare.right}</dd>
       </dl>{/if}
     <WordHead word={view.ex.word} big={false} voice={$shell.voice} marks={view.sheet.typos?.words} />
     {#if view.sheet.typos}<p class="typed-as">

@@ -440,23 +440,30 @@ export function sentenceEnd(w: string): string {
   return (w.trim().match(SENTENCE_END) || [""])[0];
 }
 
-// Level 1 (sc): the right translation and up to two of other sentence cards, all different, in random order.
-// others: the other sentence cards of the enabled sets (the word itself among them is skipped by its text).
-// With no other sentence there is only the right option.
+// Level 1 (sc): the right translation and two others, all different, in random order. others: the other sentence
+// cards of the enabled sets (the word itself among them is skipped by its text); when they give fewer than two
+// different translations, the rest comes from `fill` (the other enabled words). With nothing to take from there is
+// only the right option.
 export function buildSentenceChoice(
   word: { ru: string },
   others: readonly { ru: string }[],
   rng: Rng,
+  fill: readonly { ru: string }[] = [],
 ): { options: string[]; right: number } {
-  const key = (ru: string): string => norm(ru);
-  const seen = new Set([key(word.ru)]);
-  const pool: string[] = [];
-  for (const o of others)
-    if (!seen.has(key(o.ru))) {
-      seen.add(key(o.ru));
-      pool.push(o.ru);
-    }
-  const options = shuffle([word.ru, ...sample(pool, 2, rng)], rng);
+  const seen = new Set([norm(word.ru)]);
+  // the translations of `list` not seen yet, each once
+  const fresh = (list: readonly { ru: string }[]): string[] => {
+    const out: string[] = [];
+    for (const o of list)
+      if (!seen.has(norm(o.ru))) {
+        seen.add(norm(o.ru));
+        out.push(o.ru);
+      }
+    return out;
+  };
+  const wrong = sample(fresh(others), 2, rng);
+  if (wrong.length < 2) wrong.push(...sample(fresh(fill), 2 - wrong.length, rng));
+  const options = shuffle([word.ru, ...wrong], rng);
   return { options, right: options.indexOf(word.ru) };
 }
 
