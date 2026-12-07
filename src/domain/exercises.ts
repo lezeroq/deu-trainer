@@ -373,7 +373,7 @@ function checkWords(s: string): string[] {
     .replace(/ö/g, "oe")
     .replace(/ü/g, "ue")
     .replace(/ß/g, "ss")
-    .replace(/(?<=[\p{L}\p{N}])-+(?=[\p{L}\p{N}])/gu, "")
+    .replace(/([\p{L}\p{N}])-+(?=[\p{L}\p{N}])/gu, "$1") // no lookbehind: Safari before 16.4 cannot parse it
     .replace(PUNCT_RUN, " ")
     .split(/[\s\u00a0\u2000-\u200b\u202f\u205f\u3000]+/)
     .map((w) => w.replace(/^'+|'+$/g, ""))
