@@ -1,11 +1,11 @@
 # Example sentences for the set `artsiom-a1-lessons`
 
-The set `artsiom-a1-lessons` has the words of the owner's lessons, in groups (`verben-1`, `verben-2`, `nomen-1`,
-`adverbien-1`, `praepositionen-1`). A word comes from one of two sources:
+The set `artsiom-a1-lessons` has the words of the owner's lessons, in groups, one per kind (`verben-1`, `nomen-1`,
+`adverbien-1`, `praepositionen-1`, `vergangenheit-1` …). A word comes from one of two sources:
 
-- **Written for the set.** The 53 verbs of `verben-1` and the new words that the built-in lists do not have. The app
-  drills each form of a verb in a sentence with the form missing ([`DESIGN.md`](DESIGN.md), section 11). Every such
-  verb has 50 sentences. Most of this document is about these sentences.
+- **Written for the set.** The verbs of `verben-1` without `from` and the new words that the built-in lists do not
+  have. The app drills each form of a verb in a sentence with the form missing ([`DESIGN.md`](DESIGN.md), section
+  11). Every such verb has 50 sentences. Most of this document is about these sentences.
 - **Copied from a built-in set.** A word that the built-in lists already have is copied with everything it has
   there (`pos`, `a`, `pl`, `fem`, `forms`, `conj`, `f` and its sentences with their translations), and only `ru`
   is the owner's. Its `from` names the built-in word (`"from": "a1-core:w0911"`); see "Copied words" below.
