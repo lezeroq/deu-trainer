@@ -6959,7 +6959,7 @@
       "id": "treffen",
       "group": "verben-1",
       "w": "treffen",
-      "ru": "встречать",
+      "ru": "встречать, встретить (кого-то)",
       "pos": "verb",
       "forms": ["treffen", "treffe", "triffst", "trifft", "trefft", "triff", "getroffen"],
       "conj": {
@@ -7074,7 +7074,7 @@
       "id": "sich-treffen",
       "group": "verben-1",
       "w": "sich treffen",
-      "ru": "встречаться",
+      "ru": "встречаться (друг с другом, по договорённости)",
       "pos": "verb",
       "conj": {
         "ich": "treffe",
