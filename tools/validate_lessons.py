@@ -1,24 +1,34 @@
 #!/usr/bin/env python3
 """Validate the example sentences of the set artsiom-a1-lessons (the gate for the sentence writers).
 
-Usage: python3 tools/validate_lessons.py [verb ids...] [--count 50] [--min-slot 6] [--stats] [--list]
+Usage: python3 tools/validate_lessons.py [word ids...] [--count 50] [--min-slot 6] [--stats] [--list]
 
-Inputs: data/lessons/artsiom-a1-lessons/words.json (the verbs, their `conj` and `forms`) and
-data/lessons/artsiom-a1-lessons/examples/<verb id>.json = [["German with [[marks]]", "Русский перевод"], ...].
-Without verb ids every verb that has a file is checked and the verbs without one are listed. Exit code 1 if
+Inputs: data/lessons/artsiom-a1-lessons/words.json (the words, a verb's `conj` and `forms`) and
+data/lessons/artsiom-a1-lessons/examples/<word id>.json = [["German with [[marks]]", "Русский перевод"], ...].
+Without word ids every word that has a file is checked and the words without one are listed. Exit code 1 if
 there is any problem. The brief for the writers is docs/design/LESSONS.md.
 
-Checks per sentence:
- 1. every token is allowed: a form of a word of the built-in lists (the rules of validate_examples.py:
-    data/forms.json, adjective endings, the whitelist of names and numbers) or a form of one of the verbs
-    of the set (`forms` and the parts of `conj`);
- 2. the marks joined by a space are exactly one slot's present form of this verb (`[[bin]]`, or
-    `[[stehe]] ... [[auf]]` for a separable verb); no unmarked finite form of this verb;
- 3. 3-10 tokens, starts with a capital letter or digit, ends with . ? or !;
- 4. a Russian translation: non-empty, Cyrillic, no [[marks]].
-Per verb: exactly --count sentences, all different (ignoring marks and case), at least --min-slot sentences
-for every slot (a form shared by two slots, like `steht`, counts for both). Across verbs: no sentence under
-two verbs.
+A word has one of two sources, and each has its own rules:
+
+- Written for this set (no `from`). Per sentence:
+   1. every token is allowed: a form of a word of the built-in lists (the rules of validate_examples.py:
+      data/forms.json, adjective endings, the whitelist of names and numbers) or a form of one of the words
+      of the set (`w`, `pl`, `forms` and the parts of `conj`);
+   2. a verb with `conj`: the marks joined by a space are exactly one slot's present form of this verb
+      (`[[bin]]`, or `[[stehe]] ... [[auf]]` for a separable verb); no unmarked finite form of this verb.
+      Any other word: every mark is a form of the word (`w`, `pl`, `forms`); no unmarked form of it;
+   3. 3-10 tokens, starts with a capital letter or digit, ends with . ? or !;
+   4. a Russian translation: non-empty, Cyrillic, no [[marks]].
+  Per verb: exactly --count sentences, at least --min-slot sentences for every slot (a form shared by two
+  slots, like `steht`, counts for both). Per other word: at least 5 sentences with exactly one mark.
+- Copied from a built-in set (`"from": "<set id>:<word id>"` of data/words.json, whose word is `w`): its
+  sentences are the built-in ones, and they pass the rules the built-in sentences pass (validate_examples.py):
+  tokens of the built-in lists only, 2-10 tokens, every mark a form of the built-in word and none unmarked,
+  a translation; per verb at least 6 sentences for each slot (a shared form counts for the slot its subject
+  names), per other word at least 5 sentences with exactly one mark.
+
+Every word: its sentences all different (ignoring marks and case). Across words of the same source: no
+sentence under two words (a copied sentence may also be under a written word: neither is changed for it).
 """
 
 import argparse
@@ -27,7 +37,7 @@ import re
 import sys
 from pathlib import Path
 
-from validate_examples import MARK_RE, OK_PUNCT, Vocab, scan, split_marks, tokens_of, unmarked_hits
+from validate_examples import MARK_RE, OK_PUNCT, Vocab, form_matches, scan, split_marks, tokens_of, unmarked_hits
 
 ROOT = Path(__file__).resolve().parent.parent
 LESSONS = ROOT / "data" / "lessons" / "artsiom-a1-lessons"
@@ -35,7 +45,10 @@ WORDS = LESSONS / "words.json"
 EXAMPLES = LESSONS / "examples"
 SLOTS = ("ich", "du", "er", "wir", "ihr")
 CYRILLIC = re.compile("[А-Яа-яЁё]")
-# subject pronouns next to the verb, for guessing the slot of a form that two slots share (statistics only)
+FROM_RE = re.compile(r"^([a-z0-9][a-z0-9-]*):(\S+)$")
+MIN_SINGLE = 5  # sentences with exactly one mark for a word without conj (the gap exercise, validate_examples.py)
+MIN_SLOT_COPIED = 6  # validate_examples.py's MIN_SLOT
+# subject pronouns next to the verb, for guessing the slot of a form that two slots share
 PRONOUN_SLOTS = {
     "ich": ("ich",),
     "du": ("du",),
@@ -52,11 +65,14 @@ def lower_first(s: str) -> str:
     return s[:1].lower() + s[1:]
 
 
-class Verb:
+class Word:
     def __init__(self, word: dict):
         self.id: str = word["id"]
-        self.conj: dict[str, str] = word["conj"]
+        self.w: str = word["w"]
+        self.source: str | None = word.get("from")
+        self.conj: dict[str, str] = word.get("conj") or {}
         self.forms: list[str] = word.get("forms", [])
+        self.own_forms = {self.w, *self.forms} | ({word["pl"]} if word.get("pl") else set())
         self.prefix = ""
         for form in self.conj.values():
             if " " in form:
@@ -67,18 +83,18 @@ class Verb:
             self.finite |= {self.prefix + f for f in self.finite}
 
     def tokens(self) -> set[str]:
-        out = set(self.forms)
-        for form in self.conj.values():
-            out |= set(form.split())
+        out: set[str] = set()
+        for form in self.own_forms | set(self.conj.values()):
+            out |= set(form.split()) | set(tokens_of(form))
         return out
 
     def table(self) -> str:
         return ", ".join(f"{s} {self.conj[s]}" for s in SLOTS if s in self.conj)
 
 
-def load_verbs() -> dict[str, Verb]:
+def load_words() -> dict[str, Word]:
     data = json.loads(WORDS.read_text(encoding="utf-8"))
-    return {w["id"]: Verb(w) for w in data["words"] if w.get("conj")}
+    return {w["id"]: Word(w) for w in data["words"]}
 
 
 def plain_text(german: str) -> str:
@@ -90,7 +106,7 @@ def normalized(german: str) -> str:
 
 
 def guess_slot(slots: list[str], german: str) -> str:
-    """The slot the subject next to the verb points to; for statistics only."""
+    """The slot the subject next to the verb points to (statistics; the slot count of a copied verb)."""
     if len(slots) == 1:
         return slots[0]
     toks: list[str] = []
@@ -110,22 +126,32 @@ def guess_slot(slots: list[str], german: str) -> str:
 
 
 class Checker:
-    def __init__(self, verbs: dict[str, Verb]):
-        self.verbs = verbs
+    def __init__(self, words: dict[str, Word]):
+        self.words = words
         self.vocab = Vocab()
         self.own: set[str] = set()
-        for v in verbs.values():
-            self.own |= v.tokens()
+        for w in words.values():
+            self.own |= w.tokens()
 
     def token_ok(self, tok: str, start: bool) -> bool:
         if self.vocab.token_ok(tok, start) or tok in self.own:
             return True
         return start and tok[:1].isupper() and lower_first(tok) in self.own
 
-    def sentence(self, verb: Verb, entry: object) -> tuple[list[str], list[str], str]:
-        """Problems of one entry, the slots it counts for, and its German text."""
+    def source_problem(self, word: Word) -> str:
+        """Why a copied word's `from` names no built-in word for it ("" if it does)."""
+        m = FROM_RE.match(word.source or "")
+        src = self.vocab.words.get(m.group(2)) if m else None
+        if not m or not src or src.get("set") != m.group(1):
+            return f"from {word.source!r} is no word of data/words.json (<set id>:<word id>)"
+        if src["answer"] != word.w:
+            return f"from {word.source}: the built-in word is {src['answer']!r}, not {word.w!r}"
+        return ""
+
+    def sentence(self, word: Word, entry: object) -> tuple[list[str], list[str], int, str]:
+        """Problems of one entry, the slots it counts for, the number of its marks, and its German text."""
         if not isinstance(entry, list) or not entry or not all(isinstance(x, str) for x in entry):
-            return ["not a list of strings [german, russian]"], [], json.dumps(entry, ensure_ascii=False)
+            return ["not a list of strings [german, russian]"], [], 0, json.dumps(entry, ensure_ascii=False)
         german = entry[0].replace("’", "'")
         problems: list[str] = []
         if len(entry) > 2:
@@ -142,42 +168,64 @@ class Checker:
             or german.count("[") != 2 * german.count("[[")
             or german.count("]") != 2 * german.count("]]")
         ):
-            return problems + ["unbalanced [[marks]]"], [], german
+            return problems + ["unbalanced [[marks]]"], [], 0, german
         plain, marks, stream, ptoks = split_marks(german)
         plain = plain.strip()
         if not plain:
-            return problems + ["empty sentence"], [], german
+            return problems + ["empty sentence"], [], 0, german
+        copied = word.source is not None
         if not all(c.isalnum() or c in OK_PUNCT for c in plain):
             problems.append("unexpected characters")
         ntok = len(tokens_of(plain))
-        if not 3 <= ntok <= 10:
-            problems.append(f"{ntok} tokens (need 3-10)")
+        least = 2 if copied else 3
+        if not least <= ntok <= 10:
+            problems.append(f"{ntok} tokens (need {least}-10)")
         if not (plain[0].isupper() or plain[0].isdigit()):
             problems.append("must start with a capital letter or digit")
         if plain[-1] not in ".?!":
             problems.append("must end with . ? or !")
-        bad = [t for t, start in ptoks if not self.token_ok(t, start)]
+        if copied:
+            bad = [t for t, start in ptoks if not self.vocab.token_ok(t, start)]
+        else:
+            bad = [t for t, start in ptoks if not self.token_ok(t, start)]
         if bad:
             problems.append("TOKEN not allowed: " + ", ".join(bad))
         slots: list[str] = []
         if not marks:
             problems.append("no [[mark]]")
-        else:
+        elif word.conj:
             joined = " ".join(text.strip() for text, _ in marks)
             candidates = {joined}
-            if marks[0][1]:
+            if marks[0][1] or copied:
                 candidates.add(lower_first(joined))
-            slots = [s for s in SLOTS if verb.conj.get(s) in candidates]
-            if not slots:
+            slots = [s for s in SLOTS if word.conj.get(s) in candidates]
+        if copied:
+            m = FROM_RE.match(word.source or "")
+            formset: set[str] = self.vocab.forms.get(m.group(2), set()) if m else set()
+            problems += [
+                f"mark [[{text}]] is not a form of {word.w}"
+                for text, start in marks
+                if not form_matches(text.strip(), formset, start)
+            ]
+            hits = unmarked_hits(stream, formset)
+        elif word.conj:
+            if marks and not slots:
                 shown = " ".join(f"[[{text}]]" for text, _ in marks)
                 hint = ""
-                if verb.prefix:
-                    hint = f"; separable: mark the finite part first and [[{verb.prefix}]] last"
-                problems.append(f"marks {shown} are not one present form of {verb.id} ({verb.table()}){hint}")
-        hits = unmarked_hits(stream, verb.finite)
+                if word.prefix:
+                    hint = f"; separable: mark the finite part first and [[{word.prefix}]] last"
+                problems.append(f"marks {shown} are not one present form of {word.id} ({word.table()}){hint}")
+            hits = unmarked_hits(stream, word.finite)
+        else:
+            problems += [
+                f"mark [[{text}]] is not a form of {word.w}"
+                for text, start in marks
+                if not form_matches(text.strip(), word.own_forms, start)
+            ]
+            hits = unmarked_hits(stream, word.own_forms)
         if hits:
-            problems.append("unmarked form of the verb: " + ", ".join(hits))
-        return problems, slots, german
+            problems.append(f"unmarked form of {'the verb' if word.conj else 'the word'}: " + ", ".join(hits))
+        return problems, slots, len(marks), german
 
 
 def read_examples(path: Path) -> tuple[list | None, str]:
@@ -192,95 +240,111 @@ def read_examples(path: Path) -> tuple[list | None, str]:
 
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description="Validate the example sentences of the set artsiom-a1-lessons.")
-    ap.add_argument("verbs", nargs="*", help="verb ids (default: every verb that has a file)")
-    ap.add_argument("--count", type=int, default=50, help="sentences per verb (default 50)")
+    ap.add_argument("words", nargs="*", help="word ids (default: every word that has a file)")
+    ap.add_argument("--count", type=int, default=50, help="sentences per verb written for the set (default 50)")
     ap.add_argument("--min-slot", type=int, default=6, help="minimum sentences per slot (default 6)")
-    ap.add_argument("--stats", action="store_true", help="print per verb: count, per-slot counts")
+    ap.add_argument("--stats", action="store_true", help="print per word: count, per-slot counts")
     ap.add_argument("--list", action="store_true", help="print every sentence with the slot(s) it counts for")
     args = ap.parse_args(argv)
 
-    verbs = load_verbs()
-    checker = Checker(verbs)
+    words = load_words()
+    checker = Checker(words)
     problems: list[str] = []
     files = {p.stem: p for p in sorted(EXAMPLES.glob("*.json"))}
 
-    if args.verbs:
+    if args.words:
         targets = []
-        for a in args.verbs:
-            vid = Path(a).stem if a.endswith(".json") else a
-            if vid not in verbs:
-                problems.append(f"{vid}: not a verb of the set")
-            elif vid not in files:
-                problems.append(f"{vid}: no file {EXAMPLES.relative_to(ROOT)}/{vid}.json")
+        for a in args.words:
+            wid = Path(a).stem if a.endswith(".json") else a
+            if wid not in words:
+                problems.append(f"{wid}: not a word of the set")
+            elif wid not in files:
+                problems.append(f"{wid}: no file {EXAMPLES.relative_to(ROOT)}/{wid}.json")
             else:
-                targets.append(vid)
+                targets.append(wid)
     else:
-        targets = [vid for vid in verbs if vid in files]
-        problems += [f"{stem}: {p.name} is not a verb of the set" for stem, p in files.items() if stem not in verbs]
+        targets = [wid for wid in words if wid in files]
+        problems += [f"{stem}: {p.name} is not a word of the set" for stem, p in files.items() if stem not in words]
 
-    # every sentence on disk, for the check across verbs
+    # every sentence on disk, for the check across words of the same source
     everything: dict[str, list] = {}
-    for vid, path in files.items():
+    for wid, path in files.items():
         data, err = read_examples(path)
         if data is None:
-            if vid in targets:
-                problems.append(f"{vid}: {err}")
+            if wid in targets:
+                problems.append(f"{wid}: {err}")
             continue
-        everything[vid] = data
-    owners: dict[str, set[str]] = {}
-    for vid, data in everything.items():
+        everything[wid] = data
+    owners: dict[tuple[bool, str], set[str]] = {}
+    for wid, data in everything.items():
+        copied = wid in words and words[wid].source is not None
         for entry in data:
             if isinstance(entry, list) and entry and isinstance(entry[0], str):
-                owners.setdefault(normalized(entry[0].replace("’", "'")), set()).add(vid)
+                owners.setdefault((copied, normalized(entry[0].replace("’", "'"))), set()).add(wid)
 
     nsent = 0
     stats: list[str] = []
-    for vid in targets:
-        if vid not in everything:
+    for wid in targets:
+        if wid not in everything:
             continue
-        verb = verbs[vid]
-        counts = {s: 0 for s in SLOTS if s in verb.conj}
+        word = words[wid]
+        copied = word.source is not None
+        if copied:
+            err = checker.source_problem(word)
+            if err:
+                problems.append(f"{wid}: {err}")
+        counts = {s: 0 for s in SLOTS if s in word.conj}
         guessed = dict(counts)
         shared = False
+        single = 0
         seen: dict[str, int] = {}
-        data = everything[vid]
+        data = everything[wid]
         for n, entry in enumerate(data, 1):
             nsent += 1
-            errs, slots, german = checker.sentence(verb, entry)
+            errs, slots, nmarks, german = checker.sentence(word, entry)
             key = normalized(german)
             if key in seen:
                 errs.append(f"same sentence as #{seen[key]}")
             else:
                 seen[key] = n
-            others = owners.get(key, set()) - {vid}
+            others = owners.get((copied, key), set()) - {wid}
             if others:
                 errs.append("same sentence also under " + ", ".join(sorted(others)))
-            problems += [f"{vid} #{n}: {e} — {german}" for e in errs]
+            problems += [f"{wid} #{n}: {e} — {german}" for e in errs]
+            single += nmarks == 1
             for s in slots:
                 counts[s] += 1
             if slots:
                 guessed[guess_slot(slots, german)] += 1
                 shared = shared or len(slots) > 1
             if args.list:
-                print(f"{vid} #{n} [{'/'.join(slots) or '-'}] {german}")
-        if len(data) != args.count:
-            problems.append(f"{vid}: {len(data)} sentences (need {args.count})")
-        few = [f"{s} {c}" for s, c in counts.items() if c < args.min_slot]
-        if few:
-            problems.append(f"{vid}: fewer than {args.min_slot} sentences for slot " + ", ".join(few))
-        line = f"{vid}: {len(data)} sentences | " + ", ".join(f"{s} {c}" for s, c in counts.items())
-        if shared:
-            line += " | by subject: " + ", ".join(f"{s} {c}" for s, c in guessed.items())
-        stats.append(line)
+                print(f"{wid} #{n} [{'/'.join(slots) or '-'}] {german}")
+        source = f" | from {word.source}" if copied else ""
+        if word.conj:
+            per_slot = guessed if copied else counts
+            least = MIN_SLOT_COPIED if copied else args.min_slot
+            if not copied and len(data) != args.count:
+                problems.append(f"{wid}: {len(data)} sentences (need {args.count})")
+            few = [f"{s} {c}" for s, c in per_slot.items() if c < least]
+            if few:
+                problems.append(f"{wid}: fewer than {least} sentences for slot " + ", ".join(few))
+            line = f"{wid}: {len(data)} sentences | " + ", ".join(f"{s} {c}" for s, c in counts.items())
+            if shared:
+                line += " | by subject: " + ", ".join(f"{s} {c}" for s, c in guessed.items())
+        else:
+            if single < MIN_SINGLE and " ... " not in word.w:  # a split phrase (vom ... bis) has two marks
+                problems.append(f"{wid}: {single} sentences with exactly one mark (need {MIN_SINGLE})")
+            line = f"{wid}: {len(data)} sentences, {single} with one mark"
+        stats.append(line + source)
 
     if args.stats:
         print("\n".join(stats))
     for p in problems:
         print(p)
-    missing = [vid for vid in verbs if vid not in files]
-    if not args.verbs and missing:
+    missing = [wid for wid in words if wid not in files]
+    if not args.words and missing:
         print(f"no file yet ({len(missing)}): " + " ".join(missing))
-    print(f"checked {nsent} sentences of {len(targets)} verb(s): {len(problems)} problem(s)")
+    print(f"checked {nsent} sentences of {len(targets)} word(s): {len(problems)} problem(s)")
     return 1 if problems else 0
 
 
