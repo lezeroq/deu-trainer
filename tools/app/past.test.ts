@@ -275,7 +275,7 @@ test("the sheet: the head line's word, the right form after a wrong choice, the 
   const v = view(h);
   assert.equal(v.fb!.correct, false);
   assert.deepEqual(v.sheet!.compare, { given: ex.options.find((o) => !o.ok)!.text, right: "ist gekommen", lang: "de" });
-  assert.equal(v.sheet!.sentence!.text, "Er [[kam]] gestern spät nach Hause.");
+  assert.equal(v.sheet!.sentence!.text, "Wir [[sind]] mit dem Zug [[gekommen]].", "a Perfekt sentence for the Perfekt");
   assert.equal(F.headOf(v.ex!.word), "kam · ist gekommen");
   assert.equal(F.headOf(wordOf(h, BUCH)), "buchstabierte · hat buchstabiert");
   // "I know this" names the head line in its toast
@@ -410,4 +410,62 @@ test("a past form tapped leads to the past card first, also when its present car
     );
     h.app.peek.close();
   }
+});
+
+test("the sheet after a wrong Perfekt or Präteritum (levels 1–4) shows a sentence of the asked tense", async () => {
+  const h = await boot();
+  for (const [level, typed, text] of [
+    ["pf", "hat gekommen", "Wir [[sind]] mit dem Zug [[gekommen]]."],
+    ["pt", "kamen", "Er [[kam]] gestern spät nach Hause."],
+  ] as const) {
+    h.startOne(KAM, level, "learn");
+    h.app.run.submitTyped(typed);
+    assert.equal(view(h).sheet!.sentence!.text, text, level);
+  }
+  h.startOne(KAM, "pp", "learn");
+  const ex = exOf(h, "1");
+  h.app.run.choose(ex.options.findIndex((o) => !o.ok));
+  assert.equal(view(h).sheet!.sentence!.text, "Wir [[sind]] mit dem Zug [[gekommen]].");
+});
+
+test("a separable present verb's gaps: the past card's Präteritum is a wrong form, its Perfekt helper is not", async () => {
+  const set = pastSet();
+  set.words.push(
+    {
+      id: "ankommen",
+      group: "verben-1",
+      w: "ankommen",
+      ru: "прибывать",
+      pos: "verb",
+      conj: { ich: "komme an", du: "kommst an", er: "kommt an", wir: "kommen an", ihr: "kommt an" },
+      ex: [["Der Zug [[kommt]] um acht [[an]].", "Поезд прибывает в восемь."]],
+    },
+    {
+      id: "ankommen-past",
+      group: "vergangenheit-1",
+      w: "kam an",
+      ru: "прибыл",
+      pos: "past",
+      of: "ankommen",
+      pret: { ich: "kam an", du: "kamst an", er: "kam an", wir: "kamen an", ihr: "kamt an" },
+      aux: "sein",
+      pp: "angekommen",
+      wrong: { pret: ["kommte an"], perf: ["hat angekommen"] },
+      ex: [["Der Zug [[kam]] um acht [[an]].", "Поезд прибыл в восемь."]],
+    },
+  );
+  const h = await boot({ builtins: [{ file: set, default: true }] });
+  const AN = `${SET}:ankommen`;
+  const gaps = (values: string[]) => {
+    if (h.value(h.app.run.state)) h.app.run.close();
+    h.app.debug!.setLevel(AN, 7);
+    h.app.run.start("learn");
+    assert.equal(exOf(h, "fs").targets.length, 2);
+    assert.equal(h.app.run.submitGaps(values, -1), null);
+    return view(h).fb!;
+  };
+  let fb = gaps(["kam", "an"]);
+  assert.deepEqual([fb.correct, fb.wrongForm], [false, true], "the other tense: a wrong form");
+  fb = gaps(["ist", "an"]);
+  assert.deepEqual([fb.correct, fb.wrongForm], [false, false], "a Perfekt helper is no form of the present verb");
 });

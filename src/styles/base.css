@@ -745,7 +745,6 @@ h3 {
   }
 }
 
-/* ---------- a screen under another: the back button (Drills, a word's page, Sets) ---------- */
 /* a part of a head line that stays whole on a line (a past card's "kam ·", "ist gekommen") */
 .wpart {
   display: inline-block;
@@ -765,6 +764,8 @@ h3 {
   text-align: left;
   overflow-wrap: anywhere;
 }
+
+/* ---------- a screen under another: the back button (Drills, a word's page, Sets) ---------- */
 .subhead {
   margin-bottom: -6px;
 }

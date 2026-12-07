@@ -64,7 +64,7 @@
       data-id={card.past.id}
       onclick={() => card.past && openLinked(card.past.id)}
     >
-      {t("card.past")}:
+      {t("card.past")}
       <b lang="de">
         {#each headParts(card.past.head) as p, k (k)}{k ? " " : ""}<span class="wpart">{p}</span>{/each}
       </b>

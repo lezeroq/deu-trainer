@@ -1127,7 +1127,8 @@ Statistics and the home screen count a past card as a word.
   card's group or set is off. Its `forms` are derived (`pastWordForms`: every Präteritum spelling, the Perfekt, the
   participle alone): what a typed answer may be mistaken for. `pastOf(id)` gives a present card's past card.
 - **One verb, two cards.** A past card and its present card count as one verb when a typed answer is judged
-  (`catalog.verbForms` takes the other card's forms too). The other tense (`kam` in `kommen`'s present sentence,
+  (`catalog.verbForms`: a past card takes its present card's forms, a present card its past card's Präteritum and
+  participle, never a Perfekt, whose helper would count as a form in a separable verb's gaps). The other tense (`kam` in `kommen`'s present sentence,
   `kommt` in its past card's) is the right word in the wrong form: a mistake with the note "Это форма того же
   глагола, но не та.", never the "another word" retry.
 - **Tapped words (11.4).** The lookup takes a past card's Präteritum (the verb part of a separable form, both du
@@ -1137,13 +1138,13 @@ Statistics and the home screen count a past card as a word.
   `kommen`, `war` to `sein`'s.
 - **Levels 1 and 2 (`pc`, `pp`)** are drawn on the choice screen of level 1: "Выберите форму глагола", then
   "kommen → Präteritum" (or Perfekt) in place of the gloss, and the right form of `er` with one of `wrong` of the
-  tense drawn at random. Keys 1 and 2 pick.
+  tense drawn at random. Keys 1 and 2 pick. After a pick the sheet shows a sentence of the asked tense.
 - **Levels 3 and 4 (`pt`, `pf`)** are drawn on the screen of 5a: "Напишите форму глагола", the infinitive and the
   tense, and the past translation as "Подсказка: пришёл, приехал". The answer is judged as typed answers are (case,
   ä/ae, ß/ss, spaces). Another form of the card (another person, the Präteritum for the Perfekt, the participle
   without its helper) is wrong with the note "Это форма того же глагола, но не та.", without the retry of 5a; a
   wrong helper (`hat gekommen`) is no form of the card and simply wrong. The sheet shows what was typed against the
-  right form.
+  right form, and a sentence of the asked tense.
 - **Levels 1a and 4a.** The person is asked as "du \_\_\_ (kommen, Prät.)". The options of the forms choice are the
   distinct Präteritum forms, filled up to three with `wrong.pret`, never with the regular form of an irregular slot
   (`fandst` for `fandest` is German too). In the forms typing that regular form is wrong; a regular du after s/ß/z
@@ -1157,8 +1158,9 @@ Statistics and the home screen count a past card as a word.
   card, the word page, the sheet and the tapped word's sheet. It is spoken as "kam, ist gekommen" and named so in the
   toasts of "Уже знаю" and "Учить заново". Under the gloss: "kommen — приходить / приезжать".
 - **The table** is headed "Präteritum": the five rows of 16.3 (a regular form as `kam·st`, an irregular one marked
-  as in 11.3), then the row "Perfekt" with the Perfekt of `er`, set apart by a firmer line. It shows on the card, the
-  word page, the tapped word's sheet and, as in 11.5, on the sheet after a wrong sentence or a sitting.
+  as in 11.3), then the row "Perfekt" with the Perfekt of `er`, set apart by a line in the muted text colour. It
+  shows on the card, the word page, the tapped word's sheet and, as in 11.5, on the sheet after a wrong sentence or
+  a sitting.
 - **The card** shows the first Präteritum and the first Perfekt sentence of `ex`.
 - **Word list and word page.** The row shows the head line; the search finds a past card by either form. On the
   word page the infinitive line is a button to the present card's page (`words.openLinked`), and the present card's
