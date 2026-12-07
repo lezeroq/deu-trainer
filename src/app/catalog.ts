@@ -270,12 +270,19 @@ export function createCatalog(c: {
   const synonymsOf = (w: Word): { w: string; forms: string[] }[] =>
     (sameGloss.get(w.ru) || []).filter((o) => o.id !== w.id).map((o) => ({ w: o.w, forms: o.forms }));
   // What a typed form of a forms word may be mistaken for: every form of the verb (DESIGN 11.2). A past card and its
-  // present card are one verb: each takes the other's forms too, so the other tense is the right word in the wrong
-  // form, never "another word" (DESIGN 16.2).
+  // present card are one verb, so the other tense is the right word in the wrong form, never "another word" (DESIGN
+  // 16.2): a past card takes its present card's forms, a present card its past card's Präteritum (both du spellings)
+  // and participle, never a Perfekt, whose helper would count in a separable verb's gaps.
   const ownForms = (w: Word): string[] => [...F.conjSlots(w.conj).map((s) => w.conj![s]!), ...w.forms];
   const verbForms = (w: Word): string[] => {
-    const linked = w.of ? byId.get(w.of.id) : pastBy.get(w.id);
-    return linked ? [...ownForms(w), ...ownForms(linked)] : ownForms(w);
+    if (w.of) {
+      const present = byId.get(w.of.id);
+      return present ? [...ownForms(w), ...ownForms(present)] : ownForms(w);
+    }
+    const past = pastBy.get(w.id);
+    if (!past) return ownForms(w);
+    const pret = F.conjSlots(past.pret).flatMap((s) => F.pretVariants(past, s));
+    return [...ownForms(w), ...pret, ...(past.pp ? [past.pp] : [])];
   };
   // The same for one gap of a separable form: every word of every form.
   const verbParts = (w: Word): string[] => [...new Set(verbForms(w).flatMap((f) => f.split(" ")))];

@@ -183,7 +183,7 @@
   /* a past card's Perfekt after its Präteritum (DESIGN 16.3): set apart by a firmer line */
   .ftable tr.perf th,
   .ftable tr.perf td {
-    border-top: 1px solid var(--line);
+    border-top: 1px solid var(--muted);
   }
   .ftable tr.missed th,
   .ftable tr.missed .ff {

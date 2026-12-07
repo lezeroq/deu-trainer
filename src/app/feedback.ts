@@ -97,8 +97,10 @@ export function sheetOf(c: Pick<Ctx, "S" | "catalog">, run: RunState): Sheet | n
           : w.w;
   const examples = c.catalog.examples[w.id];
   const own = "sentence" in ex && ex.sentence ? ex.sentence : null;
-  const text = own ? examples![own.idx]! : X.cardSentence(examples);
-  const idx = own ? own.idx : text ? examples!.indexOf(text) : -1;
+  // a past card's levels 1–4: a sentence of the tense asked (DESIGN 16.2), else the card's sentence
+  const asked = tense && examples ? F.pastCardSentences(examples, w)[tense] : -1;
+  const text = own ? examples![own.idx]! : asked >= 0 ? examples![asked]! : X.cardSentence(examples);
+  const idx = own ? own.idx : asked >= 0 ? asked : text ? examples!.indexOf(text) : -1;
   const e = c.S.learn.progress[w.id];
   const card = X.isSentence(w); // a sentence card's notes say "sentence" (DESIGN 15)
   const notes: SheetNote[] = [];

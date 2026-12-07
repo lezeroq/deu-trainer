@@ -342,7 +342,7 @@ export const RU = {
   "forms.pret": "Präteritum",
   "forms.perfekt": "Perfekt",
   "forms.pretOf": "({inf}, Prät.)",
-  "card.past": "Прошедшее",
+  "card.past": "Прошедшее:",
   "pos.past": "прошедшее время",
 } satisfies Record<string, string | Plural>;
 

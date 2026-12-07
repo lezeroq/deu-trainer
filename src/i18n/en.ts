@@ -321,6 +321,6 @@ export const EN: Strings = {
   "forms.pret": "Präteritum",
   "forms.perfekt": "Perfekt",
   "forms.pretOf": "({inf}, Prät.)",
-  "card.past": "Past",
+  "card.past": "Past:",
   "pos.past": "past tense",
 };
