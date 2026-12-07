@@ -2,6 +2,7 @@
   "format": 1,
   "id": "artsiom-a1-lessons",
   "title": {"ru": "Мои уроки A1", "en": "My A1 lessons"},
+  "mix": true,
   "groups": [
     {"id": "verben-1", "title": {"ru": "Глаголы", "en": "Verbs"}, "order": 1},
     {"id": "nomen-1", "title": {"ru": "Существительные", "en": "Nouns"}, "order": 3},
