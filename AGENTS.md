@@ -103,8 +103,8 @@ The lead reviews every result before it goes live and sends it back to the same 
 | `tools/validate_words.py`, `tools/validate_examples.py` | The gates for the word list and the content (`make validate`, part of `make check`)                              |
 | `tools/content_forms.py`, `content_conj.py`             | Writes `data/forms.json` and `data/adjectives.json`; the present tense of verbs that it uses                     |
 | `tools/content_status.py`                               | How far the content work is: glosses, forms and sentences per built-in set                                       |
-| `data/lessons/`, `tools/build_lessons.py`               | The lessons set's source: words and sentences; `build_lessons.py` writes `sets/artsiom-a1-lessons.json`          |
-| `tools/validate_lessons.py`                             | The gate for the lessons set's sentences (`docs/design/LESSONS.md`)                                              |
+| `data/lessons/`, `tools/build_lessons.py`               | The lessons set's source: words (`from`: a copied built-in word), sentences; `build_lessons.py` writes the set   |
+| `tools/validate_lessons.py`                             | The gate for the lessons set's sentences: written words by LESSONS.md, copied ones by the built-in rules         |
 | `wrangler.jsonc`                                        | The Cloudflare Worker `deu-trainer` (static assets only); a template that `tools/deploy/deploy.sh` fills in      |
 | `tools/deploy/`                                         | `deploy.sh` and the pinned wrangler (`package.json`, `package-lock.json`) used by `make deploy` and the workflow |
 | `.github/workflows/deploy.yml`                          | Push to `main`: check, build, deploy (unless only lessons changed). Push to `lezeroq/**`: check only             |

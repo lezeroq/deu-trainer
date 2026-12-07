@@ -4,9 +4,10 @@
 Usage: python3 tools/build_lessons.py [--out sets/artsiom-a1-lessons.json]
 
 Every word of words.json gets `ex` from examples/<word id>.json in file order, or `ex: []` when there is no
-file yet. The output is formatted with the repository's Prettier when it is installed (so `make check` stays
-green) and then checked with the app's own set check (tools/check_sets.mjs, through the .ts hook as the
-Makefile runs it) when node is available.
+file yet. The fields that only the tools read (SOURCE_FIELDS: `from`, the built-in word a word was copied
+from) are left out of the set file. The output is formatted with the repository's Prettier when it is installed
+(so `make check` stays green) and then checked with the app's own set check (tools/check_sets.mjs, through the
+.ts hook as the Makefile runs it) when node is available.
 This script does not validate the sentences: run tools/validate_lessons.py for that.
 """
 
@@ -20,6 +21,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 LESSONS = ROOT / "data" / "lessons" / "artsiom-a1-lessons"
 DEFAULT_OUT = ROOT / "sets" / "artsiom-a1-lessons.json"
+# fields of words.json for the tools only (validate_lessons.py), not part of the set format
+SOURCE_FIELDS = ("from",)
 
 
 def build() -> tuple[dict, list[str], list[str]]:
@@ -41,7 +44,7 @@ def build() -> tuple[dict, list[str], list[str]]:
                 ex = []
         else:
             missing.append(word["id"])
-        words.append({**word, "ex": ex})
+        words.append({**{k: v for k, v in word.items() if k not in SOURCE_FIELDS}, "ex": ex})
     known = {w["id"] for w in data["words"]}
     for path in sorted((LESSONS / "examples").glob("*.json")):
         if path.stem not in known:
