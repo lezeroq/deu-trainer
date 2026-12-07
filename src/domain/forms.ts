@@ -793,19 +793,30 @@ export function lookupForms(word: LookupShape): string[] {
   return [...out];
 }
 
-// The lookup table: written form -> word ids, over words in learning order ({ id, w, forms, conj, pl, pos }).
+// The lookup table: written form -> word ids, over words in learning order ({ id, w, forms, conj, pl, pos }), a past
+// card first for its own forms.
 // The words of a phrase ("zu Hause", "Auf Wiederhören") go in as weaker entries (key PHRASE + word), found after
 // the words themselves.
 export const PHRASE = "\u0001";
 export function buildLookup(words: readonly (LookupShape & { id: string })[]): Map<string, string[]> {
   const map = new Map<string, string[]>();
-  const put = (key: string, id: string): void => {
+  const past = new Set<string>(); // the past cards put so far
+  // `first`: before the words that are no past card, after the past cards put already (learning order among them)
+  const put = (key: string, id: string, first = false): void => {
     if (!map.has(key)) map.set(key, []);
     const ids = map.get(key)!;
-    if (!ids.includes(id)) ids.push(id);
+    if (ids.includes(id)) return;
+    if (!first) ids.push(id);
+    else {
+      const at = ids.findIndex((x) => !past.has(x));
+      ids.splice(at < 0 ? ids.length : at, 0, id);
+    }
   };
   for (const w of words) {
-    for (const f of lookupForms(w)) put(f, w.id);
+    // a past card's forms lead to it before any word listed earlier with them (its present card's participle, war of
+    // sein): DESIGN 16.1, "a past form leads to the past card"
+    if (isPast(w)) past.add(w.id);
+    for (const f of lookupForms(w)) put(f, w.id, isPast(w));
     if (/\s/.test(w.w.trim()))
       for (const m of w.w.normalize("NFC").matchAll(WORD_RE)) if ([...m[0]].length >= 3) put(PHRASE + m[0], w.id);
   }
