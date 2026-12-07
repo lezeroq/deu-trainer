@@ -1,10 +1,10 @@
-// "Put off for an hour" (DESIGN 17; src/app/run.ts, marks.ts): the wrong answers in a row of a card in the learning
-// run, the sheet's flag after the third, the card put off with an undo in the toast, and the runs that never offer it.
+// "Put off for an hour" (DESIGN 17; src/app/run.ts, marks.ts): a card's last seven answers in the learning run (`wr`,
+// stored with its state), the sheet's flag after three wrong of them, the card put off with an undo in the toast, and
+// the runs that never touch `wr` or offer it.
 // Usage: node --import ./tools/ts-register.mjs --test tools/app/snooze.test.ts   (or `make test`)
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { Exercise } from "../../src/app/exercise.ts";
-import { SNOOZE_AFTER } from "../../src/app/run.ts";
 import type { RunView } from "../../src/app/run.ts";
 import * as E from "../../src/domain/engine.ts";
 import { ago, memory, TODAY, word } from "../test-helpers.ts";
@@ -20,53 +20,72 @@ const view = (h: H): RunView | null => h.value(h.app.run.state);
 const ex = (h: H): Exercise => view(h)!.ex!;
 const offered = (h: H): boolean => view(h)!.canSnooze;
 const toast = (h: H) => h.value(h.app.shell.state).toast;
+const wr = (h: H, id = WOHNUNG): number | undefined => h.S.learn.progress[id]?.wr;
+// what is stored of `id` (the learn part of localStorage)
+const stored = (h: H, id = WOHNUNG) =>
+  (JSON.parse(h.kv.get("da1:v2:learn")!) as { progress: Record<string, { wr?: number }> }).progress[id];
 // The level-1 choice of `id` in the learning run, answered right or wrong.
 function choice(h: H, id: string, right: boolean): void {
   h.startOne(id, "1", "learn");
   const x = ex(h) as Extract<Exercise, { screen: "1" }>;
   h.app.run.choose(x.options.findIndex((o) => o.ok === right));
 }
+// Answers of `id` at level 1, "W" wrong and "R" right, oldest first; whether the sheet offers to put it off after each.
+function answers(h: H, seq: string, id = WOHNUNG): boolean[] {
+  return [...seq].map((x) => (choice(h, id, x === "R"), offered(h)));
+}
 // Three wrong answers in a row on `id`: the sheet offers to put it off.
 function threeWrong(h: H, id: string): void {
-  for (let i = 0; i < SNOOZE_AFTER; i++) {
+  for (let i = 0; i < E.SNOOZE_AFTER; i++) {
     h.startOne(id, "1", "learn");
     h.app.run.dontKnow();
   }
   assert.equal(offered(h), true);
 }
 
-test("three wrong answers in a row bring the button; a right one in between starts the count again", async () => {
+test("three wrong of the card's last seven answers bring the button, right answers in between or not", async () => {
   const h = await harness();
   h.S.learn.progress[WOHNUNG] = word(1);
-  assert.equal(SNOOZE_AFTER, 3);
+  assert.equal(E.SNOOZE_AFTER, 3);
+  assert.equal(E.SNOOZE_WINDOW, 7);
   choice(h, WOHNUNG, false);
+  assert.equal(wr(h), 0b1);
+  assert.equal(stored(h)!.wr, 0b1, "stored with the answer");
   assert.equal(offered(h), false);
+  choice(h, WOHNUNG, true);
+  assert.equal(offered(h), false, "never after a right answer");
   h.startOne(WOHNUNG, "1", "learn");
   h.app.run.dontKnow(); // "?" is a wrong answer
-  assert.equal(offered(h), false);
-  choice(h, WOHNUNG, true); // a right answer: the count goes back to 0, and no button after it
-  assert.equal(offered(h), false);
+  assert.equal(offered(h), false, "two wrong");
+  choice(h, WOHNUNG, true);
   choice(h, WOHNUNG, false);
+  assert.equal(wr(h), 0b10101);
+  assert.equal(offered(h), true, "W R W R W: the third wrong, right answers between them");
+  assert.equal(h.kv.get("da1:v2:learn"), JSON.stringify(h.S.learn));
+  choice(h, WOHNUNG, true);
+  assert.equal(offered(h), false, "a right answer: no button");
   choice(h, WOHNUNG, false);
-  assert.equal(offered(h), false, "two in a row since the right answer");
-  choice(h, WOHNUNG, false);
-  assert.equal(offered(h), true, "the third in a row");
-  choice(h, WOHNUNG, false);
-  assert.equal(offered(h), true, "and every one after it");
-  // the level-0 card is a right answer
-  h.startOne(WOHNUNG, "0", "learn");
-  h.app.run.cardNext();
-  choice(h, WOHNUNG, false);
-  assert.equal(offered(h), false);
+  assert.equal(offered(h), true, "four of the last seven");
+  // only the last seven count: W R W R W R W, then R R R R R, then W W
+  assert.deepEqual(answers(h, "RRRRR"), [false, false, false, false, false]);
+  assert.equal(wr(h), 0b100000, "one wrong left of the last seven");
+  assert.deepEqual(answers(h, "WW"), [false, false], "R R R R R W W: the older wrongs are out of the window");
+  assert.deepEqual(answers(h, "W"), [true]);
+
   // the count is per card
+  const p = await harness();
   const other = NOUNS[1]!;
-  h.S.learn.progress[other] = word(1);
-  choice(h, WOHNUNG, false);
-  choice(h, other, false);
-  choice(h, WOHNUNG, false);
-  assert.equal(offered(h), true, "wohnung: three in a row, another card between them");
-  choice(h, other, false);
-  assert.equal(offered(h), false, "the other card: two");
+  p.S.learn.progress[WOHNUNG] = word(1);
+  p.S.learn.progress[other] = word(1);
+  choice(p, WOHNUNG, false);
+  choice(p, other, false);
+  choice(p, WOHNUNG, false);
+  choice(p, other, true);
+  choice(p, WOHNUNG, false);
+  assert.equal(offered(p), true, "wohnung: three, another card between them");
+  choice(p, other, false);
+  assert.equal(offered(p), false, "the other card: two");
+  assert.deepEqual([wr(p), wr(p, other)], [0b111, 0b101]);
 
   // each question of a sitting counts: three wrong persons end the sitting (one step down) with the button
   const s = await harness({ storage: BOTH });
@@ -78,7 +97,31 @@ test("three wrong answers in a row bring the button; a right one in between star
   s.app.run.sitNext();
   s.app.run.dontKnow();
   assert.equal(view(s)!.sheet!.head, "fb.wrong");
+  assert.equal(wr(s, SEIN), 0b111);
+  assert.equal(stored(s, SEIN)!.wr, 0b111);
   assert.equal(offered(s), true);
+});
+
+test("the plain card leaves wr: a level-1 card dropped to it keeps its two wrong answers", async () => {
+  const h = await harness();
+  h.S.learn.progress[WOHNUNG] = word(1);
+  answers(h, "WW");
+  assert.equal(h.S.learn.progress[WOHNUNG].s, 0, "two wrong at level 1: down to the plain card");
+  h.startOne(WOHNUNG, "0", "learn");
+  h.app.run.cardNext();
+  assert.equal(h.S.learn.progress[WOHNUNG].n, 3, "the card was answered");
+  assert.equal(wr(h), 0b11, "and left wr as it was");
+  assert.deepEqual(answers(h, "W"), [true], "the next wrong is the third");
+});
+
+test("wr is stored: after a restart the third wrong answer still brings the button", async () => {
+  const h = await harness();
+  h.S.learn.progress[WOHNUNG] = word(1);
+  answers(h, "WRW");
+  h.app.run.close();
+  const r = await harness({ storage: Object.fromEntries(h.kv) });
+  assert.equal(wr(r), 0b101, "read back");
+  assert.deepEqual(answers(r, "W"), [true]);
 });
 
 test("the button puts the card off for an hour without counting an answer; undo restores it", async () => {
@@ -92,8 +135,10 @@ test("the button puts the card off for an hour without counting an answer; undo 
   const days = JSON.stringify(h.S.days);
   const seq = view(h)!.seq;
   h.app.run.snooze();
+  const { wr: last, ...rest } = before;
+  assert.equal(last, 0b111);
   const e = h.S.learn.progress[WOHNUNG];
-  assert.deepEqual(e, { ...before, sn: h.clock.shifted + E.SNOOZE_MS }, "only sn: step, mistakes, at stay");
+  assert.deepEqual(e, { ...rest, sn: h.clock.shifted + E.SNOOZE_MS }, "sn, wr gone: step, mistakes, at stay");
   assert.equal(h.S.learn.tick, tick, "no tick");
   assert.equal(JSON.stringify(h.S.days), days, "nothing counted in the day");
   assert.equal(h.kv.get("da1:v2:learn"), JSON.stringify(h.S.learn), "stored at once");
@@ -103,12 +148,12 @@ test("the button puts the card off for an hour without counting an answer; undo 
   assert.deepEqual(toast(h), { code: "snooze.toast", undo: "snooze" });
 
   h.app.run.undoSnooze();
-  assert.deepEqual(h.S.learn.progress[WOHNUNG], before, "undo: the state before the tap");
+  assert.deepEqual(h.S.learn.progress[WOHNUNG], before, "undo: the state before the tap, wr included");
   assert.equal(h.kv.get("da1:v2:learn"), JSON.stringify(h.S.learn));
   assert.equal(toast(h), null);
   assert.equal(JSON.stringify(h.S.days), days);
   choice(h, WOHNUNG, false);
-  assert.equal(offered(h), true, "undo also gives back the wrong answers in a row");
+  assert.equal(offered(h), true, "undo also gives back the last answers");
 
   // put off again; the next answer ends the undo; an hour later the card is back
   h.app.run.snooze();
@@ -118,8 +163,10 @@ test("the button puts the card off for an hour without counting an answer; undo 
   h.app.run.next();
   h.app.run.undoSnooze(); // offered until the next answer only
   assert.equal(h.S.learn.progress[WOHNUNG].sn, sn);
+  assert.equal(wr(h), undefined);
   choice(h, WOHNUNG, false);
-  assert.equal(offered(h), false, "the count starts again at 0 after putting off");
+  assert.equal(offered(h), false, "the last answers start afresh after putting off");
+  assert.equal(wr(h), 0b1);
   assert.equal(h.S.learn.progress[WOHNUNG].sn, undefined, "an answer ends the put-off");
 });
 
@@ -145,15 +192,16 @@ test("the last card put off ends the run for now; its undo brings it back; after
   assert.equal(ex(h).id, WOHNUNG);
 });
 
-test("RANDOM, a drill and a one-off exercise never count or offer it, nor does a right answer", async () => {
-  // RANDOM: the one learned word answered wrong again and again
+test("RANDOM, a drill and a one-off exercise never touch wr or offer it, nor does a right answer", async () => {
+  // RANDOM: the one learned word, with one wrong of its last answers, answered wrong again and again
   const h = await harness();
   for (const id of h.app.debug!.order()) h.S.learn.progress[id] = word(5, { due: E.addDays(TODAY, 1) });
-  h.S.learn.progress[WOHNUNG] = word(5, { iv: 3, due: E.addDays(TODAY, 2), ...memory(ago(1)) });
+  h.S.learn.progress[WOHNUNG] = word(5, { iv: 3, due: E.addDays(TODAY, 2), ...memory(ago(1)), wr: 0b1 });
   h.app.run.start("random");
   for (let i = 0; i < 4; i++) {
     assert.equal(ex(h).id, WOHNUNG);
     h.app.run.dontKnow();
+    assert.equal(wr(h), 0b1, "RANDOM leaves wr");
     assert.equal(offered(h), false);
     const before = JSON.stringify(h.S);
     h.app.run.snooze();
@@ -163,12 +211,14 @@ test("RANDOM, a drill and a one-off exercise never count or offer it, nor does a
   h.startOne(WOHNUNG, "5", "learn");
   h.app.run.dontKnow();
   assert.equal(offered(h), false, "RANDOM's mistakes were not counted");
+  assert.equal(wr(h), 0b11);
 
   // try (?debug's one-off exercise)
   for (let i = 0; i < 3; i++) {
     h.startOne(WOHNUNG, "1");
     h.app.run.dontKnow();
     assert.equal(offered(h), false);
+    assert.equal(wr(h), 0b11, "try leaves wr");
   }
 
   // a drill: ten wrong answers over five items, some item twice or more
@@ -182,6 +232,7 @@ test("RANDOM, a drill and a one-off exercise never count or offer it, nor does a
     d.app.run.artAnswer(x.art!.options.find((a) => !x.art!.right.includes(a))!);
     wrong.set(x.id, (wrong.get(x.id) ?? 0) + 1);
     assert.equal(offered(d), false);
+    assert.equal(wr(d, x.id), undefined, "a drill leaves wr");
     d.app.run.next();
   }
   assert.ok(
@@ -233,25 +284,40 @@ test("undo also takes back the new words the put-off let in, unless answered or 
   assert.deepEqual(Object.keys(k.S.learn.progress).sort(), [...keys, shown].sort());
 });
 
-test('"Уже знаю" and "Учить заново" start the count of wrong answers in a row again', async () => {
+test('"Уже знаю", "Учить заново" and a reset clear wr with the card\'s state', async () => {
   const h = await harness();
   h.S.learn.progress[WOHNUNG] = word(1);
   choice(h, WOHNUNG, false);
   choice(h, WOHNUNG, false);
   h.startOne(WOHNUNG, "1", "learn");
   h.app.run.knowNow();
-  h.S.learn.progress[WOHNUNG] = word(1);
+  assert.equal(wr(h), undefined, '"Уже знаю": wr removed');
+  assert.equal(stored(h)!.wr, undefined);
+  h.app.run.undoKnown();
+  assert.equal(wr(h), 0b11, "its undo gives it back");
+  h.startOne(WOHNUNG, "1", "learn");
+  h.app.run.knowNow();
+  assert.equal(wr(h), undefined);
   choice(h, WOHNUNG, false);
-  assert.equal(offered(h), false, '"Уже знаю": the count was 0');
+  assert.equal(offered(h), false, '"Уже знаю": one wrong since');
   choice(h, WOHNUNG, false);
   h.app.run.close();
   h.app.shell.route("#words");
   h.app.words.open(WOHNUNG);
   h.app.words.relearn(WOHNUNG);
-  assert.equal(h.S.learn.progress[WOHNUNG], undefined);
+  assert.equal(h.S.learn.progress[WOHNUNG], undefined, '"Учить заново": the state gone, wr with it');
   choice(h, WOHNUNG, false);
-  assert.equal(offered(h), false, '"Учить заново": the count was 0');
+  assert.equal(offered(h), false, '"Учить заново": one wrong since');
   choice(h, WOHNUNG, false);
   choice(h, WOHNUNG, false);
   assert.equal(offered(h), true);
+  // a reset of the progress (Settings)
+  h.app.run.close();
+  h.app.shell.route("#settings");
+  h.app.settings.askReset();
+  h.app.settings.reset();
+  assert.equal(h.S.learn.progress[WOHNUNG], undefined);
+  choice(h, WOHNUNG, false);
+  assert.equal(offered(h), false, "a reset: one wrong since");
+  assert.equal(wr(h), 0b1);
 });
