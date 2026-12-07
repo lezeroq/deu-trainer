@@ -2,7 +2,13 @@
   "format": 1,
   "id": "artsiom-a1-lessons",
   "title": {"ru": "Мои уроки A1", "en": "My A1 lessons"},
-  "groups": [{"id": "verben-1", "title": {"ru": "Глаголы 1", "en": "Verbs 1"}, "order": 1}],
+  "groups": [
+    {"id": "verben-1", "title": {"ru": "Глаголы 1", "en": "Verbs 1"}, "order": 1},
+    {"id": "verben-2", "title": {"ru": "Глаголы 2", "en": "Verbs 2"}, "order": 2},
+    {"id": "nomen-1", "title": {"ru": "Существительные 1", "en": "Nouns 1"}, "order": 3},
+    {"id": "adverbien-1", "title": {"ru": "Наречия и время 1", "en": "Adverbs and time 1"}, "order": 4},
+    {"id": "praepositionen-1", "title": {"ru": "Предлоги 1", "en": "Prepositions 1"}, "order": 5}
+  ],
   "words": [
     {"id": "sein", "group": "verben-1", "w": "sein", "ru": "быть", "pos": "verb", "conj": {"ich": "bin", "du": "bist", "er": "ist", "wir": "sind", "ihr": "seid"}, "forms": ["sein", "bin", "bist", "ist", "sind", "seid", "sei", "gewesen", "war", "warst", "waren", "wart", "wäre", "wärst", "wären", "wärt"]},
     {"id": "haben", "group": "verben-1", "w": "haben", "ru": "иметь", "pos": "verb", "conj": {"ich": "habe", "du": "hast", "er": "hat", "wir": "haben", "ihr": "habt"}, "forms": ["haben", "habe", "hast", "hat", "habt", "hab", "gehabt", "hatte", "hattest", "hatten", "hattet", "hätte", "hättest", "hätten", "hättet"]},
@@ -56,6 +62,22 @@
     {"id": "zurückfahren", "group": "verben-1", "w": "zurückfahren", "ru": "возвращаться", "pos": "verb", "conj": {"ich": "fahre zurück", "du": "fährst zurück", "er": "fährt zurück", "wir": "fahren zurück", "ihr": "fahrt zurück"}, "forms": ["zurückfahren", "fahre", "fährst", "fährt", "fahren", "fahrt", "zurück", "zurückfahre", "zurückfährst", "zurückfährt", "zurückfahrt", "zurückzufahren", "fahr", "zurückgefahren"]},
     {"id": "aufräumen", "group": "verben-1", "w": "aufräumen", "ru": "убирать", "pos": "verb", "conj": {"ich": "räume auf", "du": "räumst auf", "er": "räumt auf", "wir": "räumen auf", "ihr": "räumt auf"}, "forms": ["aufräumen", "räume", "räumst", "räumt", "räumen", "auf", "aufräume", "aufräumst", "aufräumt", "aufzuräumen", "räum", "aufgeräumt"]},
     {"id": "trinken", "group": "verben-1", "w": "trinken", "ru": "пить", "pos": "verb", "conj": {"ich": "trinke", "du": "trinkst", "er": "trinkt", "wir": "trinken", "ihr": "trinkt"}, "forms": ["trinken", "trinke", "trinkst", "trinkt", "trink", "getrunken"]},
-    {"id": "wehtun", "group": "verben-1", "w": "wehtun", "ru": "болеть, причинять боль", "pos": "verb", "conj": {"ich": "tue weh", "du": "tust weh", "er": "tut weh", "wir": "tun weh", "ihr": "tut weh"}, "forms": ["wehtun", "tue", "tust", "tut", "tun", "weh", "wehtue", "wehtust", "wehtut", "wehzutun", "tu", "wehgetan"]}
+    {"id": "wehtun", "group": "verben-1", "w": "wehtun", "ru": "болеть, причинять боль", "pos": "verb", "conj": {"ich": "tue weh", "du": "tust weh", "er": "tut weh", "wir": "tun weh", "ihr": "tut weh"}, "forms": ["wehtun", "tue", "tust", "tut", "tun", "weh", "wehtue", "wehtust", "wehtut", "wehzutun", "tu", "wehgetan"]},
+    {"id": "sich-treffen", "group": "verben-2", "w": "sich treffen", "ru": "встречаться", "pos": "verb", "conj": {"ich": "treffe", "du": "triffst", "er": "trifft", "wir": "treffen", "ihr": "trefft"}, "forms": ["sich treffen", "treffen", "treffe", "triffst", "trifft", "trefft", "triff", "getroffen"]},
+    {"id": "übernachten", "group": "verben-2", "w": "übernachten", "ru": "ночевать", "pos": "verb", "conj": {"ich": "übernachte", "du": "übernachtest", "er": "übernachtet", "wir": "übernachten", "ihr": "übernachtet"}, "forms": ["übernachten", "übernachte", "übernachtest", "übernachtet"]},
+    {"id": "Apartment", "group": "nomen-1", "w": "Apartment", "ru": "апартаменты", "pos": "noun", "a": ["das"], "pl": "Apartments", "forms": ["Apartment", "Apartments"]},
+    {"id": "Freundin", "group": "nomen-1", "w": "Freundin", "ru": "подруга", "pos": "noun", "a": ["die"], "pl": "Freundinnen", "forms": ["Freundin", "Freundinnen"]},
+    {"id": "Gartenparty", "group": "nomen-1", "w": "Gartenparty", "ru": "вечеринка в саду", "pos": "noun", "a": ["die"], "pl": "Gartenpartys", "forms": ["Gartenparty", "Gartenpartys"]},
+    {"id": "Gas", "group": "nomen-1", "w": "Gas", "ru": "газ", "pos": "noun", "a": ["das"], "pl": "Gase", "forms": ["Gas", "Gase", "Gasen", "Gases"]},
+    {"id": "Licht", "group": "nomen-1", "w": "Licht", "ru": "свет", "pos": "noun", "a": ["das"], "pl": "Lichter", "forms": ["Licht", "Lichter", "Lichtern", "Lichts", "Lichtes"]},
+    {"id": "Handynummer", "group": "nomen-1", "w": "Handynummer", "ru": "номер мобильного телефона", "pos": "noun", "a": ["die"], "pl": "Handynummern", "forms": ["Handynummer", "Handynummern"]},
+    {"id": "Treffpunkt", "group": "nomen-1", "w": "Treffpunkt", "ru": "место встречи", "pos": "noun", "a": ["der"], "pl": "Treffpunkte", "forms": ["Treffpunkt", "Treffpunkte", "Treffpunkten", "Treffpunkts", "Treffpunktes"]},
+    {"id": "Dom", "group": "nomen-1", "w": "Dom", "ru": "собор", "pos": "noun", "a": ["der"], "pl": "Dome", "forms": ["Dom", "Dome", "Domen", "Doms", "Domes"]},
+    {"id": "Stadtbibliothek", "group": "nomen-1", "w": "Stadtbibliothek", "ru": "городская библиотека", "pos": "noun", "a": ["die"], "pl": "Stadtbibliotheken", "forms": ["Stadtbibliothek", "Stadtbibliotheken"]},
+    {"id": "Eile", "group": "nomen-1", "w": "Eile", "ru": "спешка", "pos": "noun", "a": ["die"], "forms": ["Eile"]},
+    {"id": "jedenfalls", "group": "adverbien-1", "w": "jedenfalls", "ru": "во всяком случае", "pos": "adj / adv / pronoun / prep / other", "forms": ["jedenfalls"]},
+    {"id": "verliebt", "group": "adverbien-1", "w": "verliebt", "ru": "влюблённый", "pos": "adj / adv / pronoun / prep / other", "forms": ["verliebt", "verliebte", "verliebter", "verliebtes", "verliebten", "verliebtem"]},
+    {"id": "im-moment", "group": "adverbien-1", "w": "im Moment", "ru": "в данный момент", "pos": "phrase / expression", "forms": ["im Moment"]},
+    {"id": "bis-dahin", "group": "adverbien-1", "w": "bis dahin", "ru": "до тех пор", "pos": "phrase / expression", "forms": ["bis dahin"]}
   ]
 }

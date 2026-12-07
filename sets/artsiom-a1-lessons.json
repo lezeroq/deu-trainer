@@ -13,6 +13,38 @@
         "en": "Verbs 1"
       },
       "order": 1
+    },
+    {
+      "id": "verben-2",
+      "title": {
+        "ru": "Глаголы 2",
+        "en": "Verbs 2"
+      },
+      "order": 2
+    },
+    {
+      "id": "nomen-1",
+      "title": {
+        "ru": "Существительные 1",
+        "en": "Nouns 1"
+      },
+      "order": 3
+    },
+    {
+      "id": "adverbien-1",
+      "title": {
+        "ru": "Наречия и время 1",
+        "en": "Adverbs and time 1"
+      },
+      "order": 4
+    },
+    {
+      "id": "praepositionen-1",
+      "title": {
+        "ru": "Предлоги 1",
+        "en": "Prepositions 1"
+      },
+      "order": 5
     }
   ],
   "words": [
@@ -3814,6 +3846,445 @@
         ["Meiner Oma [[tut]] die Hand [[weh]].", "У моей бабушки болит рука."],
         ["Wie lange [[tun]] dir die Augen schon [[weh]]?", "Как давно у тебя болят глаза?"],
         ["Warum [[tut]] ihr euch immer [[weh]]?", "Почему вы всё время ушибаетесь?"]
+      ]
+    },
+    {
+      "id": "sich-treffen",
+      "group": "verben-2",
+      "w": "sich treffen",
+      "ru": "встречаться",
+      "pos": "verb",
+      "conj": {
+        "ich": "treffe",
+        "du": "triffst",
+        "er": "trifft",
+        "wir": "treffen",
+        "ihr": "trefft"
+      },
+      "forms": ["sich treffen", "treffen", "treffe", "triffst", "trifft", "trefft", "triff", "getroffen"],
+      "ex": [
+        ["Wir [[treffen]] uns am Samstag.", "Мы встречаемся в субботу."],
+        ["Ich [[treffe]] mich heute mit Anna.", "Сегодня я встречаюсь с Анной."],
+        ["[[Triffst]] du dich heute mit Tom?", "Ты сегодня встречаешься с Томом?"],
+        ["Er [[trifft]] sich nach der Arbeit mit Kollegen.", "После работы он встречается с коллегами."],
+        ["[[Trefft]] ihr euch am Wochenende?", "Вы встречаетесь на выходных?"],
+        ["Wo [[treffen]] wir uns morgen?", "Где мы завтра встретимся?"],
+        ["Am Abend [[treffe]] ich mich mit Freunden.", "Вечером я встречаюсь с друзьями."],
+        ["Wann [[triffst]] du dich mit deiner Freundin?", "Когда ты встречаешься со своей подругой?"],
+        ["Anna [[trifft]] sich gern mit ihren Freundinnen.", "Анна любит встречаться с подругами."],
+        ["Ihr [[trefft]] euch heute bei Anna.", "Сегодня вы встречаетесь у Анны."],
+        ["[[Treffen]] wir uns vor dem Kino?", "Встретимся перед кинотеатром?"],
+        ["Ich [[treffe]] mich oft mit meiner Schwester.", "Я часто встречаюсь с сестрой."],
+        ["Du [[triffst]] dich zu oft mit ihm.", "Ты слишком часто с ним встречаешься."],
+        ["Die Familie [[trifft]] sich am Sonntag.", "Семья собирается в воскресенье."],
+        ["Mit wem [[trefft]] ihr euch heute Abend?", "С кем вы встречаетесь сегодня вечером?"],
+        ["Die Kinder [[treffen]] sich im Park.", "Дети встречаются в парке."],
+        ["Morgen [[treffe]] ich mich mit meinem Lehrer.", "Завтра я встречаюсь со своим учителем."],
+        ["Mit wem [[triffst]] du dich am Samstag?", "С кем ты встречаешься в субботу?"],
+        ["Mein Bruder [[trifft]] sich oft mit Julia.", "Мой брат часто встречается с Юлией."],
+        ["Wie oft [[trefft]] ihr euch?", "Как часто вы встречаетесь?"],
+        ["Wir [[treffen]] uns heute nicht.", "Сегодня мы не встречаемся."],
+        ["Ich [[treffe]] mich nicht gern am Bahnhof.", "Я не люблю встречаться на вокзале."],
+        ["Wo [[triffst]] du dich mit Sabine?", "Где ты встречаешься с Сабиной?"],
+        ["Die Gruppe [[trifft]] sich um neun Uhr.", "Группа собирается в девять часов."],
+        ["Ihr [[trefft]] euch nicht mehr, oder?", "Вы больше не встречаетесь, да?"],
+        ["Meine Freunde [[treffen]] sich jeden Freitag.", "Мои друзья встречаются каждую пятницу."],
+        ["Wo [[treffe]] ich mich mit euch?", "Где мне с вами встретиться?"],
+        ["Du [[triffst]] dich nie mit uns.", "Ты никогда с нами не встречаешься."],
+        ["Im Café [[trifft]] man sich gern.", "В кафе люди любят встречаться."],
+        ["Warum [[trefft]] ihr euch so spät?", "Почему вы встречаетесь так поздно?"],
+        ["[[Treffen]] Sie sich oft mit Ihren Kollegen?", "Вы часто встречаетесь со своими коллегами?"],
+        ["Heute [[treffe]] ich mich mit niemandem.", "Сегодня я ни с кем не встречаюсь."],
+        ["[[Triffst]] du dich morgen mit deinem Bruder?", "Ты завтра встречаешься с братом?"],
+        ["[[Trifft]] sie sich heute mit Peter?", "Она сегодня встречается с Петером?"],
+        ["[[Trefft]] ihr euch wieder im Park?", "Вы снова встречаетесь в парке?"],
+        ["Sie [[treffen]] sich immer im Restaurant.", "Они всегда встречаются в ресторане."],
+        ["Ich [[treffe]] mich jeden Freitag mit Paul.", "Каждую пятницу я встречаюсь с Паулем."],
+        ["Warum [[triffst]] du dich nicht mit Max?", "Почему ты не встречаешься с Максом?"],
+        ["Er [[trifft]] sich nicht mehr mit ihr.", "Он больше с ней не встречается."],
+        ["Ihr [[trefft]] euch jeden Montag im Kurs.", "Вы встречаетесь на курсе каждый понедельник."],
+        ["Wir [[treffen]] uns um halb acht am Eingang.", "Мы встречаемся в половине восьмого у входа."],
+        ["Nach dem Kurs [[treffe]] ich mich mit Lena.", "После курса я встречаюсь с Леной."],
+        ["Heute [[triffst]] du dich mit deinem Chef.", "Сегодня ты встречаешься со своим начальником."],
+        ["Wann [[trifft]] sich Markus mit seinem Vater?", "Когда Маркус встречается со своим отцом?"],
+        ["Um wie viel Uhr [[trefft]] ihr euch?", "Во сколько вы встречаетесь?"],
+        ["Warum [[treffen]] wir uns nicht bei mir?", "Почему бы нам не встретиться у меня?"],
+        ["Ich [[treffe]] mich am Sonntag mit meinen Eltern.", "В воскресенье я встречаюсь с родителями."],
+        ["Du [[triffst]] dich jede Woche mit Lisa.", "Ты каждую неделю встречаешься с Лизой."],
+        ["Die Klasse [[trifft]] sich vor der Schule.", "Класс собирается перед школой."],
+        ["Ihr [[trefft]] euch heute in der Stadt.", "Сегодня вы встречаетесь в городе."]
+      ]
+    },
+    {
+      "id": "übernachten",
+      "group": "verben-2",
+      "w": "übernachten",
+      "ru": "ночевать",
+      "pos": "verb",
+      "conj": {
+        "ich": "übernachte",
+        "du": "übernachtest",
+        "er": "übernachtet",
+        "wir": "übernachten",
+        "ihr": "übernachtet"
+      },
+      "forms": ["übernachten", "übernachte", "übernachtest", "übernachtet"],
+      "ex": [
+        ["Ich [[übernachte]] heute im Hotel.", "Сегодня я ночую в отеле."],
+        ["Wo [[übernachtest]] du heute?", "Где ты сегодня ночуешь?"],
+        ["Er [[übernachtet]] im Hotel am Bahnhof.", "Он ночует в отеле у вокзала."],
+        ["Wir [[übernachten]] heute in Dresden.", "Сегодня мы ночуем в Дрездене."],
+        ["Wo [[übernachtet]] ihr in Wien?", "Где вы ночуете в Вене?"],
+        ["Ich [[übernachte]] bei meiner Schwester.", "Я ночую у сестры."],
+        ["[[Übernachtest]] du bei uns?", "Ты переночуешь у нас?"],
+        ["Lisa [[übernachtet]] heute bei ihrer Freundin.", "Сегодня Лиза ночует у подруги."],
+        ["[[Übernachten]] wir bei deinen Eltern?", "Мы переночуем у твоих родителей?"],
+        ["Ihr [[übernachtet]] heute bei uns.", "Сегодня вы ночуете у нас."],
+        ["Heute [[übernachte]] ich bei Freunden.", "Сегодня я ночую у друзей."],
+        ["Du [[übernachtest]] in meinem Zimmer.", "Ты переночуешь в моей комнате."],
+        ["Wo [[übernachtet]] dein Bruder?", "Где ночует твой брат?"],
+        ["Unsere Gäste [[übernachten]] in der Stadt.", "Наши гости ночуют в городе."],
+        ["[[Übernachtet]] ihr im Hotel?", "Вы ночуете в отеле?"],
+        ["Wo [[übernachte]] ich in Berlin?", "Где мне переночевать в Берлине?"],
+        ["[[Übernachtest]] du im Hotel oder bei Freunden?", "Ты ночуешь в отеле или у друзей?"],
+        ["Mein Sohn [[übernachtet]] bei seinem Freund.", "Мой сын ночует у своего друга."],
+        ["Wo [[übernachten]] wir in Paris?", "Где мы будем ночевать в Париже?"],
+        ["Warum [[übernachtet]] ihr nicht im Hotel?", "Почему вы не ночуете в отеле?"],
+        ["Ich [[übernachte]] zwei Nächte in Wien.", "Я останавливаюсь в Вене на две ночи."],
+        ["Du [[übernachtest]] heute auf dem Sofa.", "Сегодня ты ночуешь на диване."],
+        ["Das Kind [[übernachtet]] bei den Großeltern.", "Ребёнок ночует у бабушки с дедушкой."],
+        ["Wir [[übernachten]] lieber bei Freunden.", "Мы лучше переночуем у друзей."],
+        ["Bei wem [[übernachtet]] ihr am Samstag?", "У кого вы ночуете в субботу?"],
+        ["Morgen [[übernachte]] ich in meiner Wohnung.", "Завтра я переночую в своей квартире."],
+        ["Warum [[übernachtest]] du nicht bei mir?", "Почему бы тебе не переночевать у меня?"],
+        ["Sie [[übernachtet]] nie in teuren Hotels.", "Она никогда не ночует в дорогих отелях."],
+        ["Meine Kinder [[übernachten]] gern bei Oma.", "Мои дети любят ночевать у бабушки."],
+        ["Ihr [[übernachtet]] nur eine Nacht hier.", "Вы остаётесь здесь только на одну ночь."],
+        ["Ich [[übernachte]] heute nicht zu Hause.", "Сегодня я ночую не дома."],
+        ["Wie oft [[übernachtest]] du in Hotels?", "Как часто ты ночуешь в отелях?"],
+        ["[[Übernachtet]] er heute bei euch?", "Он сегодня ночует у вас?"],
+        ["Wo [[übernachten]] Sie heute Nacht?", "Где вы ночуете сегодня?"],
+        ["[[Übernachtet]] ihr oft bei euren Freunden?", "Вы часто ночуете у своих друзей?"],
+        ["Am Wochenende [[übernachte]] ich bei meinen Eltern.", "На выходных я ночую у родителей."],
+        ["Du [[übernachtest]] am Freitag bei Lena.", "В пятницу ты ночуешь у Лены."],
+        ["Man [[übernachtet]] hier sehr günstig.", "Здесь можно очень дёшево переночевать."],
+        ["Sie [[übernachten]] drei Nächte in Bremen.", "Они проводят три ночи в Бремене."],
+        ["Ihr [[übernachtet]] in meiner Wohnung.", "Вы ночуете в моей квартире."],
+        ["Ich [[übernachte]] nicht gern im Auto.", "Я не люблю ночевать в машине."],
+        ["Bei wem [[übernachtest]] du in München?", "У кого ты ночуешь в Мюнхене?"],
+        ["Paul [[übernachtet]] nicht gern allein.", "Пауль не любит ночевать один."],
+        ["Wir [[übernachten]] in einer kleinen Wohnung.", "Мы ночуем в небольшой квартире."],
+        ["Kinder, ihr [[übernachtet]] heute bei Oma!", "Дети, сегодня вы ночуете у бабушки!"],
+        ["Ich [[übernachte]] immer in einem kleinen Hotel.", "Я всегда ночую в маленьком отеле."],
+        ["[[Übernachtest]] du gern im Zug?", "Тебе нравится ночевать в поезде?"],
+        ["Unser Gast [[übernachtet]] im Wohnzimmer.", "Наш гость ночует в гостиной."],
+        ["Die Studenten [[übernachten]] bei ihren Freunden in Bonn.", "Студенты ночуют у своих друзей в Бонне."],
+        ["Wann [[übernachtet]] ihr wieder bei uns?", "Когда вы снова переночуете у нас?"]
+      ]
+    },
+    {
+      "id": "Apartment",
+      "group": "nomen-1",
+      "w": "Apartment",
+      "ru": "апартаменты",
+      "pos": "noun",
+      "a": ["das"],
+      "pl": "Apartments",
+      "forms": ["Apartment", "Apartments"],
+      "ex": [
+        ["Das [[Apartment]] ist klein, aber schön.", "Апартаменты маленькие, но красивые."],
+        ["Wir mieten ein [[Apartment]] in Berlin.", "Мы снимаем апартаменты в Берлине."],
+        ["Das [[Apartment]] hat eine Küche und ein Bad.", "В апартаментах есть кухня и ванная."],
+        ["Ich suche ein [[Apartment]] im Zentrum.", "Я ищу апартаменты в центре."],
+        ["Die [[Apartments]] am Meer sind teuer.", "Апартаменты у моря дорогие."],
+        ["Wie viel kostet das [[Apartment]] pro Nacht?", "Сколько стоят апартаменты за ночь?"],
+        ["In meinem [[Apartment]] ist es ruhig.", "В моих апартаментах тихо."],
+        ["Das Hotel hat auch [[Apartments]].", "В отеле есть и апартаменты."],
+        ["Ist das [[Apartment]] noch frei?", "Апартаменты ещё свободны?"],
+        ["Mein [[Apartment]] hat einen Balkon.", "В моих апартаментах есть балкон."]
+      ]
+    },
+    {
+      "id": "Freundin",
+      "group": "nomen-1",
+      "w": "Freundin",
+      "ru": "подруга",
+      "pos": "noun",
+      "a": ["die"],
+      "pl": "Freundinnen",
+      "forms": ["Freundin", "Freundinnen"],
+      "ex": [
+        ["Das ist meine [[Freundin]] Anna.", "Это моя подруга Анна."],
+        ["Meine [[Freundin]] wohnt in Hamburg.", "Моя подруга живёт в Гамбурге."],
+        ["Ich gehe mit meiner [[Freundin]] ins Kino.", "Я иду с подругой в кино."],
+        ["Lisa hat viele [[Freundinnen]].", "У Лизы много подруг."],
+        ["Ich rufe meine [[Freundin]] an.", "Я звоню подруге."],
+        ["Ist sie deine [[Freundin]]?", "Она твоя подруга?"],
+        ["Meine [[Freundinnen]] kommen heute zu mir.", "Сегодня ко мне приходят мои подруги."],
+        ["Wir kaufen einen Kuchen für unsere [[Freundin]].", "Мы покупаем торт для нашей подруги."],
+        ["Die [[Freundin]] von Max ist Ärztin.", "Подруга Макса — врач."],
+        ["Ich schreibe meiner [[Freundin]] eine E-Mail.", "Я пишу подруге электронное письмо."]
+      ]
+    },
+    {
+      "id": "Gartenparty",
+      "group": "nomen-1",
+      "w": "Gartenparty",
+      "ru": "вечеринка в саду",
+      "pos": "noun",
+      "a": ["die"],
+      "pl": "Gartenpartys",
+      "forms": ["Gartenparty", "Gartenpartys"],
+      "ex": [
+        ["Am Samstag machen wir eine [[Gartenparty]].", "В субботу мы устраиваем вечеринку в саду."],
+        ["Die [[Gartenparty]] beginnt um vier Uhr.", "Вечеринка в саду начинается в четыре часа."],
+        ["Kommst du zu unserer [[Gartenparty]]?", "Ты придёшь на нашу вечеринку в саду?"],
+        ["Ich lade dich zur [[Gartenparty]] ein.", "Я приглашаю тебя на вечеринку в саду."],
+        ["Hoffentlich regnet es nicht bei der [[Gartenparty]].", "Надеюсь, на вечеринке в саду не будет дождя."],
+        ["Die [[Gartenparty]] war sehr schön.", "Вечеринка в саду была очень хорошей."],
+        [
+          "Im Sommer machen unsere Nachbarn oft [[Gartenpartys]].",
+          "Летом наши соседи часто устраивают вечеринки в саду."
+        ],
+        ["Für die [[Gartenparty]] brauchen wir Stühle.", "Для вечеринки в саду нам нужны стулья."],
+        ["Was bringst du zur [[Gartenparty]] mit?", "Что ты принесёшь на вечеринку в саду?"],
+        ["Auf der [[Gartenparty]] grillen wir.", "На вечеринке в саду мы делаем барбекю."]
+      ]
+    },
+    {
+      "id": "Gas",
+      "group": "nomen-1",
+      "w": "Gas",
+      "ru": "газ",
+      "pos": "noun",
+      "a": ["das"],
+      "pl": "Gase",
+      "forms": ["Gas", "Gase", "Gasen", "Gases"],
+      "ex": [
+        ["Wir kochen mit [[Gas]].", "Мы готовим на газе."],
+        ["Das [[Gas]] ist sehr teuer.", "Газ очень дорогой."],
+        ["Mach bitte das [[Gas]] aus!", "Выключи, пожалуйста, газ!"],
+        ["Hier riecht es nach [[Gas]].", "Здесь пахнет газом."],
+        ["Wie viel bezahlt ihr für das [[Gas]]?", "Сколько вы платите за газ?"],
+        ["Der Herd funktioniert mit [[Gas]].", "Плита работает на газе."],
+        ["Ist das [[Gas]] aus?", "Газ выключен?"],
+        ["Die Rechnung für das [[Gas]] ist hoch.", "Счёт за газ большой."],
+        ["In der Küche gibt es kein [[Gas]].", "На кухне нет газа."],
+        ["Im Winter brauchen wir viel [[Gas]].", "Зимой нам нужно много газа."]
+      ]
+    },
+    {
+      "id": "Licht",
+      "group": "nomen-1",
+      "w": "Licht",
+      "ru": "свет",
+      "pos": "noun",
+      "a": ["das"],
+      "pl": "Lichter",
+      "forms": ["Licht", "Lichter", "Lichtern", "Lichts", "Lichtes"],
+      "ex": [
+        ["Mach bitte das [[Licht]] an!", "Включи, пожалуйста, свет!"],
+        ["Das [[Licht]] ist zu hell.", "Свет слишком яркий."],
+        ["Im Zimmer ist kein [[Licht]].", "В комнате нет света."],
+        ["Das [[Licht]] in der Küche ist kaputt.", "Свет на кухне не работает."],
+        ["Ich mache das [[Licht]] aus.", "Я выключаю свет."],
+        ["Am Abend sehe ich die [[Lichter]] der Stadt.", "Вечером я вижу огни города."],
+        ["Ohne [[Licht]] kann ich nicht lesen.", "Без света я не могу читать."],
+        ["Das [[Licht]] ist noch an.", "Свет ещё горит."],
+        ["Bitte vergiss das [[Licht]] nicht!", "Пожалуйста, не забудь выключить свет!"],
+        ["Mein Zimmer hat viel [[Licht]].", "В моей комнате много света."]
+      ]
+    },
+    {
+      "id": "Handynummer",
+      "group": "nomen-1",
+      "w": "Handynummer",
+      "ru": "номер мобильного телефона",
+      "pos": "noun",
+      "a": ["die"],
+      "pl": "Handynummern",
+      "forms": ["Handynummer", "Handynummern"],
+      "ex": [
+        ["Wie ist deine [[Handynummer]]?", "Какой у тебя номер мобильного?"],
+        ["Gib mir bitte deine [[Handynummer]].", "Дай мне, пожалуйста, свой номер мобильного."],
+        ["Ich habe seine [[Handynummer]] nicht.", "У меня нет его номера мобильного."],
+        ["Meine [[Handynummer]] ist neu.", "У меня новый номер мобильного."],
+        ["Hast du die [[Handynummer]] von Anna?", "У тебя есть номер мобильного Анны?"],
+        ["Ich vergesse immer meine [[Handynummer]].", "Я всё время забываю свой номер мобильного."],
+        ["Die [[Handynummer]] steht in der E-Mail.", "Номер мобильного есть в письме."],
+        ["Er hat zwei [[Handynummern]].", "У него два номера мобильного."],
+        ["Kannst du mir die [[Handynummer]] schicken?", "Можешь прислать мне номер мобильного?"],
+        ["Bitte schreiben Sie hier Ihre [[Handynummer]].", "Пожалуйста, напишите здесь свой номер мобильного."]
+      ]
+    },
+    {
+      "id": "Treffpunkt",
+      "group": "nomen-1",
+      "w": "Treffpunkt",
+      "ru": "место встречи",
+      "pos": "noun",
+      "a": ["der"],
+      "pl": "Treffpunkte",
+      "forms": ["Treffpunkt", "Treffpunkte", "Treffpunkten", "Treffpunkts", "Treffpunktes"],
+      "ex": [
+        ["Wo ist unser [[Treffpunkt]]?", "Где наше место встречи?"],
+        ["Der [[Treffpunkt]] ist am Bahnhof.", "Место встречи — на вокзале."],
+        ["Unser [[Treffpunkt]] ist vor dem Dom.", "Наше место встречи — перед собором."],
+        ["Wir brauchen einen [[Treffpunkt]].", "Нам нужно место встречи."],
+        ["Ich warte am [[Treffpunkt]].", "Я жду на месте встречи."],
+        ["Kennst du den [[Treffpunkt]]?", "Ты знаешь место встречи?"],
+        ["Der Eingang ist unser [[Treffpunkt]].", "Наше место встречи — у входа."],
+        ["Das Café ist ein guter [[Treffpunkt]].", "Кафе — хорошее место для встречи."],
+        ["Ist der [[Treffpunkt]] weit von hier?", "Место встречи далеко отсюда?"],
+        ["Bitte sei pünktlich am [[Treffpunkt]]!", "Пожалуйста, приходи на место встречи вовремя!"]
+      ]
+    },
+    {
+      "id": "Dom",
+      "group": "nomen-1",
+      "w": "Dom",
+      "ru": "собор",
+      "pos": "noun",
+      "a": ["der"],
+      "pl": "Dome",
+      "forms": ["Dom", "Dome", "Domen", "Doms", "Domes"],
+      "ex": [
+        ["Der [[Dom]] ist sehr alt.", "Собор очень старый."],
+        ["Wir besichtigen heute den [[Dom]].", "Сегодня мы осматриваем собор."],
+        ["Das Hotel ist neben dem [[Dom]].", "Отель рядом с собором."],
+        ["Wie komme ich zum [[Dom]]?", "Как мне пройти к собору?"],
+        ["Vor dem [[Dom]] ist ein großer Platz.", "Перед собором большая площадь."],
+        ["Am Sonntag gehen wir in den [[Dom]].", "В воскресенье мы идём в собор."],
+        ["In Deutschland gibt es viele alte [[Dome]].", "В Германии много старых соборов."],
+        ["Ist der [[Dom]] heute offen?", "Собор сегодня открыт?"],
+        ["Vom [[Dom]] sieht man die ganze Stadt.", "С собора видно весь город."],
+        ["Der [[Dom]] ist nicht weit vom Bahnhof.", "Собор недалеко от вокзала."]
+      ]
+    },
+    {
+      "id": "Stadtbibliothek",
+      "group": "nomen-1",
+      "w": "Stadtbibliothek",
+      "ru": "городская библиотека",
+      "pos": "noun",
+      "a": ["die"],
+      "pl": "Stadtbibliotheken",
+      "forms": ["Stadtbibliothek", "Stadtbibliotheken"],
+      "ex": [
+        ["Die [[Stadtbibliothek]] ist am Marktplatz.", "Городская библиотека находится на рыночной площади."],
+        ["Ich lerne oft in der [[Stadtbibliothek]].", "Я часто занимаюсь в городской библиотеке."],
+        ["Die [[Stadtbibliothek]] hat viele Bücher.", "В городской библиотеке много книг."],
+        ["Wann ist die [[Stadtbibliothek]] offen?", "Когда открыта городская библиотека?"],
+        ["Ich hole Bücher aus der [[Stadtbibliothek]].", "Я беру книги в городской библиотеке."],
+        ["Die [[Stadtbibliothek]] ist am Sonntag geschlossen.", "В воскресенье городская библиотека закрыта."],
+        ["Wo ist hier die [[Stadtbibliothek]]?", "Где здесь городская библиотека?"],
+        ["In der [[Stadtbibliothek]] gibt es auch Filme.", "В городской библиотеке есть и фильмы."],
+        ["Treffen wir uns vor der [[Stadtbibliothek]]?", "Встретимся перед городской библиотекой?"],
+        ["Mein Bruder arbeitet in der [[Stadtbibliothek]].", "Мой брат работает в городской библиотеке."]
+      ]
+    },
+    {
+      "id": "Eile",
+      "group": "nomen-1",
+      "w": "Eile",
+      "ru": "спешка",
+      "pos": "noun",
+      "a": ["die"],
+      "forms": ["Eile"],
+      "ex": [
+        ["Ich bin in [[Eile]].", "Я спешу."],
+        ["Keine [[Eile]], wir haben Zeit.", "Не спеши, у нас есть время."],
+        ["Er ist immer in [[Eile]].", "Он всегда спешит."],
+        ["Entschuldigung, ich bin in großer [[Eile]].", "Извините, я очень спешу."],
+        ["In der [[Eile]] mache ich viele Fehler.", "Второпях я делаю много ошибок."],
+        ["Warum bist du so in [[Eile]]?", "Почему ты так спешишь?"],
+        ["Das hat keine [[Eile]].", "Это не срочно."],
+        ["Wir sind heute nicht in [[Eile]].", "Сегодня мы не спешим."],
+        ["In der [[Eile]] habe ich mein Handy vergessen.", "Второпях я забыл свой телефон."],
+        ["Sie frühstückt in [[Eile]].", "Она завтракает второпях."]
+      ]
+    },
+    {
+      "id": "jedenfalls",
+      "group": "adverbien-1",
+      "w": "jedenfalls",
+      "ru": "во всяком случае",
+      "pos": "adj / adv / pronoun / prep / other",
+      "forms": ["jedenfalls"],
+      "ex": [
+        ["Ich komme [[jedenfalls]] am Samstag.", "Во всяком случае, в субботу я приду."],
+        ["[[Jedenfalls]] ist das Wetter schön.", "Во всяком случае, погода хорошая."],
+        ["Der Film war [[jedenfalls]] gut.", "Фильм, во всяком случае, был хороший."],
+        ["Ich weiß es nicht, [[jedenfalls]] nicht genau.", "Я не знаю, во всяком случае, не точно."],
+        ["Wir sehen uns [[jedenfalls]] am Wochenende.", "Во всяком случае, увидимся на выходных."],
+        ["Er ist [[jedenfalls]] nicht zu Hause.", "Во всяком случае, дома его нет."],
+        ["Ich rufe dich [[jedenfalls]] morgen an.", "Во всяком случае, завтра я тебе позвоню."],
+        ["Das Hotel ist [[jedenfalls]] billig.", "Отель, во всяком случае, дешёвый."],
+        ["Sie hat [[jedenfalls]] keine Zeit.", "У неё, во всяком случае, нет времени."],
+        ["Ich [[jedenfalls]] habe keine Lust.", "Мне, во всяком случае, не хочется."]
+      ]
+    },
+    {
+      "id": "verliebt",
+      "group": "adverbien-1",
+      "w": "verliebt",
+      "ru": "влюблённый",
+      "pos": "adj / adv / pronoun / prep / other",
+      "forms": ["verliebt", "verliebte", "verliebter", "verliebtes", "verliebten", "verliebtem"],
+      "ex": [
+        ["Ich bin [[verliebt]].", "Я влюблён."],
+        ["Er ist in Anna [[verliebt]].", "Он влюблён в Анну."],
+        ["Die beiden sind sehr [[verliebt]].", "Они оба очень влюблены."],
+        ["Bist du [[verliebt]]?", "Ты влюблена?"],
+        ["Das [[verliebte]] Paar sitzt im Park.", "Влюблённая пара сидит в парке."],
+        ["Lisa ist seit einem Jahr [[verliebt]].", "Лиза уже год влюблена."],
+        ["Ich bin in diese Stadt [[verliebt]].", "Я влюблён в этот город."],
+        ["Die [[verliebten]] Studenten gehen zusammen ins Kino.", "Влюблённые студенты вместе идут в кино."],
+        ["Mein Bruder ist wieder [[verliebt]].", "Мой брат снова влюблён."],
+        ["Sie ist nicht mehr [[verliebt]].", "Она больше не влюблена."]
+      ]
+    },
+    {
+      "id": "im-moment",
+      "group": "adverbien-1",
+      "w": "im Moment",
+      "ru": "в данный момент",
+      "pos": "phrase / expression",
+      "forms": ["im Moment"],
+      "ex": [
+        ["Ich habe [[im Moment]] keine Zeit.", "В данный момент у меня нет времени."],
+        ["Ich bin [[im Moment]] nicht in Berlin.", "Сейчас меня нет в Берлине."],
+        ["[[Im Moment]] wohne ich bei meiner Schwester.", "Сейчас я живу у сестры."],
+        ["Er arbeitet [[im Moment]] sehr viel.", "Сейчас он очень много работает."],
+        ["[[Im Moment]] ist das Wetter nicht gut.", "Сейчас погода не очень."],
+        ["Was machst du [[im Moment]]?", "Чем ты сейчас занимаешься?"],
+        ["Sie ist [[im Moment]] im Urlaub.", "Сейчас она в отпуске."],
+        ["Wir lernen [[im Moment]] Deutsch.", "Сейчас мы учим немецкий."],
+        ["[[Im Moment]] ist der Chef nicht da.", "В данный момент начальника нет на месте."],
+        ["Das Restaurant ist [[im Moment]] geschlossen.", "В данный момент ресторан закрыт."]
+      ]
+    },
+    {
+      "id": "bis-dahin",
+      "group": "adverbien-1",
+      "w": "bis dahin",
+      "ru": "до тех пор",
+      "pos": "phrase / expression",
+      "forms": ["bis dahin"],
+      "ex": [
+        ["Der Zug kommt um acht. [[Bis dahin]] warten wir.", "Поезд приходит в восемь. До тех пор мы ждём."],
+        ["Wir sehen uns am Freitag. [[Bis dahin]]!", "Увидимся в пятницу. До встречи!"],
+        ["Der Kurs beginnt im Mai. [[Bis dahin]] lerne ich allein.", "Курс начинается в мае. До тех пор я учусь сам."],
+        ["[[Bis dahin]] ist noch viel Zeit.", "До тех пор ещё много времени."],
+        ["Wir essen um sieben. [[Bis dahin]] spielen die Kinder.", "Мы ужинаем в семь. До тех пор дети играют."],
+        ["[[Bis dahin]] bin ich wieder zu Hause.", "К тому времени я снова буду дома."],
+        ["Die Prüfung ist im Juni. [[Bis dahin]] lerne ich viel.", "Экзамен в июне. До тех пор я много занимаюсь."],
+        ["Ist das Zimmer [[bis dahin]] fertig?", "Комната будет готова к тому времени?"],
+        [
+          "Der Film beginnt um neun. [[Bis dahin]] gehen wir spazieren.",
+          "Фильм начинается в девять. До тех пор мы погуляем."
+        ],
+        ["[[Bis dahin]] viele Grüße!", "А пока — большой привет!"]
       ]
     }
   ]
