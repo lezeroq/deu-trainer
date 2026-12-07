@@ -44,6 +44,17 @@ const HTML_SYNTAX = [
   "SvelteAttribute[key.name='srcdoc'], SvelteShorthandAttribute[key.name='srcdoc']",
 ].map((selector) => ({ selector, message: NO_HTML }));
 
+// ---- no regex lookbehind: Safari before 16.4 cannot parse `(?<=` or `(?<!`, and a module holding one, so the app,
+// would not load. Regex literals and RegExp(…) of a string or template; the layer blocks repeat these too
+const NO_LOOKBEHIND = "No regex lookbehind ((?<= or (?<!): Safari before 16.4 cannot parse it";
+const LOOKBEHIND = "/\\(\\?<[=!]/";
+const REGEXP_CALL = ":matches(NewExpression, CallExpression)[callee.name='RegExp']";
+const LOOKBEHIND_SYNTAX = [
+  `Literal[regex.pattern=${LOOKBEHIND}]`,
+  `${REGEXP_CALL} > Literal[value=${LOOKBEHIND}]`,
+  `${REGEXP_CALL} > TemplateLiteral > TemplateElement[value.raw=${LOOKBEHIND}]`,
+].map((selector) => ({ selector, message: NO_LOOKBEHIND }));
+
 // ---- imports follow the layers (docs/design/ARCHITECTURE.md, "Layers") ---------------------------------------
 /** A relative path that climbs out of the importing layer into one of `layers` (or to src/main.ts, if `main`). */
 function into(layers, main) {
@@ -177,7 +188,7 @@ function layer(
     return {
       files,
       rules: {
-        "no-restricted-syntax": ["error", ...HTML_SYNTAX, ...rules, ...syntax],
+        "no-restricted-syntax": ["error", ...HTML_SYNTAX, ...LOOKBEHIND_SYNTAX, ...rules, ...syntax],
         ...(globals.length ? { "no-restricted-globals": ["error", ...globals] } : {}),
         ...(properties.length ? { "no-restricted-properties": ["error", ...HTML_PROPERTIES, ...properties] } : {}),
       },
@@ -186,7 +197,7 @@ function layer(
   return {
     files,
     rules: {
-      "no-restricted-syntax": ["error", ...HTML_SYNTAX, ...rules, ...impure.syntax, ...syntax],
+      "no-restricted-syntax": ["error", ...HTML_SYNTAX, ...LOOKBEHIND_SYNTAX, ...rules, ...impure.syntax, ...syntax],
       "no-restricted-properties": ["error", ...HTML_PROPERTIES, ...impure.properties, ...properties],
       "no-restricted-globals": ["error", ...impure.globals, ...globals],
     },
@@ -260,12 +271,12 @@ export default [
     rules: { "prefer-const": "off", "svelte/prefer-const": "error" },
   },
 
-  // no HTML from strings
+  // no HTML from strings, no regex lookbehind
   {
     files: SRC,
     rules: {
       "no-restricted-properties": ["error", ...HTML_PROPERTIES],
-      "no-restricted-syntax": ["error", ...HTML_SYNTAX],
+      "no-restricted-syntax": ["error", ...HTML_SYNTAX, ...LOOKBEHIND_SYNTAX],
     },
   },
   { files: SVELTE, rules: { "svelte/no-at-html-tags": "error" } },
