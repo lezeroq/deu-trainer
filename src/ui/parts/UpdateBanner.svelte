@@ -1,5 +1,6 @@
 <script lang="ts">
-  // The banner of a new version (app.js's showUpdate): its button lets the waiting version take over.
+  // The banner of a new version (app.js's showUpdate): its button takes it (DESIGN 19): the waiting version takes
+  // over, or the full update.
   import { useUi } from "../context.ts";
   import { t } from "../i18n.svelte.ts";
 
@@ -16,7 +17,7 @@
       type="button"
       class="btn small primary"
       data-act="update-reload"
-      onclick={() => app.shell.applyUpdate()}
+      onclick={() => void app.shell.applyUpdate()}
     >
       {t("update.reload")}
     </button>{/if}

@@ -103,6 +103,11 @@ export async function preparePage(p, { now, seed, tz, still, tick }) {
   await p.evaluateOnNewDocument(determinism, { now, seed, still, tick: !!tick });
 }
 
+// A request the page left behind: the app's own js/version.js (DESIGN 19), asked at the start and on every return to
+// the foreground, cut short (`net::ERR_ABORTED`) by a navigation or a page closed while it was on its way.
+export const leftBehind = (r) =>
+  r.failure()?.errorText === "net::ERR_ABORTED" && new URL(r.url()).pathname.endsWith("/js/version.js");
+
 // What a page reports into `problems`: console errors, crashes and failed responses; `label` names a page other than
 // the main one in its problems. A load that fails without an answer (`net::…`) is the main page's `requestfailed`
 // handler's; on the other pages (`net`) its console line is reported, unless it is a navigation cut short

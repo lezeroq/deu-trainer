@@ -158,6 +158,7 @@ export const EN: Strings = {
     "Code: MIT; the words with their translations and examples: CC BY-SA 4.0. By Artsiom Kaval, https://github.com/lezeroq/deu-trainer",
   "about.privacy": "No ads, analytics or cookies. The app works offline and no data leaves the device.",
   "about.version": "Version {v}",
+  "about.versionNew": "Version {v} → {s}",
   // the review schedule (DESIGN 14)
   "set.retention": "Review target",
   "set.retention.v": "{n}%",
@@ -165,6 +166,9 @@ export const EN: Strings = {
     "Review schedule: FSRS 6, ported from py-fsrs (open-spaced-repetition, MIT, © 2022 Open Spaced Repetition).",
   "update.text": "A new version is available",
   "update.reload": "Update",
+  "update.check": "Check for an update",
+  "update.latest": "This is the latest version",
+  "update.offline": "Couldn't reach the server",
   "error.load": "Could not load the words. Open the app again when you are online.",
   loading: "Loading…",
   "time.h": "{h} h {m} min",

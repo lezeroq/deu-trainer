@@ -14,8 +14,9 @@ import type { RunState } from "./run.ts";
 import type { Filter } from "./words.ts";
 
 // `clock` is the ?debug-shiftable clock (the day, the engine, time tracking), `realClock` real time (the export's
-// time, the stamps of an added set, the hourly update check); `page` holds location.href and document.baseURI at
-// the start; `debug` is the day shift, non-null exactly with ?debug.
+// time, the stamps of an added set, the hourly update check); `version` the app's own version (js/version.js of its
+// build), which the server's is compared with (DESIGN 19); `page` holds location.href and document.baseURI at the
+// start; `debug` is the day shift, non-null exactly with ?debug.
 export interface AppDeps {
   store: Store;
   addedSets: AddedSets;
@@ -26,6 +27,7 @@ export interface AppDeps {
   timers: Timers;
   speech: Speech;
   updates: Updates;
+  version: string;
   page: { href: string; baseURI: string };
   debug: DebugShift | null;
 }
@@ -35,6 +37,8 @@ export type Tab = "learn" | "words" | "stats" | "settings" | "sets" | "drills";
 // app.js's `ui` and the start's status: `welcome` the first-start window (DESIGN 10.6) is open; `toast` the message
 // shown; `toastUndo` the undo button of the last toast, shown or not (app.js's hideToast keeps the toast's markup, so
 // the keyboard still reaches the button until another toast replaces it); `update` a new version waits (the banner);
+// `server` the server's version when it is another than the app's own (DESIGN 19), else null; `checking` the About
+// button's check, or the banner's taking of a version, runs;
 // `voice` a German voice is there (the speak buttons); `run` the learning run on the screen; `hints` the example
 // sentences whose translation is open ("<id>:<index>"), closed with every exercise; `undo` the last "I know this",
 // "Learn again" or "Put off for an hour", until the next answer; `wrongRow` word id -> its wrong answers in a row in
@@ -53,6 +57,8 @@ export interface AppState {
   toast: Toast | null;
   toastUndo: "known" | "reset" | "snooze" | null;
   update: boolean;
+  server: string | null;
+  checking: boolean;
   voice: boolean;
   run: RunState | null;
   hints: Set<string>;

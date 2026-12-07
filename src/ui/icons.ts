@@ -9,6 +9,7 @@ export type IconName =
   | "right"
   | "check"
   | "again"
+  | "reload"
   | "cross"
   | "speaker"
   | "shuffle"
@@ -37,6 +38,8 @@ export const ICONS: Record<IconName, readonly IconShape[]> = {
   right: [{ path: "m9 5 7 7-7 7" }],
   check: [{ path: "m5 12.5 4.5 4.5L19 7.5" }],
   again: [{ path: "M4.5 12a7.5 7.5 0 1 0 2.2-5.3L4.5 9" }, { path: "M4.5 4.5V9H9" }],
+  // "again" mirrored: the round arrow clockwise (Settings → About: check for an update)
+  reload: [{ path: "M19.5 12a7.5 7.5 0 1 1-2.2-5.3L19.5 9" }, { path: "M19.5 4.5V9H15" }],
   cross: [{ path: "M7 7l10 10M17 7 7 17" }],
   speaker: [{ path: "M4 9.5h3.5L12 5.5v13l-4.5-4H4z" }, { path: "M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" }],
   shuffle: [

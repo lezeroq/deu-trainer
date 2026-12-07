@@ -26,11 +26,17 @@ export interface Speech {
   onVoicesChanged(fn: () => void): void;
 }
 
-// The service worker: whether one is registered, a check for a new version, and the reload into a waiting one.
+// The service worker and the app's own server (DESIGN 10.6, 19): whether a worker is registered, a check for a new
+// one, whether one waits and the reload into it; js/version.js and the page "./" asked of the server past every cache;
+// the full update. None of them rejects.
 export interface Updates {
   registered(): boolean;
   update(): void;
-  apply(): void;
+  waiting(): boolean; // a new service worker is installed and waits
+  apply(): void; // the waiting worker takes over and the page reloads (without one: a plain reload)
+  versionFile(): Promise<string | null>; // the text of the server's js/version.js; null on no answer or an error
+  reachable(): Promise<boolean>; // the server answers the page "./" with an ok status
+  reinstall(): void; // deletes the app's caches (da1-*), unregisters its service worker and reloads
 }
 
 // A file the learner chose (a File): a set file or a backup.

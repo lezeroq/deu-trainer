@@ -33,6 +33,7 @@ const app = createApp({
   timers: browserTimers,
   speech: browserSpeech(),
   updates,
+  version: VERSION,
   page: { href: location.href, baseURI: document.baseURI },
   debug: DEBUG ? clock : null,
 });
