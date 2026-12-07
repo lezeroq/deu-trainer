@@ -11,6 +11,7 @@
   import { t } from "../i18n.svelte.ts";
   import { titleOf } from "../text.ts";
   import FormsTable, { tableOf } from "./FormsTable.svelte";
+  import PresentOf from "./PresentOf.svelte";
   import Icon from "./Icon.svelte";
   import WordHead from "./WordHead.svelte";
 
@@ -36,6 +37,7 @@
 {#snippet word(e: PeekView["words"][number])}<section class="peek-word" data-peek={e.word.id}>
     <WordHead word={e.word} big={false} reg voice={$shell.voice} />
     <p class="gloss small">{e.word.ru}</p>
+    <PresentOf word={e.word} />
     {#if tableOf(e.word)}<FormsTable word={e.word} only={tableOf(e.word)?.only} />{/if}
     <p class="note">{where(e)}{e.off ? ` · ${t("peek.off")}` : ""}</p>
   </section>{/snippet}

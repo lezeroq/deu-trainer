@@ -168,6 +168,7 @@ test("a word's card: dots, status, set and group, examples with their translatio
   const w = h.app.debug!.byId(WOHNUNG)!;
   assert.deepEqual(card(h), {
     word: w,
+    past: null,
     dots: { filled: 0, done: false },
     status: { kind: "new" },
     set: { id: "kurs-herbst", title: sample().title },

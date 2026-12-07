@@ -2,11 +2,13 @@
 // sittingFeedbackHTML), as data: ui draws the word, its table of forms and the sentence from it.
 import * as E from "../domain/engine.ts";
 import * as X from "../domain/exercises.ts";
+import * as F from "../domain/forms.ts";
 import type { ExerciseId } from "../domain/exercises.ts";
 import type { Slot } from "../domain/types.ts";
 import type { Sentence } from "./catalog.ts";
 import type { SheetHead, SheetNote } from "./codes.ts";
 import type { Ctx } from "./context.ts";
+import { PAST_LEVELS } from "./exercise.ts";
 import type { SittingExercise } from "./exercise.ts";
 import type { RunState } from "./run.ts";
 
@@ -20,14 +22,15 @@ export type Badge =
 // The feedback sheet: its tone and head; what was given against the right answer (only after a wrong answer with
 // something given; in Russian after a sentence card's level 1, else German); a sentence card's right answer with
 // typos: the words of the sentence to mark and what was typed (DESIGN 15.3); a table of forms (a verb's slot that
-// was asked, or a sitting's answers by slot); the sentence shown with the word; the notes in order.
+// was asked, `perf` a past card's Perfekt; or a sitting's answers by slot); the sentence shown with the word; the
+// notes in order.
 export interface Sheet {
   tone: "good" | "bad";
   head: SheetHead;
   compare: { given: string; right: string; lang: "de" | "ru" } | null;
   typos: { words: number[]; given: string } | null;
   table:
-    | { kind: "slot"; need: Slot }
+    | { kind: "slot"; need: Slot; perf: boolean }
     | { kind: "results"; results: Partial<Record<Slot, { ok: boolean; given: string | null }>> }
     | null;
   sentence: Sentence | null;
@@ -80,9 +83,12 @@ export function sheetOf(c: Pick<Ctx, "S" | "catalog">, run: RunState): Sheet | n
       notes,
     };
   }
-  // a sentence card's level 1 picks among translations: its translation is the right one
-  const right =
-    ex.screen === "sc"
+  // a sentence card's level 1 picks among translations: its translation is the right one; a past card's levels 1–4
+  // ask the Präteritum or the Perfekt of er
+  const tense = PAST_LEVELS[ex.level];
+  const right = tense
+    ? F.pastRight(w, tense)
+    : ex.screen === "sc"
       ? w.ru
       : ex.screen === "5" || ex.screen === "fs" || ex.screen === "ft"
         ? ex.target
@@ -106,7 +112,10 @@ export function sheetOf(c: Pick<Ctx, "S" | "catalog">, run: RunState): Sheet | n
     head: fb.correct ? "fb.right" : fb.unknown ? "fb.unknown" : "fb.wrong",
     compare: !fb.correct && fb.given ? { given: fb.given, right, lang: ex.screen === "sc" ? "ru" : "de" } : null,
     typos: fb.correct && fb.typos?.length ? { words: fb.typos, given: fb.given ?? "" } : null,
-    table: (ex.screen === "fs" || ex.screen === "ft") && !fb.correct ? { kind: "slot", need: ex.slot } : null,
+    table:
+      (ex.screen === "fs" || ex.screen === "ft") && !fb.correct
+        ? { kind: "slot", need: ex.slot, perf: ex.screen === "fs" && ex.tense === "perf" }
+        : null,
     sentence: text ? { text, idx, ru: c.catalog.translation(w.id, idx) } : null,
     notes,
   };

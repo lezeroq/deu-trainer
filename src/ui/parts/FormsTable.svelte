@@ -3,8 +3,10 @@
   import type { Slot, Word } from "../../domain/types.ts";
 
   // The table on the card, the word page and the word sheet (app.js's tableOf): verbs with an irregular form only;
-  // a vowel-change verb shows its tag instead, one that also deviates (nimmst, lädt) its du and er rows.
+  // a vowel-change verb shows its tag instead, one that also deviates (nimmst, lädt) its du and er rows. A past card
+  // always shows its Präteritum (DESIGN 16.2).
   export function tableOf(w: Word): { only: readonly Slot[] | null } | null {
+    if (F.isPast(w)) return { only: null };
     if (!F.isFormsWord(w) || !w.irr.length) return null;
     if (w.vc) return w.vc.rows.length ? { only: w.vc.rows } : null;
     return { only: null };
@@ -15,7 +17,8 @@
   // The forms of a verb by person (app.js's formsTableHTML and partsHTML, DESIGN 11.3): endings quiet, what is
   // irregular in the accent colour, where the regular form has more letters a struck-through mark above the join.
   // `results`: a sitting's answers by slot, in a third column; `need`: the slot a sentence asked for, its row marked;
-  // `only`: the rows shown.
+  // `only`: the rows shown. A past card's table (DESIGN 16.3) is its Präteritum, then a row "Perfekt" with the
+  // Perfekt of er, marked instead of a slot's row when `perf` (a Perfekt sentence was asked).
   import { t } from "../i18n.svelte.ts";
   import Icon from "./Icon.svelte";
 
@@ -23,21 +26,24 @@
     word: Word;
     results?: Partial<Record<Slot, { ok: boolean; given: string | null }>> | null;
     need?: Slot | null;
+    perf?: boolean;
     only?: readonly Slot[] | null;
   }
 
-  let { word, results = null, need = null, only = null }: Props = $props();
-  const table = $derived(F.isFormsWord(word) ? F.formsTable(word) : null);
+  let { word, results = null, need = null, perf = false, only = null }: Props = $props();
+  const past = $derived(F.isPast(word));
+  const table = $derived(past ? F.pretTable(word) : F.isFormsWord(word) ? F.formsTable(word) : null);
+  const perfekt = $derived(past ? F.pastRight(word, "perf") : "");
   const rows = $derived(table ? table.rows.filter((r) => !only || only.includes(r.slot)) : []);
   // a slot answered wrong, else the slot a sentence asked for
   const rowClass = (slot: Slot): string | undefined => {
     const res = results?.[slot];
-    return res && !res.ok ? "missed" : slot === need ? "need" : undefined;
+    return res && !res.ok ? "missed" : slot === need && !perf ? "need" : undefined;
   };
 </script>
 
 {#if table}<div class="fbox">
-    <p class="forms-h">{t("forms.title")}</p>
+    <p class="forms-h">{t(past ? "forms.pret" : "forms.title")}</p>
     <table class="ftable">
       <tbody>
         {#each rows as r (r.slot)}<tr class={rowClass(r.slot)}>
@@ -56,7 +62,10 @@
                 </td>{:else}<td class="fres bad">
                   {#if results[r.slot]?.given}<s lang="de">{results[r.slot]?.given}</s>{:else}<Icon name="cross" />{/if}
                 </td>{/if}{/if}
-          </tr>{/each}
+          </tr>{/each}{#if perfekt}<tr class="perf{perf ? ' need' : ''}">
+            <th scope="row" lang="de">{t("forms.perfekt")}</th><td class="ff" lang="de">{perfekt}</td>{#if results}<td
+              ></td>{/if}
+          </tr>{/if}
       </tbody>
     </table>
   </div>{/if}
@@ -170,6 +179,11 @@
   .ftable tr.need th,
   .ftable tr.need .ff {
     color: var(--accent);
+  }
+  /* a past card's Perfekt after its Präteritum (DESIGN 16.3): set apart by a firmer line */
+  .ftable tr.perf th,
+  .ftable tr.perf td {
+    border-top: 1px solid var(--line);
   }
   .ftable tr.missed th,
   .ftable tr.missed .ff {

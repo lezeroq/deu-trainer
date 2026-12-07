@@ -97,13 +97,15 @@ async function make(o: { storage?: Record<string, string>; added?: boolean; load
 
 const builtinOf = (cat: Catalog, id: string): BuiltinEntry => cat.setById(id) as BuiltinEntry;
 
+// A word that is no past card: its past fields (DESIGN 16.1) all null.
+const PLAIN = { of: null, pret: null, aux: null, pp: null, wrong: null };
 // A word as app.js's rebuild() makes it, keys in its order.
 function appWord(uid: string, set: SetFile, x: SetWord): Word {
   const w = Object.assign(
     { id: uid, wid: x.id, set: set.id, group: x.group, w: x.w, a: x.a, pl: x.pl, fem: x.fem, ru: x.ru },
     { pos: x.pos, f: x.f ?? null, forms: x.forms, conj: x.conj ?? null },
   );
-  return Object.assign(w, { vc: F.vowelChange(w), irr: F.drillSlots(w) });
+  return Object.assign(w, { vc: F.vowelChange(w), irr: F.drillSlots(w) }, PLAIN);
 }
 
 test("the words of the loaded sets in learning order, with their path, examples and translations (rebuild, trackOf)", async () => {

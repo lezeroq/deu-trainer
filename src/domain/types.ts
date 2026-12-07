@@ -177,6 +177,13 @@ export interface VowelChange {
   rows: Slot[];
 }
 
+// The present card of a past card as the app holds it: its progress key, its infinitive and its gloss.
+export interface PresentOf {
+  id: string;
+  w: string;
+  ru: string;
+}
+
 // A word as the app holds it (rebuild() in app.js, from orderedWords): what the exercises, drills and the
 // lookup read. Its example sentences are not here: they stay in the set (SetWord.ex).
 export interface Word {
@@ -195,4 +202,11 @@ export interface Word {
   conj: Conj | null;
   vc: VowelChange | null;
   irr: Slot[]; // forms drillSlots: the persons asked in the sittings
+  // A past card (DESIGN 16.1; null on every other word): its present card (`of` looked up in its set), its
+  // Präteritum by person, the helper and the participle of its Perfekt, the wrong options of its levels 1 and 2.
+  of: PresentOf | null;
+  pret: Conj | null;
+  aux: Aux | null;
+  pp: string | null;
+  wrong: PastWrong | null;
 }

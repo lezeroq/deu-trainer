@@ -761,6 +761,13 @@ test("the regular Präteritum from the er form: weak -te, strong; -est after s/�
   assert.equal(row("fand"), "fand fandst fand fanden fandet", "after d the ihr form takes -et");
   assert.equal(row("hielt"), "hielt hieltst hielt hielten hieltet");
   assert.equal(row("kam an"), "kam an kamst an kam an kamen an kamt an", "a separable verb: the prefix stays last");
+  // a strong er form ending in -e takes -n for wir (DESIGN 16.3)
+  assert.equal(row("wurde"), "wurde wurdest wurde wurden wurdet", "an -e er form: wir + n");
+  assert.equal(row("schrie"), "schrie schriest schrie schrien schriet");
+  assert.deepEqual(
+    F.pretIrregularSlots(past("wurde", ["wurde", "wurdest", "wurde", "wurden", "wurdet"], "sein", "geworden")),
+    [],
+  );
 });
 
 test("irregular Präteritum slots: those that differ from the pattern; du of hieß with or without -e-", () => {
@@ -826,6 +833,10 @@ test("Perfekt: the present of the helper plus the Partizip II, for every slot", 
     perf: { ich: "bin gekommen", du: "bist gekommen", er: "ist gekommen", wir: "sind gekommen", ihr: "seid gekommen" },
   });
   assert.equal(F.pastForms(seinPast()).perf.er, "ist gewesen");
+  // a blank participle gives no Perfekt (no helper alone)
+  assert.equal(F.perfektOf("sein", "", "ich"), "");
+  assert.equal(F.perfektOf("haben", "  ", "er"), "");
+  assert.deepEqual(F.pastForms({ ...kommenPast(), pp: "" }).perf, {});
   const two = { ...machenPast(), pret: { er: "machte", wir: "machten" } };
   assert.deepEqual(F.pastForms(two).perf, { er: "hat gemacht", wir: "haben gemacht" }, "the slots of pret only");
 });
@@ -965,4 +976,77 @@ test("past card: RANDOM and reviews ask a sentence; 'I know this' rests it at st
   const c = word(7, { p: 1 });
   E.fit(c, "sentence");
   assert.deepEqual([c.s, c.p], [5, 0], "a past card's step 7 read as a sentence card");
+});
+
+test("past card head line and right answers: kam · ist gekommen; other words keep their article", () => {
+  assert.equal(F.pastHead(kommenPast()), "kam · ist gekommen");
+  assert.equal(F.pastHead(machenPast(), ", "), "machte, hat gemacht");
+  assert.equal(F.headOf({ ...ankommenPast() }), "kam an · ist angekommen");
+  assert.equal(F.headOf({ w: "Tag", pos: "noun", a: ["der"] }), "der Tag", "any other word: with its article");
+  assert.equal(F.headOf({ w: "kommen", pos: "verb" }), "kommen");
+  assert.deepEqual([F.pastRight(kommenPast(), "pret"), F.pastRight(kommenPast(), "perf")], ["kam", "ist gekommen"]);
+});
+
+test("past card levels 1 and 2: the right form of er and one wrong option of the tense, shuffled", () => {
+  const card = { ...kommenPast(), wrong: { pret: ["kommte", "kamm"], perf: ["hat gekommen", "ist gekommt"] } };
+  const seen = new Set<string>();
+  for (let seed = 1; seed <= 20; seed++) {
+    const rng = E.seeded(seed);
+    for (const tense of ["pret", "perf"] as const) {
+      const c = F.pastChoice(card, tense, rng);
+      assert.equal(c.options.length, 2);
+      assert.equal(c.options[c.right], tense === "pret" ? "kam" : "ist gekommen");
+      const other = c.options[1 - c.right]!;
+      assert.ok(card.wrong[tense].includes(other), other);
+      seen.add(`${tense}:${c.right}:${other}`);
+    }
+  }
+  assert.ok(seen.size >= 6, "both wrong options and both places come up");
+  assert.deepEqual(F.pastChoice({ ...kommenPast(), wrong: null }, "pret", E.seeded(1)), { options: ["kam"], right: 0 });
+});
+
+test("past card forms: every Präteritum spelling, the Perfekt, the participle; typed forms judged", () => {
+  assert.deepEqual(F.pastWordForms(kommenPast()), [
+    "kam",
+    "kamst",
+    "kamen",
+    "kamt",
+    "bin gekommen",
+    "bist gekommen",
+    "ist gekommen",
+    "sind gekommen",
+    "seid gekommen",
+    "gekommen",
+  ]);
+  assert.deepEqual(F.pastWordForms(heissenPast()).slice(0, 4), ["hieß", "hießest", "hießt", "hießen"]);
+  const forms = F.pastWordForms(kommenPast());
+  const judge = (typed: string, right: string[]) => F.judgeForm(typed, right, forms);
+  assert.equal(judge("Ist  Gekommen", ["ist gekommen"]), "ok", "case and spaces");
+  assert.equal(judge("hat gekommen", ["ist gekommen"]), "wrong", "a wrong helper is wrong");
+  assert.equal(judge("gekommen", ["ist gekommen"]), "form", "the participle alone: the right word, another form");
+  assert.equal(judge("kamen", ["kam"]), "form");
+  assert.equal(judge("  ", ["kam"]), "empty");
+  assert.equal(F.judgeForm("hiesst", F.pretVariants(heissenPast(), "du"), F.pastWordForms(heissenPast())), "ok");
+  assert.equal(F.judgeForm("hießest", F.pretVariants(heissenPast(), "du"), []), "ok", "both du spellings");
+});
+
+test("past card: the card's sentences, one of each tense; the lookup finds its Präteritum and participle", () => {
+  const ex = [
+    "Er kam gestern.",
+    "Wir [[sind]] mit dem Zug [[gekommen]].",
+    "Er [[kam]] gestern spät nach Hause.",
+    "Du [[kamst]] spät.",
+  ];
+  assert.deepEqual(F.pastCardSentences(ex, kommenPast()), { pret: 2, perf: 1 });
+  assert.deepEqual(F.pastCardSentences(ex.slice(2), kommenPast()), { pret: 0, perf: -1 });
+  assert.deepEqual(F.lookupForms(kommenPast()).sort(), ["gekommen", "kam", "kamen", "kamst", "kamt"]);
+  assert.deepEqual(F.lookupForms(ankommenPast()).sort(), ["angekommen", "kam", "kamen", "kamst", "kamt"]);
+  assert.ok(F.lookupForms(heissenPast()).includes("hießt") && F.lookupForms(heissenPast()).includes("hießest"));
+  const map = F.buildLookup([
+    { id: "s:kommen", w: "kommen", pos: "verb", conj: { ich: "komme", er: "kommt" } },
+    { id: "s:kommen-past", ...kommenPast() },
+  ]);
+  assert.deepEqual(F.lookupWord(map, "kam"), ["s:kommen-past"], "kam leads to the past card");
+  assert.deepEqual(F.lookupWord(map, "Kam", { start: true }), ["s:kommen-past"]);
+  assert.deepEqual(F.lookupWord(map, "ist"), [], "the helper is no form of the past card");
 });
