@@ -1094,7 +1094,8 @@ The regular Präteritum follows from the `er` form:
   (`machtest`, `machten`, `machtet`).
 - otherwise (a strong verb, `kam`): `ich` = `er`, `du` = `er` + `st`, `wir` = `er` + `en`, `ihr` = `er` + `t`
   (`kamst`, `kamen`, `kamt`); after `s`, `ß`, `z` the `du` form takes `est` (`hießest`) and both `hießt` and
-  `hießest` are accepted; after `t`, `d` the `ihr` form takes `et`.
+  `hießest` are accepted; after `t`, `d` the `ihr` form takes `et`; an `er` form ending in `-e` takes `n` for `wir`
+  (`wurde` → `wurden`, `schrie` → `schrien`).
 - A slot is irregular when `pret` differs from this pattern. The table marks those forms as 11.3 does.
 
 The table on the card has the five rows of 11.3 and, after them, one row "Perfekt" with `er`'s Perfekt.
