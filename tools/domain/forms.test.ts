@@ -396,6 +396,7 @@ test("the owner's verbs (sets/artsiom-a1-lessons.json): which change their stem 
     "helfen",
     "mitnehmen",
     "nehmen",
+    "sich treffen",
     "sprechen",
     "treffen",
     "vergessen",
@@ -425,7 +426,7 @@ test("the owner's verbs (sets/artsiom-a1-lessons.json): which change their stem 
     "wissen",
     "wollen",
   ]);
-  assert.equal(kinds.regular!.length, 32);
+  assert.equal(kinds.regular!.length, 33);
 });
 
 test("regular verbs: no irregular person, so no table of forms (DESIGN 11.3)", () => {
