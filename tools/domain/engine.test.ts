@@ -589,3 +589,107 @@ test("queueSummary counts new, by step, due, resting and mastered words of the e
     ["new", "learning", "learned", "mastered"],
   );
 });
+
+/* ---------------- sentence cards (DESIGN 15.2) ---------------- */
+
+// A sentence card in an engine state: track() says which ids are sentences ("s").
+const SCTX = (order: readonly string[], extra: Partial<E.EngineCtx> = {}) =>
+  ctx(order, { track: (id: string): E.Track => (id.startsWith("s") ? "sentence" : "word"), ...extra });
+
+test("sentence: steps 0–5, one exercise each (card, choice, order, blanks, hints, the whole sentence)", () => {
+  assert.deepEqual(E.TRACKS.sentence.steps, [0, 1, 2, 3, 4, 5]);
+  assert.equal(E.reviewOf("sentence"), 5);
+  const rng = E.seeded(3);
+  const asked = [0, 1, 2, 3, 4, 5].map((s) => E.exerciseFor(word(s), rng, "sentence"));
+  assert.deepEqual(asked, ["0", "sc", "so", "sg", "sh", "sw"]);
+  for (let i = 0; i < 20; i++)
+    assert.equal(E.exerciseFor(word(5, { iv: 4, ...memory(ago(4)) }), rng, "sentence"), "sw", "a review asks sw");
+  assert.equal(E.isFormsTrack("sentence"), false);
+});
+
+test("sentence: its level is its step, 0–5 in the six buckets", () => {
+  for (const s of [0, 1, 2, 3, 4, 5]) assert.deepEqual(E.levelOf("sentence", s), { label: String(s), bucket: s });
+  assert.deepEqual(E.levelOf("sentence", 7), { label: "5", bucket: 5 }, "beyond the last step: the last level");
+});
+
+test("sentence: right answers go up a step; the second wrong answer at a step goes one down", () => {
+  const st = { tick: 10, last: null, progress: { s1: word(0) } };
+  const exs: ExerciseId[] = ["0", "sc", "so", "sg"];
+  for (const [s, ex] of exs.entries()) {
+    const r = E.answer(st, "s1", ex, true, SCTX(["s1"]));
+    assert.deepEqual([st.progress.s1.s, st.progress.s1.f, r.entered], [s + 1, 0, false]);
+  }
+  let r = E.answer(st, "s1", "sh", false, SCTX(["s1"]));
+  assert.deepEqual([st.progress.s1.s, st.progress.s1.f, r.dropped], [4, 1, false]);
+  r = E.answer(st, "s1", "sh", false, SCTX(["s1"]));
+  assert.deepEqual([st.progress.s1.s, st.progress.s1.f, r.dropped], [3, 0, true], "DROP_AFTER = 2");
+  E.answer(st, "s1", "sg", true, SCTX(["s1"]));
+  st.progress.s1.p = 1; // nothing left over from before
+  r = E.answer(st, "s1", "sh", true, SCTX(["s1"]));
+  assert.deepEqual([st.progress.s1.s, st.progress.s1.p, st.progress.s1.clean, r.entered], [5, 0, true, true]);
+});
+
+test("sentence: one right answer at step 5 learns it and rests it; a review is one sw (14.3)", () => {
+  const st = { tick: 0, last: null, progress: { s1: word(5, { n: 6 }) } };
+  let r = E.answer(st, "s1", "sw", true, SCTX(["s1"]));
+  const e = st.progress.s1;
+  const first = FSRS.first("good");
+  assert.deepEqual([r.completed, e.p, e.f, e.clean, e.st, e.lr], ["first", 0, 0, true, r4(first.S), TODAY]);
+  assert.ok(e.iv >= 1 && E.isResting(e, TODAY));
+  // a waking: the review is one sw; right at once grows the rest
+  E.wake(st, e.due!, ["s1"], SCTX(["s1"]).track);
+  assert.deepEqual([e.s, e.p, e.due, e.clean], [5, 0, null, true]);
+  const day = E.addDays(TODAY, e.iv);
+  assert.equal((E.next(st, SCTX(["s1"], { today: day })) as Picked).ex, "sw");
+  r = E.answer(st, "s1", "sw", true, SCTX(["s1"], { today: day }));
+  assert.equal(r.completed, "later");
+  assert.ok(e.iv > 1 && e.due !== null);
+});
+
+test("sentence: two wrong answers in a review drop it to step 4 (hints), learned again with one sw", () => {
+  const lr = ago(5);
+  const st = { tick: 0, last: null, progress: { s1: word(5, { iv: 5, st: 12.5, df: 3, lr }) } };
+  E.answer(st, "s1", "sw", false, SCTX(["s1"]));
+  const r = E.answer(st, "s1", "sw", false, SCTX(["s1"]));
+  const e = st.progress.s1;
+  assert.deepEqual([r.dropped, e.s, e.iv, e.p], [true, 4, 0, 0]);
+  assert.equal(E.exerciseFor(e, E.seeded(1), "sentence"), "sh");
+  E.answer(st, "s1", "sh", true, SCTX(["s1"]));
+  assert.equal(E.answer(st, "s1", "sw", true, SCTX(["s1"])).completed, "later");
+});
+
+test("sentence: RANDOM asks sw; a mistake sends it back to step 5; 'I know this' rests it at step 5", () => {
+  const st = { tick: 3, last: null, progress: { s1: word(5, { iv: 3, due: E.addDays(TODAY, 2), ...memory(ago(1)) }) } };
+  for (let i = 0; i < 20; i++)
+    assert.deepEqual(E.randomNext(st, SCTX(["s1"], { rng: E.seeded(i) })), { id: "s1", ex: "sw" });
+  E.randomAnswer(st, "s1", false, { rng: E.seeded(1), track: SCTX([]).track, today: TODAY });
+  assert.deepEqual([st.progress.s1.s, st.progress.s1.due, st.progress.s1.p, st.progress.s1.clean], [5, null, 0, false]);
+  const st2: Learn = { tick: 0, last: null, progress: {} };
+  E.markLearned(st2, "s2", TODAY, "sentence");
+  assert.deepEqual([st2.progress.s2!.s, st2.progress.s2!.p, st2.progress.s2!.iv >= 1], [5, 0, true]);
+});
+
+test("sentence: a stored state from another path is fitted (a step 6 or 7 of a verb, review counts and bits)", () => {
+  // [stored, s, p, f]: a step lowered onto the path starts its mistakes again; a step kept keeps them
+  const cases: [Partial<ReturnType<typeof word>>, number, number, number][] = [
+    [{ s: 7, p: 1 }, 5, 0, 0],
+    [{ s: 6, p: 0, f: 2 }, 5, 0, 0],
+    [{ s: 7, p: 1, f: 1 }, 5, 0, 0],
+    [{ s: 5, p: 3 }, 5, 1, 0],
+    [{ s: 5, p: 2 }, 5, 1, 0],
+    [{ s: 5, p: 1, f: 1 }, 5, 1, 1],
+    [{ s: 3, p: 0, f: 1 }, 3, 0, 1],
+  ];
+  for (const [state, s, p, f] of cases) {
+    const e = E.fit(word(state.s!, state), "sentence");
+    assert.deepEqual([e.s, e.p, e.f], [s, p, f], JSON.stringify(state));
+  }
+  // next() fits it before it asks: a verb's step 7 turned into a sentence asks sw
+  const st = { tick: 5, last: null, progress: { s1: word(7, { at: 0 }) } };
+  assert.deepEqual([(E.next(st, SCTX(["s1"])) as Picked).ex, st.progress.s1.s], ["sw", 5]);
+});
+
+test("sentence: counted in the queue summary by its level", () => {
+  const st = { tick: 0, last: null, progress: { s1: word(2), s2: word(5), s3: word(7) } };
+  assert.deepEqual(E.queueSummary(st, ["s1", "s2", "s3"], TODAY, SCTX([]).track).steps, [0, 0, 1, 0, 0, 2]);
+});

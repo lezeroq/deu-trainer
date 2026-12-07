@@ -4,7 +4,7 @@
   // right answer the layer over the screen whose tap goes on at once; the done screen when nothing is left. An
   // exercise is drawn anew when its `seq` changes, and in a sitting when the person asked changes (Decision 9): a new
   // one gets empty fields. The parts the run changes in place are read through the view (Decision 4).
-  import type { Tiles, Vowels } from "../../app/exercise.ts";
+  import type { Order, Tiles, Vowels } from "../../app/exercise.ts";
   import type { RunView } from "../../app/run.ts";
   import { untrack } from "svelte";
   import { DAY_GOAL } from "../../app/home.ts";
@@ -19,6 +19,10 @@
   import FormsTyping from "../exercises/FormsTyping.svelte";
   import Gap from "../exercises/Gap.svelte";
   import Recall from "../exercises/Recall.svelte";
+  import SentenceBlanks from "../exercises/SentenceBlanks.svelte";
+  import SentenceChoice from "../exercises/SentenceChoice.svelte";
+  import SentenceOrder from "../exercises/SentenceOrder.svelte";
+  import SentenceTyping from "../exercises/SentenceTyping.svelte";
   import TilesExercise from "../exercises/Tiles.svelte";
   import VowelsExercise from "../exercises/Vowels.svelte";
   import FeedbackSheet from "../parts/FeedbackSheet.svelte";
@@ -50,9 +54,10 @@
   // the day's exercises on the meter, in per cent of the day's goal. The day's line is drawn anew when the count
   // changes, as app.js draws the whole screen anew: the meter's width transition never runs, as there
   const pct = (ex: number): number => Math.min(100, Math.round((ex / DAY_GOAL) * 100));
-  // "check" waits for a letter (level 2), for every slot (levels 3 and 4)
+  // "check" waits for a letter (level 2), for every slot (levels 3 and 4), for every word (a sentence's level 2)
   const anyFilled = (v: Vowels): boolean => v.filled.some((x) => x != null);
   const full = (tl: Tiles): boolean => tl.used.every((x, i) => x !== null || tl.slots[i] !== null);
+  const placedAll = (o: Order): boolean => !o.used.includes(null);
   // "don't know" and "check": with the answer app.js draws the screen anew, which leaves the focus on nothing (the
   // button turns off too), so Enter goes on from the sheet; "check" without the article only shows a toast and
   // keeps it. In a sitting "don't know" gives way to "next".
@@ -125,7 +130,11 @@
             view={$r}
           />{:else if $r.ex.screen === "fs"}<FormsGap view={$r} />{:else if $r.ex.screen === "art"}<ArticleExercise
             view={$r}
-          />{/if}
+          />{:else if $r.ex.screen === "sc"}<SentenceChoice view={$r} />{:else if $r.ex.screen === "so"}<SentenceOrder
+            view={$r}
+          />{:else if $r.ex.screen === "sg"}<SentenceBlanks
+            view={$r}
+          />{:else if $r.ex.screen === "sh" || $r.ex.screen === "sw"}<SentenceTyping view={$r} />{/if}
       </div>
       {#if !$r.fb}{#if $r.ex.screen === "0"}<div class="actionbar">
             <button type="button" class="btn primary" data-act="card-next" onclick={() => app.run.cardNext()}>
@@ -162,8 +171,18 @@
               >
                 {t("next")}
               </button>{:else}{@render dontKnow()}{/if}
-          </div>{:else if $r.ex.screen === "art"}<div class="actionbar">
+          </div>{:else if $r.ex.screen === "art" || $r.ex.screen === "sc"}<div class="actionbar">
             {@render dontKnow()}
+          </div>{:else if $r.ex.screen === "so"}<div class="actionbar">
+            {@render dontKnow()}<button
+              type="button"
+              class="btn primary"
+              data-act="check-order"
+              disabled={!placedAll($r.ex.order)}
+              onclick={() => answer(() => app.run.checkOrder())}
+            >
+              {t("check")}
+            </button>
           </div>{/if}{/if}
       {#if $r.fb && !$r.fb.quiet}<FeedbackSheet view={$r} />{/if}{#if $r.fb?.quiet}<div
           class="drill-tap"

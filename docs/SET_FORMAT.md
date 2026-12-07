@@ -60,7 +60,7 @@ address. A set added from a link can be resynced later, and your progress is kep
 | `words[].ru`       | yes      | Short translation                                                                                          |
 | `words[].id`       | no       | Default: `w`. Unique in the set. Never change it: progress of the word is stored under `set id:word id` |
 | `words[].group`    | no       | A group id; default the first group                                                                        |
-| `words[].pos`      | no       | `noun`, `verb`, `adjective`, `phrase`, `other` …; nouns get the article question                           |
+| `words[].pos`      | no       | `noun`, `verb`, `adjective`, `phrase`, `other` …; nouns get the article question; `sentence`: a sentence card (below) |
 | `words[].a`        | no       | Articles of a noun: `["der"]`, `["der", "die"]`                                                            |
 | `words[].pl`       | no       | Plural                                                                                                     |
 | `words[].fem`      | no       | Feminine form, for example `"die Lehrerin, -nen"`                                                          |
@@ -106,6 +106,21 @@ The rules for `conj` and for its examples:
   a mark does not go unnoticed.
 - `forms` still lists everything a typed answer may be mistaken for.
 - `pos` does not matter here. A word with `conj` is a verb with forms, and a word without it is not.
+
+## Sentence cards
+
+A word with `"pos": "sentence"` is a whole sentence to learn by heart. `w` is the German sentence with its
+punctuation, `ru` its translation. Give it an `id`: progress is stored under it. `a`, `pl`, `fem`, `forms`, `conj`
+and `ex` are ignored for it.
+
+```json
+{ "id": "ich-habe-es-eilig", "group": "ausdruecke-1", "w": "Ich habe es eilig.", "ru": "Я спешу.", "pos": "sentence" }
+```
+
+It has the six levels of a word: the card, the right translation among others, the words put in order, one or two
+words typed into the sentence, the sentence typed with only the first letter of each word given, and the whole
+sentence typed from the translation, which is also what every review asks. Case, punctuation, `ae`/`oe`/`ue`/`ss`
+and a typo or two in a word (one in a word of up to 5 letters) are forgiven.
 
 ## Changing a set later
 

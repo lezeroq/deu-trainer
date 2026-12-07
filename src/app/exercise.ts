@@ -21,6 +21,13 @@ export interface Option {
 export type Vowels = ReturnType<typeof X.blankVowels> & { filled: (string | null)[]; sel: number | null };
 // Levels 3 and 4: `used` holds the tile placed in each slot.
 export type Tiles = ReturnType<typeof X.buildTiles> & { used: (number | null)[] };
+// A sentence card's level 2 (DESIGN 15.2): its words as tiles, the tile placed in each slot, and the sentence's final
+// punctuation shown after the slots.
+export interface Order {
+  tiles: string[];
+  used: (number | null)[];
+  end: string;
+}
 // A sitting of a forms word (DESIGN 11.2): its slots in the order asked, the one asked now, the answers so far,
 // and whether the right form of a wrong answer is shown.
 export interface Sitting {
@@ -69,6 +76,13 @@ export type Exercise = ExerciseBase &
         hintStage: number;
       }
     | { screen: "art"; art: ReturnType<typeof X.buildArticleExercise> }
+    // a sentence card (DESIGN 15.2): its translation chosen, its words put in order, its blanks (word indexes of
+    // sentenceWords, what was typed once answered), the sentence typed with the first letters given or from memory
+    | { screen: "sc"; options: Option[]; picked: number | null }
+    | { screen: "so"; order: Order }
+    | { screen: "sg"; blanks: number[]; typedBlanks: string[] | null }
+    | { screen: "sh"; hint: string; typed: string | null }
+    | { screen: "sw"; typed: string | null }
   );
 
 // A sitting's exercise: the forms choice or the forms typing.
@@ -118,7 +132,11 @@ export function buildExercise(c: Ctx, id: string, level: ExerciseId, item: Drill
     ex = s;
   } else if (level === "fs") ex = buildFormGap(c, base, e);
   else if (level === "1") {
-    const d = X.distractor(c.catalog.words, c.catalog.mustIndex(id), rng);
+    // a sentence card is no word's distractor (without any, the list and its draws are the same)
+    const words = c.catalog.words.some(X.isSentence) ? c.catalog.words.filter((w) => !X.isSentence(w)) : null;
+    const d = words
+      ? X.distractor(words, words.indexOf(word), rng)
+      : X.distractor(c.catalog.words, c.catalog.mustIndex(id), rng);
     const options = shuffle(
       [{ text: X.withArticle(word), ok: true }].concat(d ? [{ text: X.withArticle(d), ok: false }] : []),
       rng,
@@ -143,9 +161,29 @@ export function buildExercise(c: Ctx, id: string, level: ExerciseId, item: Drill
   } else if (level === "5a") ex = { ...base, screen: "5a", target: word.w, typed: null };
   else if (level === X.ART)
     ex = { ...base, screen: "art", art: X.buildArticleExercise(word) }; // DESIGN 13
+  else if (level === "sc") ex = buildSentenceChoice(c, base);
+  else if (level === "so") {
+    const { tiles } = X.buildOrder(word.w, rng);
+    ex = { ...base, screen: "so", order: { tiles, used: tiles.map(() => null), end: X.sentenceEnd(word.w) } };
+  } else if (level === "sg") {
+    const blanks = X.pickBlanks(word.w, rng, c.state.lastBlanks.get(id));
+    c.state.lastBlanks.set(id, blanks);
+    ex = { ...base, screen: "sg", blanks, typedBlanks: null };
+  } else if (level === "sh") ex = { ...base, screen: "sh", hint: X.hintOf(word.w), typed: null };
+  else if (level === "sw") ex = { ...base, screen: "sw", typed: null };
   else ex = { ...base, screen: "0" };
   ex.askArticle = X.asksArticle(word, ex.screen, c.S.settings.articles);
   return ex;
+}
+
+// Level 1 of a sentence card (DESIGN 15.2): its translation and two of the other sentence cards of the enabled sets.
+// When they give fewer than two different translations, the other enabled words fill up, so there are always three
+// different options (two when only one other translation exists at all).
+function buildSentenceChoice(c: Ctx, base: ExerciseBase): Exercise {
+  const others = c.catalog.enabledWords.filter((w) => w.id !== base.id);
+  const ch = X.buildSentenceChoice(base.word, others.filter(X.isSentence), c.deps.rng, others);
+  const options = ch.options.map((text, i) => ({ text, ok: i === ch.right }));
+  return { ...base, screen: "sc", options, picked: null };
 }
 
 // The current question of a sitting: its slot, the right form and, for the forms choice, the options.

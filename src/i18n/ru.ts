@@ -273,6 +273,11 @@ export const RU = {
   "level.fc": "Формы",
   "level.ft": "Формы письменно",
   "level.fs": "Форма в предложении",
+  "level.sc": "Перевод",
+  "level.so": "Порядок слов",
+  "level.sg": "Пропуски",
+  "level.sh": "Первые буквы",
+  "level.sw": "Предложение",
   "ex.forms.choose": "Выберите форму глагола",
   "ex.forms.type": "Напишите форму глагола",
   "ex.forms.gap": "Вставьте глагол в нужной форме",
@@ -303,6 +308,23 @@ export const RU = {
   // the article exercise (DESIGN 13)
   "level.art": "Артикль",
   "debug.try": "Попробовать упражнение",
+  // sentence cards (DESIGN 15): the exercises' lines, the field and slot names, the sheet's and the card's notes, the
+  // part of speech, the quotes around a sentence in a toast
+  "ex.sentence.choose": "Выберите перевод",
+  "ex.sentence.order": "Соберите предложение",
+  "ex.sentence.blank": "Вставьте пропущенное слово",
+  "ex.sentence.blanks": "Вставьте пропущенные слова",
+  "ex.sentence.hint": "Напишите предложение по первым буквам",
+  "ex.sentence.write": "Напишите предложение по-немецки",
+  "ex.sentence.input": "Предложение",
+  "ex.sentence.slot": "Место {n}",
+  "fb.sentenceCompleted": "Предложение выучено: вернётся через {days}.",
+  "fb.sentenceEntered": "Дальше — всё предложение по памяти.",
+  "fb.sentenceDropped": "Предложение вернулось на уровень ниже.",
+  "fb.sentenceRelearn": "Предложение снова в очереди на изучение.",
+  "pos.sentence": "предложение",
+  quoted: "«{text}»",
+  "card.know.noteSentence": "Предложение сразу станет выученным.",
 } satisfies Record<string, string | Plural>;
 
 // A key of the interface text.

@@ -1,7 +1,8 @@
 <script lang="ts">
   // The headline of a word (app.js's wordHead): the word with its article and its speak button, the plural, the
   // feminine form. `big` on the card; `reg` adds a regular or vowel-change verb's quiet marker (card, word page,
-  // word sheet), no part of what is spoken or typed.
+  // word sheet), no part of what is spoken or typed. `marks`: a sentence card's words typed with a typo, marked
+  // (the feedback sheet, DESIGN 15.3; indexes of exercises.sentenceWords).
   import * as X from "../../domain/exercises.ts";
   import type { Word } from "../../domain/types.ts";
   import { t } from "../i18n.svelte.ts";
@@ -14,9 +15,10 @@
     big?: boolean;
     reg?: boolean;
     voice: boolean;
+    marks?: readonly number[] | null;
   }
 
-  let { word, big = true, reg = false, voice }: Props = $props();
+  let { word, big = true, reg = false, voice, marks = null }: Props = $props();
   // the marker after a regular or vowel-change verb, with `reg`
   const tag = (w: Word): string => (reg ? verbTag(w) : "");
 </script>
@@ -24,7 +26,13 @@
 <div class="whead{big ? ' big' : ''}">
   <div class="wline">
     <span class="wde{lenClass(X.withArticle(word))}" lang="de">
-      {X.withArticle(word)}{tag(word) ? " " : ""}{#if tag(word)}<span class="wreg">{tag(word)}</span>{/if}
+      {#if marks}{#each X.sentenceParts(word.w) as p, k (k)}{k ? " " : ""}{p.pre}{#if marks.includes(p.i)}<mark
+              class="typo"
+            >
+              {p.word}
+            </mark>{:else}{p.word}{/if}{p.post}{/each}{:else}{X.withArticle(word)}{tag(word)
+          ? " "
+          : ""}{#if tag(word)}<span class="wreg">{tag(word)}</span>{/if}{/if}
     </span>{#if voice}<SpeakButton text={X.withArticle(word)} />{/if}
   </div>
   {#if X.pluralText(word)}<p class="wpl" lang="de">{t("plural")} {X.pluralText(word)}</p>{/if}
@@ -68,6 +76,15 @@
     color: var(--muted);
     font-size: 15.5px;
     overflow-wrap: anywhere;
+  }
+  .typo {
+    padding: 0 2px;
+    border-radius: 4px;
+    background: var(--warn-soft);
+    color: var(--warn);
+    text-decoration: underline wavy;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 4px;
   }
   .wreg {
     font-size: 0.5em;

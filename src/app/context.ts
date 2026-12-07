@@ -38,6 +38,7 @@ export type Tab = "learn" | "words" | "stats" | "settings" | "sets" | "drills";
 // banner); `voice` a German voice is there (the speak buttons); `run` the learning run on the screen; `hints` the
 // example sentences whose translation is open ("<id>:<index>"), closed with every exercise; `undo` the last "I know
 // this" or "Learn again", until the next answer; `lastSentence` word id -> the index of the gap sentence shown last;
+// `lastBlanks` sentence card id -> the words blanked last time at its level 3 (in memory only: other words next time);
 // `calSel` the day picked in the statistics' calendar (it stays picked across routes); `wordId` the word whose card
 // is open on Words (it stays open across routes); `words` the list's filter, search and length; `peek` the card of a
 // word tapped in an example: the token and the words it can be; `confirm` the question open on Settings ("reset":
@@ -56,6 +57,7 @@ export interface AppState {
   hints: Set<string>;
   undo: Undo | null;
   lastSentence: Map<string, number>;
+  lastBlanks: Map<string, number[]>;
   calSel: string | null;
   wordId: string | null;
   words: { filter: Filter; term: string; limit: number };

@@ -6,6 +6,7 @@ import type { SetFiles } from "../data/setFiles.ts";
 import type { Store, Stored } from "../data/store.ts";
 import * as E from "../domain/engine.ts";
 import type { Track } from "../domain/engine.ts";
+import * as X from "../domain/exercises.ts";
 import * as F from "../domain/forms.ts";
 import * as SE from "../domain/sets.ts";
 import type { Problem } from "../domain/sets.ts";
@@ -128,10 +129,12 @@ export function createCatalog(c: {
   const wordOn = (w: Word): boolean => groupOn(w.set, w.group) && setOn(setById(w.set)!);
   const enabledSets = (): SetEntry[] => cat.sets.filter((x) => x.set && setOn(x));
   const groupOf = (w: Word): SetGroup | undefined => setById(w.set)?.set?.groups.find((g) => g.id === w.group);
-  // The path of a word in the engine (DESIGN 11.2): a word with `conj` is "forms" when some of its forms are
-  // irregular (they get the sittings), "formsRegular" when none is; every other word is "word".
+  // The path of a word in the engine: a sentence card (`pos` "sentence", DESIGN 15) is "sentence"; a word with
+  // `conj` is "forms" when some of its forms are irregular (they get the sittings), "formsRegular" when none is
+  // (DESIGN 11.2); every other word is "word". A sentence card has no conj (rebuild).
   const trackOf = (id: string): Track => {
     const w = byId.get(id);
+    if (w && X.isSentence(w)) return "sentence";
     return !F.isFormsWord(w) ? "word" : w.irr.length ? "forms" : "formsRegular";
   };
   // app.js's ruOf: the translation of a word's sentence, or null.
@@ -146,6 +149,8 @@ export function createCatalog(c: {
     const examples: Record<string, string[]> = {};
     const translations: Record<string, (string | null)[]> = {};
     for (const { uid, set, word: x } of SE.orderedWords(cat.sets.filter((e) => e.set).map((e) => e.set!))) {
+      // a sentence card ignores a, pl, fem, forms, conj and ex (DESIGN 15.1)
+      const card = X.isSentence(x);
       // app.js's keys in app.js's order (da1.byId shows the word as JSON)
       const w: Word = {
         id: uid,
@@ -153,14 +158,14 @@ export function createCatalog(c: {
         set: set.id,
         group: x.group,
         w: x.w,
-        a: x.a,
-        pl: x.pl,
-        fem: x.fem,
+        a: card ? [] : x.a,
+        pl: card ? null : x.pl,
+        fem: card ? null : x.fem,
         ru: x.ru,
         pos: x.pos,
         f: x.f ?? null,
-        forms: x.forms,
-        conj: x.conj ?? null,
+        forms: card ? [] : x.forms,
+        conj: card ? null : (x.conj ?? null),
         vc: null,
         irr: [],
       };
@@ -171,7 +176,7 @@ export function createCatalog(c: {
       byId.set(uid, w);
       if (!sameGloss.has(w.ru)) sameGloss.set(w.ru, []);
       sameGloss.get(w.ru)!.push(w);
-      if (x.ex.length) {
+      if (x.ex.length && !card) {
         examples[uid] = x.ex.map((e) => e[0]);
         if (x.ex.some((e) => e[1])) translations[uid] = x.ex.map((e) => e[1]);
       }
@@ -179,7 +184,7 @@ export function createCatalog(c: {
     cat.words = words;
     cat.examples = examples;
     cat.translations = translations;
-    cat.lookup = F.buildLookup(words);
+    cat.lookup = F.buildLookup(words.filter((w) => !X.isSentence(w))); // a sentence card is no tapped word's card
     computeOrder();
   }
 

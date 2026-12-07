@@ -46,6 +46,15 @@ test("toast texts as app.js writes them (toast)", () => {
     "der Tag: выучено, вернётся через 3 дня",
   );
   assert.equal(toastText({ code: "card.reset.toast", word: "der Tag", undo: "reset" }), "der Tag: снова новое");
+  // a sentence card is quoted
+  assert.equal(
+    toastText({ code: "known.toast", word: "Ich habe es eilig.", days: 3, undo: "known", sentence: true }),
+    "«Ich habe es eilig.»: выучено, вернётся через 3 дня",
+  );
+  assert.equal(
+    toastText({ code: "card.reset.toast", word: "Kommst Du mit?", undo: "reset", sentence: true }),
+    "«Kommst Du mit?»: снова новое",
+  );
   assert.equal(toastText({ code: "peek.none", word: "ging" }), t("peek.none", { word: "ging" }));
   assert.equal(toastText({ code: "set.import.sets", n: 2 }), t("set.import.sets", { n: 2 }));
   assert.equal(
@@ -58,6 +67,10 @@ test("toast texts as app.js writes them (toast)", () => {
   assert.equal(
     toastText({ code: "known.toast", word: "der Tag", days: 1, undo: "known" }),
     "der Tag: learned, back in 1 day",
+  );
+  assert.equal(
+    toastText({ code: "known.toast", word: "Kommst Du mit?", days: 1, undo: "known", sentence: true }),
+    "“Kommst Du mit?”: learned, back in 1 day",
   );
 });
 

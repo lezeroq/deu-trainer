@@ -4,13 +4,13 @@
 // one place for app.js's redraw: render() wrote the bars and the view anew, so nothing in them kept the focus.
 import type { RunView } from "../../app/run.ts";
 
-const TYPED = ["5", "5a", "ft", "fs"];
+const TYPED = ["5", "5a", "ft", "fs", "sg", "sh", "sw"];
 
 export function focusAnswer(view: RunView | null, root: ParentNode): void {
   const ex = view?.ex;
   // a drill's right answer keeps it too: the next exercise follows in a moment
   if (!ex || (view.fb && !view.fb.quiet) || !TYPED.includes(ex.screen)) return;
-  const fields = [...root.querySelectorAll<HTMLInputElement>("#view .gap-in, #answer")];
+  const fields = [...root.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("#view .gap-in, #answer")];
   (fields.find((f) => !f.value && !f.readOnly) || fields[0])?.focus({ preventScroll: true });
 }
 
