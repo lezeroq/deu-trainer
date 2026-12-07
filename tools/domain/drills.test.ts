@@ -120,6 +120,40 @@ test("drills, forms: every slot of a learned verb, regular ones too; an irregula
   assert.deepEqual(formsTopic().items([noun], { [noun.id]: learnedAs(3) }), []);
 });
 
+test("drills, forms: the Präteritum slots of a learned past card, its irregular ones three times (DESIGN 16.2)", () => {
+  const card = (id: string, pret: Record<string, string>) => ({
+    id: `kurs:${id}`,
+    w: pret.er!,
+    a: [],
+    pos: "past",
+    pret,
+  });
+  const words = [
+    card("kommen-past", { ich: "kam", du: "kamst", er: "kam", wir: "kamen", ihr: "kamt" }),
+    card("finden-past", { ich: "fand", du: "fandest", er: "fand", wir: "fanden", ihr: "fandet" }),
+    card("sein-past", { ich: "war", du: "warst", er: "war", wir: "waren", ihr: "wart" }),
+    // a stray conj on a past card is no present tense to drill
+    { ...card("machen-past", { ich: "machte", er: "machte" }), conj: { ich: "mache", du: "machst" } },
+  ];
+  const progress = {
+    "kurs:kommen-past": learnedAs(1),
+    "kurs:finden-past": learnedAs(4),
+    "kurs:sein-past": word(3), // on its first way through the levels: not learned
+    "kurs:machen-past": learnedAs(1),
+  };
+  const items = formsTopic().items(words, progress);
+  const of = (id: string) =>
+    Object.fromEntries(items.filter((it) => it.id === id).map((it) => [it.slot!, it.weight] as const));
+  assert.deepEqual(of("kurs:kommen-past"), { ich: 1, du: 1, er: 1, wir: 1, ihr: 1 });
+  assert.deepEqual(of("kurs:finden-past"), { ich: 1, du: 3, er: 1, wir: 1, ihr: 1 }, "fandest for fandst");
+  assert.deepEqual(of("kurs:machen-past"), { ich: 1, er: 1 }, "its Präteritum, not the stray conj");
+  assert.ok(!items.some((it) => it.id === "kurs:sein-past"));
+  for (const it of items) {
+    assert.equal(it.key, `${it.id}|${it.slot}`, "the key of DESIGN 12.4: no new stored shape");
+    assert.equal(formsTopic().exercise(it), "ft");
+  }
+});
+
 test("drills: a topic opens with DRILL_MIN items; the screen counts words and items last answered wrong", () => {
   const items = formsTopic().items(drillWords(), { "verben-test:sein": learnedAs(1) });
   const recs: Record<string, DrillRecord> = {

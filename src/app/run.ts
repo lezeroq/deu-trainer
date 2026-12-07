@@ -9,10 +9,10 @@ import * as X from "../domain/exercises.ts";
 import type { ExerciseId } from "../domain/exercises.ts";
 import * as ST from "../domain/stats.ts";
 import * as F from "../domain/forms.ts";
-import type { Article, DayStats } from "../domain/types.ts";
+import type { Article, DayStats, Slot } from "../domain/types.ts";
 import type { Sentence } from "./catalog.ts";
 import type { Ctx, Tab } from "./context.ts";
-import { buildExercise, prepSlot } from "./exercise.ts";
+import { buildExercise, PAST_LEVELS, prepSlot } from "./exercise.ts";
 import type { Exercise, SittingExercise } from "./exercise.ts";
 import { badgeOf, sheetOf } from "./feedback.ts";
 import type { Badge, Sheet } from "./feedback.ts";
@@ -51,8 +51,8 @@ export interface RunState {
 }
 
 // What ui shows of the run: the exercise, the sheet, the badge, whether "I know this" is offered, the level-0
-// card's sentence, the day's numbers over the run (runTop), the open translations, and the done screen when
-// nothing is left.
+// card's sentence (a past card's: a Präteritum one, and a Perfekt one in `cardPerf`), the day's numbers over the run
+// (runTop), the open translations, and the done screen when nothing is left.
 export interface RunView {
   mode: Mode;
   seq: number;
@@ -63,6 +63,7 @@ export interface RunView {
   badge: Badge | null;
   canKnow: boolean;
   card: Sentence | null;
+  cardPerf: Sentence | null;
   day: DayStats;
   hints: ReadonlySet<string>;
   relearned: number;
@@ -153,6 +154,7 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): RunInternal {
       badge: badgeOf(c, r),
       canKnow: canKnow(r),
       card: r.ex?.screen === "0" ? cardSentence(r.ex.id) : null,
+      cardPerf: r.ex?.screen === "0" ? cardSentence(r.ex.id, "perf") : null,
       day: { ...(S.days[c.today()] || ST.emptyDay()) },
       hints: new Set(state.hints),
       relearned: r.relearned,
@@ -160,18 +162,25 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): RunInternal {
     };
   });
 
-  // The sentence of the level-0 card (viewExercise): the first marked one, else the first one.
-  function cardSentence(id: string): Sentence | null {
+  // The sentence of the level-0 card (viewExercise): the first marked one, else the first one. A past card shows one
+  // of each tense (DESIGN 16.2): its first Präteritum sentence, its first Perfekt one with `tense` "perf".
+  function cardSentence(id: string, tense: F.Tense = "pret"): Sentence | null {
     const list = c.catalog.examples[id];
-    const text = X.cardSentence(list);
-    if (!text) return null;
-    const idx = list!.indexOf(text);
-    return { text, idx, ru: c.catalog.translation(id, idx) };
+    const word = c.catalog.word(id);
+    let idx: number;
+    if (F.isPast(word)) idx = F.pastCardSentences(list, word)[tense];
+    else {
+      const text = tense === "pret" ? X.cardSentence(list) : null;
+      idx = text ? list!.indexOf(text) : -1;
+    }
+    return idx < 0 ? null : { text: list![idx]!, idx, ru: c.catalog.translation(id, idx) };
   }
+  // what is spoken of a word: with its article, a past card's two forms (DESIGN 16.4)
+  const spoken = (ex: Exercise): string => F.headOf(ex.word, ", ");
 
   function autoPlay(): void {
     const ex = state.run?.ex;
-    if (S.settings.autoplay && ex && ex.screen === "0") deps.speech.speak(X.withArticle(ex.word));
+    if (S.settings.autoplay && ex && ex.screen === "0") deps.speech.speak(spoken(ex));
   }
 
   function startRun(mode: Mode): void {
@@ -231,7 +240,7 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): RunInternal {
     }
     r.fb = { correct, res, given: extra.given ?? null, unknown: !!extra.unknown, wrongForm: !!extra.wrongForm };
     if (correct && extra.typos?.length) r.fb.typos = extra.typos;
-    if (S.settings.autoplay) deps.speech.speak(X.withArticle(ex.word));
+    if (S.settings.autoplay) deps.speech.speak(spoken(ex));
   }
 
   // One answered question of a sitting: it counts as an exercise at once. Right: the next slot; wrong: the right
@@ -328,7 +337,7 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): RunInternal {
       unknown: !!extra.unknown,
       wrongForm: !!extra.wrongForm,
     };
-    if (S.settings.autoplay) deps.speech.speak(isSitting(ex) ? ex.target : X.withArticle(ex.word));
+    if (S.settings.autoplay) deps.speech.speak(isSitting(ex) ? ex.target : spoken(ex));
     if (correct)
       drillTimer = deps.timers.after(DRILL_PAUSE, () => {
         if (state.run === r && r.fb?.quiet) next();
@@ -355,8 +364,10 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): RunInternal {
   }
 
   // The typed word (5a) or the word in the gap (5): the article first, then not empty; a form or a synonym, and
-  // on level 5 another word of the sets that fits, get one more try.
+  // on level 5 another word of the sets that fits, get one more try. A past card's levels 3 and 4 (pt, pf: drawn
+  // as 5a) go to submitPast.
   function submitTyped(ex: Of<"5" | "5a">, typed: string): string | null {
+    if (PAST_LEVELS[ex.level]) return submitPast(ex, typed);
     if (ex.askArticle && !ex.article) {
       ex.note = "ex.pickArticle";
       return typed;
@@ -388,13 +399,34 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): RunInternal {
     return null;
   }
 
+  // A past card's form of er typed (DESIGN 16.2, levels 3 and 4): judged as typed answers are (case, ä/ae, ß/ss);
+  // the Perfekt wants the helper and the participle, and a wrong helper is wrong. Another form of the card is wrong,
+  // with a note, as in the forms typing; empty gets a note.
+  function submitPast(ex: Of<"5" | "5a">, typed: string): string | null {
+    const v = F.judgeForm(typed, [ex.target], c.catalog.verbForms(ex.word));
+    if (v === "empty") {
+      ex.note = "ex.empty";
+      return typed;
+    }
+    ex.typed = typed;
+    finish(v === "ok", { given: typed.trim(), wrongForm: v === "form" });
+    return null;
+  }
+
+  // The right spellings of a slot's form: a past card's Präteritum of du after s/ß/z either way (hießest, hießt;
+  // DESIGN 16.3), any other form as it is.
+  const spellings = (ex: Exercise, slot: Slot, target: string): string[] =>
+    F.isPast(ex.word) ? F.pretVariants(ex.word, slot) : [target];
+
   // A typed form in a sitting (step 7). Another form of the verb is wrong, with a note (DESIGN 11.2).
   function submitSlot(ex: Of<"ft">, typed: string): string | null {
     if (ex.sit.shown) {
       sitNext();
       return null;
     }
-    const v = X.judge(typed, { target: ex.target, word: ex.word, forms: c.catalog.verbForms(ex.word) });
+    const v = F.isPast(ex.word)
+      ? F.judgeForm(typed, spellings(ex, ex.slot, ex.target), c.catalog.verbForms(ex.word))
+      : X.judge(typed, { target: ex.target, word: ex.word, forms: c.catalog.verbForms(ex.word) });
     if (v === "empty") {
       ex.note = "ex.empty";
       return typed;
@@ -423,7 +455,10 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): RunInternal {
         forms: two ? catalog.verbParts(ex.word) : catalog.verbForms(ex.word),
       }),
     );
-    const correct = verdicts.every((v) => v === "ok");
+    // a past card's Präteritum in either spelling (hießt for hießest), the gaps read together
+    const correct =
+      verdicts.every((v) => v === "ok") ||
+      (ex.tense === "pret" && spellings(ex, ex.slot, ex.target).some((f) => X.same(values.join(" "), f)));
     // The gap may fit another verb: what was typed (the pair together) is no form of this verb but a word of the
     // sets. The first time that is no mistake: a note, the translation, one more try (DESIGN 11.2).
     const ofThisVerb = verdicts.some((v) => v === "ok" || v === "form");

@@ -11,7 +11,7 @@
   import { t } from "../i18n.svelte.ts";
   import Example from "../parts/Example.svelte";
   import SlotPrompt from "../parts/SlotPrompt.svelte";
-  import { gapLabel, noteText } from "../text.ts";
+  import { gapLabel, infinitiveOf, noteText } from "../text.ts";
 
   interface Props {
     view: RunView;
@@ -89,7 +89,7 @@
         hints={view.hints}
         {knows}
         {gap}
-        forms={{ stage: view.ex.hintStage, infinitive: view.ex.word.w }}
+        forms={{ stage: view.ex.hintStage, infinitive: infinitiveOf(view.ex.word) }}
       />{:else}<SlotPrompt {view} />{@render field(0)}{/if}
     {#if view.ex.note}<p class="fb-note warn" role="status">{noteText(view.ex.note)}</p>{/if}
     <div class="row-btns typed-btns">

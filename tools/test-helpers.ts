@@ -52,6 +52,12 @@ export interface SetFileJson {
     ex?: [string, (string | null)?][];
     f?: number;
     conj?: Conj;
+    // a past card's (DESIGN 16.1)
+    of?: string;
+    pret?: Conj;
+    aux?: string;
+    pp?: string;
+    wrong?: { pret: string[]; perf: string[] };
   }[];
 }
 
@@ -72,6 +78,7 @@ interface Fixtures {
   "sample-set.json": SetFileJson;
   "forms-set.json": FormsSetJson;
   "sentence-set.json": SetFileJson;
+  "past-set.json": SetFileJson;
 }
 
 export const readFixture = <N extends keyof Fixtures>(name: N): Fixtures[N] =>
@@ -82,6 +89,9 @@ export const sample = (): SetFileJson => readFixture("sample-set.json");
 export const formsSet = (): FormsSetJson => readFixture("forms-set.json");
 // Sentence cards (tools/fixtures/sentence-set.json): three in its first group, one in its second.
 export const sentenceSet = (): SetFileJson => readFixture("sentence-set.json");
+// Past cards (tools/fixtures/past-set.json): four verbs in its first group, their past cards in its second; kommen,
+// buchstabieren and heißen regular, finden with an irregular du (fandest for fandst).
+export const pastSet = (): SetFileJson => readFixture("past-set.json");
 
 // A learner's backup (tools/fixtures/backup-v2.json) that imports with every state unchanged.
 export const learnerBackup = (): Backup => readFixture("backup-v2.json");

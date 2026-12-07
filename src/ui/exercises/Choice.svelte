@@ -1,11 +1,14 @@
 <script lang="ts">
   // Level 1 (app.js's viewExercise, "1"): the gloss and two words to choose from; once answered the right one is
-  // green, a wrong pick red, the other dimmed.
+  // green, a wrong pick red, the other dimmed. A past card's levels 1 and 2 (pc, pp) ask "kommen → Präteritum" in
+  // place of the gloss (DESIGN 16.2).
+  import { PAST_LEVELS } from "../../app/exercise.ts";
   import type { RunView } from "../../app/run.ts";
   import { dropFocus } from "../actions/focus.ts";
   import { useUi } from "../context.ts";
   import { t } from "../i18n.svelte.ts";
   import { glossClass, lenClass } from "../layout.ts";
+  import { pastPrompt } from "../text.ts";
 
   interface Props {
     view: RunView;
@@ -29,8 +32,13 @@
   }
 </script>
 
-{#if view.ex?.screen === "1"}<p class="ex-title">{t("ex.choose")}</p>
-  <p class="gloss{glossClass(view.ex.word.ru)}">{view.ex.word.ru}</p>
+{#if view.ex?.screen === "1"}{#if PAST_LEVELS[view.ex.level]}<p class="ex-title">{t("ex.forms.choose")}</p>
+    <p class="gloss past-q" lang="de">{pastPrompt(view.ex.word, PAST_LEVELS[view.ex.level]!)}</p>{:else}<p
+      class="ex-title"
+    >
+      {t("ex.choose")}
+    </p>
+    <p class="gloss{glossClass(view.ex.word.ru)}">{view.ex.word.ru}</p>{/if}
   <div class="choices">
     {#each view.ex.options as o, i (i)}<button
         type="button"

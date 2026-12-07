@@ -1,0 +1,129 @@
+{
+  "format": 1,
+  "id": "vergangenheit-test",
+  "title": { "ru": "Прошедшее (тест)", "en": "Past (test)" },
+  "groups": [
+    { "id": "verben-1", "title": "Verben 1", "order": 1 },
+    { "id": "vergangenheit-1", "title": { "ru": "Прошедшее время 1", "en": "Past tense 1" }, "order": 2 }
+  ],
+  "words": [
+    {
+      "id": "kommen",
+      "group": "verben-1",
+      "w": "kommen",
+      "ru": "приходить / приезжать",
+      "pos": "verb",
+      "conj": { "ich": "komme", "du": "kommst", "er": "kommt", "wir": "kommen", "ihr": "kommt" },
+      "ex": [["Er [[kommt]] heute spät nach Hause.", "Он сегодня поздно придёт домой."]]
+    },
+    {
+      "id": "buchstabieren",
+      "group": "verben-1",
+      "w": "buchstabieren",
+      "ru": "произносить по буквам",
+      "pos": "verb",
+      "conj": {
+        "ich": "buchstabiere",
+        "du": "buchstabierst",
+        "er": "buchstabiert",
+        "wir": "buchstabieren",
+        "ihr": "buchstabiert"
+      },
+      "ex": [["Ich [[buchstabiere]] meinen Namen.", "Я произношу своё имя по буквам."]]
+    },
+    {
+      "id": "finden",
+      "group": "verben-1",
+      "w": "finden",
+      "ru": "находить",
+      "pos": "verb",
+      "conj": { "ich": "finde", "du": "findest", "er": "findet", "wir": "finden", "ihr": "findet" },
+      "ex": [["Ich [[finde]] meinen Schlüssel nicht.", "Я не могу найти свой ключ."]]
+    },
+    {
+      "id": "heissen",
+      "group": "verben-1",
+      "w": "heißen",
+      "ru": "называться, звать",
+      "pos": "verb",
+      "conj": { "ich": "heiße", "du": "heißt", "er": "heißt", "wir": "heißen", "ihr": "heißt" },
+      "ex": [["Ich [[heiße]] Anna.", "Меня зовут Анна."]]
+    },
+    {
+      "id": "kommen-past",
+      "group": "vergangenheit-1",
+      "w": "kam",
+      "ru": "пришёл, приехал",
+      "pos": "past",
+      "of": "kommen",
+      "pret": { "ich": "kam", "du": "kamst", "er": "kam", "wir": "kamen", "ihr": "kamt" },
+      "aux": "sein",
+      "pp": "gekommen",
+      "wrong": { "pret": ["kommte", "kamm"], "perf": ["hat gekommen", "ist gekommt"] },
+      "ex": [
+        ["Er [[kam]] gestern spät nach Hause.", "Он вчера поздно пришёл домой."],
+        ["Wir [[sind]] mit dem Zug [[gekommen]].", "Мы приехали на поезде."],
+        ["[[Bist]] du gestern [[gekommen]]?", "Ты вчера приходил?"],
+        ["Du [[kamst]] immer zu spät.", "Ты всегда приходил слишком поздно."],
+        ["Ihr [[seid]] zu spät [[gekommen]].", "Вы пришли слишком поздно."]
+      ]
+    },
+    {
+      "id": "buchstabieren-past",
+      "group": "vergangenheit-1",
+      "w": "buchstabierte",
+      "ru": "произнёс по буквам",
+      "pos": "past",
+      "of": "buchstabieren",
+      "pret": {
+        "ich": "buchstabierte",
+        "du": "buchstabiertest",
+        "er": "buchstabierte",
+        "wir": "buchstabierten",
+        "ihr": "buchstabiertet"
+      },
+      "aux": "haben",
+      "pp": "buchstabiert",
+      "wrong": { "pret": ["buchstabierete", "buchstabiert"], "perf": ["ist buchstabiert", "hat gebuchstabiert"] },
+      "ex": [
+        ["Sie [[buchstabierte]] ihren Namen langsam.", "Она медленно произнесла своё имя по буквам."],
+        ["Ich [[habe]] meinen Namen [[buchstabiert]].", "Я произнёс своё имя по буквам."],
+        ["Wir [[buchstabierten]] das Wort zusammen.", "Мы вместе произнесли слово по буквам."],
+        ["[[Hast]] du die Adresse [[buchstabiert]]?", "Ты произнёс адрес по буквам?"]
+      ]
+    },
+    {
+      "id": "finden-past",
+      "group": "vergangenheit-1",
+      "w": "fand",
+      "ru": "нашёл",
+      "pos": "past",
+      "of": "finden",
+      "pret": { "ich": "fand", "du": "fandest", "er": "fand", "wir": "fanden", "ihr": "fandet" },
+      "aux": "haben",
+      "pp": "gefunden",
+      "wrong": { "pret": ["findete", "fund"], "perf": ["ist gefunden", "hat gefindet"] },
+      "ex": [
+        ["Ich [[fand]] den Brief, als ich nach Hause kam.", "Я нашёл письмо, когда пришёл домой."],
+        ["Er [[hat]] eine Wohnung [[gefunden]].", "Он нашёл квартиру."],
+        ["[[Fandest]] du das Buch gut?", "Тебе понравилась книга?"]
+      ]
+    },
+    {
+      "id": "heissen-past",
+      "group": "vergangenheit-1",
+      "w": "hieß",
+      "ru": "назывался, звали",
+      "pos": "past",
+      "of": "heissen",
+      "pret": { "ich": "hieß", "du": "hießest", "er": "hieß", "wir": "hießen", "ihr": "hießt" },
+      "aux": "haben",
+      "pp": "geheißen",
+      "wrong": { "pret": ["heißte"], "perf": ["ist geheißen"] },
+      "ex": [
+        ["Das Dorf [[hieß]] früher anders.", "Раньше деревня называлась иначе."],
+        ["Wie [[hießest]] du als Kind?", "Как тебя звали в детстве?"]
+      ]
+    }
+  ]
+}

@@ -2,15 +2,26 @@
 // the regular pattern and what differs from it (the table of forms), the slot of an example sentence, the
 // options of the forms choice, which sentence step 7 shows, and the lookup of a word tapped in an example.
 // Pure: no DOM, no storage; randomness comes from the `rng` passed in.
-import { parseSentence, same } from "./exercises.ts";
-import type { SentencePart } from "./exercises.ts";
-import type { Conj, Rng, Slot, VowelChange } from "./types.ts";
+import { norm, parseSentence, same, withArticle } from "./exercises.ts";
+import type { SentencePart, Verdict, WordShape } from "./exercises.ts";
+import type { Aux, Conj, PastWrong, Rng, Slot, VowelChange } from "./types.ts";
 
 export type { Conj, Slot } from "./types.ts";
 
 // What the functions of a verb read of a word: the app's Word, a set's word (`conj` absent on a word without
-// forms), or the rows of the tools.
-export type VerbShape = { w: string; conj?: Conj | null };
+// forms), or the rows of the tools. A past card (DESIGN 16) is read by `pos` and `pret` (PastShape).
+export type VerbShape = { w: string; conj?: Conj | null; pos?: string | null; pret?: Conj | null };
+// What the functions of a past card read of a word (DESIGN 16.1): `pos` "past", the Präteritum by slot, the
+// helper of the Perfekt and the Partizip II, as the set check keeps them.
+export type PastShape = {
+  w: string;
+  pos?: string | null;
+  pret?: Conj | null;
+  aux?: string | null;
+  pp?: string | null;
+};
+// The two tenses of a past card: Präteritum and Perfekt.
+export type Tense = "pret" | "perf";
 // A part of a form in the table of forms (formParts).
 export type FormPart = { t: string; k?: "irr" | "end"; m?: undefined } | { t: string; k: "miss"; m: string };
 // The regular present tense of an infinitive (regularForms).
@@ -39,6 +50,8 @@ export type LookupShape = {
   conj?: Conj | null;
   pl?: string | null;
   pos?: string | null;
+  pret?: Conj | null;
+  pp?: string | null;
 };
 
 export const SLOTS: Slot[] = ["ich", "du", "er", "wir", "ihr"];
@@ -305,9 +318,236 @@ export function vowelChange(word: VerbShape | null | undefined): VowelChange | n
 }
 
 // The persons asked on levels 1a and 4a (DESIGN 11.2): the drill of a vowel-change verb, else every irregular
-// person. [] for a regular verb (it skips those levels).
+// person. [] for a regular verb (it skips those levels). A past card's are its irregular Präteritum slots (16.2).
 export const drillSlots = (word: VerbShape | null | undefined): Slot[] =>
-  vowelChange(word)?.drill ?? irregularSlots(word);
+  isPast(word) ? pretIrregularSlots(word) : (vowelChange(word)?.drill ?? irregularSlots(word));
+
+/* ---------------- past cards (DESIGN 16) ---------------- */
+
+// A past card: a word with `pos` "past" (DESIGN 16.1: nothing else decides it).
+export const isPast = <T extends { pos?: string | null }>(w: T | null | undefined): w is T & { pos: "past" } =>
+  !!w && w.pos === "past";
+
+// The helpers of the Perfekt, the present by slot.
+export const AUX: Record<Aux, Record<Slot, string>> = {
+  haben: { ich: "habe", du: "hast", er: "hat", wir: "haben", ihr: "habt" },
+  sein: { ich: "bin", du: "bist", er: "ist", wir: "sind", ihr: "seid" },
+};
+export const isAux = (v: unknown): v is Aux => v === "haben" || v === "sein";
+
+// The Perfekt of a slot: the present of the helper plus the Partizip II (`ist gekommen`); "" for another helper or a
+// blank participle.
+export const perfektOf = (aux: string, pp: string, slot: Slot): string =>
+  isAux(aux) && pp.trim() ? `${AUX[aux][slot]} ${pp.trim()}` : "";
+
+// A form split into its verb part and a separable prefix (the last word after a space): "kam an" -> kam, an.
+const splitPrefix = (form: string): { core: string; prefix: string } => {
+  const t = form.trim().replace(/\s+/g, " ");
+  const i = t.lastIndexOf(" ");
+  return i < 0 ? { core: t, prefix: "" } : { core: t.slice(0, i), prefix: t.slice(i + 1) };
+};
+
+// The regular Präteritum endings after the er form (DESIGN 16.3): a weak verb (`er` ends in -te) adds st, n, t; a
+// strong one st, en, t, with -est after s/ß/z (du hießest), -et after t/d (ihr fandet) and -n for wir after an -e
+// (wurden, schrien). ich and er add nothing.
+function pretEndings(core: string): Record<Slot, string> {
+  if (core.endsWith("te")) return { ich: "", du: "st", er: "", wir: "n", ihr: "t" };
+  return {
+    ich: "",
+    du: /[sßz]$/.test(core) ? "est" : "st",
+    er: "",
+    wir: core.endsWith("e") ? "n" : "en",
+    ihr: /[td]$/.test(core) ? "et" : "t",
+  };
+}
+
+// The regular Präteritum of every slot from the er form (DESIGN 16.3); a separable prefix stays last (kamst an).
+export function regularPret(er: string): Record<Slot, string> {
+  const { core, prefix } = splitPrefix(er);
+  const endings = pretEndings(core);
+  const out = {} as Record<Slot, string>;
+  for (const s of SLOTS) out[s] = prefix ? `${core}${endings[s]} ${prefix}` : core + endings[s];
+  return out;
+}
+
+// The regular du form without the -e- after s/ß/z (hießt), which is accepted as well (DESIGN 16.3); null when the
+// verb has no such second form.
+function pretShortDu(er: string): string | null {
+  const { core, prefix } = splitPrefix(er);
+  if (pretEndings(core).du !== "est") return null;
+  return prefix ? `${core}t ${prefix}` : `${core}t`;
+}
+
+// The Präteritum and Perfekt of a past card by slot (the slots of `pret`); the Perfekt is derived, never stored.
+export function pastForms(word: PastShape): { pret: Conj; perf: Conj } {
+  const pret: Conj = {};
+  const perf: Conj = {};
+  for (const s of conjSlots(word.pret)) {
+    pret[s] = word.pret![s]!;
+    const p = perfektOf(word.aux || "", word.pp || "", s);
+    if (p) perf[s] = p;
+  }
+  return { pret, perf };
+}
+
+// Is `form` the regular Präteritum of `slot` after the er form `er` (DESIGN 16.3; du hießest and hießt both)?
+const pretRegular = (er: string, slot: Slot, form: string): boolean =>
+  !!er && (same(form, regularPret(er)[slot]) || (slot === "du" && same(form, pretShortDu(er))));
+
+// The spellings of a slot's Präteritum that are right: the form as written, and for a regular du after s/ß/z the
+// other of hießest and hießt.
+export function pretVariants(word: PastShape, slot: Slot): string[] {
+  const form = word.pret?.[slot];
+  if (!form) return [];
+  const er = word.pret?.er || "";
+  const short = pretShortDu(er);
+  if (slot !== "du" || short === null || !pretRegular(er, slot, form)) return [form];
+  return [form, same(form, short) ? regularPret(er).du : short];
+}
+
+// The head line of a past card (DESIGN 16.4): the Präteritum and the Perfekt of er, "kam · ist gekommen".
+export const pastHead = (word: PastShape, sep = " · "): string =>
+  [word.pret?.er || word.w, perfektOf(word.aux || "", word.pp || "", "er")].filter(Boolean).join(sep);
+
+// What the head line of a word shows: a past card's two forms (pastHead), any other word with its article. `sep`
+// parts a past card's two forms (", " where they are spoken).
+export const headOf = (word: WordShape & PastShape, sep = " · "): string =>
+  isPast(word) ? pastHead(word, sep) : withArticle(word);
+
+// The right answer of a past card's levels 1–4 (DESIGN 16.2): the Präteritum of er, or the Perfekt of er.
+export const pastRight = (word: PastShape, tense: Tense): string =>
+  tense === "pret" ? word.pret?.er || word.w : perfektOf(word.aux || "", word.pp || "", "er");
+
+// Levels 1 and 2 of a past card (DESIGN 16.2): the right form of er (pastRight) and one of `wrong` of the tense,
+// shuffled; `right` the index of the right one.
+export function pastChoice(
+  word: PastShape & { wrong?: PastWrong | null },
+  tense: Tense,
+  rng: Rng,
+): { options: string[]; right: number } {
+  const right = pastRight(word, tense);
+  const wrong = (word.wrong?.[tense] || []).filter((o) => !same(o, right));
+  const options = wrong.length ? [right, wrong[Math.floor(rng() * wrong.length)]!] : [right];
+  const shuffled = shuffle(options, rng);
+  return { options: shuffled, right: shuffled.indexOf(right) };
+}
+
+// Every form of a past card (DESIGN 16.1): its Präteritum with both spellings of a du after s/ß/z, its Perfekt and
+// the participle alone. What a typed answer may be mistaken for ("right word, wrong form").
+export function pastWordForms(word: PastShape): string[] {
+  const out: string[] = [];
+  const add = (f: string | null | undefined): void => {
+    if (f && !out.some((x) => same(x, f))) out.push(f);
+  };
+  const { pret, perf } = pastForms(word);
+  for (const s of conjSlots(pret)) pretVariants(word, s).forEach(add);
+  for (const s of conjSlots(perf)) add(perf[s]);
+  add(word.pp?.trim());
+  return out;
+}
+
+// A typed form judged against its right spellings (`right`: a Präteritum's variants, pretVariants), as typed answers
+// are (case, ä/ae, ß/ss): "ok", "form" (another of `forms`, the word's forms), "wrong" or "empty".
+export function judgeForm(
+  typed: string | null | undefined,
+  right: readonly string[],
+  forms: readonly string[],
+): Verdict {
+  if (!norm(typed)) return "empty";
+  if (right.some((r) => same(typed, r))) return "ok";
+  return forms.some((f) => same(typed, f)) ? "form" : "wrong";
+}
+
+// The first Präteritum and the first Perfekt sentence of a past card (DESIGN 16.2: its card shows one of each), as
+// indexes of `sentences`; -1 for a tense without one.
+export function pastCardSentences(
+  sentences: readonly string[] | null | undefined,
+  word: PastShape,
+): Record<Tense, number> {
+  const out: Record<Tense, number> = { pret: -1, perf: -1 };
+  (sentences || []).forEach((s, i) => {
+    const marks = marksOf(s);
+    const key = marks.length && marks.length <= 2 ? pastSlotOf(marks.join(" "), word) : null;
+    if (key && out[key.tense] < 0) out[key.tense] = i;
+  });
+  return out;
+}
+
+// The table of a past card's Präteritum (DESIGN 16.3), as formsTable's for the present: a regular form split into
+// its stem (the er form) and its ending, an irregular one marked where it differs from the regular pattern. The
+// du form is shown as written (hießest or hießt), both regular.
+export function pretTable(word: PastShape): { rows: FormsRow[]; regular: boolean; plain: boolean } {
+  const pret = word.pret || {};
+  const er = pret.er || "";
+  const regular = regularPret(er);
+  const { core } = splitPrefix(er);
+  const rows = conjSlots(pret).map((slot) => {
+    const form = pret[slot]!;
+    const real = splitPrefix(form);
+    const tail = real.prefix ? [{ t: " " + real.prefix }] : [];
+    const ok = pretRegular(er, slot, form);
+    let parts: FormPart[];
+    if (ok && real.core.startsWith(core)) {
+      const ending = real.core.slice(core.length);
+      parts = [{ t: core }, ...(ending ? [{ t: ending, k: "end" as const }] : [])];
+    } else parts = diff(real.core, splitPrefix(regular[slot]).core).parts;
+    return { slot, label: SLOT_LABEL[slot], form, parts: merge([...parts, ...tail]), irregular: !ok };
+  });
+  return { rows, regular: rows.every((r) => !r.irregular), plain: rows.every((r) => r.irregular) };
+}
+
+// The irregular Präteritum slots of a past card: those whose form differs from the regular pattern (DESIGN 16.3;
+// they get the sittings of 16.2). [] for a card without one, or for a word that is no past card.
+export const pretIrregularSlots = (word: PastShape | null | undefined): Slot[] =>
+  isPast(word) && word.pret?.er
+    ? pretTable(word)
+        .rows.filter((r) => r.irregular)
+        .map((r) => r.slot)
+    : [];
+
+// The forms of a past card by key, in the order step 7 walks them (pickPastSentence): Präteritum and Perfekt take
+// turns while the person moves on, so any run of right answers alternates the tenses and walks the persons.
+export type PastKey = `${Tense} ${Slot}`;
+export const PAST_KEYS: PastKey[] = [
+  "pret ich",
+  "perf du",
+  "pret er",
+  "perf wir",
+  "pret ihr",
+  "perf ich",
+  "pret du",
+  "perf er",
+  "pret wir",
+  "perf ihr",
+];
+const keyOf = (k: PastKey): { tense: Tense; slot: Slot } => {
+  const [tense, slot] = k.split(" ") as [Tense, Slot];
+  return { tense, slot };
+};
+function pastTable(word: PastShape | null | undefined): Keyed<PastKey> {
+  const forms: Partial<Record<PastKey, string>> = {};
+  if (isPast(word)) {
+    const { pret, perf } = pastForms(word);
+    for (const s of SLOTS) {
+      if (pret[s]) forms[`pret ${s}`] = pret[s];
+      if (perf[s]) forms[`perf ${s}`] = perf[s];
+    }
+  }
+  return { keys: PAST_KEYS, forms };
+}
+
+// The tense and slot whose form the marks of a sentence spell, joined by a space (`kam`, `Bist gekommen`), in any
+// case; a form two slots share (kam: ich, er) gives the first. null when they spell none (DESIGN 16.1).
+export function pastSlotOf(marks: string, word: PastShape | null | undefined): { tense: Tense; slot: Slot } | null {
+  if (!isPast(word)) return null;
+  const { pret, perf } = pastForms(word);
+  for (const [tense, table] of [
+    ["pret", pret],
+    ["perf", perf],
+  ] as const)
+    for (const s of conjSlots(table)) if (same(marks, table[s])) return { tense, slot: s };
+  return null;
+}
 
 /* ---------------- the forms choice ---------------- */
 
@@ -336,6 +576,18 @@ export function formOptions(word: { w: string; conj: Conj; forms?: readonly stri
   return shuffle(out, rng);
 }
 
+// Options of a past card's forms choice (DESIGN 16.2, level 1a): the distinct Präteritum forms, shuffled; at least
+// MIN_OPTIONS, filled up with the wrong options of its Präteritum. Never the regular form of an irregular slot: that
+// may be right German too (du fandst for fandest).
+export function pastFormOptions(word: PastShape & { wrong?: PastWrong | null }, rng: Rng): string[] {
+  const out = distinctForms(word.pret);
+  for (const f of word.wrong?.pret || []) {
+    if (out.length >= MIN_OPTIONS) break;
+    if (!out.some((x) => same(x, f))) out.push(f);
+  }
+  return shuffle(out, rng);
+}
+
 /* ---------------- example sentences of a forms word ---------------- */
 
 export const marksOf = (sentence: string): string[] =>
@@ -343,14 +595,26 @@ export const marksOf = (sentence: string): string[] =>
     .filter((p): p is Extract<SentencePart, { mark: string }> => p.mark !== undefined)
     .map((p) => p.mark);
 
-// The slots whose form the marks of a sentence spell (joined by a space); [] when none (an infinitive after a
-// modal verb, say): such a sentence is only shown, never asked.
-export function exampleSlots(sentence: string, conj: Conj | null | undefined): Slot[] {
+// A table of forms by key, with the keys in the order step 7 walks them: a verb's present by slot (SLOTS), or a
+// past card's Präteritum and Perfekt by tense and slot (PAST_KEYS).
+type Keyed<K extends string> = { keys: readonly K[]; forms: Partial<Record<K, string>> };
+const keysIn = <K extends string>(t: Keyed<K>): K[] =>
+  t.keys.filter((k) => typeof t.forms[k] === "string" && t.forms[k]);
+const present = (conj: Conj | null | undefined): Keyed<Slot> => ({ keys: SLOTS, forms: conj || {} });
+
+// The keys whose form the marks of a sentence spell (joined by a space), any case; [] when none or more than two
+// marks.
+function keyedSlots<K extends string>(sentence: string, t: Keyed<K>): K[] {
   const marks = marksOf(sentence);
   if (!marks.length || marks.length > 2) return [];
   const text = marks.join(" ");
-  return conjSlots(conj).filter((s) => same(text, conj![s]));
+  return keysIn(t).filter((k) => same(text, t.forms[k]));
 }
+
+// The slots whose form the marks of a sentence spell (joined by a space); [] when none (an infinitive after a
+// modal verb, say): such a sentence is only shown, never asked.
+export const exampleSlots = (sentence: string, conj: Conj | null | undefined): Slot[] =>
+  keyedSlots(sentence, present(conj));
 
 // A small stable number for a text (FNV-1a), so the rotation of a word does not start with "ich" every time.
 export function hashSeed(text: string): number {
@@ -374,48 +638,53 @@ function seeded(seed: number): Rng {
   };
 }
 
-// The sentences step 7 can ask, by slot: { slots: [slot, ...] (those with a sentence, rotated by the seed),
-// bySlot: { slot: [sentence index, ...] (in an order shuffled by the seed) } }. A sentence whose form two slots
-// share (steht: er, ihr) goes to the one with fewer sentences, so every slot that has a sentence keeps one.
-export function formSentences(
+// The sentences step 7 can ask, by key (keyedSlots): { slots: [key, ...] (those with a sentence, rotated by the
+// seed), bySlot: { key: [sentence index, ...] (in an order shuffled by the seed) } }. A sentence whose form two
+// keys share (steht: er, ihr) goes to the one with fewer sentences, so every key that has a sentence keeps one.
+function keyedSentences<K extends string>(
   sentences: readonly string[] | null | undefined,
-  conj: Conj | null | undefined,
-  seed = 0,
-): { slots: Slot[]; bySlot: Partial<Record<Slot, number[]>> } {
+  t: Keyed<K>,
+  seed: number,
+): { slots: K[]; bySlot: Partial<Record<K, number[]>> } {
   const rng = seeded(seed);
-  const found = (sentences || []).map((s, i) => ({ i, slots: exampleSlots(s, conj) })).filter((x) => x.slots.length);
-  // only the slots of `conj` are keys, and only they are read below
-  const bySlot = Object.fromEntries(conjSlots(conj).map((s) => [s, [] as number[]])) as Record<Slot, number[]>;
+  const found = (sentences || []).map((s, i) => ({ i, slots: keyedSlots(s, t) })).filter((x) => x.slots.length);
+  // only the keys of the table are keys here, and only they are read below
+  const bySlot = Object.fromEntries(keysIn(t).map((s) => [s, [] as number[]])) as Record<K, number[]>;
   for (const x of found) if (x.slots.length === 1) bySlot[x.slots[0]!].push(x.i);
   for (const x of found)
     if (x.slots.length > 1) {
       const to = x.slots.reduce((a, b) => (bySlot[b].length < bySlot[a].length ? b : a));
       bySlot[to].push(x.i);
     }
-  const order = conjSlots(conj).filter((s) => bySlot[s].length);
+  const order = keysIn(t).filter((s) => bySlot[s].length);
   const k = order.length ? seed % order.length : 0;
   const slots = order.slice(k).concat(order.slice(0, k));
   for (const s of slots) bySlot[s] = shuffle(bySlot[s], rng);
   return { slots, bySlot };
 }
 
-// Which sentence step 7 shows. `right` counts the word's right answers (it grows by one with every right
-// answer), `mistakes` its wrong answers at the step. The slot moves on with every right answer, so any run of
-// as many right answers as there are slots covers each of them (the reviews of a verb walk through its persons); a
-// wrong answer asks the same slot again with the next sentence of it. Within a slot the sentences come round
-// in turn, so none repeats before all were used. `avoid`: the sentence shown last (never twice in a row if
-// there is another). Returns { idx, slot } or null when no sentence spells a slot's form.
-export function pickFormSentence(
+// The sentences step 7 can ask of a verb, by slot (keyedSentences over its present).
+export const formSentences = (
   sentences: readonly string[] | null | undefined,
   conj: Conj | null | undefined,
-  {
-    right = 0,
-    mistakes = 0,
-    seed = 0,
-    avoid = -1,
-  }: { right?: number; mistakes?: number; seed?: number; avoid?: number } = {},
-): { idx: number; slot: Slot } | null {
-  const { slots, bySlot } = formSentences(sentences, conj, seed);
+  seed = 0,
+): { slots: Slot[]; bySlot: Partial<Record<Slot, number[]>> } => keyedSentences(sentences, present(conj), seed);
+
+// What step 7 is told of the word's answers so far (pickFormSentence).
+export type PickOptions = { right?: number; mistakes?: number; seed?: number; avoid?: number };
+
+// Which sentence step 7 shows. `right` counts the word's right answers (it grows by one with every right
+// answer), `mistakes` its wrong answers at the step. The key moves on with every right answer, so any run of
+// as many right answers as there are keys covers each of them (the reviews of a verb walk through its persons); a
+// wrong answer asks the same key again with the next sentence of it. Within a key the sentences come round
+// in turn, so none repeats before all were used. `avoid`: the sentence shown last (never twice in a row if
+// there is another). Returns { idx, slot } (slot: the key) or null when no sentence spells a key's form.
+function pickKeyed<K extends string>(
+  sentences: readonly string[] | null | undefined,
+  t: Keyed<K>,
+  { right = 0, mistakes = 0, seed = 0, avoid = -1 }: PickOptions,
+): { idx: number; slot: K } | null {
+  const { slots, bySlot } = keyedSentences(sentences, t, seed);
   if (!slots.length) return null;
   const c = Math.max(0, right);
   let slot = slots[c % slots.length]!;
@@ -430,6 +699,25 @@ export function pickFormSentence(
     }
   }
   return { idx: list[j]!, slot };
+}
+
+// The sentence step 7 of a verb with forms shows, and its slot (pickKeyed over the present).
+export const pickFormSentence = (
+  sentences: readonly string[] | null | undefined,
+  conj: Conj | null | undefined,
+  opts: PickOptions = {},
+): { idx: number; slot: Slot } | null => pickKeyed(sentences, present(conj), opts);
+
+// The sentence step 7 of a past card shows (DESIGN 16.2): a Präteritum or a Perfekt one, by the rotation of
+// pickKeyed over PAST_KEYS, so its reviews take turns between the tenses and walk through the persons. Returns
+// { idx, tense, slot } or null when no sentence spells a past form.
+export function pickPastSentence(
+  sentences: readonly string[] | null | undefined,
+  word: PastShape | null | undefined,
+  opts: PickOptions = {},
+): { idx: number; tense: Tense; slot: Slot } | null {
+  const p = pickKeyed(sentences, pastTable(word), opts);
+  return p && { idx: p.idx, ...keyOf(p.slot) };
 }
 
 /* ---------------- words of an example sentence (DESIGN 11.4) ---------------- */
@@ -474,7 +762,7 @@ const cleanPlural = (pl: string): string[] =>
     .filter(Boolean);
 
 // Every written form of a word that a single word of a sentence can be: the word itself, `forms`, `conj` (the
-// verb part of a separable form), the plural, adjective endings.
+// verb part of a separable form), the plural, adjective endings; a past card's Präteritum and participle.
 export function lookupForms(word: LookupShape): string[] {
   const out = new Set<string>();
   const one = (f: string | null | undefined): void => {
@@ -490,6 +778,13 @@ export function lookupForms(word: LookupShape): string[] {
         .split(/\s+/)[0],
     );
   one(word.w);
+  if (isPast(word)) {
+    // a past card (DESIGN 16.1): its Präteritum (the verb part of a separable form, both du spellings) and its
+    // participle; not its Perfekt, whose helper is a form of haben or sein
+    for (const s of conjSlots(word.pret)) pretVariants(word, s).forEach(first);
+    one(word.pp);
+    return [...out];
+  }
   for (const f of word.forms || []) (/\s/.test(f.trim()) ? first : one)(f);
   for (const s of conjSlots(word.conj)) first(word.conj![s]);
   if (word.pl) cleanPlural(word.pl).forEach(one);
@@ -498,19 +793,30 @@ export function lookupForms(word: LookupShape): string[] {
   return [...out];
 }
 
-// The lookup table: written form -> word ids, over words in learning order ({ id, w, forms, conj, pl, pos }).
+// The lookup table: written form -> word ids, over words in learning order ({ id, w, forms, conj, pl, pos }), a past
+// card first for its own forms.
 // The words of a phrase ("zu Hause", "Auf Wiederhören") go in as weaker entries (key PHRASE + word), found after
 // the words themselves.
 export const PHRASE = "\u0001";
 export function buildLookup(words: readonly (LookupShape & { id: string })[]): Map<string, string[]> {
   const map = new Map<string, string[]>();
-  const put = (key: string, id: string): void => {
+  const past = new Set<string>(); // the past cards put so far
+  // `first`: before the words that are no past card, after the past cards put already (learning order among them)
+  const put = (key: string, id: string, first = false): void => {
     if (!map.has(key)) map.set(key, []);
     const ids = map.get(key)!;
-    if (!ids.includes(id)) ids.push(id);
+    if (ids.includes(id)) return;
+    if (!first) ids.push(id);
+    else {
+      const at = ids.findIndex((x) => !past.has(x));
+      ids.splice(at < 0 ? ids.length : at, 0, id);
+    }
   };
   for (const w of words) {
-    for (const f of lookupForms(w)) put(f, w.id);
+    // a past card's forms lead to it before any word listed earlier with them (its present card's participle, war of
+    // sein): DESIGN 16.1, "a past form leads to the past card"
+    if (isPast(w)) past.add(w.id);
+    for (const f of lookupForms(w)) put(f, w.id, isPast(w));
     if (/\s/.test(w.w.trim()))
       for (const m of w.w.normalize("NFC").matchAll(WORD_RE)) if ([...m[0]].length >= 3) put(PHRASE + m[0], w.id);
   }
