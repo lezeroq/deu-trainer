@@ -164,7 +164,7 @@ test("a wrong answer: the sheet waits for next, with the form table for a verb (
     head: "fb.wrong",
     compare: { given: "xq", right: x.target, lang: "de" },
     typos: null,
-    table: { kind: "slot", need: slot },
+    table: { kind: "slot", need: slot, perf: false },
     sentence: {
       text: card,
       idx: examples.indexOf(card),
@@ -190,7 +190,7 @@ test("a wrong answer: the sheet waits for next, with the form table for a verb (
   assert.equal(v.ex!.note, "ex.forms.wrongForm");
   assert.equal(v.fb!.wrongForm, true);
   assert.deepEqual(v.sheet!.notes, [{ code: "ex.forms.wrongForm" }]);
-  assert.deepEqual(v.sheet!.table, { kind: "slot", need: x.slot });
+  assert.deepEqual(v.sheet!.table, { kind: "slot", need: x.slot, perf: false });
   // the article exercise: the word with its article against the tap, no table
   const k = await drills(NOUNS);
   k.app.run.startDrill("articles");
@@ -224,7 +224,7 @@ test('"?" in a drill is wrong, in the forms topic too (dont-know, sitAnswer)', a
   assert.equal(v.fb!.unknown, true);
   assert.equal(v.fb!.wrongForm, false);
   assert.equal(v.sheet!.head, "fb.unknown");
-  assert.deepEqual(v.sheet!.table, { kind: "slot", need: slot });
+  assert.deepEqual(v.sheet!.table, { kind: "slot", need: slot, perf: false });
   assert.deepEqual(k.S.drills.forms![`${SEIN}|${slot}`], { n: 1, w: 1, d: TODAY, x: 1 });
   assert.deepEqual(k.S.days[TODAY], day({ ex: 1 }));
 });

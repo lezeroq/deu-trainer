@@ -140,6 +140,175 @@ test("unknown fields are warnings, not problems; lenient spellings are accepted"
   );
 });
 
+/* ---------------- past cards (DESIGN 16.1) ---------------- */
+
+// The example of DESIGN 16.1 in a set with its present card; any field may be broken.
+const pastFile = (): { [field: string]: unknown; words: Record<string, unknown>[] } => ({
+  format: 1,
+  id: "lessons",
+  title: "T",
+  groups: [
+    { id: "verben-1", order: 1 },
+    { id: "vergangenheit-1", order: 10 },
+  ],
+  words: [
+    {
+      id: "kommen-past",
+      group: "vergangenheit-1",
+      w: "kam",
+      ru: "пришёл, приехал",
+      pos: "past",
+      of: "kommen",
+      pret: { ich: "kam", du: "kamst", er: "kam", wir: "kamen", ihr: "kamt" },
+      aux: "sein",
+      pp: "gekommen",
+      wrong: { pret: ["kommte", "kamm"], perf: ["hat gekommen", "ist gekommt"] },
+      ex: [
+        ["Er [[kam]] gestern spät nach Hause.", "Он вчера поздно пришёл домой."],
+        ["Wir [[sind]] mit dem Zug [[gekommen]].", "Мы приехали на поезде."],
+      ],
+    },
+    {
+      id: "kommen",
+      group: "verben-1",
+      w: "kommen",
+      ru: "приходить / приезжать",
+      pos: "verb",
+      conj: { ich: "komme", du: "kommst", er: "kommt", wir: "kommen", ihr: "kommt" },
+    },
+    { id: "haus", group: "verben-1", w: "Haus", ru: "дом", pos: "noun" },
+  ],
+});
+
+test("a past card (DESIGN 16.1): the example is accepted, its fields kept and normalised", () => {
+  const res = SE.checkSet(pastFile());
+  assert.deepEqual(res.problems, []);
+  assert.deepEqual(res.warnings, []);
+  const card = res.set!.words[0]!;
+  assert.deepEqual(
+    [card.pos, card.of, card.pret, card.aux, card.pp, card.wrong],
+    [
+      "past",
+      "kommen",
+      { ich: "kam", du: "kamst", er: "kam", wir: "kamen", ihr: "kamt" },
+      "sein",
+      "gekommen",
+      { pret: ["kommte", "kamm"], perf: ["hat gekommen", "ist gekommt"] },
+    ],
+  );
+  assert.equal(card.conj, undefined, "a past card has no present");
+  // spaces as conj has them; a separable Präteritum; `of` may name a later word; conj ignored on a past card
+  const f = pastFile();
+  Object.assign(f.words[0]!, {
+    w: " kam  an ",
+    of: "ankommen",
+    pret: { ich: "kam an", du: " kamst  an", er: "kam an" },
+    pp: " angekommen ",
+    wrong: { pret: [" kommte an ", "kommte an"], perf: ["hat angekommen"] },
+    conj: { ich: "komme", du: "kommst" },
+    ex: [["Er [[kam]] um acht [[an]].", "Он прибыл в восемь."]],
+  });
+  f.words.push({ id: "ankommen", w: "ankommen", ru: "прибывать", conj: { ich: "komme an", er: "kommt an" } });
+  const sep = SE.checkSet(f);
+  assert.deepEqual(sep.problems, []);
+  const c2 = sep.set!.words[0]!;
+  assert.deepEqual(
+    [c2.w, c2.pret, c2.pp, c2.wrong, c2.conj],
+    [
+      "kam an",
+      { ich: "kam an", du: "kamst an", er: "kam an" },
+      "angekommen",
+      { pret: ["kommte an"], perf: ["hat angekommen"] },
+      undefined,
+    ],
+  );
+  // the fields of a past card mean nothing on another word: not kept, no warning
+  const g = pastFile();
+  Object.assign(g.words[2]!, { of: "kommen", aux: "sein", pp: "x" });
+  const other = SE.checkSet(g);
+  assert.deepEqual([other.problems, other.warnings], [[], []]);
+  assert.equal(other.set!.words[2]!.of, undefined);
+});
+
+test("a past card: each missing or broken field is refused, with the word and the field named", () => {
+  const card = (f: ReturnType<typeof pastFile>) => f.words[0]!;
+  const cases: Record<string, [(f: ReturnType<typeof pastFile>) => unknown, SE.ProblemCode]> = {
+    "no of": [(f) => delete card(f).of, "wordMissing"],
+    "of not text": [(f) => (card(f).of = 3), "wordField"],
+    "of names no word of the set": [(f) => (card(f).of = "gehen"), "wordOf"],
+    "of names a word without conj": [(f) => (card(f).of = "haus"), "wordOf"],
+    "of names the past card itself": [(f) => (card(f).of = "kommen-past"), "wordOf"],
+    "of names a word refused by the check": [(f) => (f.words[1]!.conj = { ich: "komme" }), "wordOf"],
+    "no pret": [(f) => delete card(f).pret, "wordMissing"],
+    "pret not an object": [(f) => (card(f).pret = ["kam"]), "wordPret"],
+    "pret with an unknown slot": [(f) => (card(f).pret = { ich: "kam", er: "kam", sie: "kam" }), "wordPret"],
+    "pret with one slot": [(f) => (card(f).pret = { er: "kam" }), "wordPret"],
+    "pret without er": [(f) => (card(f).pret = { ich: "kam", wir: "kamen" }), "wordPret"],
+    "pret form not text": [(f) => (card(f).pret = { ich: "kam", er: "kam", wir: 3 }), "wordPret"],
+    "w other than pret.er": [(f) => (card(f).w = "kamen"), "wordPret"],
+    "no aux": [(f) => delete card(f).aux, "wordMissing"],
+    "aux not haben or sein": [(f) => (card(f).aux = "werden"), "wordAux"],
+    "no pp": [(f) => delete card(f).pp, "wordMissing"],
+    "pp not text": [(f) => (card(f).pp = ["gekommen"]), "wordField"],
+    "no wrong": [(f) => delete card(f).wrong, "wordMissing"],
+    "wrong not an object": [(f) => (card(f).wrong = ["kommte"]), "wordWrong"],
+    "wrong.pret empty": [(f) => (card(f).wrong = { pret: [], perf: ["hat gekommen"] }), "wordWrong"],
+    "no wrong.perf": [(f) => (card(f).wrong = { pret: ["kommte"] }), "wordWrong"],
+    "wrong.perf of blanks": [(f) => (card(f).wrong = { pret: ["kommte"], perf: [" "] }), "wordWrong"],
+    "wrong.pret not text": [(f) => (card(f).wrong = { pret: [1], perf: ["hat gekommen"] }), "wordWrong"],
+    "wrong.pret a right form": [
+      (f) => (card(f).wrong = { pret: ["kommte", "kamen"], perf: ["x y"] }),
+      "wordWrongRight",
+    ],
+    "wrong.perf a right form, other case": [
+      (f) => (card(f).wrong = { pret: ["kommte"], perf: ["Ist gekommen"] }),
+      "wordWrongRight",
+    ],
+    "wrong.perf a right form of another slot": [
+      (f) => (card(f).wrong = { pret: ["kommte"], perf: ["sind gekommen"] }),
+      "wordWrongRight",
+    ],
+  };
+  for (const [name, [breakIt, code]] of Object.entries(cases)) {
+    const f = pastFile();
+    breakIt(f);
+    const res = SE.checkSet(f);
+    assert.equal(res.set, null, name);
+    assert.ok(codes(res).includes(code), `${name}: ${JSON.stringify(res.problems)}`);
+  }
+  const f = pastFile();
+  card(f).of = "haus";
+  assert.deepEqual(SE.checkSet(f).problems, [{ code: "wordOf", n: 1, word: "kam", of: "haus" }]);
+  const g = pastFile();
+  card(g).wrong = { pret: ["kommte"], perf: ["ist  gekommen"] };
+  assert.deepEqual(SE.checkSet(g).problems, [{ code: "wordWrongRight", n: 1, word: "kam", value: "ist gekommen" }]);
+  // both du forms of hieß are right, so neither may be a wrong option
+  const h = pastFile();
+  Object.assign(card(h), {
+    w: "hieß",
+    of: "kommen",
+    pret: { ich: "hieß", du: "hießest", er: "hieß", wir: "hießen", ihr: "hießt" },
+    aux: "haben",
+    pp: "geheißen",
+    wrong: { pret: ["hies", "hießt"], perf: ["ist geheißen"] },
+    ex: [],
+  });
+  assert.deepEqual(codes(SE.checkSet(h)), ["wordWrongRight"]);
+});
+
+test("a past card's examples whose marks spell no Präteritum or Perfekt form are a warning", () => {
+  const f = pastFile();
+  (f.words[0]!.ex as unknown[]).push(
+    ["[[Bist]] du gestern [[gekommen]]?", "Ты вчера пришёл?"],
+    ["Er [[hat]] [[gekommen]].", null],
+    ["Er will [[kommen]].", null],
+    ["Er kam spät.", null],
+  );
+  const res = SE.checkSet(f);
+  assert.deepEqual(res.problems, []);
+  assert.deepEqual(res.warnings, [{ code: "pastExamples", n: 1, word: "kam", count: 2, total: 6 }]);
+});
+
 /* ---------------- word sets: identity, order, changes, links ---------------- */
 
 test("identity of a word: '<set>:<word>', split at the first colon", () => {

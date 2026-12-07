@@ -43,6 +43,11 @@ test("every problem code of the check has a text in every language", () => {
     "wordExample",
     "wordConj",
     "wordConjSlot",
+    "wordOf",
+    "wordPret",
+    "wordAux",
+    "wordWrong",
+    "wordWrongRight",
     "more",
   ];
   const src = fs.readFileSync(new URL("../../src/domain/sets.ts", import.meta.url), "utf8");

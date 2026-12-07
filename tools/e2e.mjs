@@ -3126,6 +3126,274 @@ await shot("stats-levels-forms");
   );
 }
 
+/* ---------------- past cards (DESIGN 16) ---------------- */
+
+// tools/fixtures/past-set.json: four verbs and their past cards, buchstabieren's with the longest head line, finden's
+// with an irregular du (fandest). Every level through da1.setLevel, light and dark: the card, the choices, the typed
+// forms (a wrong helper), a Präteritum and a Perfekt sentence with the bulb, the sittings of 1a and 4a; the word list,
+// the word pages and their links, `kam` tapped. The set is deleted with its progress at the end.
+{
+  const PX = JSON.parse(fs.readFileSync(new URL("fixtures/past-set.json", import.meta.url)));
+  const P = (id) => `${PX.id}:${id}`;
+  const BUCH = P("buchstabieren-past");
+  const FAND = P("finden-past");
+  const KAM = P("kommen-past");
+  const HEAD = "buchstabierte · hat buchstabiert";
+  await click('[data-act="go"][data-tab="settings"]');
+  await click('[data-act="go"][data-tab="sets"]');
+  await upload("tools/fixtures/past-set.json");
+  check((await waitMsg("добавлен")).includes("8 слов, 2 группы"), "a set of past cards is added");
+  await click('[data-act="go"][data-tab="learn"]');
+  // the head line wraps between its two forms, never inside one: each form on one line
+  const headWhole = (sel) =>
+    page.$$eval(`${sel} .wde .wpart`, (els) => els.length === 2 && els.every((e) => e.getClientRects().length === 1));
+  // step 7 with a sentence of `tense`: the right answers so far turn the rotation (DESIGN 16.2)
+  const sentenceOf = async (id, tense) => {
+    for (let k = 0; k < 10; k++) {
+      if (await page.$('[data-act="close-run"]')) await click('[data-act="close-run"]');
+      await page.evaluate(
+        (a, n) => {
+          window.da1.setLevel(a, 7);
+          Object.assign(window.da1.state.learn.progress[a], { n, w: 0 });
+        },
+        id,
+        k,
+      );
+      await click('[data-act="start"][data-mode="learn"]');
+      const ex = await current();
+      if (ex.tense === tense) return ex;
+    }
+    check(false, `a ${tense} sentence of ${id}`);
+    return current();
+  };
+
+  const levels = async (dark) => {
+    const pre = dark ? "dark-" : "";
+    // level 0: the head line, the past translation, the infinitive, the Präteritum with the Perfekt, two sentences
+    await exerciseFor(BUCH, 0);
+    check((await text(".badge.lv")) === "Уровень 0 · Карточка", "a past card's level 0 is the card");
+    check(
+      (await text(".wcard .wde")) === HEAD && (await text(".wcard .gloss")) === "произнёс по буквам",
+      "card: the head line and the past translation",
+    );
+    check(await headWhole(".wcard"), "card: the head line wraps between its forms");
+    check(
+      (await text(".wcard .present-of")) === "buchstabieren — произносить по буквам",
+      "card: the infinitive and its translation",
+    );
+    const rows = await page.$$eval(".wcard .ftable tr", (r) =>
+      r.map((x) => [...x.cells].map((c) => c.textContent.trim()).join(" ")),
+    );
+    check(
+      rows.length === 6 && rows[5] === "Perfekt hat buchstabiert" && (await text(".wcard .forms-h")) === "Präteritum",
+      `card: five Präteritum rows and the Perfekt (${rows.join(" | ")})`,
+    );
+    check((await page.$$(".wcard .example")).length === 2, "card: one sentence of each tense");
+    await cardBarOnlyNext("card of a past card");
+    await shot(`${pre}past-card`);
+    await noOverflow("past card");
+    // level 1: the Präteritum of er among two; a wrong pick
+    let ex = await exerciseFor(BUCH, 1);
+    check(ex.level === "pc" && (await text(".badge.lv")) === "Уровень 1 · Präteritum", "level 1: Präteritum");
+    check((await text(".exercise .past-q")) === "buchstabieren → Präteritum", "level 1: the infinitive and the tense");
+    check(ex.options.length === 2 && ex.options.find((o) => o.ok).text === "buchstabierte", "level 1: two options");
+    await knowTopRight("past level 1");
+    await shot(`${pre}past-pret-choice`);
+    await noOverflow("past level 1");
+    await page.keyboard.press(String(ex.options.findIndex((o) => !o.ok) + 1));
+    await page.waitForSelector(".sheet.bad");
+    check(
+      (await text(".sheet .compare .yours")) === ex.options.find((o) => !o.ok).text &&
+        (await text(".sheet .wde")) === HEAD &&
+        (await text(".sheet .present-of")) === "buchstabieren — произносить по буквам",
+      "level 1, wrong: the pick against the form; the sheet's head line and infinitive",
+    );
+    await shot(`${pre}past-pret-choice-wrong`);
+    await noOverflow("past level 1, sheet");
+    await click("#fb-next");
+    // level 2: the Perfekt of er among two; the right one
+    ex = await exerciseFor(BUCH, 2);
+    check(ex.level === "pp" && (await text(".badge.lv")) === "Уровень 2 · Perfekt", "level 2: Perfekt");
+    check((await text(".exercise .past-q")) === "buchstabieren → Perfekt", "level 2: the infinitive and the tense");
+    await shot(`${pre}past-perf-choice`);
+    await noOverflow("past level 2");
+    await click(`[data-act="choose"][data-i="${ex.options.findIndex((o) => o.ok)}"]`);
+    await page.waitForSelector(".sheet.good");
+    await shot(`${pre}past-perf-choice-right`);
+    await click("#fb-next");
+    // level 3: the Präteritum typed, the past translation as a hint; capitals are free
+    ex = await exerciseFor(BUCH, 3);
+    check(ex.level === "pt" && (await text(".exercise .hint")) === "Подсказка: произнёс по буквам", "level 3: hint");
+    await shot(`${pre}past-pret-typed`);
+    await page.type("#answer", "Buchstabierte");
+    await page.keyboard.press("Enter");
+    await page.waitForSelector(".sheet.good");
+    await shot(`${pre}past-pret-typed-right`);
+    await click("#fb-next");
+    // level 4: the Perfekt typed; the wrong helper is wrong, the sheet shows both
+    ex = await exerciseFor(BUCH, 4);
+    check(ex.level === "pf" && (await text(".exercise .past-q")) === "buchstabieren → Perfekt", "level 4: Perfekt");
+    await shot(`${pre}past-perf-typed`);
+    await page.type("#answer", "ist buchstabiert");
+    await page.keyboard.press("Enter");
+    await page.waitForSelector(".sheet.bad");
+    check(
+      (await text(".sheet .compare .yours")) === "ist buchstabiert" &&
+        (await page.$$eval(".sheet .compare dd", (d) => d[1].textContent.trim())) === "hat buchstabiert",
+      "level 4, a wrong helper: wrong, what was typed against the Perfekt",
+    );
+    await shot(`${pre}past-perf-typed-wrong`);
+    await noOverflow("past level 4, sheet");
+    await click("#fb-next");
+    // level 5: a Präteritum sentence, right
+    ex = await sentenceOf(BUCH, "pret");
+    check(
+      ex.targets.length === 1 && (await text(".badge.lv")) === "Уровень 5 · Форма в предложении",
+      "a Präteritum gap",
+    );
+    await shot(`${pre}past-sentence-pret`);
+    await noOverflow("past sentence, Präteritum");
+    await page.type(".gap-in[data-i='0']", ex.targets[0]);
+    await page.keyboard.press("Enter");
+    await page.waitForSelector(".sheet.good");
+    await shot(`${pre}past-sentence-pret-right`);
+    await click("#fb-next");
+    // a Perfekt sentence: two gaps; the bulb's second stage is the infinitive; a wrong helper marks the Perfekt row
+    ex = await sentenceOf(BUCH, "perf");
+    check(ex.targets.length === 2 && ex.targets[1] === "buchstabiert", "a Perfekt: the helper and the participle");
+    await click('[data-act="hint-forms"]');
+    await click('[data-act="hint-forms"]');
+    check((await text('[data-hint="inf"]')) === "buchstabieren", "the bulb's second stage: the infinitive");
+    await shot(`${pre}past-sentence-perf-hint`);
+    await noOverflow("past sentence, Perfekt");
+    await page.type(".gap-in[data-i='0']", "bin");
+    await page.type(".gap-in[data-i='1']", "buchstabiert");
+    await page.keyboard.press("Enter");
+    await page.waitForSelector(".sheet.bad");
+    check(
+      !!(await page.$(".sheet .ftable tr.perf.need")) && !(await page.$(".sheet .ftable tr.need:not(.perf)")),
+      "a Perfekt sentence, a wrong helper: wrong, the Perfekt row marked",
+    );
+    await shot(`${pre}past-sentence-perf-wrong`, true);
+    await noOverflow("past sentence, sheet");
+    await click("#fb-next");
+    // levels 1a and 4a: finden's irregular du, "du ___ (finden, Prät.)"
+    ex = await exerciseFor(FAND, 5);
+    check(
+      ex.screen === "fc" && (await text(".badge.lv")) === "Уровень 1a · Формы" && ex.slot === "du",
+      "level 1a: the irregular Präteritum slot",
+    );
+    check(
+      (await text(".fprompt")).replace(/\s+/g, " ") === "du (finden, Prät.)",
+      `level 1a: the person, the gap, the infinitive (${await text(".fprompt")})`,
+    );
+    await shot(`${pre}past-forms-choice`);
+    await noOverflow("past forms choice");
+    await click(`[data-act="fchoose"][data-i="${ex.options.findIndex((o) => o.ok)}"]`);
+    await page.waitForSelector(".sheet.good");
+    await click("#fb-next");
+    ex = await exerciseFor(FAND, 6);
+    check(ex.screen === "ft" && (await text(".badge.lv")) === "Уровень 4a · Формы письменно", "level 4a: typed");
+    await page.type("#answer", "fandst");
+    await page.keyboard.press("Enter");
+    await page.waitForSelector(".fcorr");
+    check((await text(".fcorr b")) === "fandest", "level 4a, wrong: the right form shown");
+    await shot(`${pre}past-forms-typing-wrong`);
+    await page.keyboard.press("Enter");
+    await page.waitForSelector(".sheet.bad");
+    check(!!(await page.$(".sheet .ftable tr.missed")), "the sitting's sheet: the missed person marked");
+    await shot(`${pre}past-forms-sitting-sheet`, true);
+    await click("#fb-next");
+    await click('[data-act="close-run"]');
+  };
+
+  // the word list shows the head line; the past card's page links to its present card and back; kam tapped
+  const wordPages = async (dark) => {
+    const pre = dark ? "dark-" : "";
+    const search = (term) =>
+      page.$eval(
+        "#word-search",
+        (el, v) => {
+          el.value = v;
+          el.dispatchEvent(new Event("input", { bubbles: true }));
+        },
+        term,
+      );
+    await click('[data-act="go"][data-tab="words"]');
+    if (await page.$('[data-act="close-word"]')) await click('[data-act="close-word"]');
+    await search("buchstab");
+    await page.waitForSelector(`[data-act="open-word"][data-id="${BUCH}"]`);
+    check(
+      (await text(`[data-act="open-word"][data-id="${BUCH}"] .wde-s`)) === HEAD,
+      "word list: the past card's head line",
+    );
+    await shot(`${pre}past-word-list`);
+    await noOverflow("word list with a past card");
+    await click(`[data-act="open-word"][data-id="${BUCH}"]`);
+    await page.waitForSelector(".wcard");
+    check(await headWhole(".wcard"), "word page: the head line wraps between its forms");
+    check((await text(".wcard .facts")).includes("прошедшее время"), "word page: the part of speech");
+    check(
+      (await page.$$eval(".debug [data-act='debug-level']", (els) => els.map((e) => e.textContent.trim()))).join() ===
+        "0,1,2,3,4,5",
+      "debug: a regular past card's steps are the levels 0–5",
+    );
+    await shot(`${pre}past-word-page`, true);
+    await noOverflow("word page of a past card");
+    // the infinitive opens the present card's page, which has a line back to the past card
+    await click(`.wcard [data-act="open-linked"][data-id="${P("buchstabieren")}"]`);
+    await page.waitForSelector(`.wcard [data-act="open-linked"][data-id="${BUCH}"]`);
+    check(
+      (await text(".wcard .wde")).startsWith("buchstabieren") &&
+        (await text(`.wcard [data-act="open-linked"]`)).replace(/\s+/g, " ") === `Прошедшее: ${HEAD}`,
+      "the present card's page: its past card's line",
+    );
+    check(await noFocus(), "the linked page keeps no focus");
+    await shot(`${pre}past-present-page`, true);
+    await noOverflow("word page of a present card with a past card");
+    await click(`.wcard [data-act="open-linked"][data-id="${BUCH}"]`);
+    await page.waitForSelector(`.wcard [data-act="open-linked"][data-id="${P("buchstabieren")}"]`);
+    await click('[data-act="close-word"]');
+    // kam in finden's sentence leads to kommen's past card
+    await search("fand");
+    await click(`[data-act="open-word"][data-id="${FAND}"]`);
+    await page.waitForSelector(".wcard");
+    await click('.examples .tw[data-t="kam"]');
+    await page.waitForSelector(`.sheet.peek [data-peek="${KAM}"]`);
+    check(
+      (await text(`.sheet.peek [data-peek="${KAM}"] .wde`)) === "kam · ist gekommen" &&
+        (await text(`.sheet.peek [data-peek="${KAM}"] .present-of`)) === "kommen — приходить / приезжать",
+      "kam tapped: the past card of kommen",
+    );
+    await shot(`${pre}past-peek`);
+    await click('.peek-top [data-act="peek-close"]');
+    await click('[data-act="close-word"]');
+    await search("");
+    await sleep(300);
+  };
+
+  await levels(false);
+  await wordPages(false);
+  await pickTheme("dark");
+  await click('[data-act="go"][data-tab="learn"]');
+  await levels(true);
+  await wordPages(true);
+  await pickTheme("system");
+
+  // the set goes with its progress: the backup below holds the sets it held before
+  await click('[data-act="go"][data-tab="sets"]');
+  await click(`[data-act="set-ask-delete"][data-set="${PX.id}"]`);
+  await click('[data-act="set-delete"][data-keep="0"]');
+  await waitMsg("удалён");
+  check(
+    !(await page.evaluate(
+      (p) => Object.keys(window.da1.state.learn.progress).some((id) => id.startsWith(p)),
+      `${PX.id}:`,
+    )),
+    "the past set and its progress are gone",
+  );
+}
+
 /* ---------------- settings: export, reset, import ---------------- */
 
 await click('[data-act="go"][data-tab="settings"]');

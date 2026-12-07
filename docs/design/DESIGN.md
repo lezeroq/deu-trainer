@@ -1018,3 +1018,157 @@ A typed sentence (or a typed blank) is compared word by word with the right one:
     with a typo and wrong ones, and shows the word list and the word page. It then deletes the set with its progress.
   - `tools/test_validate_lessons.py`: a sentence card's words do not widen the words allowed in the lessons
     sentences (LESSONS.md).
+
+## 16. Past cards: Präteritum and Perfekt of a verb
+
+A verb of the lessons set can have a second card for its past: its Präteritum (`kam`) and its Perfekt
+(`ist gekommen`) together, learned on their own path after the present card. Owner's decisions of 2026-12-07: one
+past card per verb holding both forms; the Präteritum with its person table, like a present verb; the card names
+the infinitive with its translation; start with the 9 verbs of the second list (`heißen kommen wohnen schreiben
+buchstabieren machen lernen fragen sein`).
+
+### 16.1 Data
+
+A word with `pos: "past"` is a past card. Example:
+
+```json
+{
+  "id": "kommen-past",
+  "group": "vergangenheit-1",
+  "w": "kam",
+  "ru": "пришёл, приехал",
+  "pos": "past",
+  "of": "kommen",
+  "pret": { "ich": "kam", "du": "kamst", "er": "kam", "wir": "kamen", "ihr": "kamt" },
+  "aux": "sein",
+  "pp": "gekommen",
+  "wrong": { "pret": ["kommte", "kamm"], "perf": ["hat gekommen", "ist gekommt"] },
+  "ex": [["Er [[kam]] gestern spät nach Hause.", "Он вчера поздно пришёл домой."],
+         ["Wir [[sind]] mit dem Zug [[gekommen]].", "Мы приехали на поезде."]]
+}
+```
+
+- `w` is the Präteritum of `er`, `ru` the past translation.
+- `of` is the id of the verb's present card in the same set. The set check refuses a past card whose `of` is missing,
+  is not a word of the set, or is not a verb with `conj`.
+- `pret` has the five slots as `conj` does. A separable verb's Präteritum is written as in a main clause
+  (`kam an`).
+- `aux` is `haben` or `sein`, `pp` the Partizip II. The Perfekt of a slot is the present of `aux` in that slot
+  plus `pp`: `ich bin gekommen`, `er ist gekommen`, `wir sind gekommen`; `ich habe gemacht`. The app derives these;
+  they are not stored.
+- `wrong` holds plausible wrong options for levels 1 and 2, written by hand: at least one for `pret` (in the `er`
+  form) and one for `perf` (helper of `er` plus participle). None may equal a right form.
+- `ex` marks either a Präteritum form (one mark, two for a separable verb: `Er [[kam]] um acht [[an]].`) or a Perfekt
+  (two marks: the helper and the participle, `Ich [[habe]] das [[gemacht]].`). The marks joined by a space must be
+  a slot's Präteritum or a slot's Perfekt; that is how the app knows which form and person a sentence asks.
+- `a`, `pl`, `fem`, `conj` and `forms` are ignored for a past card; the app derives its forms from `pret`, `aux`
+  and `pp` (for "right word, wrong form" and the tapped-word lookup, a past form leads to the past card).
+
+### 16.2 The path
+
+A past card follows its own path, `past` in `TRACKS`, with the same six levels (section 5):
+
+| Step | Level | Exercise id | Screen                                                                                                   | Right when |
+| ---- | ----- | ----------- | -------------------------------------------------------------------------------------------------------- | ---------- |
+| 0    | 0     | `0`         | Card: `kam · ist gekommen`, the past translation; under it the infinitive and its translation (`kommen — приходить / приезжать`); the Präteritum table; one example of each form | always |
+| 1    | 1     | `pc`        | "kommen → Präteritum": the right `er` form and one of `wrong.pret`, shuffled                              | the right one is tapped |
+| 2    | 2     | `pp`        | "kommen → Perfekt": the right `er` Perfekt and one of `wrong.perf`, shuffled                              | the right one is tapped |
+| 3    | 3     | `pt`        | "kommen → Präteritum", the past translation as a hint; one text input                                     | the `er` form, judged as typed answers are (5) |
+| 4    | 4     | `pf`        | "kommen → Perfekt"; one text input                                                                        | the helper of `er` and the participle (`ist gekommen`) |
+| 5    | 1a    | `fc`        | Forms choice of the irregular Präteritum slots (16.3), as 11.2                                             | all right |
+| 6    | 4a    | `ft`        | Forms typing of the irregular Präteritum slots, as 11.2                                                    | all right |
+| 7    | 5     | `fs`        | A sentence of `ex` with the form missing (one or two fields), as 11.2 step 7; the hint's second stage is the infinitive | 1 right answer |
+
+- A card with no irregular Präteritum slot skips steps 5 and 6 (`pastRegular`, as `formsRegular`).
+- Sittings, drops, the hint, "another word fits the gap", reviews, RANDOM and "Уже знаю" are as in 11.2. Reviews ask
+  step 7, rotating between Präteritum and Perfekt sentences and through the persons.
+- Learning order: the past cards are in their own group with an order after the verbs' groups. The app does not
+  hold a past card back until its present card is learned.
+- Drills: the `forms` topic includes the Präteritum slots of learned past cards, asked as "du ___ (kommen, Prät.)".
+
+### 16.3 The Präteritum table and what is irregular
+
+The regular Präteritum follows from the `er` form:
+
+- `er` ends in `-te` (a weak verb, `machte`): `ich` = `er`, `du` = `er` + `st`, `wir` = `er` + `n`, `ihr` = `er` + `t`
+  (`machtest`, `machten`, `machtet`).
+- otherwise (a strong verb, `kam`): `ich` = `er`, `du` = `er` + `st`, `wir` = `er` + `en`, `ihr` = `er` + `t`
+  (`kamst`, `kamen`, `kamt`); after `s`, `ß`, `z` the `du` form takes `est` (`hießest`) and both `hießt` and
+  `hießest` are accepted; after `t`, `d` the `ihr` form takes `et`; an `er` form ending in `-e` takes `n` for `wir`
+  (`wurde` → `wurden`, `schrie` → `schrien`).
+- A slot is irregular when `pret` differs from this pattern. The table marks those forms as 11.3 does.
+
+The table on the card has the five rows of 11.3 and, after them, one row "Perfekt" with `er`'s Perfekt.
+
+### 16.4 Everywhere else
+
+The word list and the word card show `kam · ist gekommen` with the past translation; the card also shows the
+infinitive (tapping it opens the present card) and the table. The feedback sheet shows the past card's head line,
+its translation and the infinitive. The present card's page lists its past card ("Прошедшее: kam · ist gekommen").
+Statistics and the home screen count a past card as a word.
+
+### 16.5 As built
+
+- **Domain (`src/domain/`).**
+  - `engine.ts`: the tracks `past` and `pastRegular`, as 16.2; a past card's state is a forms word's (`s` up to 7,
+    `p` the right answers of step 7), so the stored progress and the backup keep their shape.
+  - `forms.ts`: `isPast`, `regularPret` (16.3, with `-n` for `wir` after an `er` form in `-e`), `pretTable`,
+    `pretIrregularSlots`, `pretVariants` (du `hießest` and `hießt`), `perfektOf` (`""` for a blank participle),
+    `pastForms`, `pastHead` ("kam · ist gekommen") and `headOf` (any word's head line), `pastRight`, `pastChoice`,
+    `pastFormOptions`, `pastWordForms`, `judgeForm`, `pastCardSentences`, `pastSlotOf` and `pickPastSentence`
+    (`PAST_KEYS`: the tenses take turns while the person moves on).
+  - `sets.ts`: the fields of 16.1. Besides 16.1, `pret` must have `er`, `w` must equal it (`w` is stored as
+    `pret.er`, spaces collapsed), and `of` may not name another past card.
+  - `drills.ts`: the `forms` topic also takes every Präteritum slot of a learned past card, three times as likely
+    when it is irregular. Its key is the past card's progress key and the slot, so `drills` keeps its shape.
+- **Catalog.** `track(id)` asks `isPast` first: `past` with an irregular Präteritum slot, else `pastRegular`. A
+  past card's word drops `a`, `pl`, `fem` and `conj`, and carries `pret`, `aux`, `pp`, `wrong` and `of`: the
+  present card's progress key, infinitive and gloss, looked up once its set is read, so they show also when that
+  card's group or set is off. Its `forms` are derived (`pastWordForms`: every Präteritum spelling, the Perfekt, the
+  participle alone): what a typed answer may be mistaken for. `pastOf(id)` gives a present card's past card.
+- **One verb, two cards.** A past card and its present card count as one verb when a typed answer is judged
+  (`catalog.verbForms`: a past card takes its present card's forms, a present card its past card's Präteritum and
+  participle, never a Perfekt, whose helper would count as a form in a separable verb's gaps). The other tense (`kam` in `kommen`'s present sentence,
+  `kommt` in its past card's) is the right word in the wrong form: a mistake with the note "Это форма того же
+  глагола, но не та.", never the "another word" retry.
+- **Tapped words (11.4).** The lookup takes a past card's Präteritum (the verb part of a separable form, both du
+  spellings) and its participle, not its Perfekt: the helper is a form of `haben` or `sein`, so `ist` never leads to
+  a past card. A past card comes first for its own forms, before a present card that lists them too (the built-in
+  `forms` of a verb hold its participle, `sein`'s also `war`): `kam` and `gekommen` lead to the past card of
+  `kommen`, `war` to `sein`'s.
+- **Levels 1 and 2 (`pc`, `pp`)** are drawn on the choice screen of level 1: "Выберите форму глагола", then
+  "kommen → Präteritum" (or Perfekt) in place of the gloss, and the right form of `er` with one of `wrong` of the
+  tense drawn at random. Keys 1 and 2 pick. After a pick the sheet shows a sentence of the asked tense.
+- **Levels 3 and 4 (`pt`, `pf`)** are drawn on the screen of 5a: "Напишите форму глагола", the infinitive and the
+  tense, and the past translation as "Подсказка: пришёл, приехал". The answer is judged as typed answers are (case,
+  ä/ae, ß/ss, spaces). Another form of the card (another person, the Präteritum for the Perfekt, the participle
+  without its helper) is wrong with the note "Это форма того же глагола, но не та.", without the retry of 5a; a
+  wrong helper (`hat gekommen`) is no form of the card and simply wrong. The sheet shows what was typed against the
+  right form, and a sentence of the asked tense.
+- **Levels 1a and 4a.** The person is asked as "du \_\_\_ (kommen, Prät.)". The options of the forms choice are the
+  distinct Präteritum forms, filled up to three with `wrong.pret`, never with the regular form of an irregular slot
+  (`fandst` for `fandest` is German too). In the forms typing that regular form is wrong; a regular du after s/ß/z
+  is right either way.
+- **Step 7.** A Perfekt sentence has two gaps, the helper and the participle. A Präteritum gap takes either du
+  spelling. The right participle with a wrong helper is wrong, and the "another word" retry does not come (a gap
+  holds a form of this verb). The bulb's second stage is the present card's infinitive. A card with no usable
+  sentence is asked one typed Präteritum form instead. After a wrong Perfekt sentence the table marks the Perfekt
+  row.
+- **The head line** is two parts that each stay whole on a line ("buchstabierte ·" / "hat buchstabiert"), on the
+  card, the word page, the sheet and the tapped word's sheet. It is spoken as "kam, ist gekommen" and named so in the
+  toasts of "Уже знаю" and "Учить заново". Under the gloss: "kommen — приходить / приезжать".
+- **The table** is headed "Präteritum": the five rows of 16.3 (a regular form as `kam·st`, an irregular one marked
+  as in 11.3), then the row "Perfekt" with the Perfekt of `er`, set apart by a line in the muted text colour. It
+  shows on the card, the word page, the tapped word's sheet and, as in 11.5, on the sheet after a wrong sentence or
+  a sitting.
+- **The card** shows the first Präteritum and the first Perfekt sentence of `ex`.
+- **Word list and word page.** The row shows the head line; the search finds a past card by either form. On the
+  word page the infinitive line is a button to the present card's page (`words.openLinked`), and the present card's
+  page has the line "Прошедшее: kam · ist gekommen", a button to the past card's page. "Назад" goes to the list.
+  The part of speech reads "прошедшее время".
+- **Tests.** `tools/domain/forms.test.ts`, `drills.test.ts`, `sets.test.ts`; `tools/app/past.test.ts` over
+  `tools/fixtures/past-set.json` (kommen, buchstabieren and heißen regular, finden with `fandest`): the catalog,
+  0 → 7 with and without an irregular slot, both tenses at step 7, a wrong helper, `hießt`, the sheet, the drill
+  item, the lookup of `kam`, the links with the present card's group off. The e2e test plays every level of
+  buchstabieren's card (the longest head line) and finden's sittings, the word list, both word pages and `kam`
+  tapped, in light and dark. `tools/test_validate_lessons.py`: every tense and person of `pret` needs a sentence.

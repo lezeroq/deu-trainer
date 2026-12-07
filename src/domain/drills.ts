@@ -5,7 +5,8 @@
 //   items(words, progress)  what can be asked: [{ key, id, weight, ... }] over the learned words (`iv >= 1`) of
 //                           `words` (the enabled words as the app builds them: { id, w, a, conj, ... }), by
 //                           their state in `progress` (engine.ts). key: the item's record key, the word's progress
-//                           key ("<set id>:<word id>"), for `forms` plus "|<slot>"; id: the word; weight: the
+//                           key ("<set id>:<word id>"), for `forms` plus "|<slot>" (a slot of the present, or of
+//                           a past card's Präteritum); id: the word; weight: the
 //                           topic's own factor in the draw (12.2), 1 when absent. Further fields belong to the
 //                           topic (`slot` for forms) and reach the exercise with the item.
 //   exercise(item)          the id of the exercise that shows the item, as the app's exercises are named ("art":
@@ -18,11 +19,17 @@
 import { isLearned, randInt } from "./engine.ts";
 import { ART, hasArticleExercise } from "./exercises.ts";
 import type { ExerciseId } from "./exercises.ts";
-import { conjSlots, irregularSlots, isFormsWord } from "./forms.ts";
+import { conjSlots, irregularSlots, isFormsWord, isPast, pretIrregularSlots } from "./forms.ts";
 import type { Conj, DrillRecord, Drills, Progress, Rng, Slot, Word } from "./types.ts";
 
-// What a topic reads of a word: the app's Word, or a part of it (the tests' words of a topic have no `pos`).
-export type DrillWord = Pick<Word, "id" | "w"> & { pos?: string; a?: readonly string[] | null; conj?: Conj | null };
+// What a topic reads of a word: the app's Word, or a part of it (the tests' words of a topic have no `pos`); `pret` a
+// past card's Präteritum (DESIGN 16.1).
+export type DrillWord = Pick<Word, "id" | "w"> & {
+  pos?: string;
+  a?: readonly string[] | null;
+  conj?: Conj | null;
+  pret?: Conj | null;
+};
 // What a topic can ask (items): its record key, the word, its weight in the draw; `slot` belongs to forms.
 export interface DrillItem {
   key: string;
@@ -66,14 +73,16 @@ export const TOPICS: Topic[] = [
     exercise: () => ART,
   },
   {
-    // every slot of a learned verb with `conj`, regular ones too: the present tense as a whole
+    // every slot of a learned verb with `conj`, regular ones too: the present tense as a whole; and every Präteritum
+    // slot of a learned past card (DESIGN 16.2), its key the same shape (the past card's progress key and the slot)
     id: "forms",
     items: (words, progress) =>
       learned(words, progress)
-        .filter(isFormsWord)
+        .filter((w) => isPast(w) || isFormsWord(w))
         .flatMap((w) => {
-          const irr = irregularSlots(w);
-          return conjSlots(w.conj).map((slot) => ({
+          const past = isPast(w);
+          const irr = past ? pretIrregularSlots(w) : irregularSlots(w);
+          return conjSlots(past ? w.pret : w.conj).map((slot) => ({
             key: `${w.id}|${slot}`,
             id: w.id,
             slot,

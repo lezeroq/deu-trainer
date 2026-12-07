@@ -2,7 +2,7 @@
   // The feedback sheet after an answer (app.js's feedbackHTML and sittingFeedbackHTML) from the view's Sheet: right
   // or wrong, what was given against the right answer, the word (a sentence card answered right with typos: its words
   // with a typo marked and what was typed under it), its table of forms, its sentence, the notes, and "next", which
-  // stays at the bottom of a tall sheet.
+  // stays at the bottom of a tall sheet. A past card: its head line, its gloss and its infinitive (DESIGN 16.4).
   import type { At } from "../../app/peek.ts";
   import type { RunView } from "../../app/run.ts";
   import { useUi } from "../context.ts";
@@ -10,6 +10,7 @@
   import { sheetHeadText, sheetNoteText } from "../text.ts";
   import Example from "./Example.svelte";
   import FormsTable from "./FormsTable.svelte";
+  import PresentOf from "./PresentOf.svelte";
   import Icon from "./Icon.svelte";
   import WordHead from "./WordHead.svelte";
 
@@ -46,9 +47,11 @@
         <span lang="de">{view.sheet.typos.given}</span>
       </p>{/if}
     <p class="gloss small">{view.ex.word.ru}</p>
+    <PresentOf word={view.ex.word} />
     {#if view.sheet.table?.kind === "slot"}<FormsTable
         word={view.ex.word}
         need={view.sheet.table.need}
+        perf={view.sheet.table.perf}
       />{:else if view.sheet.table?.kind === "results"}<FormsTable
         word={view.ex.word}
         results={view.sheet.table.results}

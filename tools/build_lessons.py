@@ -4,7 +4,8 @@
 Usage: python3 tools/build_lessons.py [--out sets/artsiom-a1-lessons.json]
 
 Every word of words.json gets `ex` from examples/<word id>.json in file order, or `ex: []` when there is no
-file yet; a sentence card (`"pos": "sentence"`, DESIGN 15) has no examples and gets no `ex`. The fields that only
+file yet; a past card (`"pos": "past"`, DESIGN 16) too, with its `of`, `pret`, `aux`, `pp` and `wrong` as written. A
+sentence card (`"pos": "sentence"`, DESIGN 15) has no examples and gets no `ex`. The fields that only
 the tools read (SOURCE_FIELDS: `from`, the built-in word a word was copied from) are left out of the set file.
 The output is formatted with the repository's Prettier when it is installed (so `make check` stays green) and then
 checked with the app's own set check (tools/check_sets.mjs, through the .ts hook as the Makefile runs it) when

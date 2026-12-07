@@ -2,12 +2,14 @@
   // The headline of a word (app.js's wordHead): the word with its article and its speak button, the plural, the
   // feminine form. `big` on the card; `reg` adds a regular or vowel-change verb's quiet marker (card, word page,
   // word sheet), no part of what is spoken or typed. `marks`: a sentence card's words typed with a typo, marked
-  // (the feedback sheet, DESIGN 15.3; indexes of exercises.sentenceWords).
+  // (the feedback sheet, DESIGN 15.3; indexes of exercises.sentenceWords). A past card's head is its Präteritum and
+  // its Perfekt of er (DESIGN 16.4), each kept whole on a line: "kam ·" "ist gekommen".
   import * as X from "../../domain/exercises.ts";
+  import * as F from "../../domain/forms.ts";
   import type { Word } from "../../domain/types.ts";
   import { t } from "../i18n.svelte.ts";
   import { lenClass } from "../layout.ts";
-  import { verbTag } from "../text.ts";
+  import { headParts, verbTag } from "../text.ts";
   import SpeakButton from "./SpeakButton.svelte";
 
   interface Props {
@@ -25,15 +27,17 @@
 
 <div class="whead{big ? ' big' : ''}">
   <div class="wline">
-    <span class="wde{lenClass(X.withArticle(word))}" lang="de">
-      {#if marks}{#each X.sentenceParts(word.w) as p, k (k)}{k ? " " : ""}{p.pre}{#if marks.includes(p.i)}<mark
-              class="typo"
-            >
+    <span class="wde{lenClass(F.headOf(word))}" lang="de">
+      {#if F.isPast(word)}{#each headParts(F.pastHead(word)) as p, k (k)}{k ? " " : ""}<span class="wpart">
+            {p}
+          </span>{/each}{:else if marks}{#each X.sentenceParts(word.w) as p, k (k)}{k
+            ? " "
+            : ""}{p.pre}{#if marks.includes(p.i)}<mark class="typo">
               {p.word}
             </mark>{:else}{p.word}{/if}{p.post}{/each}{:else}{X.withArticle(word)}{tag(word)
           ? " "
           : ""}{#if tag(word)}<span class="wreg">{tag(word)}</span>{/if}{/if}
-    </span>{#if voice}<SpeakButton text={X.withArticle(word)} />{/if}
+    </span>{#if voice}<SpeakButton text={F.headOf(word, ", ")} />{/if}
   </div>
   {#if X.pluralText(word)}<p class="wpl" lang="de">{t("plural")} {X.pluralText(word)}</p>{/if}
   {#if word.fem}<p class="wpl" lang="de">{word.fem}</p>{/if}

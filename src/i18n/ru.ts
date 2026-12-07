@@ -270,6 +270,16 @@ export const RU = {
   "setErr.wordConj":
     "Слово {n} ({word}): «conj» — объект с формами по лицам ich, du, er, wir, ihr (текст, хотя бы две формы)",
   "setErr.wordConjSlot": "Слово {n} ({word}): в «conj» нет лица «{slot}»; можно ich, du, er, wir, ihr",
+  "setErr.wordOf": "Слово {n} ({word}): «of» «{of}» — не глагол с «conj» в этом наборе",
+  "setErr.wordPret":
+    "Слово {n} ({word}): «pret» — объект с формами Präteritum по лицам ich, du, er, wir, ihr (текст, хотя бы две формы, er равна «w»)",
+  "setErr.wordAux": "Слово {n} ({word}): «aux» — haben или sein",
+  "setErr.wordWrong": "Слово {n} ({word}): «wrong» — объект с непустыми списками «pret» и «perf»",
+  "setErr.wordWrongRight": "Слово {n} ({word}): в «wrong» правильная форма «{value}»",
+  "level.pc": "Präteritum",
+  "level.pp": "Perfekt",
+  "level.pt": "Präteritum письменно",
+  "level.pf": "Perfekt письменно",
   "level.fc": "Формы",
   "level.ft": "Формы письменно",
   "level.fs": "Форма в предложении",
@@ -325,6 +335,15 @@ export const RU = {
   "pos.sentence": "предложение",
   quoted: "«{text}»",
   "card.know.noteSentence": "Предложение сразу станет выученным.",
+  // past cards (DESIGN 16): levels 1–4 name the infinitive and the tense; the table's heading and its Perfekt row;
+  // the person asked in a sitting or a drill; the present card's line to its past card; the part of speech
+  "ex.past.pret": "{inf} → Präteritum",
+  "ex.past.perf": "{inf} → Perfekt",
+  "forms.pret": "Präteritum",
+  "forms.perfekt": "Perfekt",
+  "forms.pretOf": "({inf}, Prät.)",
+  "card.past": "Прошедшее:",
+  "pos.past": "прошедшее время",
 } satisfies Record<string, string | Plural>;
 
 // A key of the interface text.

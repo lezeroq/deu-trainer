@@ -60,7 +60,7 @@ address. A set added from a link can be resynced later, and your progress is kep
 | `words[].ru`       | yes      | Short translation                                                                                          |
 | `words[].id`       | no       | Default: `w`. Unique in the set. Never change it: progress of the word is stored under `set id:word id` |
 | `words[].group`    | no       | A group id; default the first group                                                                        |
-| `words[].pos`      | no       | `noun`, `verb`, `adjective`, `phrase`, `other` …; nouns get the article question; `sentence`: a sentence card (below) |
+| `words[].pos`      | no       | `noun`, `verb`, `adjective`, `phrase`, `other` …; nouns get the article question; `sentence`: a sentence card, `past`: a past card (below) |
 | `words[].a`        | no       | Articles of a noun: `["der"]`, `["der", "die"]`                                                            |
 | `words[].pl`       | no       | Plural                                                                                                     |
 | `words[].fem`      | no       | Feminine form, for example `"die Lehrerin, -nen"`                                                          |
@@ -68,6 +68,11 @@ address. A set added from a link can be resynced later, and your progress is kep
 | `words[].ex`       | no       | Examples: `["German with the [[word]] marked", "translation"]`; the translation is optional                |
 | `words[].f`        | no       | Frequency from 0 to 1, shown as a bar in the word list                                                     |
 | `words[].conj`     | no       | Present tense by person (see below): the word becomes a verb with forms, with exercises on its forms       |
+| `words[].of`       | past card | The `id` of the verb's present card in the same set (see "Past cards")                                    |
+| `words[].pret`     | past card | Präteritum by person, as `conj`                                                                           |
+| `words[].aux`      | past card | The helper of the Perfekt: `haben` or `sein`                                                              |
+| `words[].pp`       | past card | Partizip II                                                                                               |
+| `words[].wrong`    | past card | Wrong options: `{ "pret": [...], "perf": [...] }`                                                         |
 
 The order of `words` is the learning order inside a group.
 
@@ -122,6 +127,49 @@ words typed into the sentence, the sentence typed with only the first letter of 
 sentence typed from the translation, which is also what every review asks. Case, punctuation, `ae`/`oe`/`ue`/`ss`
 and a typo or two in a word (one in a word of up to 5 letters) are forgiven.
 
+## Past cards
+
+A word with `"pos": "past"` is the past of a verb of the same set: its Präteritum with the table by person, and its
+Perfekt. It is learned on its own path, after the present card. Give it an `id`: progress is stored under it.
+
+```json
+{
+  "id": "kommen-past",
+  "group": "vergangenheit-1",
+  "w": "kam",
+  "ru": "пришёл, приехал",
+  "pos": "past",
+  "of": "kommen",
+  "pret": { "ich": "kam", "du": "kamst", "er": "kam", "wir": "kamen", "ihr": "kamt" },
+  "aux": "sein",
+  "pp": "gekommen",
+  "wrong": { "pret": ["kommte", "kamm"], "perf": ["hat gekommen", "ist gekommt"] },
+  "ex": [
+    ["Er [[kam]] gestern spät nach Hause.", "Он вчера поздно пришёл домой."],
+    ["Wir [[sind]] mit dem Zug [[gekommen]].", "Мы приехали на поезде."]
+  ]
+}
+```
+
+- `w` is the Präteritum of `er`, `ru` the past translation.
+- `of` is the `id` of the verb's present card in the same set, a word with `conj`. The check refuses a past card
+  whose `of` is missing or names anything else.
+- `pret` follows the rules of `conj`: the persons `ich`, `du`, `er`, `wir`, `ihr`, at least two of them, `er` among
+  them and equal to `w`. A separable verb's form is written as in a main clause: `kam an`.
+- `aux` is `haben` or `sein`, `pp` the Partizip II. The app makes the Perfekt of each person from them (`ich bin
+  gekommen`, `er ist gekommen`); it is not written in the file.
+- `wrong` holds the wrong options of the first two levels, written by hand: at least one for `pret` (an `er` form)
+  and one for `perf` (helper of `er` plus participle). None may be a right form of any person.
+- In an example, mark either a Präteritum form (one mark, two for a separable verb: `Er [[kam]] um acht [[an]].`) or
+  a Perfekt (two marks, the helper and the participle: `Ich [[habe]] das [[gemacht]].`). The marks joined by a space
+  must be one person's Präteritum or Perfekt, in any case. An example whose marks are not is only shown; the check
+  tool warns about it.
+- `a`, `pl`, `fem`, `forms` and `conj` are ignored for a past card.
+
+The Präteritum of a person is regular when it follows from the `er` form: `machte` gives `machtest`, `machten`,
+`machtet`; `kam` gives `kamst`, `kamen`, `kamt` (`hießest` or `hießt` after s, ß, z; `fandet` after t, d). A person
+that differs gets exercises of its own, as the irregular forms of a verb do.
+
 ## Changing a set later
 
 - Add words, or a new group with new words: after a resync they appear, switched on.
@@ -136,7 +184,7 @@ with a problem changes nothing. The limits are 5 MB and 20,000 words. Unknown fi
 
 `node --import ./tools/ts-register.mjs tools/check_sets.mjs <file.json>` (in the repository, after `make setup`)
 runs the same check on your computer and also prints warnings: unknown fields, and examples of a verb with forms
-whose marks spell none of its forms.
+or of a past card whose marks spell none of its forms.
 
 ## Your own sets next to the app
 

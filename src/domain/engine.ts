@@ -9,15 +9,15 @@
 //   progress  id -> word state (see fresh() below and DESIGN 6.1); a learned word also has st, df, lr (14.2)
 // Context:       { order, today, rng, track, target }
 //   order     ids of the enabled courses in learning order (rank); words outside it are ignored
-//   track     id -> "word" | "forms" | "formsRegular" | "sentence": the path a word follows (TRACKS below); absent:
-//             "word"
+//   track     id -> "word" | "forms" | "formsRegular" | "sentence" | "past" | "pastRegular": the path a word follows
+//             (TRACKS below); absent: "word"
 //   target    the chance of recall at which a rest ends (DESIGN 14.1, one of TARGETS); absent: TARGET
 import type { ExerciseId } from "./exercises.ts";
 import * as FS from "./fsrs.ts";
 import type { Learn, Rng, WordState } from "./types.ts";
 
 // The path a word follows (TRACKS).
-export type Track = "word" | "forms" | "formsRegular" | "sentence";
+export type Track = "word" | "forms" | "formsRegular" | "sentence" | "past" | "pastRegular";
 // The path of a word by its id (the context's `track`).
 export type TrackOf = (id: string) => Track;
 // A path (TRACKS below).
@@ -81,6 +81,9 @@ export const FORMS_REVIEW = 7; // the last step of a forms word: form in a sente
 // The exercise of each step of a verb with forms before its last one (DESIGN 11.2): card, choice of the
 // infinitive, vowels, letters, the infinitive typed, forms choice and forms typing of the irregular persons.
 const FORMS_EX: Record<number, ExerciseId> = { 0: "0", 1: "1", 2: "2", 3: "3", 4: "5a", 5: "fc", 6: "ft" };
+// The same for a past card (DESIGN 16.2): card, Präteritum choice, Perfekt choice, Präteritum typed, Perfekt
+// typed, forms choice and forms typing of the irregular Präteritum persons.
+const PAST_EX: Record<number, ExerciseId> = { 0: "0", 1: "pc", 2: "pp", 3: "pt", 4: "pf", 5: "fc", 6: "ft" };
 const formsDrop = (s: number): number => ([5, 6, FORMS_REVIEW].includes(s) ? FORMS_DROP : DROP_AFTER);
 
 export const SENTENCE_NEED = 1; // right answers at step 5 that complete a sentence's review stage (DESIGN 15.2)
@@ -97,8 +100,12 @@ const SENTENCE_EX: readonly ExerciseId[] = ["0", "sc", "so", "sg", "sh"];
 //   forms         a verb with irregular forms: steps 0–7
 //   formsRegular  a verb whose every form is regular: steps 0–4, then 7 (no sittings)
 //   sentence      a sentence card (DESIGN 15): steps 0–5, one exercise each, 5 = the whole sentence typed (sw)
+//   past          a past card (DESIGN 16) with irregular Präteritum persons: steps 0–7, the sittings and drops of
+//                 "forms", its own exercises on steps 1–4
+//   pastRegular   a past card whose every Präteritum person is regular: steps 0–4, then 7
 // A forms word keeps the stored shape of a "word": `s` goes up to 7, and at step 7 `p` counts right answers
-// instead of holding the bits of exercises 5 and 5a. A sentence does the same at step 5: `p` is 0 or 1.
+// instead of holding the bits of exercises 5 and 5a; a past card's state is a forms word's. A sentence does the same
+// at step 5: `p` is 0 or 1.
 export const TRACKS: Record<Track, TrackDef> = {
   word: {
     steps: [0, 1, 2, 3, 4, 5],
@@ -128,10 +135,28 @@ export const TRACKS: Record<Track, TrackDef> = {
     sittings: [],
     drop: () => DROP_AFTER,
   },
+  past: {
+    steps: [0, 1, 2, 3, 4, 5, 6, 7],
+    ex: (s) => PAST_EX[s]!,
+    review: FORMS_REVIEW,
+    sittings: [5, 6],
+    drop: formsDrop,
+  },
+  pastRegular: {
+    steps: [0, 1, 2, 3, 4, 7],
+    ex: (s) => PAST_EX[s]!,
+    review: FORMS_REVIEW,
+    sittings: [],
+    drop: formsDrop,
+  },
 };
 const trackOf = (ctx: Pick<EngineCtx, "track"> | null | undefined, id: string): Track =>
   ctx && typeof ctx.track === "function" && TRACKS[ctx.track(id)] ? ctx.track(id) : "word";
-export const isFormsTrack = (track: Track): boolean => track === "forms" || track === "formsRegular";
+// A path with step 7 (a form in a sentence, counted right answers): a verb with forms, or a past card.
+export const isFormsTrack = (track: Track): boolean =>
+  track === "forms" || track === "formsRegular" || track === "past" || track === "pastRegular";
+// A past card's path (DESIGN 16.2).
+export const isPastTrack = (track: Track): boolean => track === "past" || track === "pastRegular";
 export const reviewOf = (track: Track): number => (TRACKS[track] || TRACKS.word).review;
 // The step after `s` on a path, and the one before (not below the first).
 export function stepUp(track: Track, s: number): number {
@@ -152,6 +177,8 @@ const LEVELS: Record<Track, Record<number, [string, number]>> = {
   forms: { 0: ["0", 0], 1: ["1", 1], 2: ["2", 2], 3: ["3", 3], 4: ["4", 4], 5: ["1a", 4], 6: ["4a", 4], 7: ["5", 5] },
   formsRegular: { 0: ["0", 0], 1: ["1", 1], 2: ["2", 2], 3: ["3", 3], 4: ["4", 4], 7: ["5", 5] },
   sentence: { 0: ["0", 0], 1: ["1", 1], 2: ["2", 2], 3: ["3", 3], 4: ["4", 4], 5: ["5", 5] },
+  past: { 0: ["0", 0], 1: ["1", 1], 2: ["2", 2], 3: ["3", 3], 4: ["4", 4], 5: ["1a", 4], 6: ["4a", 4], 7: ["5", 5] },
+  pastRegular: { 0: ["0", 0], 1: ["1", 1], 2: ["2", 2], 3: ["3", 3], 4: ["4", 4], 7: ["5", 5] },
 };
 export const LEVEL_BUCKETS = 6;
 export function levelOf(track: Track, s: number): { label: string; bucket: number } {
@@ -315,7 +342,7 @@ export function introduce(st: Learn, order: readonly string[]): string[] {
 
 // Which exercise a word at its current step gets: "0".."4", or "5" / "5a" in the review stage.
 // Review stage: the one not passed yet; both open: 5 first until the word has been learned once, then random.
-// A forms word: the exercise of its step (TRACKS), "fs" (form in a sentence) at step 7.
+// A forms word or a past card: the exercise of its step (TRACKS), "fs" (form in a sentence) at step 7.
 // A sentence card: the exercise of its step, "sw" (the whole sentence typed) at step 5, reviews included.
 export function exerciseFor(e: WordState, rng: Rng, track: Track = "word"): ExerciseId {
   const T = TRACKS[track] || TRACKS.word;

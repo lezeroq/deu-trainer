@@ -127,7 +127,17 @@ export interface SetGroup {
   order: number;
 }
 
-// A word of a set after checkSet (WORD_KEYS; every optional field present except f and conj).
+// The helper of a past card's Perfekt (checkSet: `aux`, forms AUX).
+export type Aux = "haben" | "sein";
+
+// A past card's wrong options for its levels 1 and 2 (checkSet: `wrong`, each list non-empty, none a right form).
+export interface PastWrong {
+  pret: string[]; // in the er form
+  perf: string[]; // helper of er plus participle
+}
+
+// A word of a set after checkSet (WORD_KEYS; every optional field present except f and conj, and the fields of a
+// past card, DESIGN 16.1, which only a past card has: `of`, `pret`, `aux`, `pp`, `wrong`, all of them).
 export interface SetWord {
   id: string;
   group: string;
@@ -141,6 +151,11 @@ export interface SetWord {
   ex: [string, string | null][]; // [german, russian | null]
   f?: number;
   conj?: Conj;
+  of?: string; // the id of the verb's present card in the same set (a word with conj)
+  pret?: Conj; // the Präteritum by person, er among them and equal to `w`
+  aux?: Aux;
+  pp?: string; // the Partizip II
+  wrong?: PastWrong;
 }
 
 // A set file as checkSet accepted it: the normalised set (SET_KEYS).
@@ -162,6 +177,13 @@ export interface VowelChange {
   rows: Slot[];
 }
 
+// The present card of a past card as the app holds it: its progress key, its infinitive and its gloss.
+export interface PresentOf {
+  id: string;
+  w: string;
+  ru: string;
+}
+
 // A word as the app holds it (rebuild() in app.js, from orderedWords): what the exercises, drills and the
 // lookup read. Its example sentences are not here: they stay in the set (SetWord.ex).
 export interface Word {
@@ -180,4 +202,11 @@ export interface Word {
   conj: Conj | null;
   vc: VowelChange | null;
   irr: Slot[]; // forms drillSlots: the persons asked in the sittings
+  // A past card (DESIGN 16.1; null on every other word): its present card (`of` looked up in its set), its
+  // Präteritum by person, the helper and the participle of its Perfekt, the wrong options of its levels 1 and 2.
+  of: PresentOf | null;
+  pret: Conj | null;
+  aux: Aux | null;
+  pp: string | null;
+  wrong: PastWrong | null;
 }
