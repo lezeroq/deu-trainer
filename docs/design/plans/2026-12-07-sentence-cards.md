@@ -25,7 +25,8 @@ and the sentence shown wherever a word is shown. Data last, once the app and the
 - Only `pos === "sentence"` makes a sentence card: never a set id, group or word id (AGENTS.md "Word sets are data").
 - Spelling check (DESIGN 15.3): lower case; `ä→ae ö→oe ü→ue ß→ss`; punctuation `. , ! ? ; : " « » ( )` and dashes
   removed; spaces collapsed; same number of words in the same order; per word an edit distance (Damerau, adjacent
-  swap = 1) ≤ 1 when the right word has ≤ 5 letters (after normalising), ≤ 2 when longer.
+  swap = 1) 0 when the right word has ≤ 3 letters, ≤ 1 for 4–5 letters (after normalising), ≤ 2 when longer (owner,
+  2026-12-07: short words exact).
 - Level 3 blanks: 1 for ≤ 4 words, else 2; among words of ≥ 3 letters (any word when fewer qualify).
 - Level 1 options: the right `ru` plus up to two `ru` of other sentence cards of the enabled sets, all different.
 - Every review, RANDOM included, asks level 5 (`sw`). One right answer at step 5 completes the review stage.
