@@ -1,6 +1,6 @@
 // Everything the app remembers in its key-value storage (localStorage, through src/platform/storage.ts), under the
 // prefix "da1:v2:":
-//   settings   { lang, sets, articles, autoplay, theme, groupsOff?, retention? }
+//   settings   { lang, sets, articles, autoplay, theme, groupsOff?, retention?, tr? }
 //   learn      { tick, last, progress }: the engine state (engine.ts), keyed by "<set id>:<word id>"
 //   days       statistics per day (stats.ts)
 //   drills     the records of the drills (drills.ts, DESIGN 12.4): topic id -> item key -> { n, w, d, x }
@@ -17,7 +17,8 @@ export const FORMAT = 2; // backup format
 // of data/sets/index.json; added sets: on). groupsOff (absent until a group is switched off):
 // { "<set id>:<group id>": true }, so a group that appears later in a set is on.
 // retention (absent until the learner chooses one): the target of the review schedule (DESIGN 14.1), one of
-// engine TARGETS; absent means engine TARGET.
+// engine TARGETS; absent means engine TARGET. tr (absent until the learner first opens or closes a gap's
+// translation with its bulb): the translation of a sentence with a gap opens by itself (DESIGN 18); absent means false.
 // Read-only, `sets` too: a store whose stored settings have no `sets` shares the defaults' object (createStore's
 // Object.assign).
 type DefaultSettings = Readonly<Omit<Settings, "sets">> & { readonly sets: Readonly<Record<string, boolean>> };

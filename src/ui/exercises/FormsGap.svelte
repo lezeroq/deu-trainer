@@ -89,7 +89,7 @@
         hints={view.hints}
         {knows}
         {gap}
-        forms={{ stage: view.ex.hintStage, infinitive: infinitiveOf(view.ex.word) }}
+        forms={{ inf: view.ex.infOpen, infinitive: infinitiveOf(view.ex.word) }}
       />{:else}<SlotPrompt {view} />{@render field(0)}{/if}
     {#if view.ex.note}<p class="fb-note warn" role="status">{noteText(view.ex.note)}</p>{/if}
     <div class="row-btns typed-btns">

@@ -685,6 +685,10 @@ h3 {
   width: 23px;
   height: 23px;
 }
+/* on: the translation is open (on a gap, the switch of DESIGN 18 too): the bulb lit, on a soft gold disc */
+.hint-btn[aria-pressed="true"] {
+  background: radial-gradient(circle, color-mix(in srgb, var(--gold) 20%, transparent) 0 17px, transparent 17.5px);
+}
 .hint-btn[aria-pressed="true"] svg {
   fill: color-mix(in srgb, var(--gold) 35%, transparent);
 }

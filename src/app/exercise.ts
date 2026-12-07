@@ -74,7 +74,7 @@ export type Exercise = ExerciseBase &
         targets: string[];
         target: string;
         typedGaps: string[] | null;
-        hintStage: number;
+        infOpen: boolean; // the bulb's second stage, the infinitive, is shown (DESIGN 11.2); the translation is a hint
       }
     | { screen: "art"; art: ReturnType<typeof X.buildArticleExercise> }
     // a sentence card (DESIGN 15.2): its translation chosen, its words put in order, its blanks (word indexes of
@@ -237,7 +237,7 @@ function buildFormGap(c: Ctx, base: ExerciseBase, e: WordState | undefined): Exe
     const p = F.pickFormSentence(list, conj, opts);
     pick = p && { ...p, tense: null };
   }
-  const gaps = { typedGaps: null, hintStage: 0 };
+  const gaps = { typedGaps: null, infOpen: false };
   const tense = F.isPast(word) ? ("pret" as const) : null;
   if (!pick) {
     const slots = F.conjSlots(conj);

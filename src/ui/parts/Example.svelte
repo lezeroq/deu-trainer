@@ -3,10 +3,12 @@
   // word tappable (DESIGN 11.4), and where there is a translation the light bulb that shows it. `gap(mark, i)` draws
   // the i-th mark instead (an exercise before its answer). A tappable word is a span with the role of a button, so
   // lines still break between a word and its punctuation; one that matches no word of the loaded sets looks plain.
-  // `forms`: a verb's sentence with its two-stage bulb instead (formsHintBlock, DESIGN 11.2): the first tap shows the
-  // translation, the second adds the infinitive, then the bulb is used up; without a translation the first tap shows
-  // the infinitive. `stage` is how many stages are open (`ex.hintStage`). `row`: a sentence of the word's card
-  // (viewWordCard): the sentence, its speak button (with a voice) and its bulb in one row, the translation under it.
+  // `forms`: a verb's sentence with its two-stage bulb instead (formsHintBlock, DESIGN 11.2 and 18): the translation,
+  // then the infinitive, then the bulb opens and closes the translation; without a translation the first tap shows
+  // the infinitive and the bulb is used up. `inf`: the infinitive is shown (`ex.infOpen`); the translation is open
+  // as every sentence's, in `hints`. `switch`: level 5's sentence, whose bulb is the switch `tr` too (DESIGN 18).
+  // `row`: a sentence of the word's card (viewWordCard): the sentence, its speak button (with a voice) and its bulb in
+  // one row, the translation under it.
   import type { Snippet } from "svelte";
   import type { Sentence } from "../../app/catalog.ts";
   import type { At } from "../../app/peek.ts";
@@ -14,7 +16,7 @@
   import * as F from "../../domain/forms.ts";
   import { useUi } from "../context.ts";
   import { t } from "../i18n.svelte.ts";
-  import { bulbStage, formsHintLabel } from "../text.ts";
+  import { formsBulb } from "../text.ts";
   import Icon from "./Icon.svelte";
   import SpeakButton from "./SpeakButton.svelte";
 
@@ -25,19 +27,20 @@
     hints: ReadonlySet<string>;
     knows: (word: string, at: At) => boolean;
     gap?: Snippet<[mark: string, i: number]>;
-    forms?: { stage: number; infinitive: string };
+    forms?: { inf: boolean; infinitive: string };
+    switch?: boolean;
     row?: { voice: boolean };
   }
 
-  let { wordId, sentence, cls, hints, knows, gap, forms, row }: Props = $props();
+  let { wordId, sentence, cls, hints, knows, gap, forms, switch: isSwitch = false, row }: Props = $props();
   const { app } = useUi();
 
   // the sentence's parts with its marks, and its tokens by part (the sentence is a value of the view, never changed)
   const parts = $derived(X.parseSentence(sentence.text));
   const tokens = $derived(F.sentenceTokens(sentence.text));
   const key = $derived(`${wordId}:${sentence.idx}`);
-  // the verb's bulb: the stages open of its stages (two with a translation), and whether it is used up
-  const bulb = $derived(bulbStage(forms?.stage ?? 0, !!sentence.ru));
+  // the verb's bulb: on or not, used up or not, and its name
+  const bulb = $derived(formsBulb(!!sentence.ru, hints.has(key), !!forms?.inf));
   // the number of the mark of part `part`
   const markIndex = (part: number): number => parts.slice(0, part).filter((p) => p.mark !== undefined).length;
   const at = (x: { start: boolean; mark: boolean }): At => ({ start: x.start, mark: x.mark, own: wordId });
@@ -74,7 +77,7 @@
     data-key={key}
     aria-pressed={hints.has(key)}
     aria-label={t("hint.label")}
-    onclick={() => app.run.hint(key)}
+    onclick={() => (isSwitch ? app.run.gapHint() : app.run.hint(key))}
   >
     <Icon name="bulb" />
   </button>{/snippet}
@@ -86,16 +89,16 @@
         type="button"
         class="hint-btn{bulb.used ? ' used' : ''}"
         data-act="hint-forms"
-        aria-pressed={bulb.open > 0}
-        aria-label={formsHintLabel(forms.stage, !!sentence.ru)}
+        aria-pressed={bulb.pressed}
+        aria-label={bulb.label}
         disabled={bulb.used}
         onclick={() => app.run.formsHint()}
       >
         <Icon name="bulb" />
       </button>
     </div>
-    {#if sentence.ru}<p class="tr" lang="ru" data-hint="tr" hidden={bulb.open < 1}>{sentence.ru}</p>{/if}
-    <p class="hint-inf" lang="de" data-hint="inf" hidden={!bulb.used}>{forms.infinitive}</p>
+    {#if sentence.ru}<p class="tr" lang="ru" data-hint="tr" hidden={!hints.has(key)}>{sentence.ru}</p>{/if}
+    <p class="hint-inf" lang="de" data-hint="inf" hidden={!forms.inf}>{forms.infinitive}</p>
   </div>{:else if row}<div class="sent-row">
     <span lang="de">{@render text()}</span>{#if row.voice}<SpeakButton
         text={X.plainSentence(sentence.text)}
