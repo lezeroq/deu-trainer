@@ -105,6 +105,7 @@ The lead reviews every result before it goes live and sends it back to the same 
 | `tools/content_forms.py`, `content_conj.py`             | Writes `data/forms.json` and `data/adjectives.json`; the present tense of verbs that it uses                     |
 | `tools/content_status.py`                               | How far the content work is: glosses, forms and sentences per built-in set                                       |
 | `data/lessons/`, `tools/build_lessons.py`               | The lessons set's source: words (`from`: a copied built-in word), sentences; `build_lessons.py` writes the set   |
+| `tools/test_build_lessons.py`                           | Tests of that build: `mix` off (the order of `words.json`) and on (the even spread, a past card after its verb)  |
 | `tools/validate_lessons.py`                             | The gate for the lessons set's sentences: written words by LESSONS.md, copied ones by the built-in rules         |
 | `tools/test_validate_lessons.py`                        | Tests of that gate: the words a written sentence may use (a sentence card's words widen nothing)                 |
 | `wrangler.jsonc`                                        | The Cloudflare Worker `deu-trainer` (static assets only); a template that `tools/deploy/deploy.sh` fills in      |
