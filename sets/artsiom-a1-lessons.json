@@ -286,7 +286,7 @@
       "id": "wohnen",
       "group": "verben-1",
       "w": "wohnen",
-      "ru": "жить",
+      "ru": "жить (по адресу, в квартире)",
       "pos": "verb",
       "conj": {
         "ich": "wohne",
@@ -353,7 +353,7 @@
       "id": "leben",
       "group": "verben-1",
       "w": "leben",
-      "ru": "жить",
+      "ru": "жить (существовать; жить где-то постоянно)",
       "pos": "verb",
       "conj": {
         "ich": "lebe",
@@ -621,7 +621,7 @@
       "id": "machen",
       "group": "verben-1",
       "w": "machen",
-      "ru": "делать",
+      "ru": "делать (обычное слово)",
       "pos": "verb",
       "conj": {
         "ich": "mache",
@@ -1307,7 +1307,7 @@
       "id": "tun",
       "group": "verben-1",
       "w": "tun",
-      "ru": "делать",
+      "ru": "делать (в устойчивых выражениях)",
       "pos": "verb",
       "conj": {
         "ich": "tue",
@@ -1593,7 +1593,7 @@
       "id": "möchten",
       "group": "verben-1",
       "w": "möchten",
-      "ru": "хотеть",
+      "ru": "хотеть (вежливо, «хотел бы»)",
       "pos": "verb",
       "conj": {
         "ich": "möchte",
@@ -1660,7 +1660,7 @@
       "id": "wollen",
       "group": "verben-1",
       "w": "wollen",
-      "ru": "хотеть",
+      "ru": "хотеть (прямо, твёрдо)",
       "pos": "verb",
       "conj": {
         "ich": "will",
