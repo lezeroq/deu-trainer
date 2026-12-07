@@ -885,3 +885,78 @@ A drill answer does not touch `st`, `df` or `lr` (12.3).
   - `--forget 0.7`, 150 a day: 70, 72 and 70 days. After day 180: 38.9, 34.2 and 33.6 reviews a day, with 91.6–93.3 % on their day.
   - `--forget 0.7`, 450 a day: 24 days. Month 1: 143.9–146.5 reviews a day, after day 90: 33.2–35.5, with 99.7–99.8 % on their day. First answers right: 90–92 %.
 - **Screens.** Settings → Exercises has "Цель повторений" with 95 % / 93 % / 90 %. About has one line naming FSRS 6 and py-fsrs (MIT, © 2022 Open Spaced Repetition). The toast of "Уже знаю" and the feedback after a completed review give the real rest. The word card's note no longer promises 5 days.
+
+## 15. Sentence cards
+
+The owner's course gives whole sentences to learn by heart ("Wichtige Ausdrücke": `Ich habe es eilig.`,
+`Ruf mich bitte an!`). A sentence card teaches one such sentence: first to recognise it, then to put it together,
+then to write it from the Russian alone. Owner's decisions of 2026-12-07: the five exercises below in this order, a
+choice level so that a sentence has the same six levels as a word, reviews that always ask the whole sentence, and a
+spelling check that forgives case, punctuation and one or two typos per word.
+
+### 15.1 Data
+
+A word of a set file with `pos: "sentence"` is a sentence card. `w` is the German sentence with its punctuation,
+`ru` its Russian translation; `a`, `pl`, `fem`, `forms`, `conj` and `ex` are ignored for it.
+
+```json
+{ "id": "ich-habe-es-eilig", "group": "ausdruecke-1", "w": "Ich habe es eilig.", "ru": "Я спешу.", "pos": "sentence" }
+```
+
+The set check accepts it like any word (`w` may hold spaces and punctuation). Only `pos` decides it, never a set,
+a group or an id.
+
+### 15.2 The path
+
+A sentence follows its own path, `sentence` in `TRACKS`: steps 0–5, the same six levels as a word (section 5), so
+the home screen, the word list and the statistics count it without change.
+
+| Level | Exercise id | Screen                                                                                          | Right when                                  |
+| ----- | ----------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| 0     | `0`         | Card: the German sentence, the Russian under it, the speaker button. "Дальше"                   | always                                      |
+| 1     | `sc`        | The German sentence and three Russian translations (one right, two of other sentences); tap one | the right translation is tapped            |
+| 2     | `so`        | The Russian; the German words as shuffled tiles, tapped into order; a placed tile taps back     | the words are in the right order           |
+| 3     | `sg`        | The Russian; the German sentence with 1–2 words blanked, a text input in each blank             | every typed word passes the check of 15.3 |
+| 4     | `sh`        | The Russian; each German word as its first letter and a `_` per further letter (`I_ h___ e_ e_____.`); one text input | the typed sentence passes 15.3 |
+| 5     | `sw`        | The Russian only; one text input. The review stage: every review asks this                       | the typed sentence passes 15.3            |
+
+- **Level 1.** The wrong options are the `ru` of other sentence cards of the enabled sets, different from the right
+  one, in random order with it. With only one other sentence there are two options. The options never repeat a
+  translation.
+- **Level 2.** A tile is a word without the punctuation at its ends; the sentence's final punctuation is shown fixed
+  after the slots. Tiles keep their spelling (the capital of the first word too). Two equal words are interchangeable.
+  The tiles never start in the right order. "Проверить" is on when every tile is placed.
+- **Level 3.** 1 blank for a sentence of up to 4 words, else 2. Blanks are chosen at random among the words of 3 or
+  more letters (any word when fewer qualify), and the next time the sentence comes, other words where possible.
+- **Learning and reviews.** Rules of section 6 and 14 as for a word, with two differences: one right answer at
+  step 5 completes the review stage (no 5a), and every review, RANDOM included, asks level 5. A wrong answer at a
+  step counts towards the drop as for a word (`DROP_AFTER`), so a missed review falls back to level 4 with its
+  hints.
+- **Everywhere else** a sentence is a word: "Уже знаю", "Учить заново", the word list (the sentence wraps, it is
+  never cut), the word card (sentence, translation, speaker, level, the usual actions, no examples), the feedback
+  sheet (the sentence, its translation, the speaker), the day's counts. Drills have no sentence topic.
+
+### 15.3 The spelling check
+
+A typed sentence (or a typed blank) is compared word by word with the right one:
+
+- Both sides are normalised: lower case; `ä ö ü ß` written as `ae oe ue ss`; punctuation (`. , ! ? ; : " « » ( )`
+  and dashes) removed; spaces collapsed. Words are split at spaces.
+- The number of words must be equal and the order the same: a missing, extra or swapped word is wrong.
+- Each word may differ from the right one by an edit distance (insert, delete, change one letter; a swap of two
+  neighbours counts as one) of at most 1 when the right word has up to 5 letters, at most 2 when it is longer.
+- An answer that passes with typos is right. The feedback sheet shows the right sentence with the words that had
+  typos marked, and the learner's input under it.
+
+### 15.4 Engineering
+
+- `src/domain/engine.ts`: the `sentence` track (steps 0–5, its exercise per step, review at 5 needing one right
+  answer); `levelOf` gives the plain levels 0–5.
+- `src/domain/exercises.ts`: building `sc`, `so`, `sg`, `sh`, `sw` and judging them, the check of 15.3 as a pure
+  function with unit tests (case, umlauts, punctuation, the 5/6-letter limit, a swap, a missing word).
+- `src/app/catalog.ts`: `track(id)` is `sentence` for a word with `pos: "sentence"`.
+- `src/ui/exercises/`: one component per new exercise; the card, the word list, the word card and the sheet show a
+  sentence. Interface text in `src/i18n/` for every language.
+- Tests: unit tests of the path and the exercises; the e2e test reaches every level of a sentence with
+  `da1.setLevel`, plays a right answer, a right answer with a typo and a wrong one, in light and dark, with the
+  longest sentence of the owner's set.
