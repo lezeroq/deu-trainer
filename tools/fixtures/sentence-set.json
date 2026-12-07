@@ -1,0 +1,39 @@
+{
+  "format": 1,
+  "id": "saetze-test",
+  "title": { "ru": "Предложения (тест)", "en": "Sentences (test)" },
+  "groups": [
+    { "id": "ausdruecke-1", "title": "Wichtige Ausdrücke 1", "order": 1 },
+    { "id": "ausdruecke-2", "title": "Wichtige Ausdrücke 2", "order": 2 }
+  ],
+  "words": [
+    {
+      "id": "uebernachten",
+      "group": "ausdruecke-1",
+      "w": "Ich möchte in meiner Wohnung übernachten.",
+      "ru": "Я хочу переночевать в своей квартире.",
+      "pos": "sentence"
+    },
+    {
+      "id": "kommst-du-mit",
+      "group": "ausdruecke-1",
+      "w": "Kommst Du mit?",
+      "ru": "Ты пойдёшь со мной?",
+      "pos": "sentence"
+    },
+    {
+      "id": "ruf-mich-an",
+      "group": "ausdruecke-1",
+      "w": "Ruf mich bitte an!",
+      "ru": "Позвони мне, пожалуйста!",
+      "pos": "sentence"
+    },
+    {
+      "id": "eilig",
+      "group": "ausdruecke-2",
+      "w": "Ich habe es eilig.",
+      "ru": "Я спешу.",
+      "pos": "sentence"
+    }
+  ]
+}

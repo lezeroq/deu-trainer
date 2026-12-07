@@ -353,7 +353,7 @@ export const isSentence = (word: { pos?: string | null }): boolean => word.pos =
 const PUNCT = `.,!?;:"«»()\\[\\]„“”‟‹›…\\-\u2010-\u2015\u2212`;
 const PUNCT_RUN = new RegExp(`[${PUNCT}]+`, "gu");
 const PUNCT_ENDS = new RegExp(`^[${PUNCT}]+|[${PUNCT}]+$`, "gu");
-const PUNCT_END = new RegExp(`[${PUNCT}]+$`, "u");
+const SENTENCE_END = /[.!?…]+$/u; // what ends a sentence; a closing quote or bracket stays with the last word
 
 // The words of a typed or right sentence for the check: lower case, ä ö ü ß spelled out, punctuation removed,
 // split at spaces.
@@ -389,8 +389,9 @@ function editDistance(a: string, b: string): number {
 
 // The spelling check of a typed sentence or a typed blank (DESIGN 15.3), word by word against the right one: the
 // same number of words in the same order, each within an edit distance of 1 when the right word has up to 5
-// letters (as normalised: "schön" is "schoen", 6), of 2 when it is longer. Returns { ok, typos }: typos are the
-// indexes of the right words that were typed with a typo within their limit (none when the word count differs).
+// letters (as normalised: "schön" is "schoen", 6; an apostrophe is no letter), of 2 when it is longer. Returns
+// { ok, typos }: typos are the indexes of the right words that were typed with a typo within their limit (none when
+// the word count differs).
 export function checkSentence(typed: string, right: string): { ok: boolean; typos: number[] } {
   const t = checkWords(typed),
     r = checkWords(right);
@@ -399,7 +400,7 @@ export function checkSentence(typed: string, right: string): { ok: boolean; typo
   const typos: number[] = [];
   r.forEach((w, i) => {
     const d = editDistance(t[i]!, w);
-    if (d > ([...w].length <= 5 ? 1 : 2)) ok = false;
+    if (d > ([...w].filter(isLetter).length <= 5 ? 1 : 2)) ok = false;
     else if (d > 0) typos.push(i);
   });
   return { ok, typos };
@@ -415,9 +416,28 @@ export function sentenceWords(w: string): string[] {
     .filter(Boolean);
 }
 
-// The sentence's final punctuation, shown after the slots of level 2 ("?", "!", "?!"; "" when it has none).
+// The sentence as shown around its words (level 3's blanks, the sheet's typo marks): each token between spaces as
+// the punctuation before its word, the word (sentenceWords' word `i`) and the punctuation after; a token of
+// punctuation alone ("–") is all `pre`, with `i` -1.
+export function sentenceParts(w: string): { pre: string; word: string; post: string; i: number }[] {
+  let i = 0;
+  return w
+    .normalize("NFC")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((token) => {
+      const word = token.replace(PUNCT_ENDS, "");
+      if (!word) return { pre: token, word: "", post: "", i: -1 };
+      const at = token.indexOf(word);
+      return { pre: token.slice(0, at), word, post: token.slice(at + word.length), i: i++ };
+    });
+}
+
+// The sentence's final punctuation, shown after the slots of level 2 ("?", "!", "?!", "…"; "" when it has none):
+// only . ! ? and …, so "„Ja“." ends in ".".
 export function sentenceEnd(w: string): string {
-  return (w.trim().match(PUNCT_END) || [""])[0];
+  return (w.trim().match(SENTENCE_END) || [""])[0];
 }
 
 // Level 1 (sc): the right translation and up to two of other sentence cards, all different, in random order.

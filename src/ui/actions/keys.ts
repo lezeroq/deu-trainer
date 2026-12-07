@@ -1,8 +1,8 @@
 // The keyboard map (Decision 10 of the phase-5 plan): app.js's keydown listener as data. App turns a keydown into
 // a KeyPress, asks keyCommand what it does over the run's view, prevents the browser's own action where app.js
 // does, and applies the command. Enter goes on from the feedback sheet, the card and a sitting's shown form; 1/2
-// pick an option of the choice (1–9 a form, 1–3 der/die/das); level 2 takes its vowels, Backspace and Enter;
-// Escape closes the card of a tapped word, and nothing else works while it is open.
+// pick an option of the choice (1–3 of a sentence card's choice, 1–9 a form, 1–3 der/die/das); level 2 takes its
+// vowels, Backspace and Enter; Escape closes the card of a tapped word, and nothing else works while it is open.
 import type { Peek } from "../../app/peek.ts";
 import type { Run, RunView } from "../../app/run.ts";
 import * as X from "../../domain/exercises.ts";
@@ -65,6 +65,11 @@ export function keyCommand(k: KeyPress, view: RunView | null, peekOpen: boolean)
   if (k.key === "Enter" && fb && k.target !== "button") return act({ kind: "next" });
   if (k.key === "Enter" && ex?.screen === "0" && k.target === "other") return act({ kind: "cardNext" });
   if (/^[12]$/.test(k.key) && ex?.screen === "1" && !fb && k.target !== "input") {
+    const i = option(k.key, ex.options.length);
+    return tap(i === null ? null : { kind: "choose", i });
+  }
+  // a sentence card's level 1 (DESIGN 15.2): 1–3 its translations
+  if (/^[123]$/.test(k.key) && ex?.screen === "sc" && !fb && k.target !== "input") {
     const i = option(k.key, ex.options.length);
     return tap(i === null ? null : { kind: "choose", i });
   }

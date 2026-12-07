@@ -129,7 +129,11 @@
               onclick={() => openWord(app, row.word.id)}
             >
               <span class="wmain">
-                <span class="wde-s" lang="de">{X.withArticle(row.word)}</span><span class="wru">{row.word.ru}</span>
+                <span class="wde-s" lang="de">{X.withArticle(row.word)}</span><span
+                  class="wru{X.isSentence(row.word) ? ' whole' : ''}"
+                >
+                  {row.word.ru}
+                </span>
               </span>
               <span class="wside"><Dots dots={row.dots} /><FreqBar f={row.word.f} /></span>
             </button>
@@ -257,6 +261,11 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+  /* a sentence card's translation wraps as its sentence does (DESIGN 15.2: never cut) */
+  .wru.whole {
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
   .wside {
     flex: none;

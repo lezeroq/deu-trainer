@@ -50,6 +50,10 @@ export const CODES = [
   "fb.formsEntered",
   "fb.dropped",
   "fb.relearn",
+  "fb.sentenceCompleted",
+  "fb.sentenceEntered",
+  "fb.sentenceDropped",
+  "fb.sentenceRelearn",
   "sit.passed",
   "sit.again",
   // ?debug: a word put at a level by the card's debug buttons
@@ -95,9 +99,10 @@ export type NoteCode = Extract<
 // The head of the feedback sheet: after an answer, and after a sitting.
 export type SheetHead = Extract<Code, "fb.right" | "fb.wrong" | "fb.unknown" | "sit.right" | "sit.wrong">;
 
-// A note of the feedback sheet, in the order the sheet shows them; `days` is the rest of a word just learned.
+// A note of the feedback sheet, in the order the sheet shows them; `days` is the rest of a word just learned (a
+// sentence card's notes say "sentence").
 export type SheetNote =
-  | { code: Extract<Code, "fb.completed">; days: number }
+  | { code: Extract<Code, "fb.completed" | "fb.sentenceCompleted">; days: number }
   | {
       code: Extract<
         Code,
@@ -106,6 +111,9 @@ export type SheetNote =
         | "fb.formsEntered"
         | "fb.dropped"
         | "fb.relearn"
+        | "fb.sentenceEntered"
+        | "fb.sentenceDropped"
+        | "fb.sentenceRelearn"
         | "sit.passed"
         | "sit.again"
       >;

@@ -167,11 +167,12 @@ export const formsNeed: (e?: WordState) => number = () => FORMS_NEED;
 
 // A stored state read on another path (a set gained or lost `conj`, a verb's forms changed, a word became a
 // sentence card): a step beyond the path's last step is its last step, a step the path does not have is the one
-// before it, and review bits or counts that mean nothing there are cleared or cut to what the path needs.
+// before it (either way with its mistakes cleared), and review bits or counts that mean nothing there are cleared or
+// cut to what the path needs.
 // Changes `e`.
 export function fit(e: WordState, track: Track = "word"): WordState {
   const T = TRACKS[track] || TRACKS.word;
-  if (e.s > T.review) Object.assign(e, { s: T.review, p: 0 });
+  if (e.s > T.review) Object.assign(e, { s: T.review, p: 0, f: 0 });
   if (!T.steps.includes(e.s)) Object.assign(e, { s: Math.max(...T.steps.filter((x) => x < e.s)), f: 0 });
   if (track === "word" && e.p > (BIT_GAP | BIT_RECALL)) e.p = 0;
   if (isFormsTrack(track) && e.p > FORMS_NEED) e.p = FORMS_NEED;

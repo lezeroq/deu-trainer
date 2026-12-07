@@ -275,8 +275,12 @@ test("checkSentence: one typo in a word of up to 5 letters, two in a longer one;
   assert.deepEqual(typos("Whonnug", "Wohnung"), { ok: true, typos: [0] }, "2 in 7 letters");
   assert.equal(typos("Whonnugg", "Wohnung").ok, false, "3 in 7 letters");
   assert.deepEqual(typos("bitee", "bitten"), { ok: true, typos: [0] }, "2 in 6 letters");
-  assert.equal(typos("bxtxx", "bitten").ok, false, "3 in 6 letters");
+  assert.equal(typos("bxtxxn", "bitten").ok, false, "3 in 6 letters");
+  assert.equal(typos("bxtxx", "bitten").ok, false, "4 in 6 letters");
   assert.deepEqual(typos("schon", "schön"), { ok: true, typos: [0] }, "schön is 6 letters as schoen: 1 is fine");
+  // letters only: geht's has 5 letters (the apostrophe does not count), so 1 typo is the limit
+  assert.deepEqual(typos("geht'x", "geht's"), { ok: true, typos: [0] }, "1 in geht's");
+  assert.equal(typos("gxht'x", "geht's").ok, false, "2 in geht's (5 letters)");
   assert.deepEqual(typos("Ich mochte in meiner Wonung ubernachten", "Ich möchte in meiner Wohnung übernachten."), {
     ok: true,
     typos: [1, 4, 5],
@@ -303,6 +307,34 @@ test("sentence words and end: tiles without the punctuation at their ends, the f
   assert.equal(X.sentenceEnd("Wirklich?!"), "?!");
   assert.equal(X.sentenceEnd("Ruf mich bitte an !"), "!");
   assert.equal(X.sentenceEnd("ohne Punkt"), "");
+  // only . ! ? … end a sentence: a closing quote or bracket before them stays with the last word
+  assert.equal(X.sentenceEnd("Er sagt: „Ja“."), ".");
+  assert.equal(X.sentenceEnd("Gut (ja)."), ".");
+  assert.equal(X.sentenceEnd("Na ja…"), "…");
+  assert.equal(X.sentenceEnd("Er sagt: „Ja!“"), "");
+});
+
+test("sentenceParts: each word with the punctuation around it, numbered as sentenceWords numbers them", () => {
+  assert.deepEqual(X.sentenceParts("Ja, ich komme – gern."), [
+    { pre: "", word: "Ja", post: ",", i: 0 },
+    { pre: "", word: "ich", post: "", i: 1 },
+    { pre: "", word: "komme", post: "", i: 2 },
+    { pre: "–", word: "", post: "", i: -1 },
+    { pre: "", word: "gern", post: ".", i: 3 },
+  ]);
+  assert.deepEqual(X.sentenceParts(" Er sagt: „Ja“. "), [
+    { pre: "", word: "Er", post: "", i: 0 },
+    { pre: "", word: "sagt", post: ":", i: 1 },
+    { pre: "„", word: "Ja", post: "“.", i: 2 },
+  ]);
+  for (const s of ["Kommst Du mit?", "Wie geht's?", "Ruf mich bitte an!", "(Na) gut…"])
+    assert.deepEqual(
+      X.sentenceParts(s)
+        .filter((p) => p.i >= 0)
+        .map((p) => p.word),
+      X.sentenceWords(s),
+      s,
+    );
 });
 
 test("buildSentenceChoice: the right translation and up to two others, all different", () => {

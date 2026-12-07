@@ -289,4 +289,20 @@ export const EN: Strings = {
   // the article exercise (DESIGN 13)
   "level.art": "Article",
   "debug.try": "Try an exercise",
+  // sentence cards (DESIGN 15): the exercises' lines, the field and slot names, the sheet's and the card's notes, the
+  // part of speech
+  "ex.sentence.choose": "Pick the translation",
+  "ex.sentence.order": "Put the sentence together",
+  "ex.sentence.blank": "Fill in the missing word",
+  "ex.sentence.blanks": "Fill in the missing words",
+  "ex.sentence.hint": "Write the sentence from its first letters",
+  "ex.sentence.write": "Write the sentence in German",
+  "ex.sentence.input": "Sentence",
+  "ex.sentence.slot": "Place {n}",
+  "fb.sentenceCompleted": "Sentence learned: it comes back in {days}.",
+  "fb.sentenceEntered": "Next: the whole sentence from memory.",
+  "fb.sentenceDropped": "The sentence moved one level down.",
+  "fb.sentenceRelearn": "The sentence is back in the learning queue.",
+  "pos.sentence": "sentence",
+  "card.know.noteSentence": "The sentence counts as learned at once.",
 };

@@ -474,6 +474,12 @@ h3 {
   line-height: 1.1;
   text-align: center;
 }
+/* a sentence card's German sentence (DESIGN 15): large, wrapping between words, a long word anywhere */
+.sent-de {
+  margin: 0;
+  font: 700 23px/1.35 var(--round);
+  overflow-wrap: anywhere;
+}
 .choices {
   display: flex;
   flex-direction: column;

@@ -26,7 +26,8 @@ export type Mode = "learn" | "random" | "drill" | "try";
 export const DRILL_PAUSE = 700; // a drill moves on by itself this long after a right answer (DESIGN 12.5)
 
 // An answer: right or wrong, what the engine said (`res`), what was given, "don't know" (`unknown`), another form
-// of the verb (`wrongForm`); `quiet` a drill's right answer (no sheet), `sitting` the end of a sitting.
+// of the verb (`wrongForm`); `quiet` a drill's right answer (no sheet), `sitting` the end of a sitting; `typos` a
+// sentence card's right answer with typos: the words of the sentence typed with one (DESIGN 15.3).
 export interface Feedback {
   correct: boolean;
   res: Partial<Outcome & { passed: boolean; relearn: boolean }>;
@@ -35,6 +36,7 @@ export interface Feedback {
   wrongForm: boolean;
   quiet?: boolean;
   sitting?: boolean;
+  typos?: number[];
 }
 
 // app.js's `ui.run`: `fb` the answer while its sheet is open; `done` nothing active is left; `relearned` the words
@@ -81,7 +83,7 @@ export interface Run {
   undoKnown(): void; // undo-known: the toast's button
   sitNext(): void; // sit-next: on from a sitting's slot answered wrong
   hint(key: string): void; // a sentence's translation opens or closes ("<id>:<index>")
-  choose(i: number): void; // choose: an option of the choice (level 1)
+  choose(i: number): void; // choose: an option of the choice (level 1, a sentence card's level 1)
   fchoose(i: number): void; // fchoose: an option of the forms choice
   // level 2 (fillVowel, vblank, clearVowel, checkVowels): a letter key, a blank tapped, Backspace, "check"
   vowel(ch: string): void;
@@ -102,6 +104,15 @@ export interface Run {
   // and whether the values stay (not after a retry); null when answered or nothing happened.
   submitGaps(values: readonly string[], from: number): { keep: boolean; focus: number } | null;
   formsHint(): void; // hint-forms: the next stage of the verb's bulb (openFormsHint)
+  // A sentence card (DESIGN 15.2). Level 2: a tile into the first empty slot, a filled slot tapped gives its tile
+  // back, "check" once every tile is placed.
+  orderTile(i: number): void;
+  orderSlot(i: number): void;
+  checkOrder(): void;
+  // Level 3: the typed blanks, `from` the blank with the focus (-1: none); as submitGaps.
+  submitBlanks(values: readonly string[], from: number): { keep: boolean; focus: number } | null;
+  // Levels 4 and 5: the typed sentence; the text the field keeps while the exercise stays open (a note), else null.
+  submitSentence(text: string): string | null;
 }
 
 // The run with app.js's startOne, which no button of ui calls: the word card's debug button tries a noun's article
@@ -189,7 +200,7 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): RunInternal {
   // Records the answer of the current exercise and opens the feedback sheet (level 0 in learn: goes straight on).
   function finish(
     correct: boolean,
-    extra: { given?: string | null; unknown?: boolean; wrongForm?: boolean } = {},
+    extra: { given?: string | null; unknown?: boolean; wrongForm?: boolean; typos?: number[] } = {},
   ): void {
     const r = state.run!,
       ex = r.ex;
@@ -219,6 +230,7 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): RunInternal {
       return;
     }
     r.fb = { correct, res, given: extra.given ?? null, unknown: !!extra.unknown, wrongForm: !!extra.wrongForm };
+    if (correct && extra.typos?.length) r.fb.typos = extra.typos;
     if (S.settings.autoplay) deps.speech.speak(X.withArticle(ex.word));
   }
 
@@ -431,6 +443,47 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): RunInternal {
     return null;
   }
 
+  // A sentence card's blanks (level 3): each typed word against its word by the check of 15.3. Enter in a blank
+  // moves on to an empty one first; an empty one gets a note.
+  function submitBlanks(
+    ex: Of<"sg">,
+    values: readonly string[],
+    from: number,
+  ): { keep: boolean; focus: number } | null {
+    const empty = values.findIndex((v) => !v.trim());
+    if (empty >= 0) {
+      if (from >= 0 && empty > from && values.some((v) => v.trim())) return { keep: true, focus: empty };
+      ex.note = values.length > 1 ? "ex.forms.fill" : "ex.empty";
+      return { keep: true, focus: empty };
+    }
+    const words = X.sentenceWords(ex.word.w);
+    const checks = ex.blanks.map((b, k) => X.checkSentence(values[k] ?? "", words[b]!));
+    const correct = checks.every((x) => x.ok);
+    const typos = ex.blanks.filter((_, k) => checks[k]!.typos.length);
+    ex.typedBlanks = [...values];
+    // what was given: the sentence with the typed words in its blanks
+    const given = X.sentenceParts(ex.word.w)
+      .map((p) => {
+        const k = ex.blanks.indexOf(p.i);
+        return k < 0 ? p.pre + p.word + p.post : p.pre + values[k]!.trim() + p.post;
+      })
+      .join(" ");
+    finish(correct, { given, typos });
+    return null;
+  }
+
+  // A sentence card's typed sentence (levels 4 and 5): the check of 15.3; empty gets a note.
+  function submitSentence(ex: Of<"sh" | "sw">, typed: string): string | null {
+    if (!typed.trim()) {
+      ex.note = "ex.empty";
+      return typed;
+    }
+    const { ok, typos } = X.checkSentence(typed, ex.word.w);
+    ex.typed = typed;
+    finish(ok, { given: typed.trim(), typos });
+    return null;
+  }
+
   // A.next: the sheet's "next", a tap during a drill's pause, or the pause's end.
   function next(): void {
     const r = state.run;
@@ -542,7 +595,8 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): RunInternal {
     choose(i) {
       const r = state.run,
         ex = r?.ex;
-      if (state.peek || ex?.screen !== "1" || r!.fb || !ex.options[i]) return; // the options lock with the sheet
+      // the options lock with the sheet
+      if (state.peek || (ex?.screen !== "1" && ex?.screen !== "sc") || r!.fb || !ex.options[i]) return;
       ex.picked = i;
       const o = ex.options[i];
       finish(o.ok, { given: o.text });
@@ -662,6 +716,41 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): RunInternal {
       const out = submitGaps(ex, values, from);
       hub.changed();
       return out;
+    },
+    orderTile(i) {
+      const o = asked("so")?.order;
+      if (!o || !has(i, o.tiles.length) || o.used.includes(i)) return; // a placed tile is used up
+      const slot = o.used.indexOf(null);
+      if (slot < 0) return;
+      o.used[slot] = i;
+      hub.changed();
+    },
+    orderSlot(i) {
+      const o = asked("so")?.order;
+      if (!o || !has(i, o.used.length) || o.used[i] === null) return; // an empty slot is disabled
+      o.used[i] = null;
+      hub.changed();
+    },
+    checkOrder() {
+      const ex = asked("so");
+      if (!ex || ex.order.used.includes(null)) return; // "check" waits for every tile
+      const placed = ex.order.used.map((t) => ex.order.tiles[t!]!);
+      finish(X.orderRight(placed, ex.word.w), { given: placed.join(" ") + ex.order.end });
+      hub.changed();
+    },
+    submitBlanks(values, from) {
+      const ex = asked("sg");
+      if (!ex) return null;
+      const out = submitBlanks(ex, values, from);
+      hub.changed();
+      return out;
+    },
+    submitSentence(text) {
+      const ex = asked("sh", "sw");
+      if (!ex) return null;
+      const keep = submitSentence(ex, text);
+      hub.changed();
+      return keep;
     },
     // The next stage of the verb's bulb (DESIGN 11.2): the translation, then the infinitive; one stage without a
     // translation. The bulb stays on the sentence under the sheet.
