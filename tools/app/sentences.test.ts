@@ -140,6 +140,7 @@ test("a missed review drops to level 4 (two wrong answers), the sheet says so", 
   assert.deepEqual(view(h).sheet!.compare, {
     given: "Ich habe es eilig.",
     right: "Ich möchte in meiner Wohnung übernachten.",
+    lang: "de",
   });
   h.app.debug!.again(LONG);
   h.app.run.next();
@@ -178,7 +179,7 @@ test("typed: case, umlauts and punctuation free; typos within the limit are righ
   h.app.run.submitSentence("ruf mihc bite");
   assert.equal(view(h).fb!.correct, false);
   assert.equal(view(h).sheet!.typos, null);
-  assert.deepEqual(view(h).sheet!.compare, { given: "ruf mihc bite", right: "Ruf mich bitte an!" });
+  assert.deepEqual(view(h).sheet!.compare, { given: "ruf mihc bite", right: "Ruf mich bitte an!", lang: "de" });
 });
 
 test("level 1: the right translation and two of the other enabled sentence cards, never a word's", async () => {
@@ -211,36 +212,59 @@ test("level 1: the right translation and two of the other enabled sentence cards
   assert.equal(view(h).fb!.given, ex.options[wrong]!.text);
 });
 
-test("level 1: one other sentence card gives two options; a lone card fills up from the other words", async () => {
+test("level 1: always three different options; too few different cards are filled up from the other words", async () => {
   const set = sentenceSet();
-  const two = await boot({
-    builtins: [
-      { file: sample(), default: true },
-      { file: { ...set, words: set.words.slice(0, 2) }, default: true },
-    ],
-  });
-  two.startOne(LONG, "sc", "learn");
-  assert.deepEqual(
-    exOf(two, "sc")
-      .options.map((o) => o.text)
-      .sort(),
-    ruOf(set, [LONG, `${SET}:kommst-du-mit`]).sort(),
-  );
-  const lone = await boot({
-    builtins: [
-      { file: sample(), default: true },
-      { file: { ...set, words: set.words.slice(0, 1) }, default: true },
-    ],
-  });
-  lone.startOne(LONG, "sc", "learn");
-  const texts = exOf(lone, "sc").options.map((o) => o.text);
   const words = sample().words.map((w) => w.ru);
-  assert.equal(texts.length, 3);
-  assert.equal(new Set(texts).size, 3);
+  const level1 = async (cards: SetFileJson["words"]): Promise<string[]> => {
+    const h = await boot({
+      builtins: [
+        { file: sample(), default: true },
+        { file: { ...set, words: cards }, default: true },
+      ],
+    });
+    h.startOne(LONG, "sc", "learn");
+    const ex = exOf(h, "sc");
+    const texts = ex.options.map((o) => o.text);
+    assert.equal(texts.length, 3, texts.join(" | "));
+    assert.equal(new Set(texts.map((t) => X.norm(t))).size, 3, texts.join(" | "));
+    assert.deepEqual(
+      ex.options.filter((o) => o.ok).map((o) => o.text),
+      [set.words[0]!.ru],
+    );
+    return texts.filter((t) => t !== set.words[0]!.ru);
+  };
+  // one other card: it and one other word
+  const one = await level1(set.words.slice(0, 2));
+  assert.ok(one.includes(set.words[1]!.ru) && one.some((t) => words.includes(t)), one.join(" | "));
+  // the only other card has the same translation (Review Focus 4): two other words
+  const same = await level1([set.words[0]!, { ...set.words[1]!, ru: set.words[0]!.ru }]);
   assert.ok(
-    texts.filter((t) => t !== set.words[0]!.ru).every((t) => words.includes(t)),
-    texts.join(" | "),
+    same.every((t) => words.includes(t)),
+    same.join(" | "),
   );
+  // a lone card: two other words
+  const lone = await level1(set.words.slice(0, 1));
+  assert.ok(
+    lone.every((t) => words.includes(t)),
+    lone.join(" | "),
+  );
+});
+
+test("level 1, wrong: the sheet sets the Russian pick against the Russian translation", async () => {
+  const h = await boot();
+  h.startOne(LONG, "sc", "learn");
+  const ex = exOf(h, "sc");
+  const wrong = ex.options.findIndex((o) => !o.ok);
+  h.app.run.choose(wrong);
+  assert.deepEqual(view(h).sheet!.compare, {
+    given: ex.options[wrong]!.text,
+    right: wordOf(h, LONG).ru,
+    lang: "ru",
+  });
+  // every other answer is German
+  h.startOne(LONG, "sw", "learn");
+  h.app.run.submitSentence("Hund");
+  assert.equal(view(h).sheet!.compare!.lang, "de");
 });
 
 test("a sentence card is no option of a word's level 1 and no word a tapped token finds", async () => {
@@ -314,5 +338,5 @@ test("level 3: 1 blank up to 4 words, else 2, other words next time; each typed 
   const b = exOf(h, "sg").blanks[0]!;
   h.app.run.submitBlanks(["Hund"], -1);
   const ruf = X.sentenceWords("Ruf mich bitte an!").map((w, i) => (i === b ? "Hund" : w));
-  assert.deepEqual(view(h).sheet!.compare, { given: `${ruf.join(" ")}!`, right: "Ruf mich bitte an!" });
+  assert.deepEqual(view(h).sheet!.compare, { given: `${ruf.join(" ")}!`, right: "Ruf mich bitte an!", lang: "de" });
 });

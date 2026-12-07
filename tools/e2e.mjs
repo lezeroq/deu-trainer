@@ -3025,6 +3025,23 @@ await shot("stats-levels-forms");
     );
     await shot(`${pre}sentence-order-wrong`);
     await click("#fb-next");
+    // level 1, a wrong pick: the Russian pick against the Russian translation
+    ex = await exerciseFor(S(KOMMST.id), 1);
+    const wrong = ex.options.findIndex((o) => !o.ok);
+    await click(`[data-act="choose"][data-i="${wrong}"]`);
+    await page.waitForSelector(".sheet.bad");
+    const cmp = await page.$$eval(".sheet .compare dd", (els) => els.map((e) => [e.textContent.trim(), e.lang]));
+    check(
+      JSON.stringify(cmp) ===
+        JSON.stringify([
+          [ex.options[wrong].text, "ru"],
+          [KOMMST.ru, "ru"],
+        ]),
+      `level 1, wrong: the pick against the translation, both Russian (${JSON.stringify(cmp)})`,
+    );
+    await shot(`${pre}sentence-choice-wrong`);
+    await noOverflow("sentence choice, wrong");
+    await click("#fb-next");
     await click('[data-act="close-run"]');
   };
   await levels(false);

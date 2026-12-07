@@ -177,11 +177,11 @@ export function buildExercise(c: Ctx, id: string, level: ExerciseId, item: Drill
 }
 
 // Level 1 of a sentence card (DESIGN 15.2): its translation and two of the other sentence cards of the enabled sets.
-// A card with no other one enabled takes them from the other enabled words, so it still has a choice.
+// When they give fewer than two different translations, the other enabled words fill up, so there are always three
+// different options (two when only one other translation exists at all).
 function buildSentenceChoice(c: Ctx, base: ExerciseBase): Exercise {
   const others = c.catalog.enabledWords.filter((w) => w.id !== base.id);
-  const cards = others.filter(X.isSentence);
-  const ch = X.buildSentenceChoice(base.word, cards.length ? cards : others, c.deps.rng);
+  const ch = X.buildSentenceChoice(base.word, others.filter(X.isSentence), c.deps.rng, others);
   const options = ch.options.map((text, i) => ({ text, ok: i === ch.right }));
   return { ...base, screen: "sc", options, picked: null };
 }

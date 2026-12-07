@@ -362,6 +362,33 @@ test("buildSentenceChoice: the right translation and up to two others, all diffe
   assert.deepEqual([...rights].sort(), [0, 1, 2], "the right one anywhere");
 });
 
+test("buildSentenceChoice: fewer than two different others are filled up from `fill`, never with an equal one", () => {
+  const rng = E.seeded(5);
+  const word = { ru: "Я спешу." };
+  const fill = ["Я спешу", "Позвони мне!", "дом", "дом", "кот"].map((ru) => ({ ru }));
+  for (let i = 0; i < 30; i++) {
+    // one other card: it stays, one word is added
+    const one = X.buildSentenceChoice(word, [{ ru: "Позвони мне!" }], rng, fill);
+    assert.equal(one.options.length, 3);
+    assert.equal(new Set(one.options.map((o) => X.norm(o))).size, 3, one.options.join(" | "));
+    assert.ok(one.options.includes("Позвони мне!"), "the other card is kept");
+    assert.ok(
+      one.options.some((o) => o === "дом" || o === "кот"),
+      "a word fills up",
+    );
+    // the only other card has the same translation: two words
+    const same = X.buildSentenceChoice(word, [{ ru: "Я спешу." }], rng, fill);
+    assert.equal(same.options.length, 3);
+    assert.equal(new Set(same.options.map((o) => X.norm(o))).size, 3, same.options.join(" | "));
+    assert.equal(same.options[same.right], "Я спешу.");
+    // two different others: `fill` is not used
+    const two = X.buildSentenceChoice(word, [{ ru: "a" }, { ru: "b" }], rng, fill);
+    assert.deepEqual(two.options.filter((o) => o !== "Я спешу.").sort(), ["a", "b"]);
+  }
+  // with only one word to fill from: two options
+  assert.equal(X.buildSentenceChoice(word, [], rng, [{ ru: "дом" }]).options.length, 2);
+});
+
 test("buildOrder: the tiles never start in order; orderRight takes equal words in either place", () => {
   const rng = E.seeded(8);
   for (const w of ["Kommst Du mit?", "Ich habe es eilig.", "Ja ja.", "Nein, nein, nein!", "Bis morgen!"]) {

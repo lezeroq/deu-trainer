@@ -977,8 +977,10 @@ A typed sentence (or a typed blank) is compared word by word with the right one:
   - A card is not in the lookup of a tapped word (11.4): `Wohnung` in an example never opens a sentence.
   - A card is never the wrong option of a word's level 1.
 - **Level 1 (`sc`).** The German sentence, then three Russian options. Keys 1–3 pick. The wrong options are the `ru`
-  of the other sentence cards of the enabled sets and groups. A card alone among them takes the `ru` of other
-  enabled words, so it still has three options (two when only one other word exists).
+  of the other sentence cards of the enabled sets and groups. When they give fewer than two different translations
+  (one other card, or one with the same `ru`, or none), the `ru` of other enabled words fill up: there are always
+  three different options (two when only one other translation exists at all). This goes beyond 15.2's "with only
+  one other sentence there are two options" (lead's ruling, review of Task 2).
 - **Level 2 (`so`).**
   - A slot per word, with the final punctuation after the last one (they wrap together), and the tiles under them.
   - A tile goes into the first empty slot. A filled slot tapped gives its tile back. "Проверить" is on when every
@@ -992,8 +994,9 @@ A typed sentence (or a typed blank) is compared word by word with the right one:
 - **Badge.** "Уровень n · <name>" with `n` from `levelOf("sentence", s)`, as for a verb. RANDOM shows level 5. The
   names are Карточка, Перевод, Порядок слов, Пропуски, Первые буквы and Предложение.
 - **Sheet.**
-  - After a wrong answer: what was given against the sentence. At level 2 that is the words in the order placed; at
-    level 3 the sentence with the typed words in its blanks.
+  - After a wrong answer: what was given against the sentence. At level 1 that is the Russian pick against the
+    card's translation, both marked Russian (`compare.lang`); at level 2 the words in the order placed; at level 3
+    the sentence with the typed words in its blanks.
   - After a right answer with typos: the sentence with those words marked, and "Ваш ответ" with what was typed under
     it. A wrong answer marks nothing.
   - The notes say "Предложение" (learned, review stage reached, one level down, back in the queue).

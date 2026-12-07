@@ -459,7 +459,7 @@ test("the sheet: the comparison only after a wrong answer with something given, 
   // level 5: the right text is the gap's word; the sentence is the one asked
   const five = exOf(WOHNUNG, "5") as Extract<Exercise, { screen: "5" }>;
   const s5 = sheet(five, { given: "Haus" })!;
-  assert.deepEqual(s5.compare, { given: "Haus", right: five.target });
+  assert.deepEqual(s5.compare, { given: "Haus", right: five.target, lang: "de" });
   assert.equal(s5.tone, "bad");
   assert.equal(s5.head, "fb.wrong");
   assert.equal(s5.table, null);
@@ -473,11 +473,11 @@ test("the sheet: the comparison only after a wrong answer with something given, 
   const three = exOf(WOHNUNG, "3");
   assert.equal(three.askArticle, true);
   const s3 = sheet(three, { given: "der Wonung" })!;
-  assert.deepEqual(s3.compare, { given: "der Wonung", right: "die Wohnung" });
+  assert.deepEqual(s3.compare, { given: "der Wonung", right: "die Wohnung", lang: "de" });
   assert.deepEqual(s3.sentence, cardSentence);
   // level 1: the word alone
   const one = exOf(WOHNUNG, "1");
-  assert.deepEqual(sheet(one, { given: "Arbeit" })!.compare, { given: "Arbeit", right: "Wohnung" });
+  assert.deepEqual(sheet(one, { given: "Arbeit" })!.compare, { given: "Arbeit", right: "Wohnung", lang: "de" });
   // right, or nothing given: no comparison
   const right = sheet(one, { correct: true, given: "Wohnung" })!;
   assert.equal(right.compare, null);
@@ -500,7 +500,7 @@ test("the sheet: the comparison only after a wrong answer with something given, 
   const fs = exOf(SEIN, "fs") as Extract<Exercise, { screen: "fs" }>;
   const sfs = sheet(fs, { given: "war", res: { entered: true } })!;
   assert.deepEqual(sfs.table, { kind: "slot", need: fs.slot });
-  assert.deepEqual(sfs.compare, { given: "war", right: fs.target });
+  assert.deepEqual(sfs.compare, { given: "war", right: fs.target, lang: "de" });
   assert.deepEqual(sfs.notes, [{ code: "fb.formsEntered" }]);
   assert.equal(sheet(fs, { correct: true })!.table, null);
   const ft = exOf(SEIN, "ft") as Extract<Exercise, { screen: "ft" }>;

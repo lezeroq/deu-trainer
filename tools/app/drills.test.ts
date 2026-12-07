@@ -162,7 +162,7 @@ test("a wrong answer: the sheet waits for next, with the form table for a verb (
   assert.deepEqual(v.sheet, {
     tone: "bad",
     head: "fb.wrong",
-    compare: { given: "xq", right: x.target },
+    compare: { given: "xq", right: x.target, lang: "de" },
     typos: null,
     table: { kind: "slot", need: slot },
     sentence: {

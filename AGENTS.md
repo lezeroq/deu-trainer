@@ -155,9 +155,9 @@ make format     # black, isort, eslint --fix, prettier
   word id). `track(id)` is "sentence" (steps 0–5, exercises `0`, `sc`, `so`, `sg`, `sh`, then `sw` at step 5 and in
   every review); its level is `levelOf("sentence", s)`, as for any word. The catalog drops its `a`, `pl`, `fem`,
   `forms`, `conj` and `ex`, keeps it out of the tapped-word lookup and out of a word's level-1 options; its level 1
-  takes the other enabled sentence cards (other enabled words when it is alone); level 3's last blanks are kept in
-  memory only (`lastBlanks`). Typed answers go through `exercises.checkSentence`: a pass with typos is right, and
-  the sheet marks those words. The e2e test reaches every step with `da1.setLevel(id, step)`.
+  takes the other enabled sentence cards (other enabled words fill up to three options); level 3's last blanks are
+  kept in memory only (`lastBlanks`). Typed answers go through `exercises.checkSentence`: a pass with typos is
+  right, and the sheet marks those words. The e2e test reaches every step with `da1.setLevel(id, step)`.
 - Drills (DESIGN 12): a topic is one entry of `TOPICS` in `src/domain/drills.ts` (`id`, `items(words, progress)`,
   `exercise(item)`) plus its name `drill.<id>` in `src/i18n/`; no other code names a topic id. Topics: `articles`
   (learned nouns with an article, exercise `art`) and `forms` (every slot of a learned verb with `conj`, `ft`). The
