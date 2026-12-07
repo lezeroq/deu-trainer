@@ -1172,3 +1172,55 @@ Statistics and the home screen count a past card as a word.
   item, the lookup of `kam`, the links with the present card's group off. The e2e test plays every level of
   buchstabieren's card (the longest head line) and finden's sittings, the word list, both word pages and `kam`
   tapped, in light and dark. `tools/test_validate_lessons.py`: every tense and person of `pret` needs a sentence.
+
+## 17. Put a card off for an hour
+
+A card the learner keeps missing can block the queue: it keeps coming back, and while the queue is full no new
+words come in. Owner's decision of 2026-12-07: after three wrong answers in a row on one card, the learner may put
+it off for an hour.
+
+- **Counter.** The app counts wrong answers in a row per card: a wrong answer adds one, a right answer sets it to
+  0. It lives in memory only and starts at 0 when the app starts. Every judged answer of the card counts,
+  including each question of a forms sitting. "?" ("не знаю") is a wrong answer. Only the learning run (mode
+  `"learn"`) counts and offers the button; RANDOM, drills and `"try"` do not.
+- **Button.** When the counter of the card just answered is 3 or more, the feedback sheet shows a second button,
+  "Отложить на час" / "Put off for an hour", beside "Дальше". It is not shown after a right answer.
+- **What it does.** The card's stored state gets `sn`: the time (ms since the epoch) until which it is put off,
+  now + 1 hour. Its step, mistakes, `at` and everything else stay. The counter goes back to 0. The run moves on to
+  the next exercise, and a toast says "Отложено на час" with "Отменить", which restores the state before the tap
+  (as the toast of "Уже знаю" does).
+- **While put off** (`sn > now`) the card is left out of `active` (6.3): it is never chosen, it does not count
+  towards `MAX_ACTIVE`, `LOW_WATER` or `REVIEW_ROOM` when new words are introduced, and RANDOM skips it. Waking
+  (6.3) still counts it against `MAX_ACTIVE`, so the place it frees goes to new words, not to a waiting review: the
+  point is to move on to new words. It is still listed in the word list with its level. A card whose `sn` has
+  passed is active again as before; `sn` is removed the next time the card is answered or marked. An `sn` more
+  than one hour ahead of now (a clock set back, a bad backup) counts as passed.
+- **Undo** also takes back the new words the put-off let in, if they have not been answered yet and are not on
+  the screen (as the undo of "Уже знаю" does with its replacement, 6.2).
+- **Not an answer.** Putting off changes no counter of the day, no `n`/`w`, no tick, and nothing in the memory state
+  of 14.2.
+- **Storage.** `sn` is an optional number in `progress[id]`; the backup check (format 2) accepts it as optional, so
+  older backups still import.
+
+### 17.1 As built
+
+- **Engine.** `sn` on the word state, `SNOOZE_MS` (one hour), `isPutOff(e, now)`: `sn > now` and at most `SNOOZE_MS`
+  ahead, so a further `sn` counts as passed. `isActive(e, now)` is false for a word put off. `now` is a required
+  argument of every function that reads `sn`: `next`, `randomNext`, `wake`, `queueSummary`, `isPutOff`, `isActive`,
+  and `markLearned`'s context (the young word's replacement). A put-off word counts towards none of `LOW_WATER`,
+  `MAX_ACTIVE` (rule 1) and `REVIEW_ROOM`, and is in no level of the queue summary (home and the levels of
+  Statistics). `wake` alone still counts it towards `MAX_ACTIVE`, so with due reviews waiting the place goes to a new
+  batch. `snooze(state, id, now)` sets `sn` and returns the state before. `undoWord(state, id, prev, added, onScreen)`
+  puts it back and takes back every word of `added` that is unanswered and not `onScreen`. "Уже знаю" passes its one
+  replacement, the put-off the words introduced right after it. `answer`, `answerSlot`, `randomAnswer`, `markLearned`
+  and the debug `placeAt` remove `sn`.
+- **App.** The count is `wrongRow` in the app's state, moved by `finish` and `sitAnswer` in mode `"learn"` only;
+  `SNOOZE_AFTER` is 3. "Уже знаю" and "Учить заново" set it back to 0. The run's view has `canSnooze`; `run.snooze()`
+  and `run.undoSnooze()` call `marks.ts`, and `run.snooze()` keeps the words its `advance` introduced in the undo. The
+  undo also gives back the count, so the next wrong answer offers the button again. When the card was the last active
+  one, the run shows the done screen, and the undo brings the card back, as the undo of "Уже знаю" does.
+- **Screen.** "Отложить на час" and "Дальше" share the bottom row of the sheet: "Отложить на час" as wide as its
+  words, "Дальше" the rest. "Дальше" stays the primary button on the right, and Enter goes on. The toast is
+  "Отложено на час" with "Отменить".
+- **Backup.** `sn` is optional; when there, a time (ms, 0 or more). A value far ahead is harmless (the cap above).
+- **Simulation.** Nothing puts off (`now` 0), and `make simulate` gives the same output as before.

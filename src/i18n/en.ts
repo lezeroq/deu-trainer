@@ -36,6 +36,8 @@ export const EN: Strings = {
   "ex.know": "I know this",
   "known.toast": "{word}: learned, back in {days}",
   undo: "Undo",
+  snooze: "Put off for an hour",
+  "snooze.toast": "Put off for an hour",
   "hint.label": "Translation of the sentence",
   "hint.verb": "Which verb",
   "hint.used": "Hints shown",

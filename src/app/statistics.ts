@@ -59,7 +59,7 @@ export function createStatistics(c: Ctx): Statistics {
       }),
       weekdays: [...WEEKDAYS],
       selected: sel ? { day: sel, stats: sd ? { ...sd } : null } : null,
-      steps: E.queueSummary(S.learn, catalog.order, td, (id) => catalog.trackOf(id)).steps,
+      steps: E.queueSummary(S.learn, catalog.order, td, (id) => catalog.trackOf(id), c.deps.clock.now()).steps,
     };
   });
 

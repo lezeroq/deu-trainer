@@ -311,6 +311,7 @@ const FCTX = (extra: Partial<E.EngineCtx> = {}) => ({
   rng: E.seeded(1),
   track: (id: string): E.Track => (id.startsWith("v") ? "forms" : id.startsWith("r") ? "formsRegular" : "word"),
   ...extra,
+  now: extra.now ?? 0,
 });
 
 test("irregular slots: the persons whose form differs from the regular pattern", () => {
@@ -582,7 +583,7 @@ test("forms word reviews: one sentence; right grows the rest, a mistake is one w
     },
   };
   const ctx = { order: ["v1", "w1"], ...FCTX() };
-  E.wake(st, TODAY, ctx.order, ctx.track);
+  E.wake(st, TODAY, ctx.order, ctx.track, 0);
   assert.deepEqual(
     [st.progress.v1.s, st.progress.w1.s, st.progress.v1.due],
     [7, 5, null],
@@ -615,7 +616,7 @@ test("forms word reviews: one sentence; right grows the rest, a mistake is one w
 
 test("forms word: RANDOM asks a form in a sentence; a mistake sends it back to step 7; 'I know this' rests it there", () => {
   const st = { tick: 9, last: null, progress: { v1: word(7, { iv: 3, due: E.addDays(TODAY, 2), ...memory(ago(1)) }) } };
-  const pick = E.randomNext(st, { order: ["v1"], rng: E.seeded(2), track: FCTX().track });
+  const pick = E.randomNext(st, { order: ["v1"], rng: E.seeded(2), track: FCTX().track, now: 0 });
   assert.deepEqual(pick, { id: "v1", ex: "fs" });
   const regular = {
     tick: 9,
@@ -623,7 +624,7 @@ test("forms word: RANDOM asks a form in a sentence; a mistake sends it back to s
     progress: { r1: word(7, { iv: 2, due: E.addDays(TODAY, 1), ...memory(ago(1)) }) },
   };
   assert.deepEqual(
-    E.randomNext(regular, { order: ["r1"], rng: E.seeded(2), track: () => "formsRegular" }),
+    E.randomNext(regular, { order: ["r1"], rng: E.seeded(2), track: () => "formsRegular", now: 0 }),
     { id: "r1", ex: "fs" },
     "a regular verb too",
   );
@@ -656,7 +657,7 @@ test("tracks: forms words in the six level buckets of the queue summary; a state
     last: null,
     progress: { v1: word(6), v2: word(7, { iv: 1, ...memory(ago(1)) }), w1: word(5), w2: word(7) },
   };
-  const q = E.queueSummary(st, ["v1", "v2", "w1", "w2"], TODAY, FCTX().track);
+  const q = E.queueSummary(st, ["v1", "v2", "w1", "w2"], TODAY, FCTX().track, 0);
   assert.deepEqual(q.steps, [0, 0, 0, 0, 1, 3], "4a in bucket 4; w2 (step 7 on the word track) in its review stage");
   assert.equal(q.due, 1);
   const x = word(7, { p: 1 });
@@ -708,7 +709,7 @@ test("words without forms behave exactly as before when a track is given", () =>
     let day = TODAY;
     for (let i = 0; i < 1500; i++) {
       if (i % 150 === 0) day = E.addDays(day, 1);
-      const ctx = { order, today: day, rng, ...(withTrack ? { track: (): E.Track => "word" } : {}) };
+      const ctx = { order, today: day, rng, now: 0, ...(withTrack ? { track: (): E.Track => "word" } : {}) };
       const p = E.next(st, ctx);
       if (p.done) continue;
       const res = E.answer(st, p.id, p.ex, learner() < 0.85, ctx);
@@ -741,6 +742,7 @@ const PCTX = (extra: Partial<E.EngineCtx> = {}) => ({
   rng: E.seeded(1),
   track: (id: string): E.Track => (id.startsWith("p") ? "past" : id.startsWith("q") ? "pastRegular" : "word"),
   ...extra,
+  now: extra.now ?? 0,
 });
 
 test("past card: pos 'past' alone makes one", () => {
@@ -958,9 +960,12 @@ test("right answers until a past card is learned: 6 without an irregular slot, 1
 
 test("past card: RANDOM and reviews ask a sentence; 'I know this' rests it at step 7; other paths' states fitted", () => {
   const st = { tick: 9, last: null, progress: { p1: word(7, { iv: 3, due: E.addDays(TODAY, 2), ...memory(ago(1)) }) } };
-  assert.deepEqual(E.randomNext(st, { order: ["p1"], rng: E.seeded(2), track: PCTX().track }), { id: "p1", ex: "fs" });
+  assert.deepEqual(E.randomNext(st, { order: ["p1"], rng: E.seeded(2), track: PCTX().track, now: 0 }), {
+    id: "p1",
+    ex: "fs",
+  });
   const due = { tick: 50, last: null, progress: { q1: word(7, { iv: 2, due: TODAY, ...memory(ago(2)) }) } };
-  E.wake(due, TODAY, ["q1"], PCTX().track);
+  E.wake(due, TODAY, ["q1"], PCTX().track, 0);
   assert.equal(due.progress.q1.s, 7, "wakes at step 7");
   assert.equal((E.next(due, { order: ["q1"], ...PCTX() }) as Picked).ex, "fs");
   const st2: Learn = { tick: 0, last: null, progress: {} };
