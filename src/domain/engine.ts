@@ -12,8 +12,8 @@
 //   track     id -> "word" | "forms" | "formsRegular" | "sentence" | "past" | "pastRegular": the path a word follows
 //             (TRACKS below); absent: "word"
 //   target    the chance of recall at which a rest ends (DESIGN 14.1, one of TARGETS); absent: TARGET
-//   now       the clock (ms): an answer stores it in `t`, and a word put off until later (`sn`, DESIGN 17) is left out
-//             of the queue; absent: 0
+//   now       the clock (ms): an answer stores it in `t` (absent: 0); the functions that read a word's `sn` (DESIGN
+//             17: next, randomNext, wake, queueSummary, markLearned's replacement) require it
 import type { ExerciseId } from "./exercises.ts";
 import * as FS from "./fsrs.ts";
 import type { Learn, Rng, WordState } from "./types.ts";
@@ -35,7 +35,7 @@ export interface EngineCtx {
   order: readonly string[];
   today: string;
   rng: Rng;
-  now?: number; // the clock (ms): the word's `t` after an answer, the put-off words (DESIGN 17); absent: 0
+  now?: number; // the clock (ms): the word's `t` after an answer (absent: 0), the put-off words (DESIGN 17)
   track?: TrackOf | null;
   target?: number;
 }
@@ -287,10 +287,12 @@ export function fresh(at: number): WordState {
   return { s: 0, f: 0, at, p: 0, iv: 0, due: null, clean: true, n: 0, w: 0, t: 0 };
 }
 
-// Put off (DESIGN 17): out of the queue until the time `sn`. Its other fields stay as they were.
-export const isPutOff = (e: WordState | null | undefined, now = 0): boolean => !!e && e.sn !== undefined && e.sn > now;
+// Put off (DESIGN 17): out of the queue until the time `sn`. Its other fields stay as they were. An `sn` more than
+// SNOOZE_MS ahead of `now` (a clock set back, a bad backup) counts as passed.
+export const isPutOff = (e: WordState | null | undefined, now: number): boolean =>
+  !!e && e.sn !== undefined && e.sn > now && e.sn - now <= SNOOZE_MS;
 // in the queue: not resting and not put off
-export const isActive = (e: WordState | null | undefined, now = 0): boolean =>
+export const isActive = (e: WordState | null | undefined, now: number): boolean =>
   !!e && e.due === null && !isPutOff(e, now);
 export const isResting = (e: WordState | null | undefined, today: string): boolean => !!e && !!e.due && e.due > today; // hidden until its day
 export const isDue = (e: WordState | null | undefined, today: string): boolean => !!e && !!e.due && e.due <= today; // its day has come, waiting to wake
@@ -299,19 +301,15 @@ export const isLearned = (e: WordState | null | undefined): boolean => !!e && e.
 // A resting word whose day has come re-enters the queue at the review stage, before everything else
 // (at = 0). Waking is gradual: only while fewer than REVIEW_ROOM review-stage words are active, the earliest
 // day first, so a backlog of reviews cannot crowd out new words (see docs/design/IMPLEMENTATION.md). A word put off
-// (`now`, DESIGN 17) is not counted.
-export function wake(
-  st: Learn,
-  today: string,
-  order: readonly string[] = Object.keys(st.progress),
-  track: TrackOf | null = null,
-  now = 0,
-): number {
+// at `now` (DESIGN 17) is not counted towards REVIEW_ROOM but still is towards MAX_ACTIVE: the place it frees goes
+// to new words (next(), rule 1), not to a waiting review.
+export function wake(st: Learn, today: string, order: readonly string[], track: TrackOf | null, now: number): number {
   const pos = posOf(order);
   const last = (id: string): number => reviewOf(trackOf({ track }, id));
   const active = activeIds(st, order, now);
+  const putOff = order.filter((id) => st.progress[id]?.due === null && isPutOff(st.progress[id], now)).length;
   const reviewing = active.filter((id) => st.progress[id]!.s >= last(id)).length;
-  const room = Math.min(REVIEW_ROOM - reviewing, MAX_ACTIVE - active.length);
+  const room = Math.min(REVIEW_ROOM - reviewing, MAX_ACTIVE - active.length - putOff);
   if (room <= 0) return 0;
   const due = order.filter((id) => isDue(st.progress[id], today));
   due.sort((a, b) =>
@@ -327,7 +325,7 @@ export function wake(
 }
 
 // Active words of the enabled sets: they have an entry and are in the queue (neither resting nor put off at `now`).
-function activeIds(st: Learn, order: readonly string[], now = 0): string[] {
+function activeIds(st: Learn, order: readonly string[], now: number): string[] {
   return order.filter((id) => isActive(st.progress[id], now));
 }
 
@@ -391,11 +389,12 @@ function posOf(order: readonly string[]): Map<string, number> {
 }
 
 // Chooses the next exercise (DESIGN 6.3) and introduces new words when needed (changes `st`). A word put off at
-// `now` (DESIGN 17) is not active: never chosen, and not counted towards LOW_WATER, MAX_ACTIVE or REVIEW_ROOM.
+// `now` (DESIGN 17) is not active: never chosen, and not counted towards LOW_WATER or MAX_ACTIVE (waking still
+// counts it towards MAX_ACTIVE, wake()).
 // Returns { id, ex, introduced } or { done: true, introduced: [] } when no active word is left.
 export function next(
   st: Learn,
-  { order, today, rng, track = null, now = 0 }: Pick<EngineCtx, "order" | "today" | "rng" | "track" | "now">,
+  { order, today, rng, track = null, now }: Pick<EngineCtx, "order" | "today" | "rng" | "track"> & { now: number },
 ): { id: string; ex: ExerciseId; introduced: string[]; done?: undefined } | { done: true; introduced: string[] } {
   wake(st, today, order, track, now);
   const pos = posOf(order);
@@ -594,7 +593,7 @@ export function learnedIds(st: Learn, order: readonly string[]): string[] {
 // sentence (sw).
 export function randomNext(
   st: Learn,
-  { order, rng, track = null, now = 0 }: Pick<EngineCtx, "order" | "rng" | "track" | "now">,
+  { order, rng, track = null, now }: Pick<EngineCtx, "order" | "rng" | "track"> & { now: number },
 ): { done: true; id?: undefined; ex?: undefined } | { id: string; ex: ExerciseId; done?: undefined } {
   const ids = learnedIds(st, order).filter((id) => !isPutOff(st.progress[id], now));
   if (!ids.length) return { done: true };
@@ -640,7 +639,7 @@ export function randomAnswer(
 // memory state first("easy") and its rest (DESIGN 14.3). No exercise is counted (tick, n, w unchanged).
 // A young word of the queue (introduced, steps 0–2, never learned) marked as known gives its place to the next
 // new word in learning order at once, at step 0 and due now, when new words are left and the queue has room by
-// the rule of next() (DESIGN 6.2). `ctx` ({ order, now }) is needed for that; without it no word replaces.
+// the rule of next() (DESIGN 6.2). `ctx.order` is needed for that; without it no word replaces.
 // `ctx.rng` spreads the rest (fuzz) and `ctx.target` sets it, as for any rest. A mark ends a put-off (DESIGN 17).
 // Returns { prev, counted, added }: the previous entry (null if the word was new) for undoWord(), whether it
 // counts as a newly learned word in the statistics (not if it was already learned), and the id of the word
@@ -650,7 +649,7 @@ export function markLearned(
   id: string,
   today: string,
   track: Track = "word",
-  ctx: Partial<Pick<EngineCtx, "order" | "rng" | "target" | "now">> | null = null,
+  ctx: (Partial<Pick<EngineCtx, "order" | "rng" | "target">> & { now: number }) | null = null,
 ): { prev: WordState | null; counted: boolean; added: string | null } {
   const old = st.progress[id];
   const prev = old ? { ...old } : null;
@@ -661,8 +660,7 @@ export function markLearned(
   rest(e, today, ctx);
   st.progress[id] = e;
   let added: string | null = null;
-  const young = !!prev && isActive(prev, ctx?.now) && prev.s <= 2 && prev.iv === 0;
-  if (young && ctx?.order) {
+  if (ctx?.order && !!prev && isActive(prev, ctx.now) && prev.s <= 2 && prev.iv === 0) {
     const [next] = newIds(st, ctx.order, 1);
     if (next !== undefined && activeIds(st, ctx.order, ctx.now).length < MAX_ACTIVE) {
       st.progress[next] = fresh(st.tick);
@@ -683,18 +681,18 @@ export function snooze(st: Learn, id: string, now: number): WordState | null {
   return prev;
 }
 
-// Puts a word back as it was before markLearned() or snooze() (undo). `added`: the word introduced in its place; it
-// goes again unless it was answered or `keep` (it is on the screen).
+// Puts a word back as it was before markLearned() or snooze() (undo). `added`: the words introduced since (in its
+// place, or in the place a put-off freed); each goes again unless it was answered or it is `onScreen`.
 export function undoWord(
   st: Learn,
   id: string,
   prev: WordState | null,
-  added: string | null = null,
-  keep = false,
+  added: readonly string[] = [],
+  onScreen: string | null = null,
 ): void {
   if (prev) st.progress[id] = { ...prev };
   else delete st.progress[id];
-  if (added && !keep && st.progress[added]?.n === 0) delete st.progress[added];
+  for (const a of added) if (a !== onScreen && st.progress[a]?.n === 0) delete st.progress[a];
 }
 
 // "Learn again": the word becomes new. Returns what restoreWord() needs to put it back (undo).
@@ -741,8 +739,8 @@ export function queueSummary(
   st: Learn,
   order: readonly string[],
   today: string,
-  track: TrackOf | null = null,
-  now = 0,
+  track: TrackOf | null,
+  now: number,
 ): QueueSummary {
   const steps = Array<number>(LEVEL_BUCKETS).fill(0);
   const r = { fresh: 0, steps, due: 0, resting: 0, tomorrow: 0, learned: 0, mastered: 0 } as QueueSummary;

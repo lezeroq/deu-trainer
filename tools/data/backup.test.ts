@@ -51,7 +51,7 @@ test("a learner's backup imports: 60 words with the same states under <set>:<id>
     );
   }
   const st = structuredClone(learn);
-  const pick = E.next(st, { order, today: "2026-11-25", rng: E.seeded(5) });
+  const pick = E.next(st, { order, today: "2026-11-25", rng: E.seeded(5), now: 0 });
   assert.ok(
     !pick.done && order.includes(pick.id) && st.progress[pick.id],
     `next exercise ${(pick as { id: string }).id}`,

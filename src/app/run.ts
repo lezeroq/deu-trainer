@@ -204,22 +204,28 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): RunInternal {
     advance();
   }
 
-  // The next exercise of the run; learn is saved before it shows (the engine introduces and wakes words).
-  function advance(): void {
+  // The next exercise of the run; learn is saved before it shows (the engine introduces and wakes words). Returns
+  // the words introduced.
+  function advance(): string[] {
     const r = state.run!;
     r.fb = null;
     state.hints = new Set();
-    if (r.mode === "drill") return drillAdvance(r);
+    if (r.mode === "drill") {
+      drillAdvance(r);
+      return [];
+    }
     const ctx = c.engineCtx();
     const pick = r.mode === "random" ? E.randomNext(S.learn, ctx) : E.next(S.learn, ctx);
     c.save("learn");
+    const introduced = "introduced" in pick ? pick.introduced : [];
     if (pick.done) {
       r.ex = null;
       r.done = true;
-      return;
+      return introduced;
     }
     r.done = false;
     r.ex = build(pick.id, pick.ex);
+    return introduced;
   }
 
   // Records the answer of the current exercise and opens the feedback sheet (level 0 in learn: goes straight on).
@@ -638,7 +644,8 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): RunInternal {
       const r = state.run;
       if (state.peek || !r || !canSnooze(r)) return;
       M.snooze(c, r.ex!.id);
-      advance();
+      const added = advance();
+      if (state.undo?.kind === "snooze") state.undo.added = added; // taken back by the undo (DESIGN 17)
       autoPlay();
       hub.changed();
     },

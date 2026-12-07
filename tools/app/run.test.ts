@@ -52,6 +52,7 @@ test("learn: the engine's next exercise for its word; learn is saved before it s
     today: TODAY,
     rng: E.seeded(1),
     track: trackOf(h),
+    now: h.clock.shifted,
   });
   assert.ok(!pick.done);
   h.writes.length = 0;
