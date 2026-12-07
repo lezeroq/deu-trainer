@@ -2,7 +2,8 @@
   // The feedback sheet after an answer (app.js's feedbackHTML and sittingFeedbackHTML) from the view's Sheet: right
   // or wrong, what was given against the right answer, the word (a sentence card answered right with typos: its words
   // with a typo marked and what was typed under it), its table of forms, its sentence, the notes, and "next", which
-  // stays at the bottom of a tall sheet. A past card: its head line, its gloss and its infinitive (DESIGN 16.4).
+  // stays at the bottom of a tall sheet; after the third wrong answer in a row in learn, "Put off for an hour" beside
+  // it (DESIGN 17). A past card: its head line, its gloss and its infinitive (DESIGN 16.4).
   import type { At } from "../../app/peek.ts";
   import type { RunView } from "../../app/run.ts";
   import { useUi } from "../context.ts";
@@ -64,18 +65,43 @@
         {knows}
       />{/if}
     {#each view.sheet.notes as n, i (i)}<p class="fb-note">{sheetNoteText(n)}</p>{/each}
-    <button type="button" class="btn primary wide" id="fb-next" data-act="next" onclick={() => app.run.next()}>
-      {t("next")}
-    </button>
+    {#if view.canSnooze}<div class="fb-btns">
+        <button type="button" class="btn" data-act="snooze" onclick={() => app.run.snooze()}>{t("snooze")}</button>
+        {@render nextButton()}
+      </div>{:else}{@render nextButton()}{/if}
   </div>{/if}
 
+{#snippet nextButton()}<button
+    type="button"
+    class="btn primary wide"
+    id="fb-next"
+    data-act="next"
+    onclick={() => app.run.next()}
+  >
+    {t("next")}
+  </button>{/snippet}
+
 <style>
-  /* a tall sheet scrolls inside; "next" stays at its bottom */
-  .sheet > #fb-next {
+  /* a tall sheet scrolls inside; "next" (with "put off" beside it) stays at its bottom */
+  .sheet > #fb-next,
+  .fb-btns {
     position: sticky;
     bottom: 0;
     flex: none;
     box-shadow: 0 0 0 6px var(--surface);
+  }
+  .fb-btns {
+    display: flex;
+    gap: var(--gap-m);
+    background: var(--surface);
+  }
+  /* "put off" as wide as its words (it wraps only on a narrow screen), "next" takes the rest */
+  .fb-btns > .btn {
+    flex: 0 1 auto;
+  }
+  .fb-btns > #fb-next {
+    flex: 1 1 0;
+    min-width: 0;
   }
   .sheet.bad {
     border-top-color: var(--bad);

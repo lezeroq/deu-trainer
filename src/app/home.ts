@@ -46,10 +46,11 @@ export interface Home {
   drills: Readable<DrillsView>;
 }
 
-type Reads = Pick<Ctx, "S" | "catalog" | "today">;
+type Reads = Pick<Ctx, "S" | "catalog" | "today" | "deps">;
 
+// the queue now: the words put off (DESIGN 17) are out of it
 const queue = (c: Reads): QueueSummary =>
-  E.queueSummary(c.S.learn, c.catalog.order, c.today(), (id) => c.catalog.trackOf(id));
+  E.queueSummary(c.S.learn, c.catalog.order, c.today(), (id) => c.catalog.trackOf(id), c.deps.clock.now());
 const learnedAll = (c: Reads): number => E.learnedIds(c.S.learn, c.catalog.order).length;
 // The topics with their items over the enabled words (drillTopics).
 const drillTopics = (c: Reads): ReturnType<typeof D.topicItems> =>

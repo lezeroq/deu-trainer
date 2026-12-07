@@ -875,6 +875,63 @@ await page.keyboard.press("Enter");
 check(await sheetGone(), "… and Enter goes on from the sheet");
 await click('[data-act="close-run"]');
 
+/* ---------------- put off for an hour (DESIGN 17) ---------------- */
+
+// the card is a right answer (the count of wrong answers in a row starts at 0), then three wrong ones in a row
+await exerciseFor(name.id, 0);
+await click('[data-act="card-next"]');
+for (let i = 1; i <= 3; i++) {
+  await exerciseFor(name.id, 1);
+  await click('[data-act="dont-know"]');
+  await page.waitForSelector(".sheet.bad");
+  const offered = !!(await page.$('.sheet [data-act="snooze"]'));
+  check(offered === (i === 3), `wrong ${i} in a row: “Отложить на час” ${i === 3 ? "offered" : "not offered"}`);
+  if (i < 3) await click("#fb-next");
+}
+const snoozeRow = await page.evaluate(() => {
+  const s = document.querySelector('.sheet [data-act="snooze"]').getBoundingClientRect();
+  const n = document.querySelector("#fb-next").getBoundingClientRect();
+  return {
+    beside: s.right <= n.left && Math.abs(s.top - n.top) < 1,
+    primary: !!document.querySelector("#fb-next.primary"),
+  };
+});
+check(snoozeRow.beside && snoozeRow.primary, "“Отложить на час” beside “Дальше”, which stays the primary button");
+check(await noFocus(), "the sheet with “Отложить на час”: no button has the focus, Enter goes on");
+await noOverflow("the sheet with “Отложить на час”");
+await shot("snooze-offered");
+const snoozedBefore = await progressOf(name.id);
+const todayEx = () => page.evaluate(() => window.da1.state.days[window.da1.today()].ex);
+const exSnooze = await todayEx();
+await click('.sheet [data-act="snooze"]');
+await page.waitForSelector('#toast.show [data-act="undo-snooze"]');
+const snoozed = await progressOf(name.id);
+check(
+  snoozed.sn > (await page.evaluate(() => Date.now())) &&
+    JSON.stringify({ ...snoozed, sn: undefined }) === JSON.stringify({ ...snoozedBefore, sn: undefined }),
+  "put off: sn in an hour, the rest of the word's state as it was",
+);
+check((await todayEx()) === exSnooze, "putting off is no exercise of the day");
+check((await current()).id !== name.id, "the run moves on to another card");
+check((await text("#toast")).includes("Отложено на час"), "the toast says the card is put off");
+await shot("snooze-toast");
+await click('#toast [data-act="undo-snooze"]');
+check(JSON.stringify(await progressOf(name.id)) === JSON.stringify(snoozedBefore), "undo restores the card");
+// dark: the fourth wrong answer in a row (the undo gave the count back); Enter goes on and puts nothing off
+await click('[data-act="close-run"]');
+await pickTheme("dark");
+await click('[data-act="go"][data-tab="learn"]');
+await exerciseFor(name.id, 1);
+await click('[data-act="dont-know"]');
+await page.waitForSelector('.sheet.bad [data-act="snooze"]');
+await shot("dark-snooze-offered");
+await page.keyboard.press("Enter");
+check(await sheetGone(), "Enter on the sheet with “Отложить на час” is “Дальше”");
+check((await progressOf(name.id)).sn === undefined, "… and puts nothing off");
+await click('[data-act="close-run"]');
+await pickTheme("system");
+await click('[data-act="go"][data-tab="learn"]');
+
 /* ---------------- done for today, RANDOM ---------------- */
 
 await page.evaluate(() => window.da1.restAll());

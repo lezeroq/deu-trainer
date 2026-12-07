@@ -81,6 +81,7 @@ test("a toast lasts 2.4 s, one with an action 6 s; a new one replaces it and its
     run: null,
     hints: new Set(),
     undo: null,
+    wrongRow: new Map(),
     lastSentence: new Map(),
     lastBlanks: new Map(),
     calSel: null,

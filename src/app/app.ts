@@ -58,6 +58,7 @@ export function createApp(deps: AppDeps): App {
     run: null,
     hints: new Set(),
     undo: null,
+    wrongRow: new Map(),
     lastSentence: new Map(),
     lastBlanks: new Map(),
     calSel: null,
@@ -73,7 +74,7 @@ export function createApp(deps: AppDeps): App {
   // a run fills the screen and shows neither.
   const hub = createHub(() => {
     if (!state.run && (state.tab === "learn" || state.tab === "stats"))
-      E.wake(S.learn, today(), catalog.order, (id) => catalog.trackOf(id));
+      E.wake(S.learn, today(), catalog.order, (id) => catalog.trackOf(id), deps.clock.now());
   });
   const toaster = createToaster({ state, timers: deps.timers, changed: () => hub.changed() });
 

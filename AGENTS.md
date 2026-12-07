@@ -28,7 +28,7 @@ The lead reviews every result before it goes live and sends it back to the same 
 
 | Path                                                    | What it is                                                                                                       |
 | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `src/domain/engine.ts`                                  | Learning rules (DESIGN 6, 11.2, 14–16): word state, the paths (`TRACKS`), sittings, next exercise, RANDOM. Pure  |
+| `src/domain/engine.ts`                                  | Learning rules (DESIGN 6, 11.2, 14–17): word state, the paths (`TRACKS`), sittings, next exercise, RANDOM. Pure  |
 | `src/domain/fsrs.ts`                                    | The review schedule's memory model (DESIGN 14.1): a port of the FSRS 6 formulas of py-fsrs (MIT). Pure           |
 | `src/domain/exercises.ts`                               | Building exercises (choice, vowels, tiles, gap, `art`, sentence cards) and judging answers, the spelling check   |
 | `src/domain/types.ts`                                   | Types of the stored data (`learn`, `days`, `settings`, `drills`), of a checked set file and of a word            |
@@ -54,7 +54,7 @@ The lead reviews every result before it goes live and sends it back to the same 
 | `src/app/catalog.ts`                                    | The loaded sets and words: order, lookups, sentences and translations, past and present cards, switching a set   |
 | `src/app/shell.ts`, `time.ts`                           | Tabs and routing, toast, first-start window, update banner and check; time tracking                              |
 | `src/app/run.ts`, `exercise.ts`, `feedback.ts`          | The run (learn, RANDOM, drill, try) and its answers; building exercises; the badge and the sheet                 |
-| `src/app/marks.ts`                                      | "I know this" and "Learn again" with their undo                                                                  |
+| `src/app/marks.ts`                                      | "I know this", "Learn again" and "Put off for an hour" (DESIGN 17) with their undo                               |
 | `src/app/home.ts`, `statistics.ts`                      | Home, the done screen and the Drills screen; the statistics, as views                                            |
 | `src/app/words.ts`, `peek.ts`                           | The word list and card, the swipe's action; the card of a word tapped in an example                              |
 | `src/app/settings.ts`, `sets.ts`, `debug.ts`            | Settings, export and import; the Sets screen; `?debug`'s `da1` helpers and the card's debug buttons              |
@@ -174,6 +174,9 @@ make format     # black, isort, eslint --fix, prettier
   whatever exercise `exercise(item)` names with `buildExercise(id, ex, item)`, and its answers go through
   `finish()` / `sitAnswer()` to `drillAnswer()`: the item's record (`drills`, a fourth stored part, optional in the
   backup) and the day's statistics, never `learn` (no tick, no `n`/`w`, no queue).
+- Put off for an hour (DESIGN 17): a word with `sn > now` is out of the queue. Count active, young or review-stage
+  words only through `engine.isActive(e, now)` with the clock (the context's `now`), never by `due === null` alone. The
+  count of wrong answers in a row (`wrongRow`) lives in memory and moves only in mode `"learn"`.
 - Levels (DESIGN 5): the learner only ever sees levels 0–5 with letters for optional ones (5a, a verb's 1a and
   4a), counted in six buckets. Show a word's level only through `engine.levelOf(track, s)`; never print the
   internal step `s` or a counter (right sentences, mistakes) on a learner's screen.

@@ -133,6 +133,11 @@ test("checkBackup accepts a backup, with the progress of sets that are not there
     withMemory.settings.retention = retention;
     assert.deepEqual(checkBackup(withMemory, BUILTIN), [], `retention ${retention}`);
   }
+  // a card put off for an hour (DESIGN 17): `sn`, a time, may be there on any word
+  const putOff = backup();
+  putOff.learn.progress["kurs-herbst:wohnung"]!.sn = Date.UTC(2026, 2, 27, 12);
+  putOff.learn.progress["a1-core:w0001"]!.sn = 0;
+  assert.deepEqual(checkBackup(putOff, BUILTIN), [], "sn is optional");
 });
 
 test("checkBackup rejects broken backups", () => {
@@ -162,6 +167,9 @@ test("checkBackup rejects broken backups", () => {
     "unknown retention": (b) => (b.settings.retention = 0.8),
     "retention as text": (b) => ((b.settings as Loose).retention = "0.95"),
     "bad due day": (b) => (b.learn.progress["a1-core:w0001"]!.due = "tomorrow"),
+    "put off until a text": (b) => ((b.learn.progress["a1-core:w0001"] as unknown as Loose).sn = "1774612800000"),
+    "put off until a negative time": (b) => (b.learn.progress["a1-core:w0001"]!.sn = -1),
+    "put off until null": (b) => ((b.learn.progress["a1-core:w0001"] as unknown as Loose).sn = null),
     "missing field": (b) => delete (b.learn.progress["kurs-herbst:wohnung"] as Partial<WordState>).clean,
     "extra field": (b) => ((b.learn.progress["kurs-herbst:wohnung"] as unknown as Loose).x = 1),
     "more wrong than answers": (b) => (b.learn.progress["a1-core:w0001"]!.w = 99),
@@ -224,6 +232,7 @@ test("checkBackup knows one shape of progress: this app, steps 0–7, p 0–3, s
       "progress kurs-herbst:wohnung has no df: st, df and lr come together",
     ],
     ["a bad stability", (b, e) => (e.st = 0), "progress a1-core:w0001 has a bad memory state (st, df, lr)"],
+    ["put off until a text", (b, e, young) => ((young as unknown as Loose).sn = "soon"), 'progress kurs-herbst:wohnung has sn "soon", not a time'],
   ];
   for (const [name, change, problem] of cases) assert.deepEqual(problems(change), [problem], name);
   // a word in learning without memory, and one that dropped out of its review stage with it, are fine
