@@ -1190,9 +1190,13 @@ it off for an hour.
   the next exercise, and a toast says "Отложено на час" with "Отменить", which restores the state before the tap
   (as the toast of "Уже знаю" does).
 - **While put off** (`sn > now`) the card is left out of `active` (6.3): it is never chosen, it does not count
-  towards `MAX_ACTIVE`, `LOW_WATER` or `REVIEW_ROOM`, and RANDOM skips it. So new words can come in. It is still
-  listed in the word list with its level. A card whose `sn` has passed is active again as before; `sn` is removed
-  the next time the card is answered or marked.
+  towards `MAX_ACTIVE`, `LOW_WATER` or `REVIEW_ROOM` when new words are introduced, and RANDOM skips it. Waking
+  (6.3) still counts it against `MAX_ACTIVE`, so the place it frees goes to new words, not to a waiting review: the
+  point is to move on to new words. It is still listed in the word list with its level. A card whose `sn` has
+  passed is active again as before; `sn` is removed the next time the card is answered or marked. An `sn` more
+  than one hour ahead of now (a clock set back, a bad backup) counts as passed.
+- **Undo** also takes back the new words the put-off let in, if they have not been answered yet and are not on
+  the screen (as the undo of "Уже знаю" does with its replacement, 6.2).
 - **Not an answer.** Putting off changes no counter of the day, no `n`/`w`, no tick, and nothing in the memory state
   of 14.2.
 - **Storage.** `sn` is an optional number in `progress[id]`; the backup check (format 2) accepts it as optional, so
