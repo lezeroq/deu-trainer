@@ -12,8 +12,9 @@ MAIN_REF ?= main
 # Node 22: Ubuntu's node cannot strip types (docs/design/IMPLEMENTATION.md). The path is absolute: it works from
 # any folder. tools/build_app.py runs tools/check_sets.mjs the same way.
 NODE := node --import $(abspath tools/ts-register.mjs)
-PYFILES := tools/build_app.py tools/test_build_app.py tools/build_lessons.py tools/validate_lessons.py \
-	tools/test_validate_lessons.py tools/validate_words.py tools/fsrs_vectors.py tools/deploy/test_workflow.py
+PYFILES := tools/build_app.py tools/test_build_app.py tools/build_lessons.py tools/test_build_lessons.py \
+	tools/validate_lessons.py tools/test_validate_lessons.py tools/validate_words.py tools/fsrs_vectors.py \
+	tools/deploy/test_workflow.py
 
 .DEFAULT_GOAL := app
 .PHONY: app setup lint typecheck format test validate simulate check check-sets serve e2e e2e-run main-app upgrade \
@@ -51,6 +52,7 @@ format:  ## format and auto-fix everything
 test:  ## unit tests: learning engine, exercises, statistics, import check, interface strings, build, lint guards, CI
 	$(NODE) --test --test-reporter=spec 'tools/**/*.test.ts'
 	$(PYTHON) tools/test_build_app.py
+	$(PYTHON) tools/test_build_lessons.py
 	$(PYTHON) tools/test_validate_lessons.py
 	bash tools/deploy/test-needs-deploy.sh
 	$(PYTHON) tools/deploy/test_workflow.py
