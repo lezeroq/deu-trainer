@@ -70,7 +70,7 @@ and the sentence shown wherever a word is shown. Data last, once the app and the
 - `buildOrder(w, rng): { tiles: string[] }` (never already in order when the sentence has ≥ 2 distinct words) and
   `orderRight(placed: readonly string[], w): boolean` (equal words interchangeable; compares with `same`).
 - `pickBlanks(w, rng, avoid?: readonly number[]): number[]` (word indexes, DESIGN 15.2 level 3).
-- `hintOf(w): string` → `I_ h___ e_ e_____.` (first letter kept, each further letter `_`, punctuation kept).
+- `hintOf(w): string` → `I__ h___ e_ e____.` (first letter kept, each further letter `_`, punctuation kept).
 
 - [ ] **Step 1:** Write failing tests: the path (steps up and down, drop after 2 wrong, one right at 5 learns and
   rests, a review asks `sw`, RANDOM asks `sw`, `levelOf`, `fit` of a step 7 state); `checkSentence` (exact, case,
