@@ -10,7 +10,7 @@
     {"id": "ausdruecke-1", "title": {"ru": "Важные предложения", "en": "Important sentences"}, "order": 6},
     {"id": "woerter-1", "title": {"ru": "Короткие слова", "en": "Short words"}, "order": 8},
     {"id": "ausdruecke-2", "title": {"ru": "Устойчивые выражения", "en": "Set phrases"}, "order": 9},
-    {"id": "vergangenheit-1", "title": {"ru": "Прошедшее время", "en": "Past tense"}, "order": 10}
+    {"id": "vergangenheit-1", "title": {"ru": "Прошедшее время", "en": "Past tense"}, "order": 2}
   ],
   "words": [
     {"id": "sein", "group": "verben-1", "w": "sein", "ru": "быть", "pos": "verb", "conj": {"ich": "bin", "du": "bist", "er": "ist", "wir": "sind", "ihr": "seid"}, "forms": ["sein", "bin", "bist", "ist", "sind", "seid", "sei", "gewesen", "war", "warst", "waren", "wart", "wäre", "wärst", "wären", "wärt"]},
