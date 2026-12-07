@@ -77,7 +77,7 @@
       ? "other"
       : el.matches('button, [role="button"]')
         ? "button"
-        : el.matches("input")
+        : el.matches("input, textarea")
           ? "input"
           : "other";
   // app.js's keydown listener through the keyboard map

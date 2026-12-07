@@ -5,8 +5,11 @@
 import type { Article, Rng, Word } from "./types.ts";
 
 // The exercises by id, as the engine, the drills and the app name them: levels "0".."5" and "5a", a forms word's
-// forms choice "fc", forms typing "ft" and form in a sentence "fs", the article exercise "art" (ART).
-export type ExerciseId = "0" | "1" | "2" | "3" | "4" | "5" | "5a" | "fc" | "ft" | "fs" | "art";
+// forms choice "fc", forms typing "ft" and form in a sentence "fs", the article exercise "art" (ART), and a
+// sentence card's (DESIGN 15.2) choice of the translation "sc", word order "so", blanks "sg", first-letter hints
+// "sh" and the whole sentence "sw".
+export type ExerciseId =
+  "0" | "1" | "2" | "3" | "4" | "5" | "5a" | "fc" | "ft" | "fs" | "art" | "sc" | "so" | "sg" | "sh" | "sw";
 // What the display and article functions read of a word: the app's Word, a set's word, or less (no `a`, no `pl`).
 export type WordShape = Pick<Word, "w" | "pos"> & { a?: readonly string[] | null; pl?: string | null };
 // The verdict of judge().
@@ -37,13 +40,18 @@ function sample<T>(arr: readonly T[], n: number, rng: Rng): T[] {
 
 /* ---------------- comparing typed text ---------------- */
 
+// The kinds of apostrophe read as "'" (‚ too, the German low quote) and of hyphen read as "-" (the soft hyphen
+// too): norm() and the spelling check of sentences (checkWords) read typed text the same way.
+const APOSTROPHES = /[\u2018\u2019\u201a\u201b\u02bc\u0060\u00b4]/g;
+const HYPHENS = /[\u2010-\u2015\u2212\u00ad]/g;
+
 // Lower case, one kind of apostrophe, hyphen and space, no trailing sentence punctuation.
 export function norm(s: string | null | undefined): string {
   return String(s ?? "")
     .normalize("NFC")
     .toLowerCase()
-    .replace(/[\u2018\u2019\u201a\u201b\u02bc\u0060\u00b4]/g, "'")
-    .replace(/[\u2010-\u2015\u2212\u00ad]/g, "-")
+    .replace(APOSTROPHES, "'")
+    .replace(HYPHENS, "-")
     .replace(/[\s\u00a0\u2000-\u200b\u202f\u205f\u3000]+/g, " ")
     .replace(/\s*-\s*/g, "-")
     .trim()
@@ -338,4 +346,198 @@ export function judgeArticle(
 ): { ok: boolean; given: string | null; right: string } {
   const ok = !!picked && articleRight(word, picked);
   return { ok, given: picked ? `${picked} ${word.w}` : null, right: withArticle(word) };
+}
+
+/* ---------------- sentence cards (DESIGN 15) ---------------- */
+
+// Which words are sentence cards: `pos` "sentence". Nothing else decides it.
+export const isSentence = (word: { pos?: string | null }): boolean => word.pos === "sentence";
+
+// Punctuation that the spelling check ignores and that is not part of a tile (DESIGN 15.3): . , ! ? ; : and the
+// quotes, brackets, dashes and ellipsis around words. Apostrophes stay ("geht's").
+const PUNCT = `.,!?;:"«»()\\[\\]„“”‟‹›…\\-\u2010-\u2015\u2212`;
+const PUNCT_RUN = new RegExp(`[${PUNCT}]+`, "gu");
+const PUNCT_ENDS = new RegExp(`^[${PUNCT}]+|[${PUNCT}]+$`, "gu");
+const SENTENCE_END = /[.!?…]+$/u; // what ends a sentence; a closing quote or bracket stays with the last word
+
+// The words of a typed or right sentence for the check: lower case, ä ö ü ß spelled out, a hyphen inside a word
+// removed ("E-Mail" is "email"), any other punctuation a space ("dahin,herzliche" is two words), split at spaces;
+// apostrophes stay inside a word ("geht's") and go at its ends (‚ja‘).
+function checkWords(s: string): string[] {
+  return String(s ?? "")
+    .normalize("NFC")
+    .toLowerCase()
+    .replace(APOSTROPHES, "'")
+    .replace(HYPHENS, "-")
+    .replace(/ä/g, "ae")
+    .replace(/ö/g, "oe")
+    .replace(/ü/g, "ue")
+    .replace(/ß/g, "ss")
+    .replace(/([\p{L}\p{N}])-+(?=[\p{L}\p{N}])/gu, "$1") // no lookbehind: Safari before 16.4 cannot parse it
+    .replace(PUNCT_RUN, " ")
+    .split(/[\s\u00a0\u2000-\u200b\u202f\u205f\u3000]+/)
+    .map((w) => w.replace(/^'+|'+$/g, ""))
+    .filter(Boolean);
+}
+
+// The edit distance of two words: insert, delete or change a letter, a swap of two neighbours, each 1 (Damerau,
+// optimal string alignment).
+function editDistance(a: string, b: string): number {
+  const x = [...a],
+    y = [...b];
+  const d = Array.from({ length: x.length + 1 }, (_, i) => Array.from({ length: y.length + 1 }, (_, j) => i || j));
+  for (let i = 1; i <= x.length; i++)
+    for (let j = 1; j <= y.length; j++) {
+      const row = d[i]!;
+      row[j] = Math.min(d[i - 1]![j]! + 1, row[j - 1]! + 1, d[i - 1]![j - 1]! + (x[i - 1] === y[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && x[i - 1] === y[j - 2] && x[i - 2] === y[j - 1])
+        row[j] = Math.min(row[j]!, d[i - 2]![j - 2]! + 1);
+    }
+  return d[x.length]![y.length]!;
+}
+
+// The edit distance a word may be off by (DESIGN 15.3, owner): none for a right word of up to 3 letters (mir/dir,
+// Es/Er, am/an differ in meaning), 1 for 4–5 letters, 2 for longer ones; letters as normalised ("schön" is
+// "schoen", 6; an apostrophe is no letter).
+const typoLimit = (word: string): number => {
+  const n = [...word].filter(isLetter).length;
+  return n <= 3 ? 0 : n <= 5 ? 1 : 2;
+};
+
+// The spelling check of a typed sentence or a typed blank (DESIGN 15.3), word by word against the right one: the
+// same number of words in the same order, each within its typoLimit. Returns { ok, typos }: typos are the indexes
+// of the right words that were typed with a typo within their limit (none when the word count differs).
+export function checkSentence(typed: string, right: string): { ok: boolean; typos: number[] } {
+  const t = checkWords(typed),
+    r = checkWords(right);
+  if (t.length !== r.length) return { ok: false, typos: [] };
+  let ok = true;
+  const typos: number[] = [];
+  r.forEach((w, i) => {
+    const d = editDistance(t[i]!, w);
+    if (d > typoLimit(w)) ok = false;
+    else if (d > 0) typos.push(i);
+  });
+  return { ok, typos };
+}
+
+// The words of a sentence as tiles (level 2) and blanks (level 3): split at spaces, the punctuation at each
+// word's ends removed, spelling kept ("Kommst Du mit?" -> Kommst, Du, mit).
+export function sentenceWords(w: string): string[] {
+  return w
+    .normalize("NFC")
+    .split(/\s+/)
+    .map((x) => x.replace(PUNCT_ENDS, ""))
+    .filter(Boolean);
+}
+
+// The sentence as shown around its words (level 3's blanks, the sheet's typo marks): each token between spaces as
+// the punctuation before its word, the word (sentenceWords' word `i`) and the punctuation after; a token of
+// punctuation alone ("–") is all `pre`, with `i` -1.
+export function sentenceParts(w: string): { pre: string; word: string; post: string; i: number }[] {
+  let i = 0;
+  return w
+    .normalize("NFC")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((token) => {
+      const word = token.replace(PUNCT_ENDS, "");
+      if (!word) return { pre: token, word: "", post: "", i: -1 };
+      const at = token.indexOf(word);
+      return { pre: token.slice(0, at), word, post: token.slice(at + word.length), i: i++ };
+    });
+}
+
+// The sentence's final punctuation, shown after the slots of level 2 ("?", "!", "?!", "…"; "" when it has none):
+// only . ! ? and …, so "„Ja“." ends in ".".
+export function sentenceEnd(w: string): string {
+  return (w.trim().match(SENTENCE_END) || [""])[0];
+}
+
+// Level 1 (sc): the right translation and two others, all different, in random order. others: the other sentence
+// cards of the enabled sets (the word itself among them is skipped by its text); when they give fewer than two
+// different translations, the rest comes from `fill` (the other enabled words). With nothing to take from there is
+// only the right option.
+export function buildSentenceChoice(
+  word: { ru: string },
+  others: readonly { ru: string }[],
+  rng: Rng,
+  fill: readonly { ru: string }[] = [],
+): { options: string[]; right: number } {
+  const seen = new Set([norm(word.ru)]);
+  // the translations of `list` not seen yet, each once
+  const fresh = (list: readonly { ru: string }[]): string[] => {
+    const out: string[] = [];
+    for (const o of list)
+      if (!seen.has(norm(o.ru))) {
+        seen.add(norm(o.ru));
+        out.push(o.ru);
+      }
+    return out;
+  };
+  const wrong = sample(fresh(others), 2, rng);
+  if (wrong.length < 2) wrong.push(...sample(fresh(fill), 2 - wrong.length, rng));
+  const options = shuffle([word.ru, ...wrong], rng);
+  return { options, right: options.indexOf(word.ru) };
+}
+
+// Level 2 (so): the sentence's words as shuffled tiles, never already in the right order when it has two
+// different words or more (equal words, as same() sees them, count as one).
+export function buildOrder(w: string, rng: Rng): { tiles: string[] } {
+  const words = sentenceWords(w);
+  let tiles = shuffle(words, rng);
+  for (let i = 0; i < 5 && orderRight(tiles, w); i++) tiles = shuffle(words, rng);
+  if (orderRight(tiles, w)) {
+    const k = tiles.findIndex((x, j) => j > 0 && !same(x, tiles[j - 1]));
+    if (k > 0) [tiles[k - 1], tiles[k]] = [tiles[k]!, tiles[k - 1]!];
+  }
+  return { tiles };
+}
+
+// The placed tiles are the sentence's words in order; equal words are interchangeable (compared with same()).
+export function orderRight(placed: readonly string[], w: string): boolean {
+  const words = sentenceWords(w);
+  return placed.length === words.length && words.every((x, i) => same(placed[i], x));
+}
+
+// Level 3 (sg): the indexes of the words to blank (sentenceWords), in order. 1 for a sentence of up to 4 words,
+// else 2; at random among the words of 3 letters or more, filled up from the shorter ones when fewer qualify.
+// avoid: the words blanked last time; other words are taken where the rule allows.
+export function pickBlanks(w: string, rng: Rng, avoid: readonly number[] = []): number[] {
+  const words = sentenceWords(w);
+  const n = Math.min(words.length, words.length <= 4 ? 1 : 2);
+  const long = (i: number): boolean => [...words[i]!].filter(isLetter).length >= 3;
+  const all = words.map((_, i) => i);
+  const tiers = [
+    all.filter((i) => long(i) && !avoid.includes(i)),
+    all.filter((i) => long(i) && avoid.includes(i)),
+    all.filter((i) => !long(i) && !avoid.includes(i)),
+    all.filter((i) => !long(i) && avoid.includes(i)),
+  ];
+  const out: number[] = [];
+  for (const tier of tiers) out.push(...sample(tier, n - out.length, rng));
+  return out.sort((a, b) => a - b);
+}
+
+// Level 4 (sh): each word as its first letter and a "_" for every further letter, everything else kept
+// ("Kommst Du mit?" -> "K_____ D_ m__?").
+export function hintOf(w: string): string {
+  return w
+    .normalize("NFC")
+    .split(/(\s+)/)
+    .map((part) => {
+      let first = true;
+      return [...part]
+        .map((c) => {
+          if (!isLetter(c)) return c;
+          if (first) {
+            first = false;
+            return c;
+          }
+          return "_";
+        })
+        .join("");
+    })
+    .join("");
 }

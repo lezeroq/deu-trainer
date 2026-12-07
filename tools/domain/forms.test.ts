@@ -384,12 +384,23 @@ test("the owner's verbs (sets/artsiom-a1-lessons.json): which change their stem 
   const set = SE.checkSet(JSON.parse(fs.readFileSync(file, "utf8"))).set!;
   const kinds: Record<string, string[]> = {};
   for (const w of set.words) {
+    if (!w.conj) continue; // the set's other words: nouns, adverbs, prepositions
     const v = F.vowelChange(w);
     const k = v ? v.pattern : F.isRegularVerb(w) ? "regular" : "other";
     (kinds[k] ||= []).push(w.w);
   }
   for (const k of Object.keys(kinds)) kinds[k]!.sort();
-  assert.deepEqual(kinds["e → i"], ["essen", "geben", "helfen", "mitnehmen", "nehmen", "sprechen", "vergessen"]);
+  assert.deepEqual(kinds["e → i"], [
+    "essen",
+    "geben",
+    "helfen",
+    "mitnehmen",
+    "nehmen",
+    "sich treffen",
+    "sprechen",
+    "treffen",
+    "vergessen",
+  ]);
   assert.deepEqual(kinds["e → ie"], ["empfehlen", "fernsehen", "lesen", "sehen"]);
   assert.deepEqual(kinds["a → ä"], [
     "abfahren",
@@ -404,8 +415,18 @@ test("the owner's verbs (sets/artsiom-a1-lessons.json): which change their stem 
     "zurückfahren",
   ]);
   assert.deepEqual(kinds["au → äu"], ["laufen"]);
-  assert.deepEqual(kinds.other, ["haben", "können", "möchten", "mögen", "sein", "werden", "wissen", "wollen"]);
-  assert.equal(kinds.regular!.length, 23);
+  assert.deepEqual(kinds.other, [
+    "haben",
+    "können",
+    "möchten",
+    "mögen",
+    "müssen",
+    "sein",
+    "werden",
+    "wissen",
+    "wollen",
+  ]);
+  assert.equal(kinds.regular!.length, 35); // schreiben and buchstabieren (Lektion 1) among them
 });
 
 test("regular verbs: no irregular person, so no table of forms (DESIGN 11.3)", () => {

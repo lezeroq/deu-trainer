@@ -17,13 +17,17 @@ import type { Key } from "../i18n/i18n.ts";
 // A set's or a group's title in the interface language (app.js's titleOf; setTitle passes the id as `fallback`).
 export const titleOf = (title: Title, fallback: string): string => SE.titleText(title, getLang(), fallback);
 
+// A sentence card's text in a toast, in the language's quotes ("«Ich habe es eilig.»: выучено…"); a word as it is.
+const quoted = (word: string, sentence: boolean | undefined): string => (sentence ? t("quoted", { text: word }) : word);
+
 // The toast's message (app.js's toast(msg) at each call site): "I know this" counts the word's rest in days; the
 // ?debug level buttons write "<id> → Уровень <label>".
 export function toastText(m: Toast): string {
   switch (m.code) {
     case "known.toast":
-      return t(m.code, { word: m.word, days: tn("days", m.days) });
+      return t(m.code, { word: quoted(m.word, m.sentence), days: tn("days", m.days) });
     case "card.reset.toast":
+      return t(m.code, { word: quoted(m.word, m.sentence) });
     case "peek.none":
       return t(m.code, { word: m.word });
     case "set.import.sets":
@@ -65,9 +69,9 @@ export function badgeText(b: Badge): string {
 // The head of the feedback sheet (feedbackHTML, sittingFeedbackHTML).
 export const sheetHeadText = (h: SheetHead): string => t(h);
 
-// A note of the feedback sheet: a word just learned counts its rest in days.
+// A note of the feedback sheet: a word or sentence just learned counts its rest in days.
 export const sheetNoteText = (n: SheetNote): string =>
-  n.code === "fb.completed" ? t(n.code, { days: tn("days", n.days) }) : t(n.code);
+  n.code === "fb.completed" || n.code === "fb.sentenceCompleted" ? t(n.code, { days: tn("days", n.days) }) : t(n.code);
 
 // A person of a sitting, on its chip and before the gap of the slot prompt (app.js's F.SLOT_LABEL): "er/sie/es".
 export const slotLabel = (s: Slot): string => F.SLOT_LABEL[s];

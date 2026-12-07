@@ -1,0 +1,12 @@
+[
+  ["Wie ist deine [[Handynummer]]?", "Какой у тебя номер мобильного?"],
+  ["Gib mir bitte deine [[Handynummer]].", "Дай мне, пожалуйста, свой номер мобильного."],
+  ["Ich habe seine [[Handynummer]] nicht.", "У меня нет его номера мобильного."],
+  ["Meine [[Handynummer]] ist neu.", "У меня новый номер мобильного."],
+  ["Hast du die [[Handynummer]] von Anna?", "У тебя есть номер мобильного Анны?"],
+  ["Ich vergesse immer meine [[Handynummer]].", "Я всё время забываю свой номер мобильного."],
+  ["Die [[Handynummer]] steht in der E-Mail.", "Номер мобильного есть в письме."],
+  ["Er hat zwei [[Handynummern]].", "У него два номера мобильного."],
+  ["Kannst du mir die [[Handynummer]] schicken?", "Можешь прислать мне номер мобильного?"],
+  ["Bitte schreiben Sie hier Ihre [[Handynummer]].", "Пожалуйста, напишите здесь свой номер мобильного."]
+]

@@ -1,7 +1,8 @@
 <script lang="ts">
   // The word's card in Words (app.js's viewWordCard, DESIGN 7): back to the list, the word with its gloss and table
   // of forms, its status, set, group and frequency, "I know this" and "Learn again", every example with its speak
-  // button and light bulb, and with ?debug the level buttons and a noun's article exercise to try.
+  // button and light bulb (a sentence card has none, DESIGN 15.2), and with ?debug the level buttons and a noun's
+  // article exercise to try.
   import type { At } from "../../app/peek.ts";
   import type { WordCard as CardView } from "../../app/words.ts";
   import * as X from "../../domain/exercises.ts";
@@ -68,7 +69,7 @@
   >
     {t("ex.know")}
   </button>
-  <p class="note">{t("card.know.note")}</p>
+  <p class="note">{t(X.isSentence(card.word) ? "card.know.noteSentence" : "card.know.note")}</p>
   {#if card.relearn}<button
       type="button"
       class="btn danger-outline"
@@ -79,12 +80,14 @@
       {t("card.reset")}
     </button>{/if}
 </div>
-<h2 class="section-h">{t("card.examples")} <span class="muted">{card.examples.length || ""}</span></h2>
-{#if card.examples.length}<ul class="examples">
-    {#each card.examples as sentence (sentence.idx)}<li>
-        <Example wordId={card.word.id} {sentence} cls="" hints={card.hints} {knows} row={{ voice: $shell.voice }} />
-      </li>{/each}
-  </ul>{:else}<p class="empty">{t("card.noExamples")}</p>{/if}
+{#if !X.isSentence(card.word)}<h2 class="section-h">
+    {t("card.examples")} <span class="muted">{card.examples.length || ""}</span>
+  </h2>
+  {#if card.examples.length}<ul class="examples">
+      {#each card.examples as sentence (sentence.idx)}<li>
+          <Example wordId={card.word.id} {sentence} cls="" hints={card.hints} {knows} row={{ voice: $shell.voice }} />
+        </li>{/each}
+    </ul>{:else}<p class="empty">{t("card.noExamples")}</p>{/if}{/if}
 {#if card.debug}<section class="group debug">
     <h2>{t("debug.level")}</h2>
     <div class="row-btns">

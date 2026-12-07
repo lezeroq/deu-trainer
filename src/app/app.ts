@@ -59,6 +59,7 @@ export function createApp(deps: AppDeps): App {
     hints: new Set(),
     undo: null,
     lastSentence: new Map(),
+    lastBlanks: new Map(),
     calSel: null,
     wordId: null,
     words: { filter: "all", term: "", limit: LIST_PAGE },

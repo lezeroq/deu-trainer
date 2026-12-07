@@ -50,6 +50,10 @@ export const CODES = [
   "fb.formsEntered",
   "fb.dropped",
   "fb.relearn",
+  "fb.sentenceCompleted",
+  "fb.sentenceEntered",
+  "fb.sentenceDropped",
+  "fb.sentenceRelearn",
   "sit.passed",
   "sit.again",
   // ?debug: a word put at a level by the card's debug buttons
@@ -60,7 +64,8 @@ export type Code = (typeof CODES)[number];
 
 // A short message at the bottom of the screen (app.js's toast). One with a button (app.js's `action`) names what
 // it undoes in `undo` and stays longer (shell.ts): "I know this" and "Learn again" (marks.ts). `word` is the word
-// with its article, `days` the rest the word got (ui counts it with tn("days", …)). "ex.pickArticle": the letters
+// with its article, `days` the rest the word got (ui counts it with tn("days", …)), `sentence` a sentence card's
+// text (ui quotes it). "ex.pickArticle": the letters
 // were checked before an article was picked. "peek.none": `word` is the token tapped. "level.badge" (?debug): the word
 // `id` was put at the level `label` (app.js's toast "<id> → <level.badge>"). "set.import.sets": `n` the
 // sets the backup brought; "sets.saveFail": `why` the browser's error text (errText).
@@ -74,8 +79,8 @@ export type Toast =
     }
   | { code: Extract<Code, "set.import.sets">; n: number; undo?: undefined }
   | { code: Extract<Code, "sets.saveFail">; why: string; undo?: undefined }
-  | { code: Extract<Code, "known.toast">; word: string; days: number; undo: "known" }
-  | { code: Extract<Code, "card.reset.toast">; word: string; undo: "reset" }
+  | { code: Extract<Code, "known.toast">; word: string; days: number; undo: "known"; sentence?: true }
+  | { code: Extract<Code, "card.reset.toast">; word: string; undo: "reset"; sentence?: true }
   | { code: Extract<Code, "peek.none">; word: string; undo?: undefined }
   | { code: Extract<Code, "level.badge">; id: string; label: string; undo?: undefined };
 
@@ -95,9 +100,10 @@ export type NoteCode = Extract<
 // The head of the feedback sheet: after an answer, and after a sitting.
 export type SheetHead = Extract<Code, "fb.right" | "fb.wrong" | "fb.unknown" | "sit.right" | "sit.wrong">;
 
-// A note of the feedback sheet, in the order the sheet shows them; `days` is the rest of a word just learned.
+// A note of the feedback sheet, in the order the sheet shows them; `days` is the rest of a word just learned (a
+// sentence card's notes say "sentence").
 export type SheetNote =
-  | { code: Extract<Code, "fb.completed">; days: number }
+  | { code: Extract<Code, "fb.completed" | "fb.sentenceCompleted">; days: number }
   | {
       code: Extract<
         Code,
@@ -106,6 +112,9 @@ export type SheetNote =
         | "fb.formsEntered"
         | "fb.dropped"
         | "fb.relearn"
+        | "fb.sentenceEntered"
+        | "fb.sentenceDropped"
+        | "fb.sentenceRelearn"
         | "sit.passed"
         | "sit.again"
       >;

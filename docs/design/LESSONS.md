@@ -1,15 +1,26 @@
 # Example sentences for the set `artsiom-a1-lessons`
 
-The set `artsiom-a1-lessons` has 53 verbs with all their present forms. The app drills each form in a sentence with
-the form missing ([`DESIGN.md`](DESIGN.md), section 11). Every verb has 50 sentences. This document describes the
-files, the marks and the rules the sentences follow. The tools use only Python 3.
+The set `artsiom-a1-lessons` has the words of the owner's lessons, in groups (`verben-1`, `verben-2`, `nomen-1`,
+`adverbien-1`, `praepositionen-1`). A word comes from one of two sources:
+
+- **Written for the set.** The 53 verbs of `verben-1` and the new words that the built-in lists do not have. The app
+  drills each form of a verb in a sentence with the form missing ([`DESIGN.md`](DESIGN.md), section 11). Every such
+  verb has 50 sentences. Most of this document is about these sentences.
+- **Copied from a built-in set.** A word that the built-in lists already have is copied with everything it has
+  there (`pos`, `a`, `pl`, `fem`, `forms`, `conj`, `f` and its sentences with their translations), and only `ru`
+  is the owner's. Its `from` names the built-in word (`"from": "a1-core:w0911"`); see "Copied words" below.
+
+This document describes the files, the marks and the rules the sentences follow. The tools use only Python 3.
 
 ## Files
 
-- `data/lessons/artsiom-a1-lessons/words.json` has the verbs: the `id` is the infinitive, then the owner's gloss and
-  the present tense by slot (`conj`). This file is not changed for the sentences, and neither are `data/forms.json`
-  and the whitelist.
-- `data/lessons/artsiom-a1-lessons/examples/<verb id>.json` has the sentences of one verb, for example
+- `data/lessons/artsiom-a1-lessons/words.json` has the words, one per line: the `id` is the German word as in `w`
+  (the infinitive of a verb), then the group, the owner's gloss and, for a verb, the present tense by slot (`conj`).
+  A copied word also has `from`, which only the tools read: `tools/build_lessons.py` leaves it out of the set file.
+  This file is not changed for the sentences, and neither are `data/forms.json` and the whitelist.
+- `data/lessons/artsiom-a1-lessons/incoming/` keeps the owner's word lists as he pasted them, the source of the
+  words.
+- `data/lessons/artsiom-a1-lessons/examples/<word id>.json` has the sentences of one word, for example
   `examples/aufstehen.json`. It is UTF-8 and holds a list of 50 pairs in the order they are shown, the simplest and
   most typical one first:
 
@@ -39,7 +50,7 @@ This is a hard requirement. Every word is one of these:
 
 - a form of a word of the built-in word lists (`data/forms.json`; adjectives also with the endings -e -er -es -en
   -em);
-- a form of one of the 53 verbs;
+- a form of one of the words of the set (`w`, `pl`, `forms`, the parts of `conj`);
 - a number, as digits or as one of the number words below;
 - one of the names below.
 
@@ -82,15 +93,48 @@ Some verbs lean to some slots, but each slot still gets at least 6 sentences, wr
 - `wehtun` mostly has er and wir (`Mein Bein [[tut]] [[weh]].`, `Meine Füße [[tun]] [[weh]].`), but also
   `Ich [[tue]] dir nicht [[weh]].`, `Du [[tust]] mir [[weh]].` and `Ihr [[tut]] mir [[weh]].`
 
+## Words other than verbs
+
+A word without `conj` that is written for the set (a noun, an adverb, an expression) follows the same rules as a
+verb's sentences, with two differences. Every mark is a form of the word (`w`, `pl` or one of `forms`), and the word
+does not stand unmarked elsewhere in the sentence (`Das [[Licht]] ist an.`). The word needs at least 5 sentences with
+exactly one mark (the gap exercise), not 50.
+
+## Sentence cards
+
+A word with `"pos": "sentence"` is a sentence card ([`DESIGN.md`](DESIGN.md), section 15): `w` is a whole German
+sentence, learned as a whole, and `ru` its Russian translation. It has no examples file and no sentences to write.
+The validator checks every sentence card, named or not: `w` ends with `.`, `?` or `!`, `ru` has Cyrillic letters,
+and the card is not a verb (no `conj`) and not copied (no `from`). `tools/build_lessons.py` writes it without `ex`.
+A sentence card's words are not "words of the set" for the vocabulary rule above: a word that only a sentence card
+has (`übernachten` in `Ich möchte in meiner Wohnung übernachten.`) is not allowed in a written sentence.
+
+```json
+{ "id": "ich-habe-es-eilig", "group": "ausdruecke-1", "w": "Ich habe es eilig.", "ru": "Я спешу.", "pos": "sentence" }
+```
+
+## Copied words
+
+A copied word keeps the sentences and translations of the built-in set unchanged, in the order the app ships them.
+They are not held to the rules above: they pass the rules of the built-in sentences
+([`CONTENT.md`](CONTENT.md), `tools/validate_examples.py`) with the built-in word named by `from`. Every token is a
+form of a word of the built-in lists; 2 to 10 tokens; every mark is a form of that word and none stands unmarked; a
+Russian translation; a verb has at least 6 sentences for each slot, counted by the subject, and any other word at
+least 5 sentences with exactly one mark. A copied sentence may be the same as a sentence of a word written for the
+set (`Ich helfe dir [[gern]].` under `gern`, `Ich [[helfe]] dir gern.` under `helfen`): one asks for the adverb,
+the other for the verb, and neither is changed for it. Inside each source no sentence is under two words.
+
+The validator checks that `from` names a word of `data/words.json` (`<set id>:<word id>`) whose word is `w`.
+
 ## Checking
 
 ```sh
-python3 tools/validate_lessons.py aufstehen            # your verb(s); exit code 0 = done
+python3 tools/validate_lessons.py aufstehen            # your word(s); exit code 0 = done
 python3 tools/validate_lessons.py aufstehen --stats    # count and sentences per slot (and a guess by subject)
 python3 tools/validate_lessons.py aufstehen --list     # every sentence with the slot(s) it counts for
-python3 tools/validate_lessons.py                      # all verbs with a file; lists verbs without one
+python3 tools/validate_lessons.py                      # all words with a file; lists words without one
 ```
 
-Each problem is printed as `verb #n: message — sentence`, where n is the position in the file. A verb is finished
+Each problem is printed as `word #n: message — sentence`, where n is the position in the file. A word is finished
 when the validator prints `0 problem(s)` for it. `python3 tools/build_lessons.py` then writes
 `sets/artsiom-a1-lessons.json`.

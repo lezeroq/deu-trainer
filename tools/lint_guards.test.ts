@@ -1,5 +1,5 @@
-// The lint guards of src/ (docs/design/ARCHITECTURE.md, "Layers" and "Tooling and CI"): no HTML from strings,
-// imports follow the layers, and domain, data, app and i18n use no browser API, timer, clock or randomness of their
+// The lint guards of src/ (docs/design/ARCHITECTURE.md, "Layers" and "Tooling and CI"): no HTML from strings, no
+// regex lookbehind (Safari before 16.4), imports follow the layers, and domain, data, app and i18n use no browser API, timer, clock or randomness of their
 // own (no DOM global but a short allow-list); ui touches no storage or network and binds only its own state; rune
 // modules (*.svelte.ts) get eslint-plugin-svelte's parser and rules; src/ holds no .js file. Each case lints an
 // in-memory snippet at a path under src/ with the repository's eslint.config.js. Type-aware rules are switched off
@@ -167,6 +167,35 @@ test("the HTML guards hold in every layer's own block", async () => {
       "export function f(el: Element, s: string): void {\n  Object.assign(el, { innerHTML: s });\n}\n",
     );
 });
+
+// ---- no regex lookbehind (Safari before 16.4 cannot parse it: the module, so the app, would not load) ---------
+
+/** The lookbehind guard of no-restricted-syntax. */
+const assertLookbehind = (filePath: string, code: string) =>
+  assertError(filePath, code, "no-restricted-syntax", "lookbehind");
+
+test("a regex literal with a lookbehind is an error, in every layer and in a component", async () => {
+  await assertLookbehind("src/domain/x.ts", 'export const f = (s: string): string => s.replace(/(?<=a)-/g, "");\n');
+  await assertLookbehind("src/app/x.ts", "export const f = (s: string): boolean => /(?<!a)b/u.test(s);\n");
+  await assertLookbehind("src/ui/text.ts", 'export const f = (s: string): string => s.replace(/(?<=[a-z])x/g, "");\n');
+  await assertLookbehind("src/main.ts", "export const re = /(?<!x)y/;\n");
+  await assertLookbehind(
+    "src/ui/X.svelte",
+    '<script lang="ts">\n  const re = /(?<=a)b/;\n  const ok = re.test("ab");\n</script>\n\n<p>{ok}</p>\n',
+  );
+});
+
+test("a RegExp built from a string with a lookbehind is an error", async () => {
+  await assertLookbehind("src/domain/x.ts", 'export const re = new RegExp("(?<=a)b", "u");\n');
+  await assertLookbehind("src/domain/x.ts", 'export const re = RegExp("(?<!a)b");\n');
+  await assertLookbehind("src/domain/x.ts", "export const re = new RegExp(`(?<=a)b`);\n");
+});
+
+test("a lookahead and a named group are fine", () =>
+  assertClean(
+    "src/domain/x.ts",
+    'export const f = (s: string): string => s.replace(/(?<w>[a-z])-+(?=[a-z])/gu, "$<w>");\n',
+  ));
 
 // ---- imports follow the layers -----------------------------------------------------------------------------
 // ui → app, i18n, domain; app → data, domain; data → domain; i18n → nothing (domain types only); platform → domain

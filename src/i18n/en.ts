@@ -254,6 +254,11 @@ export const EN: Strings = {
   "level.fc": "Forms",
   "level.ft": "Forms, typed",
   "level.fs": "Form in a sentence",
+  "level.sc": "Translation",
+  "level.so": "Word order",
+  "level.sg": "Blanks",
+  "level.sh": "First letters",
+  "level.sw": "Sentence",
   "ex.forms.choose": "Pick the form of the verb",
   "ex.forms.type": "Type the form of the verb",
   "ex.forms.gap": "Fill in the verb in the right form",
@@ -284,4 +289,21 @@ export const EN: Strings = {
   // the article exercise (DESIGN 13)
   "level.art": "Article",
   "debug.try": "Try an exercise",
+  // sentence cards (DESIGN 15): the exercises' lines, the field and slot names, the sheet's and the card's notes, the
+  // part of speech, the quotes around a sentence in a toast
+  "ex.sentence.choose": "Pick the translation",
+  "ex.sentence.order": "Put the sentence together",
+  "ex.sentence.blank": "Fill in the missing word",
+  "ex.sentence.blanks": "Fill in the missing words",
+  "ex.sentence.hint": "Write the sentence from its first letters",
+  "ex.sentence.write": "Write the sentence in German",
+  "ex.sentence.input": "Sentence",
+  "ex.sentence.slot": "Place {n}",
+  "fb.sentenceCompleted": "Sentence learned: it comes back in {days}.",
+  "fb.sentenceEntered": "Next: the whole sentence from memory.",
+  "fb.sentenceDropped": "The sentence moved one level down.",
+  "fb.sentenceRelearn": "The sentence is back in the learning queue.",
+  "pos.sentence": "sentence",
+  quoted: "“{text}”",
+  "card.know.noteSentence": "The sentence counts as learned at once.",
 };
