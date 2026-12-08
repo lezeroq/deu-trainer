@@ -28,7 +28,7 @@ The two built-in sets are plain data. The app works with a list of sets and does
 | Dropping a level   | One level down from the current one, never below level 0                                                                                                                                                     |
 | Day boundary       | Local midnight                                                                                                                                                                                               |
 | What is typed      | The word without its article (`answer` in the data). Case is ignored. `ae`, `oe`, `ue` and `ss` are accepted for `ä`, `ö`, `ü` and `ß`. Typographic variants of spaces, apostrophes and hyphens are ignored |
-| Noun articles      | Shown on levels 0–2. On levels 3, 4 and 5a the learner first picks `der`, `die` or `das` (setting "ask for articles", on by default). A wrong article is a wrong answer                                      |
+| Noun articles      | Shown on levels 0–2. On levels 3, 4 and 5a the learner first picks `der`, `die` or `das`, always. A wrong article is a wrong answer, unless "don't count a wrong article" is on (section 20) |
 | Level 5 (gap)      | The gap wants the form used in the sentence. If the learner types the base form or another correct form, the app says "right word, wrong form" and allows one retry without penalty                          |
 | Synonyms           | If the typed word is a different word of the list with the same Russian gloss, the app says "also correct, but another word is meant" and allows a retry without penalty                                     |
 | Sound              | A speaker button and optional auto-play, using the browser's German speech synthesis. Both are hidden when the device has no German voice                                                                    |
@@ -262,7 +262,7 @@ The bottom tab bar has four tabs: **Учить**, **Слова**, **Статис
 | **Exercise**            | Full screen: the level badge (0–5a), the exercise, the feedback sheet and a close button                                                                                                                                                                                           |
 | **Слова**               | A searchable list of the words of the enabled sets in rank order: word, gloss, level dots and a frequency bar. Filters: all, new, learning, learned. A tap opens the word's card with all examples and two actions: "Уже знаю" (marks the word learned, 6.2) and "Учить заново" (the word is new again) |
 | **Статистика**          | Section 8                                                                                                                                                                                                                                                                          |
-| **Настройки** (Settings) | The enabled sets with a button to the Sets screen (10.6); the ask-for-articles switch; the auto-play sound switch; the review target (14.1); the interface language; the theme (system, light or dark); export, import and reset of progress; About (what the app contains, licences, version) |
+| **Настройки** (Settings) | The enabled sets with a button to the Sets screen (10.6); the don't-count-a-wrong-article switch (20); the auto-play sound switch; the review target (14.1); the interface language; the theme (system, light or dark); export, import and reset of progress; About (what the app contains, licences, version) |
 
 **Swiping a word in "Слова"** (owner's request, 2026-12-02). A row of the list can be swiped, as mail is archived or deleted on an iPhone, in two stages:
 
@@ -1356,3 +1356,28 @@ its text.
   installed anew, the progress kept). The service worker's own update path now waits for the new worker before its
   banner is tapped, since the server's version may show the banner first. A version request that a navigation cuts
   short (`net::ERR_ABORTED`) is no problem of the browser tests (`leftBehind` in `tools/e2e_lib.mjs`).
+
+## 20. The article is always asked; a wrong one may be forgiven
+
+Owner's request of 2026-12-08: "I want it always ask for articles. But have an option to ignore wrong article if
+word is right." The switch "Спрашивать артикль" goes away: the app behaves as if it were always on.
+
+- **Always asked.** Levels 3, 4 and 5a ask `der`, `die` or `das` for every noun with an article (`a`), in learning,
+  RANDOM and the drills alike (section 2). Nothing else about when it is asked changes.
+- **The new switch.** Settings, section "Обучение", in the place of the old switch: "Не считать ошибку в артикле" /
+  "Don't count a wrong article", off by default. Its note says that with it on a right word with a wrong article
+  counts as right and the sheet only points at the article.
+- **Off** (the default): as before, a wrong article is a wrong answer.
+- **On:** the word right and the article wrong is a right answer. It counts as right everywhere a right answer counts:
+  the level, the interval, the put-off counter (17, `wr`), the day's numbers. The word wrong is wrong whatever the
+  article. The article right is unchanged.
+- **The sheet.** Such an answer gets the sheet of a right answer, with one note in the warning colour (`.fb-note.warn`):
+  "Артикль: der Tisch" / "Article: der Tisch", the whole word with its right article (both, for a noun with two).
+  The picked article stays marked wrong in the picker, the right one right, as after a wrong answer. With auto-play
+  on the word is spoken with its article, as after every answer.
+- **Not touched.** The article exercise (13) and the drills' `articles` topic: there the article is the whole answer,
+  so a wrong one is always wrong. Levels 0–2 and 5 never ask an article.
+- **Storage.** The new setting is an optional boolean in `settings` (absent means off), stored at once and in the
+  backup. The old `articles` setting is no longer read or written: stored settings and backup files that have it
+  (true or false) still load and import without a problem, and it is dropped from what is saved next.
+
