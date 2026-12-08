@@ -1381,3 +1381,30 @@ word is right." The switch "Спрашивать артикль" goes away: the 
   backup. The old `articles` setting is no longer read or written: stored settings and backup files that have it
   (true or false) still load and import without a problem, and it is dropped from what is saved next.
 
+### 20.1 As built
+
+- **Asked.** `exercises.asksArticle(word, ex)` has no setting any more: a noun with an article on levels 3, 4 and 5a.
+  The switch `set-articles`, `settings.setArticles`, the view's `articles` and the strings `set.articles` are gone.
+- **Setting.** `forgiveArticle?: boolean` in `Settings`, not in `DEFAULT_SETTINGS`: absent until the learner first
+  switches it, then stored at once (`settings.setForgiveArticle`). The view has `forgiveArticle` (absent: false). The
+  switch is the SwitchRow `set-forgive-article`, first in "Упражнения", with the strings `set.forgiveArticle` and
+  `set.forgiveArticle.note`. `checkBackup` takes it as an optional setting that must be true or false.
+- **The old key.** The store reads the settings over the defaults and deletes `articles` (`withDefaults` in
+  `src/data/store.ts`), at the start and on import: loading writes nothing, and the next save or export leaves it
+  out. `checkBackup` still accepts `articles` and wants it true or false, so an older backup imports and a broken
+  one is refused as before. This is the one exception to "no backward compatibility": the progress shape itself is
+  unchanged, and the fixtures (`tools/fixtures/`) are in the current shape, without `articles`.
+- **Grading.** `finishWithArticle` in `src/app/run.ts` judges levels 3 and 4 (`checkTiles`) and 5a
+  (`submitTyped`): the word right and the article wrong with `forgiveArticle` on calls `finish(true, …)` with
+  `forgiven`, so the level, the interval, `wr` (17) and the day's numbers take it as right. `given` keeps the
+  article picked ("das Wohnung"). The article exercise and the drills go their own way (`artAnswer`, `ft`) and
+  never forgive.
+- **Sheet.** `Feedback.forgiven`; `sheetOf` puts the note `fb.article` first, with `word` = `withArticle` ("der/die
+  See" for two). `FeedbackSheet` draws that note as `.fb-note.warn`. There is no comparison, as after any right
+  answer. `ArticlePicker` already marks the right article green and a wrong pick red after every answer, right or
+  wrong, so it needed no change.
+- **Tests.** `tools/app/answers.test.ts` (5a, 3 and 4 forgiven, the note, the counters; the article right, the word
+  wrong, the article exercise and the switch off), `tools/app/settings.test.ts`, `tools/data/store.test.ts` and
+  `tools/data/backup.test.ts` (the old key loaded, imported and dropped; the new one stored and checked);
+  `tools/e2e.mjs`: the switch on Settings and one forgiven 5a answer (`settings-forgive-article`,
+  `level5a-forgiven`, `dark-forgiven`).
