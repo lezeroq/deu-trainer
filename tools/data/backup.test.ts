@@ -152,6 +152,29 @@ test("checkBackup accepts a backup, with the progress of sets that are not there
     assert.deepEqual(checkBackup(withTr, BUILTIN), [], `tr ${tr}`);
   }
   assert.equal("tr" in backup().settings, false, "a backup without tr is valid (above)");
+  // the switch that forgives a wrong article (DESIGN 20): optional, true or false
+  for (const forgiveArticle of [true, false]) {
+    const withForgive = backup();
+    withForgive.settings.forgiveArticle = forgiveArticle;
+    assert.deepEqual(checkBackup(withForgive, BUILTIN), [], `forgiveArticle ${forgiveArticle}`);
+  }
+  assert.equal("forgiveArticle" in backup().settings, false, "a backup without forgiveArticle is valid (above)");
+});
+
+test("a backup with the old switch `articles` (DESIGN 20) passes the check and imports without it", async () => {
+  for (const articles of [true, false]) {
+    const old = backup();
+    (old.settings as Loose).articles = articles;
+    assert.deepEqual(checkBackup(old, BUILTIN), [], `articles ${articles}`);
+    const { mem } = fakeStorage({});
+    const store = await loadStore();
+    store.applyBackup(old);
+    assert.ok(!("articles" in store.S.settings), "not in the settings the app holds");
+    const rest: Loose = { ...old.settings };
+    delete rest.articles;
+    assert.equal(mem.get("da1:v2:settings"), JSON.stringify(rest), "nor in the settings stored");
+    assert.ok(!("articles" in store.exportData([], new Date(0)).settings), "nor in the next export");
+  }
 });
 
 test("checkBackup rejects broken backups", () => {
@@ -183,6 +206,10 @@ test("checkBackup rejects broken backups", () => {
     "translation switch as text": (b) => ((b.settings as Loose).tr = "true"),
     "translation switch as a number": (b) => ((b.settings as Loose).tr = 1),
     "translation switch as null": (b) => ((b.settings as Loose).tr = null),
+    "forgive switch as text": (b) => ((b.settings as Loose).forgiveArticle = "true"),
+    "forgive switch as a number": (b) => ((b.settings as Loose).forgiveArticle = 1),
+    "forgive switch as null": (b) => ((b.settings as Loose).forgiveArticle = null),
+    "old article switch as text": (b) => ((b.settings as Loose).articles = "yes"),
     "bad due day": (b) => (b.learn.progress["a1-core:w0001"]!.due = "tomorrow"),
     "put off until a text": (b) => ((b.learn.progress["a1-core:w0001"] as unknown as Loose).sn = "1774612800000"),
     "put off until a negative time": (b) => (b.learn.progress["a1-core:w0001"]!.sn = -1),

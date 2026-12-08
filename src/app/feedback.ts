@@ -104,6 +104,8 @@ export function sheetOf(c: Pick<Ctx, "S" | "catalog">, run: RunState): Sheet | n
   const e = c.S.learn.progress[w.id];
   const card = X.isSentence(w); // a sentence card's notes say "sentence" (DESIGN 15)
   const notes: SheetNote[] = [];
+  // a right word with a wrong article, forgiven (DESIGN 20): the whole word with its right article(s)
+  if (fb.forgiven) notes.push({ code: "fb.article", word: X.withArticle(w) });
   if (fb.wrongForm) notes.push({ code: "ex.forms.wrongForm" });
   if (fb.res.completed) notes.push({ code: card ? "fb.sentenceCompleted" : "fb.completed", days: e!.iv });
   if (fb.res.entered) notes.push({ code: card ? "fb.sentenceEntered" : ex.forms ? "fb.formsEntered" : "fb.entered" });

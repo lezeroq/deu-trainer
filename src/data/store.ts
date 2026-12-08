@@ -1,6 +1,6 @@
 // Everything the app remembers in its key-value storage (localStorage, through src/platform/storage.ts), under the
 // prefix "da1:v2:":
-//   settings   { lang, sets, articles, autoplay, theme, groupsOff?, retention?, tr? }
+//   settings   { lang, sets, autoplay, theme, groupsOff?, retention?, tr?, forgiveArticle? }
 //   learn      { tick, last, progress }: the engine state (engine.ts), keyed by "<set id>:<word id>"
 //   days       statistics per day (stats.ts)
 //   drills     the records of the drills (drills.ts, DESIGN 12.4): topic id -> item key -> { n, w, d, x }
@@ -19,17 +19,26 @@ export const FORMAT = 2; // backup format
 // retention (absent until the learner chooses one): the target of the review schedule (DESIGN 14.1), one of
 // engine TARGETS; absent means engine TARGET. tr (absent until the learner first opens or closes a gap's
 // translation with its bulb): the translation of a sentence with a gap opens by itself (DESIGN 18); absent means false.
+// forgiveArticle (absent until the learner first switches it): a right word with a wrong article counts as right
+// (DESIGN 20); absent means false.
 // Read-only, `sets` too: a store whose stored settings have no `sets` shares the defaults' object (createStore's
 // Object.assign).
 type DefaultSettings = Readonly<Omit<Settings, "sets">> & { readonly sets: Readonly<Record<string, boolean>> };
 export const DEFAULT_SETTINGS: DefaultSettings = {
   lang: "ru",
   sets: {},
-  articles: true,
   autoplay: false,
   theme: "system",
 };
 const emptyLearn = (): Learn => ({ tick: 0, last: null, progress: {} });
+
+// The settings from storage or a backup over the defaults, without `articles`: the old switch "ask for the article"
+// (DESIGN 20), which stored settings and backups may still have; it is not read, and the next save leaves it out.
+function withDefaults(stored: unknown): Settings {
+  const s = Object.assign({}, DEFAULT_SETTINGS, stored) as Settings & { articles?: unknown };
+  delete s.articles;
+  return s;
+}
 
 // The four stored parts, as the app holds them.
 export interface Stored {
@@ -72,7 +81,7 @@ export function createStore(kv: KeyValue): Store {
   }
 
   const S: Stored = {
-    settings: Object.assign({}, DEFAULT_SETTINGS, read("settings", {})),
+    settings: withDefaults(read("settings", {})),
     learn: Object.assign(emptyLearn(), read("learn", {})),
     days: read("days", {}) as Days,
     drills: (read("drills", null) || {}) as Drills,
@@ -110,7 +119,7 @@ export function createStore(kv: KeyValue): Store {
   // as it is; a backup without drills clears them. The added sets of a backup are stored by the caller (IndexedDB
   // is async).
   function applyBackup(obj: Backup): void {
-    S.settings = Object.assign({}, DEFAULT_SETTINGS, obj.settings);
+    S.settings = withDefaults(obj.settings);
     S.learn = obj.learn;
     S.days = obj.days;
     S.drills = obj.drills || {};

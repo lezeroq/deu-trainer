@@ -60,11 +60,11 @@
 <section class="group">
   <h2>{t("set.learning")}</h2>
   <SwitchRow
-    id="set-articles"
-    label={t("set.articles")}
-    note={t("set.articles.note")}
-    on={!!$s.articles}
-    onchange={(on) => app.settings.setArticles(on)}
+    id="set-forgive-article"
+    label={t("set.forgiveArticle")}
+    note={t("set.forgiveArticle.note")}
+    on={$s.forgiveArticle}
+    onchange={(on) => app.settings.setForgiveArticle(on)}
   />
   <SwitchRow
     id="set-autoplay"

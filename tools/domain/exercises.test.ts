@@ -198,7 +198,7 @@ test("sentences: marks, gap sentences with one mark only, rotation, card sentenc
   assert.equal(X.plainSentence("Der [[Tag]] ist [[schön]]."), "Der Tag ist schön.");
 });
 
-test("display of nouns: article, plural, two articles; articles asked on levels 3, 4 and 5a only", () => {
+test("display of nouns: article, plural, two articles; articles asked on levels 3, 4 and 5a only, always (DESIGN 20)", () => {
   const tag = W("Tag", { a: ["der"], pl: "Tage" });
   assert.equal(X.withArticle(tag), "der Tag");
   assert.equal(X.pluralText(tag), "die Tage");
@@ -207,11 +207,11 @@ test("display of nouns: article, plural, two articles; articles asked on levels 
   assert.equal(X.pluralText(W("heiße Schokolade", { pl: "heiße Schokoladen" })), "heiße Schokoladen");
   assert.equal(X.withArticle({ ...tag, pos: "verb" }), "Tag");
   assert.deepEqual(
-    (["0", "1", "2", "3", "4", "5", "5a"] satisfies X.ExerciseId[]).map((l) => X.asksArticle(tag, l, true)),
+    (["0", "1", "2", "3", "4", "5", "5a"] satisfies X.ExerciseId[]).map((l) => X.asksArticle(tag, l)),
     [false, false, false, true, true, false, true],
   );
-  assert.equal(X.asksArticle(tag, "3", false), false, "setting off");
-  assert.equal(X.asksArticle(W("Schweiz"), "3", true), false, "no article known");
+  assert.equal(X.asksArticle(W("Schweiz"), "3"), false, "no article known");
+  assert.equal(X.asksArticle({ ...tag, pos: "verb" }, "3"), false, "not a noun");
   assert.ok(X.articleRight(W("Joghurt", { a: ["der", "das"] }), "das"));
 });
 
@@ -238,7 +238,7 @@ test("article exercise (DESIGN 13): nouns with an article only; either of two ar
   assert.equal(X.judgeArticle(mail, "der").right, "die/das Mail", "the right answer shows both");
   assert.deepEqual(X.judgeArticle(tisch, null), { ok: false, given: null, right: "der Tisch" }, "don't know");
   // the article question of levels 3, 4 and 5a is not asked on the article exercise itself
-  assert.equal(X.asksArticle(tisch, X.ART, true), false);
+  assert.equal(X.asksArticle(tisch, X.ART), false);
 });
 
 /* ---------------- sentence cards (DESIGN 15) ---------------- */

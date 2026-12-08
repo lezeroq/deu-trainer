@@ -44,7 +44,7 @@ function backup(sets: Backup["sets"] = [entry("eigene")]): Backup {
     app: "deu-trainer",
     format: 2,
     exported: "2026-03-20T08:00:00.000Z",
-    settings: { lang: "en", sets: { "kurs-herbst": true }, articles: false, theme: "dark", retention: 0.9 },
+    settings: { lang: "en", sets: { "kurs-herbst": true }, forgiveArticle: true, theme: "dark", retention: 0.9 },
     learn: {
       tick: 4,
       last: "kurs-herbst:wohnung",
@@ -61,7 +61,7 @@ function entry(id: string): Backup["sets"][number] {
 
 test("settings: the sets that are on, the switches, the target (0.95 when none is chosen), language and theme as stored (viewSettings)", async () => {
   const h = await harness({
-    storage: { "da1:v2:settings": '{"sets":{"kurs-herbst":true},"articles":false,"lang":"en","theme":"dark"}' },
+    storage: { "da1:v2:settings": '{"sets":{"kurs-herbst":true},"forgiveArticle":true,"lang":"en","theme":"dark"}' },
     added: [record({ format: 1, id: "kaputt", title: "Kaputt", words: [] }, "kaputt", 5)], // on, not loaded
   });
   h.app.shell.route("#settings");
@@ -71,7 +71,7 @@ test("settings: the sets that are on, the switches, the target (0.95 when none i
       { id: "kurs-herbst", title: sample().title },
       { id: "kaputt", title: "Kaputt" },
     ],
-    articles: false,
+    forgiveArticle: true,
     autoplay: false,
     voice: true,
     retention: 0.95,
@@ -91,9 +91,40 @@ test("settings: the sets that are on, the switches, the target (0.95 when none i
   plain.app.shell.route("#settings");
   const v = view(plain);
   assert.deepEqual(
-    [v.setsOn, v.articles, v.retention, v.lang, v.theme, v.debug],
-    [[{ id: "verben-test", title: formsSet().title }], true, 0.9, "ru", "system", null],
+    [v.setsOn, v.forgiveArticle, v.retention, v.lang, v.theme, v.debug],
+    [[{ id: "verben-test", title: formsSet().title }], false, 0.9, "ru", "system", null],
   );
+});
+
+test("the old switch `articles` (DESIGN 20): stored or in a backup, it is not read, and the next save drops it", async () => {
+  const h = await harness({
+    storage: { "da1:v2:settings": '{"sets":{"kurs-herbst":true},"articles":false,"theme":"dark"}' },
+  });
+  assert.equal(h.value(h.app.shell.state).status, "ready");
+  assert.ok(!("articles" in h.S.settings), "not in the settings the app holds");
+  assert.equal(h.kv.get("da1:v2:settings"), '{"sets":{"kurs-herbst":true},"articles":false,"theme":"dark"}', "kept");
+  h.app.shell.route("#settings");
+  assert.equal(view(h).forgiveArticle, false, "the new switch is off");
+  // the article is asked all the same
+  h.startOne("kurs-herbst:wohnung", "3", "learn");
+  assert.equal(h.value(h.app.run.state)?.ex?.askArticle, true, "a noun on level 3 is asked its article");
+  h.app.run.close();
+  h.app.shell.route("#settings");
+  h.app.settings.setTheme("light");
+  assert.deepEqual(stored(h), { ...DEFAULT_SETTINGS, sets: { "kurs-herbst": true }, theme: "light" }, "dropped");
+
+  // a backup of before, with either value: it imports, and the switch is not stored
+  for (const articles of [true, false]) {
+    const k = await harness({ db: false });
+    k.app.shell.route("#settings");
+    const b = { ...backup([]), settings: { lang: "en" as const, sets: {}, articles, theme: "dark" as const } };
+    await k.app.settings.importBackup(JSON.stringify(b));
+    assert.deepEqual(toast(k), { code: "set.import.ok" }, `articles: ${articles}`);
+    assert.ok(!("articles" in k.S.settings));
+    assert.equal(k.kv.get("da1:v2:settings"), JSON.stringify({ ...DEFAULT_SETTINGS, lang: "en", theme: "dark" }));
+    const exported = JSON.parse(k.app.settings.exportFile().json) as Backup;
+    assert.ok(!("articles" in exported.settings), "nor exported");
+  }
 });
 
 test("autoplay shows on only with a German voice (viewSettings)", async () => {
@@ -109,7 +140,7 @@ test("autoplay shows on only with a German voice (viewSettings)", async () => {
   assert.deepEqual([view(h).autoplay, h.S.settings.autoplay], [false, false]);
 });
 
-test("each setting is stored at once (set-lang, set-theme, set-retention, set-articles, set-autoplay)", async () => {
+test("each setting is stored at once (set-lang, set-theme, set-retention, set-forgive-article, set-autoplay)", async () => {
   const h = await harness();
   h.app.shell.route("#settings");
   const S = { ...DEFAULT_SETTINGS, sets: { "kurs-herbst": true } };
@@ -117,7 +148,7 @@ test("each setting is stored at once (set-lang, set-theme, set-retention, set-ar
     [() => h.app.settings.setLang("en"), { lang: "en" }],
     [() => h.app.settings.setTheme("dark"), { theme: "dark" }],
     [() => h.app.settings.setRetention(0.9), { retention: 0.9 }],
-    [() => h.app.settings.setArticles(false), { articles: false }],
+    [() => h.app.settings.setForgiveArticle(true), { forgiveArticle: true }],
     [() => h.app.settings.setAutoplay(true), { autoplay: true }],
     [() => h.app.settings.setRetention(0.95), { retention: 0.95 }],
   ];
@@ -130,8 +161,8 @@ test("each setting is stored at once (set-lang, set-theme, set-retention, set-ar
     assert.deepEqual(h.writes.slice(writes), ["da1:v2:settings"]);
   }
   assert.deepEqual(
-    [view(h).lang, view(h).theme, view(h).retention, view(h).articles, view(h).autoplay],
-    ["en", "dark", 0.95, false, true],
+    [view(h).lang, view(h).theme, view(h).retention, view(h).forgiveArticle, view(h).autoplay],
+    ["en", "dark", 0.95, true, true],
   );
   // a target that is not offered, and the switches on another screen, change nothing (Decision 10)
   same(h, () => h.app.settings.setRetention(0.8));
@@ -139,7 +170,7 @@ test("each setting is stored at once (set-lang, set-theme, set-retention, set-ar
   same(h, () => h.app.settings.setLang("ru"));
   same(h, () => h.app.settings.setTheme("light"));
   same(h, () => h.app.settings.setRetention(0.93));
-  same(h, () => h.app.settings.setArticles(true));
+  same(h, () => h.app.settings.setForgiveArticle(false));
   same(h, () => h.app.settings.setAutoplay(false));
   same(h, () => h.app.settings.askReset());
 });

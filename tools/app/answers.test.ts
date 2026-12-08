@@ -9,7 +9,7 @@ import type { Exercise } from "../../src/app/exercise.ts";
 import type { RunView } from "../../src/app/run.ts";
 import * as X from "../../src/domain/exercises.ts";
 import * as F from "../../src/domain/forms.ts";
-import { formsSet, sample, word } from "../test-helpers.ts";
+import { formsSet, sample, TODAY, word } from "../test-helpers.ts";
 import type { SetFileJson } from "../test-helpers.ts";
 import { harness } from "./harness.ts";
 import type { H } from "./harness.ts";
@@ -252,6 +252,81 @@ test("letters: a tile fills the first free slot, a placed letter tapped frees it
   h.app.run.checkTiles();
   assert.equal(view(h).fb!.correct, true);
   assert.equal(view(h).fb!.given, `die ${X.spelled(t4.used.map((id) => t4.tiles[id!]!.ch))}`);
+});
+
+// Every letter of levels 3 and 4 put in its slot, in order.
+function rightTiles(h: H): void {
+  const tl = ex(h, view(h).ex!.screen as "3" | "4").tiles;
+  const used = new Set<number>();
+  for (const c of tl.chars) {
+    const t = tl.tiles.find((k) => !used.has(k.id) && X.same(k.ch, c))!;
+    used.add(t.id);
+    h.app.run.tile(t.id);
+  }
+}
+
+test("a wrong article forgiven (DESIGN 20): the word right counts as right, with the article on the sheet (submitTyped, check-tiles)", async () => {
+  const h = await harness({
+    builtins: sets(),
+    storage: { "da1:v2:settings": '{"sets":{"kurs-herbst":true,"verben-test":true},"forgiveArticle":true}' },
+  });
+  // 5a: typed right, the article wrong
+  h.startOne(WOHNUNG, "5a", "learn");
+  h.app.run.article("das");
+  assert.equal(h.app.run.submitTyped("Wohnung"), null);
+  let fb = view(h).fb!;
+  assert.deepEqual([fb.correct, fb.given, fb.forgiven], [true, "das Wohnung", true], "right, as given");
+  const sheet = view(h).sheet!;
+  assert.deepEqual([sheet.tone, sheet.head, sheet.compare], ["good", "fb.right", null]);
+  assert.deepEqual(sheet.notes[0], { code: "fb.article", word: "die Wohnung" }, "the note first");
+  const e = h.S.learn.progress[WOHNUNG]!;
+  assert.deepEqual([e.n, e.w, e.wr], [1, 0, undefined], "counted right: no mistake, none of the last seven");
+  assert.equal(h.S.days[TODAY]!.ok, 1);
+
+  // level 3: the letters right, the article wrong
+  h.startOne(WOHNUNG, "3", "learn");
+  h.app.run.article("der");
+  rightTiles(h);
+  h.app.run.checkTiles();
+  fb = view(h).fb!;
+  assert.deepEqual([fb.correct, fb.given, fb.forgiven], [true, "der Wohnung", true]);
+  assert.deepEqual(view(h).sheet!.notes[0], { code: "fb.article", word: "die Wohnung" });
+  // level 4, a noun with two articles: the note names both
+  h.startOne(SEE, "4", "learn");
+  h.app.run.article("das");
+  rightTiles(h);
+  h.app.run.checkTiles();
+  assert.deepEqual([view(h).fb!.correct, view(h).fb!.forgiven], [true, true]);
+  assert.deepEqual(view(h).sheet!.notes[0], { code: "fb.article", word: "der/die See" });
+
+  // the article right: no note
+  h.startOne(WOHNUNG, "5a", "learn");
+  h.app.run.article("die");
+  h.app.run.submitTyped("Wohnung");
+  assert.deepEqual([view(h).fb!.correct, view(h).fb!.forgiven], [true, undefined]);
+  assert.ok(!view(h).sheet!.notes.some((n) => n.code === "fb.article"));
+  // the word wrong: wrong, whatever the article
+  for (const a of ["das", "die"] as const) {
+    h.startOne(WOHNUNG, "5a", "learn");
+    h.app.run.article(a);
+    h.app.run.submitTyped("Wohnnug");
+    assert.deepEqual([view(h).fb!.correct, view(h).fb!.forgiven], [false, undefined], a);
+    assert.equal(view(h).sheet!.compare!.right, "die Wohnung");
+    assert.ok(!view(h).sheet!.notes.some((n) => n.code === "fb.article"));
+  }
+  // the article exercise: the article is the whole answer, always wrong when wrong
+  h.startOne(SEE, "art");
+  h.app.run.artAnswer("das");
+  assert.deepEqual([view(h).fb!.correct, view(h).fb!.forgiven], [false, undefined]);
+
+  // off (the default, above as well): the right word with a wrong article is wrong
+  const off = await open();
+  off.startOne(WOHNUNG, "3", "learn");
+  off.app.run.article("der");
+  rightTiles(off);
+  off.app.run.checkTiles();
+  assert.deepEqual([view(off).fb!.correct, view(off).fb!.forgiven], [false, undefined]);
+  assert.equal(off.S.learn.progress[WOHNUNG]!.w, 1);
 });
 
 test("the article exercise: the tap is the answer; either article of a noun with two (art-answer)", async () => {
