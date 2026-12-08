@@ -102,7 +102,21 @@ test("the stored parts keep their keys and their JSON (tools/fixtures)", () => {
 
   assert.equal(APP_ID, "deu-trainer");
   assert.equal(FORMAT, 2);
-  assert.deepEqual(DEFAULT_SETTINGS, { lang: "ru", sets: {}, articles: true, autoplay: false, theme: "system" });
+  assert.deepEqual(DEFAULT_SETTINGS, { lang: "ru", sets: {}, autoplay: false, theme: "system" });
+});
+
+test("stored settings with the old switch `articles` (DESIGN 20) load without it; loading writes nothing, the next save drops it", () => {
+  const raw = '{"lang":"en","sets":{},"articles":false,"autoplay":true,"theme":"dark","forgiveArticle":true}';
+  const stored = fakeKv({ "da1:v2:settings": raw });
+  const store = createStore(stored.kv);
+  assert.deepEqual(store.S.settings, { lang: "en", sets: {}, autoplay: true, theme: "dark", forgiveArticle: true });
+  assert.deepEqual(stored.writes, [], "loading writes nothing");
+  assert.equal(stored.mem.get("da1:v2:settings"), raw);
+  store.save("settings");
+  assert.equal(
+    stored.mem.get("da1:v2:settings"),
+    '{"lang":"en","sets":{},"autoplay":true,"theme":"dark","forgiveArticle":true}',
+  );
 });
 
 test("storage that fails: the defaults, and saving does not throw", () => {

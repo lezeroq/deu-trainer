@@ -2163,6 +2163,33 @@ check(
   "a tapped segment of Settings keeps no focus",
 );
 check((await enterPressesNothing()) && (await targetOn()) === "true false false", "… Enter after it presses nothing");
+// DESIGN 20: the article is always asked; a switch forgives a wrong one when the word is right
+const forgiveOn = () => page.evaluate(() => window.da1.state.settings.forgiveArticle);
+check(
+  !(await page.$("#set-articles")) && !(await page.$eval("#set-forgive-article", (el) => el.checked)),
+  "Settings: no switch for asking the article; the one that forgives a wrong article is off",
+);
+await click("#set-forgive-article");
+check((await forgiveOn()) === true, "… switched on, it is stored");
+await shot("settings-forgive-article");
+await click('[data-act="go"][data-tab="learn"]');
+await exerciseFor(strasse.id, 5, 1);
+await click('[data-act="article"][data-a="der"]');
+await page.type("#answer", "Straße");
+await page.keyboard.press("Enter");
+await page.waitForSelector(".sheet.good");
+check(
+  (await text(".sheet .fb-note.warn")) === "Артикль: die Straße" &&
+    !!(await page.$('[data-act="article"][data-a="der"].bad')) &&
+    !!(await page.$('[data-act="article"][data-a="die"].ok')),
+  "the word right, the article wrong: right, the right article in a warning note, the picker marks both",
+);
+await shot("level5a-forgiven");
+await click("#fb-next");
+await click('[data-act="close-run"]');
+await click('[data-act="go"][data-tab="settings"]');
+await click("#set-forgive-article");
+check((await forgiveOn()) === false, "… and switched off again");
 await click('[data-act="go"][data-tab="sets"]');
 await page.waitForSelector('[data-set-block="a1-core"]');
 check((await text(".tb-title")) === "Наборы слов", "Settings opens the Sets screen");
@@ -3649,6 +3676,17 @@ await shot("dark-level5-gap-tr-on");
 await click(".exercise .hint-btn");
 check((await page.evaluate(() => window.da1.state.settings.tr)) === false, "dark: the gap's bulb switches it off");
 await click('[data-act="close-run"]');
+// a forgiven wrong article (DESIGN 20)
+await click('[data-act="go"][data-tab="settings"]');
+await click("#set-forgive-article");
+await click('[data-act="go"][data-tab="learn"]');
+await exerciseFor(tag.id, 5, 1);
+await page.type("#answer", "Tag");
+await click('[data-act="article"][data-a="das"]');
+await click('.typed [type="submit"]');
+await page.waitForSelector(".sheet.good .fb-note.warn");
+await shot("dark-forgiven");
+await click("#fb-next");
 await exerciseFor(tag.id, 5, 1);
 await page.type("#answer", "Nacht");
 await click('[data-act="article"][data-a="die"]');
@@ -3662,6 +3700,7 @@ await shot("dark-stats");
 await click('[data-act="go"][data-tab="words"]');
 await shot("dark-words");
 await click('[data-act="go"][data-tab="settings"]');
+await click("#set-forgive-article"); // off again
 await click('[data-act="go"][data-tab="sets"]');
 await page.waitForSelector('[data-set-block="kurs-herbst"]');
 await shot("dark-sets", true);

@@ -334,9 +334,9 @@ export function pluralText(word: WordShape): string | null {
   return capitalized(word.pl) || word.pl.startsWith("3") ? `die ${word.pl}` : word.pl;
 }
 
-// Nouns with a known article get the der/die/das question on levels 3, 4 and 5a (setting "ask for articles").
-export const asksArticle = (word: WordShape, ex: ExerciseId, setting: boolean | null | undefined): boolean =>
-  !!setting && word.pos === "noun" && !!word.a && word.a.length > 0 && ["3", "4", "5a"].includes(ex);
+// Nouns with a known article get the der/die/das question on levels 3, 4 and 5a, always (DESIGN 20).
+export const asksArticle = (word: WordShape, ex: ExerciseId): boolean =>
+  word.pos === "noun" && !!word.a && word.a.length > 0 && ["3", "4", "5a"].includes(ex);
 
 export const articleRight = (word: { a: readonly string[] }, picked: string | null | undefined): boolean =>
   (word.a as readonly (string | null | undefined)[]).includes(picked);

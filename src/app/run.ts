@@ -37,6 +37,7 @@ export interface Feedback {
   quiet?: boolean;
   sitting?: boolean;
   typos?: number[];
+  forgiven?: boolean; // a right word with a wrong article, counted right (DESIGN 20)
 }
 
 // app.js's `ui.run`: `fb` the answer while its sheet is open; `done` nothing active is left; `relearned` the words
@@ -242,7 +243,7 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): RunInternal {
   // Records the answer of the current exercise and opens the feedback sheet (level 0 in learn: goes straight on).
   function finish(
     correct: boolean,
-    extra: { given?: string | null; unknown?: boolean; wrongForm?: boolean; typos?: number[] } = {},
+    extra: { given?: string | null; unknown?: boolean; wrongForm?: boolean; typos?: number[]; forgiven?: boolean } = {},
   ): void {
     const r = state.run!,
       ex = r.ex;
@@ -274,6 +275,7 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): RunInternal {
     }
     r.fb = { correct, res, given: extra.given ?? null, unknown: !!extra.unknown, wrongForm: !!extra.wrongForm };
     if (correct && extra.typos?.length) r.fb.typos = extra.typos;
+    if (correct && extra.forgiven) r.fb.forgiven = true;
     if (S.settings.autoplay) deps.speech.speak(spoken(ex));
   }
 
@@ -428,11 +430,19 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): RunInternal {
       otherWordRetry(ex);
       return "";
     }
-    const articleOk = !ex.askArticle || X.articleRight(ex.word, ex.article);
     const given = (ex.askArticle ? `${ex.article!} ` : "") + typed.trim();
     ex.typed = typed;
-    finish(v === "ok" && articleOk, { given });
+    finishWithArticle(ex, v === "ok", given);
     return null;
+  }
+
+  // An answer of levels 3, 4 and 5a: the word, and the article where one is asked. A wrong article makes it wrong,
+  // unless the word is right and the learner forgives a wrong article (DESIGN 20): then it is right, with a note on
+  // the sheet. `given` is what was answered, the article picked included.
+  function finishWithArticle(ex: Exercise, wordOk: boolean, given: string): void {
+    const articleOk = !ex.askArticle || X.articleRight(ex.word, ex.article);
+    const forgiven = wordOk && !articleOk && !!S.settings.forgiveArticle;
+    finish(wordOk && (articleOk || forgiven), { given, forgiven });
   }
 
   // A past card's form of er typed (DESIGN 16.2, levels 3 and 4): judged as typed answers are (case, ä/ae, ß/ss);
@@ -777,8 +787,11 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): RunInternal {
       const slots = tl.chars.map((ch, i) =>
         tl.slots[i] !== null ? ch : tl.used[i] === null ? null : tl.tiles[tl.used[i]!]!.ch,
       );
-      const ok = X.tilesRight(slots, ex.word.w) && (!ex.askArticle || X.articleRight(ex.word, ex.article));
-      finish(ok, { given: (ex.askArticle ? `${ex.article!} ` : "") + X.spelled(slots) });
+      finishWithArticle(
+        ex,
+        X.tilesRight(slots, ex.word.w),
+        (ex.askArticle ? `${ex.article!} ` : "") + X.spelled(slots),
+      );
       hub.changed();
     },
     article(a) {

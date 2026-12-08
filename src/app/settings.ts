@@ -12,14 +12,14 @@ import type { Toast } from "./codes.ts";
 import type { Ctx } from "./context.ts";
 import type { Readable } from "./observable.ts";
 
-// `setsOn` every set that is on, loaded or not; `autoplay` the switch as shown: on only with a German voice
-// (`voice`, without which it is disabled); `retention` the target chosen, else engine TARGET; `targets` the ones
-// offered; `confirmReset` the question before a reset is open; `debug` the day shift and today (?debug only): the
-// section's buttons are app.debug's shiftDays(1), restAll() and fakeHistory() (app.js's debug-day, debug-rest and
-// debug-history call da1's).
+// `setsOn` every set that is on, loaded or not; `forgiveArticle` the switch of DESIGN 20 (absent: off); `autoplay`
+// the switch as shown: on only with a German voice (`voice`, without which it is disabled); `retention` the target
+// chosen, else engine TARGET; `targets` the ones offered; `confirmReset` the question before a reset is open; `debug`
+// the day shift and today (?debug only): the section's buttons are app.debug's shiftDays(1), restAll() and
+// fakeHistory() (app.js's debug-day, debug-rest and debug-history call da1's).
 export interface SettingsView {
   setsOn: { id: string; title: Title }[];
-  articles: unknown;
+  forgiveArticle: boolean;
   autoplay: boolean;
   voice: boolean;
   retention: unknown;
@@ -37,7 +37,7 @@ export interface SettingsScreen {
   setLang(l: Lang): void;
   setTheme(t: Theme): void;
   setRetention(v: number): void;
-  setArticles(on: boolean): void;
+  setForgiveArticle(on: boolean): void;
   setAutoplay(on: boolean): void;
   askReset(): void;
   cancelReset(): void;
@@ -55,7 +55,7 @@ export function createSettings(c: Ctx): SettingsScreen {
     const s = { retention: E.TARGET, ...S.settings };
     return {
       setsOn: catalog.sets.filter((e) => catalog.setOn(e)).map((e) => ({ id: e.id, title: e.title })),
-      articles: s.articles,
+      forgiveArticle: !!s.forgiveArticle,
       autoplay: !!s.autoplay && state.voice,
       voice: state.voice,
       retention: s.retention,
@@ -149,7 +149,7 @@ export function createSettings(c: Ctx): SettingsScreen {
       if (!E.TARGETS.includes(v)) return; // the buttons offer the targets only (Decision 10)
       store(() => (S.settings.retention = v));
     },
-    setArticles: (on) => store(() => (S.settings.articles = on)),
+    setForgiveArticle: (on) => store(() => (S.settings.forgiveArticle = on)),
     setAutoplay(on) {
       if (!state.voice) return; // the switch is disabled without a German voice (Decision 10)
       store(() => (S.settings.autoplay = on));

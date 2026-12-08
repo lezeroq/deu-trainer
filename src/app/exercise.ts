@@ -183,7 +183,7 @@ export function buildExercise(c: Ctx, id: string, level: ExerciseId, item: Drill
   } else if (level === "sh") ex = { ...base, screen: "sh", hint: X.hintOf(word.w), typed: null };
   else if (level === "sw") ex = { ...base, screen: "sw", typed: null };
   else ex = { ...base, screen: "0" };
-  ex.askArticle = X.asksArticle(word, ex.screen, c.S.settings.articles);
+  ex.askArticle = X.asksArticle(word, ex.screen);
   return ex;
 }
 

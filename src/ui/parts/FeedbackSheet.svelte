@@ -64,7 +64,9 @@
         hints={view.hints}
         {knows}
       />{/if}
-    {#each view.sheet.notes as n, i (i)}<p class="fb-note">{sheetNoteText(n)}</p>{/each}
+    {#each view.sheet.notes as n, i (i)}<p class="fb-note" class:warn={n.code === "fb.article"}>
+        {sheetNoteText(n)}
+      </p>{/each}
     {#if view.canSnooze}<div class="fb-btns">
         <button type="button" class="btn" data-act="snooze" onclick={() => app.run.snooze()}>{t("snooze")}</button>
         {@render nextButton()}

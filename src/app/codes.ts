@@ -46,6 +46,7 @@ export const CODES = [
   "fb.unknown",
   "sit.right",
   "sit.wrong",
+  "fb.article",
   "fb.completed",
   "fb.entered",
   "fb.formsEntered",
@@ -113,9 +114,11 @@ export type NoteCode = Extract<
 export type SheetHead = Extract<Code, "fb.right" | "fb.wrong" | "fb.unknown" | "sit.right" | "sit.wrong">;
 
 // A note of the feedback sheet, in the order the sheet shows them; `days` is the rest of a word just learned (a
-// sentence card's notes say "sentence").
+// sentence card's notes say "sentence"); "fb.article" a forgiven wrong article (DESIGN 20) with the whole `word`, in
+// the warning colour.
 export type SheetNote =
   | { code: Extract<Code, "fb.completed" | "fb.sentenceCompleted">; days: number }
+  | { code: Extract<Code, "fb.article">; word: string }
   | {
       code: Extract<
         Code,
