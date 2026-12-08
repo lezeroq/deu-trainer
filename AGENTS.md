@@ -182,6 +182,11 @@ make format     # black, isort, eslint --fix, prettier
 - The translation stays on (DESIGN 18): `settings.tr` (optional) is changed only by the bulb of a sentence a word is
   put into (`run.gapHint` on level 5, `run.formsHint` on step 7); `run.hint` (the card, the sheet) never touches it.
   A new exercise opens its sentence's translation in `build` (`src/app/run.ts`), for every mode.
+- The article (DESIGN 20): levels 3, 4 and 5a always ask it (`exercises.asksArticle`, no setting).
+  `settings.forgiveArticle` (optional) makes a right word with a wrong article right (`finishWithArticle` in
+  `src/app/run.ts`) with the warning note `fb.article` on the sheet; the article exercise `art` never forgives. The old
+  setting `articles` is the one exception to "no backward compatibility" below: `checkBackup` still accepts it (true
+  or false) and the store drops it at the start and on import.
 - Levels (DESIGN 5): the learner only ever sees levels 0–5 with letters for optional ones (5a, a verb's 1a and
   4a), counted in six buckets. Show a word's level only through `engine.levelOf(track, s)`; never print the
   internal step `s` or a counter (right sentences, mistakes) on a learner's screen.
