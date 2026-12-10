@@ -1487,3 +1487,43 @@ Batch 1 (data, storage and sets). What 21 does not settle:
   key passes the backup check, so `kurs:x|du|er` is valid (the word `x|du`, the slot `er`).
 - **The catalog owns its list** (`setList`, `putAdded`, `remove`, each rebuilding). An import whose second set fails
   to store keeps the first one listed with its words.
+
+Batch 2 (learning, the run and exercises). What 21 does not settle:
+
+- **"Уже знаю" on a word with `st`.** The easy review uses the days since `lr` (0 when `lr` is later than today). Its
+  fuzzed rest could still end a day or two before the word's old day when it is marked on the day of `lr`; so a
+  resting word's day never moves earlier: it keeps its old `due`, with `iv` the days until then. A word that dropped
+  out of its review stage (it has `st`, `iv` 0) is graded the same way and counts as learned again, as before.
+- **New on the day of the mark.** A word never answered and without `st` is a new word started on the day it is
+  marked (`days.new`), its undo takes that back, and its first answer later is not new (`engine.answer`: new means
+  `n` 0 and no `st`). Marking it again is not new again.
+- **A typed article (5a).** Only `der`, `die` or `das` typed in front of the word are a pick; they take the place of
+  one tapped, and the note asking for the article goes. `den`, `dem` and `des` are only taken off the word (the
+  picker decides), so the given answer still holds one article. An article typed alone, without a word after it, is
+  no pick, and a word whose own text starts with an article keeps it (`exercises.splitArticle`).
+- **The drills never forgive.** `finishWithArticle` gives no `forgiven` in mode `"drill"`, should a topic ever be
+  shown by level 3, 4 or 5a.
+- **The article note** on the sheet puts the word in its own `lang="de"` element (`text.textAround`).
+- **Level 2 without letters** keeps its level: the badge says level 2, the answer goes to the engine as level 2, and
+  the tiles ask no article.
+- **The undo's lifetime.** The undo of "Уже знаю", "Учить заново" and "Отложить на час" acts only while its toast
+  shows (the toast's end takes its button, `toastUndo`, away; the hidden toast draws none), and never on the word of
+  the exercise on the screen (`marks.undoOffered`). It goes (`marks.dropUndo`) when a run starts (learn, RANDOM, a
+  drill, a one-off exercise, the done screen's set-on), when a set is stored or deleted (added, replaced, resynced,
+  brought by a backup) and with a reset, an import or another copy's save.
+- **After an await.** The done screen's set-on still switches the set on when the learner has left the done screen
+  before it loaded, but starts no run. An import is taken only from Settings with no run open (`importFile` and
+  `importBackup`); a run the learner opened while its sets were being stored ends before the progress is taken. A
+  set stored or deleted while a run is open ends that run without a toast when the word on the screen is no word of
+  the sets any more (a Resync's download takes a while); otherwise the run goes on.
+- **One rule for a word's path.** `forms.trackOfWord(word)` gives the path from the word alone; `catalog.trackOf`,
+  `tools/simulate.mjs` and the tests all ask it. The simulator answers a sentence card's and a past card's exercises
+  with the accuracy of the word's level they are like (a choice as 1, the word order as 2, the blanks as 3, the first
+  letters as 4, a typed sentence or form as 5a).
+- **Keys built in one place.** `catalog.hintKey(id, idx)` is the key of a sentence's open translation for the run and
+  ui's sentences; `i18n.drillKey(id)` the key of a drill topic's name.
+- **Tests.** The app tests' harness subscribes to every store from the start, as ui does, and `value()` fails when a
+  store's last pushed value is not what it computes now: a command that forgets `hub.changed()` fails the test that
+  reads its screen. A test that changes the state behind the app's back calls `sync()`. No command was found without
+  the signal. The browser test now checks that a toast that has gone leaves no undo for the keyboard (it used to
+  check the opposite) and puts the word back itself for the steps after it.
