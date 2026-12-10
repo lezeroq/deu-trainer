@@ -995,9 +995,9 @@ test("sentence: a stored state from another path is fitted (a step 6 or 7 of a v
     [{ s: 7, p: 1 }, 5, 0, 0],
     [{ s: 6, p: 0, f: 2 }, 5, 0, 0],
     [{ s: 7, p: 1, f: 1 }, 5, 0, 0],
-    [{ s: 5, p: 3 }, 5, 1, 0],
-    [{ s: 5, p: 2 }, 5, 1, 0],
-    [{ s: 5, p: 1, f: 1 }, 5, 1, 1],
+    [{ s: 5, p: 3 }, 5, 0, 0],
+    [{ s: 5, p: 2 }, 5, 0, 0],
+    [{ s: 5, p: 1, f: 1 }, 5, 0, 1],
     [{ s: 3, p: 0, f: 1 }, 3, 0, 1],
   ];
   for (const [state, s, p, f] of cases) {
