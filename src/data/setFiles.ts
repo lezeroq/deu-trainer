@@ -1,7 +1,7 @@
 // The set files the app fetches: the index of the built-in sets and each built-in file from data/sets/ (written by
 // tools/build_app.py), checked as an added set is, and a set link the learner adds or resyncs. A failed link
 // comes back as a code; the Sets screen's text for it is app.js's.
-import { checkSet } from "../domain/sets.ts";
+import { checkSet, MAX_BYTES } from "../domain/sets.ts";
 import type { SetFile, Title } from "../domain/types.ts";
 import type { Fetch } from "./ports.ts";
 
@@ -14,9 +14,14 @@ export interface SetIndexEntry {
   file: string;
 }
 
-// A set link's answer: its text, the error the request failed with (offline, a blocked origin), or an HTTP status
-// that is not ok.
-export type FetchedSet = { kind: "text"; text: string } | { kind: "network"; error: unknown } | { kind: "http"; status: number };
+// A set link's answer: its text, the error the request or its body failed with (offline, a blocked origin, a
+// connection that broke off), an HTTP status that is not ok, or a size above the set check's MAX_BYTES that the
+// server gave (Content-Length), refused before the download.
+export type FetchedSet =
+  | { kind: "text"; text: string }
+  | { kind: "network"; error: unknown }
+  | { kind: "http"; status: number }
+  | { kind: "tooBig" };
 
 export interface SetFiles {
   loadIndex(): Promise<SetIndexEntry[]>;
@@ -44,14 +49,14 @@ export function createSetFiles(fetch: Fetch): SetFiles {
 
     // A set link, never from the browser's or the service worker's cache.
     async fetchSet(url) {
-      let res;
       try {
-        res = await fetch(url, { cache: "no-store" });
+        const res = await fetch(url, { cache: "no-store" });
+        if (!res.ok) return { kind: "http", status: res.status };
+        if (Number(res.headers.get("Content-Length")) > MAX_BYTES) return { kind: "tooBig" };
+        return { kind: "text", text: await res.text() };
       } catch (error) {
         return { kind: "network", error };
       }
-      if (!res.ok) return { kind: "http", status: res.status };
-      return { kind: "text", text: await res.text() };
     },
   };
 }

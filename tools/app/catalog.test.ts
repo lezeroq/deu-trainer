@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createCatalog, fileTitle } from "../../src/app/catalog.ts";
-import type { AddedEntry, BuiltinEntry, Catalog } from "../../src/app/catalog.ts";
+import type { AddedEntry, BuiltinEntry, Catalog, SetEntry } from "../../src/app/catalog.ts";
 import type { Toast } from "../../src/app/codes.ts";
 import type { SetFiles } from "../../src/data/setFiles.ts";
 import { createStore, DEFAULT_SETTINGS } from "../../src/data/store.ts";
@@ -60,7 +60,7 @@ async function make(o: { storage?: Record<string, string>; added?: boolean; load
   const builtin = (id: string, file: string, def: boolean, count: number): BuiltinEntry => {
     return { id, builtin: true, default: def, title: id, count, file, set: null, loading: null };
   };
-  cat.sets = [
+  const list: SetEntry[] = [
     builtin("kurs-herbst", "kurs-herbst.json", true, 7),
     builtin("verben-test", "verben-test.json", false, 12),
   ];
@@ -82,8 +82,9 @@ async function make(o: { storage?: Record<string, string>; added?: boolean; load
       rec,
       problems: null,
     };
-    cat.sets.push(entry);
+    list.push(entry);
   }
+  cat.setList(list);
   const load = o.load ?? "all";
   if (load === "all") await cat.loadAllBuiltins();
   if (load === "on")
@@ -251,7 +252,7 @@ test("what a typed answer may be mistaken for (formsOf, synonymsOf, verbForms, v
 test("switching a set: a new object, a built-in one loads first, a failed load is a toast (switchSet)", async () => {
   const { cat, S, mem, writes, toasts, loads } = await make({ storage: {}, load: "on" });
   assert.deepEqual(loads, ["kurs-herbst.json"]);
-  assert.equal(S.settings.sets, DEFAULT_SETTINGS.sets); // a store without stored sets shares the defaults' object
+  assert.notEqual(S.settings.sets, DEFAULT_SETTINGS.sets); // a store without stored sets has its own copy
   assert.ok(!cat.order.includes("verben-test:sein"));
   await cat.switchSet("verben-test", true);
   assert.deepEqual(loads, ["kurs-herbst.json", "verben-test.json"]);

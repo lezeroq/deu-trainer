@@ -18,7 +18,7 @@ function notifications(h: H): { count: () => number; stop: () => void } {
   return { count: () => n, stop };
 }
 
-test("an interaction adds the active gap to today; the days are saved at most every 10 s (interacted)", async () => {
+test("an interaction adds the active gap to today; the days are saved with time added, at most every 10 s (interacted)", async () => {
   const h = await harness();
   h.writes.length = 0;
   const seen = notifications(h);
@@ -26,43 +26,50 @@ test("an interaction adds the active gap to today; the days are saved at most ev
     h.clock.shifted = NOON + s * SEC; // the shiftable clock; real time stands still
     h.app.time.interacted();
   };
-  at(0); // no interaction before: no time, and the first save
+  at(0); // no interaction before: no time, nothing to save
   assert.equal(h.S.days[TODAY]?.ms ?? 0, 0);
-  assert.deepEqual(h.writes, ["da1:v2:days"]);
-  at(5); // 5 s after the last one: counted, not saved (5 s since the last save)
+  assert.deepEqual(h.writes, []);
+  at(5); // 5 s after the last one: counted, and the first save
   assert.equal(h.S.days[TODAY]!.ms, 5 * SEC);
   assert.deepEqual(h.writes, ["da1:v2:days"]);
-  at(70); // a pause over a minute: not counted; 70 s since the last save: saved
-  assert.equal(h.S.days[TODAY]!.ms, 5 * SEC);
+  at(9); // counted, not saved (4 s since the last save)
+  assert.equal(h.S.days[TODAY]!.ms, 9 * SEC);
+  assert.deepEqual(h.writes, ["da1:v2:days"]);
+  at(70); // a pause over a minute: not counted; the 4 s before it are saved now
+  assert.equal(h.S.days[TODAY]!.ms, 9 * SEC);
   assert.deepEqual(h.writes, ["da1:v2:days", "da1:v2:days"]);
-  at(75);
-  assert.equal(h.S.days[TODAY]!.ms, 10_000);
+  at(75); // counted, not saved (5 s since the last save)
+  assert.equal(h.S.days[TODAY]!.ms, 14 * SEC);
   assert.deepEqual(h.writes, ["da1:v2:days", "da1:v2:days"]);
-  assert.equal((JSON.parse(h.kv.get("da1:v2:days")!) as Record<string, { ms: number }>)[TODAY]!.ms, 5 * SEC);
+  assert.equal((JSON.parse(h.kv.get("da1:v2:days")!) as Record<string, { ms: number }>)[TODAY]!.ms, 9 * SEC);
   assert.equal(seen.count(), 0); // an interaction draws nothing
   seen.stop();
 });
 
-test("hiding the page saves days and learn and starts a new gap (visibilitychange)", async () => {
+test("hiding the page saves the time not saved yet and starts a new gap; with nothing changed it writes nothing (visibilitychange)", async () => {
   const h = await harness();
   const at = (s: number) => {
     h.clock.shifted = NOON + s * SEC;
     h.app.time.interacted();
   };
   at(0);
-  at(5);
-  assert.equal(h.S.days[TODAY]!.ms, 5 * SEC);
+  at(5); // saved
+  at(8); // not saved yet
+  assert.equal(h.S.days[TODAY]!.ms, 8 * SEC);
   h.writes.length = 0;
   const seen = notifications(h);
   h.app.shell.visibility(false);
-  assert.deepEqual(h.writes, ["da1:v2:days", "da1:v2:learn"]);
+  assert.deepEqual(h.writes, ["da1:v2:days"], "the days; learn was saved with every change");
   assert.equal(h.kv.get("da1:v2:days"), JSON.stringify(h.S.days));
-  assert.equal(h.kv.get("da1:v2:learn"), JSON.stringify(h.S.learn));
   assert.equal(seen.count(), 0); // hiding draws nothing
   seen.stop();
-  at(10); // back 5 s later: the time away is not counted
-  assert.equal(h.S.days[TODAY]!.ms, 5 * SEC);
+  at(13); // back 5 s later: the time away is not counted
+  assert.equal(h.S.days[TODAY]!.ms, 8 * SEC);
+  h.writes.length = 0;
+  h.app.shell.visibility(false);
+  assert.deepEqual(h.writes, [], "nothing changed since: nothing is written (DESIGN 21: two open copies)");
   at(15);
+  at(17);
   assert.equal(h.S.days[TODAY]!.ms, 10 * SEC);
 });
 

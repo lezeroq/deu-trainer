@@ -90,7 +90,7 @@ test("a toast lasts 2.4 s, one with an action 6 s; a new one replaces it and its
     words: { filter: "all", term: "", limit: 300 },
     peek: null,
     confirm: null,
-    sets: { msg: null, confirm: null, link: "", busy: false },
+    sets: { msg: null, confirm: null, link: "", busy: false, syncing: null, unread: false },
   };
   let changed = 0;
   const t = createToaster({ state, timers, changed: () => changed++ });
@@ -197,7 +197,7 @@ test("speak: a word heading's or an example sentence's button speaks its text, n
   assert.deepEqual(mute.spoken, []);
 });
 
-test("showing home or the statistics wakes due words; another tab does not; nothing is saved (viewHome, viewStats)", async () => {
+test("routing to home or the statistics wakes due words and saves that; another tab does not (viewHome, viewStats)", async () => {
   const h = await harness();
   const id = h.app.debug!.order()[0]!;
   const due = () => word(5, { iv: 3, due: TODAY, ...memory(ago(3)) });
@@ -210,8 +210,87 @@ test("showing home or the statistics wakes due words; another tab does not; noth
     ["#stats", true],
   ] as const) {
     h.S.learn.progress[id] = due();
+    h.writes.length = 0;
     h.app.shell.route(hash);
     assert.equal(h.S.learn.progress[id].due, woken ? null : TODAY, hash);
+    assert.deepEqual(h.writes, woken ? ["da1:v2:learn"] : [], `${hash}: saved with the waking`);
   }
-  assert.ok(!h.writes.includes("da1:v2:learn"));
+  assert.equal(h.kv.get("da1:v2:learn"), JSON.stringify(h.S.learn));
+});
+
+test("a change signal that is no command (the toast's end) wakes nothing (Decision 9: the views only read)", async () => {
+  const h = await harness();
+  const id = h.app.debug!.order()[0]!;
+  h.app.shell.route("#settings");
+  h.app.settings.askReset();
+  h.app.settings.reset(); // a toast
+  h.app.shell.route("#learn");
+  h.S.learn.progress[id] = word(5, { iv: 3, due: TODAY, ...memory(ago(3)) });
+  h.writes.length = 0;
+  h.timers.advance(5000); // the toast ends: a change signal
+  assert.equal(h.value(h.app.shell.state).toast, null);
+  assert.equal(h.S.learn.progress[id].due, TODAY, "not woken");
+  assert.deepEqual(h.writes, []);
+  h.app.shell.visibility(true); // the page shown again: a command that shows home
+  assert.equal(h.S.learn.progress[id].due, null);
+  assert.deepEqual(h.writes, ["da1:v2:learn"]);
+});
+
+test("first start: a setting changed under the window does not end it; nothing of the default set is stored (DESIGN 10.6, 21)", async () => {
+  const h = await harness({ storage: {} });
+  h.app.shell.route("#settings"); // the page under the window (reached with the keyboard)
+  h.app.settings.setLang("en");
+  assert.deepEqual(JSON.parse(h.kv.get("da1:v2:settings")!), {
+    lang: "en",
+    sets: {},
+    autoplay: false,
+    theme: "system",
+  });
+  assert.deepEqual(h.S.settings.sets, {});
+  assert.ok(h.value(h.app.shell.state).welcome, "the window stays");
+  const next = await harness({ storage: Object.fromEntries(h.kv) });
+  assert.ok(next.value(next.app.shell.state).welcome, "the next start has it again");
+  assert.deepEqual(next.app.debug!.order(), []);
+});
+
+test("another copy of the app stores progress: this one takes it and never writes its older parts over it (DESIGN 21)", async () => {
+  const h = await harness();
+  const other = { tick: 9, last: "kurs-herbst:wohnung", progress: { "kurs-herbst:wohnung": word(4) } };
+  h.storage.other("da1:v2:learn", JSON.stringify(other));
+  assert.deepEqual(h.S.learn, other);
+  assert.equal(h.value(h.app.shell.state).toast, null, "no run: no toast");
+  h.writes.length = 0;
+  h.app.shell.visibility(false); // this copy changed nothing: it writes nothing
+  assert.deepEqual(h.writes, []);
+  assert.equal(h.kv.get("da1:v2:learn"), JSON.stringify(other));
+  // a key of another app or of ?debug changes nothing
+  const before = JSON.stringify(h.S);
+  h.storage.other("da1:debug:shift", "2");
+  h.storage.other("other", "x");
+  assert.equal(JSON.stringify(h.S), before);
+});
+
+test("another copy stores progress during a run: the run ends and goes home with a toast; the undo is gone (DESIGN 21)", async () => {
+  const h = await harness();
+  h.app.shell.route("#words");
+  h.app.words.open("kurs-herbst:wohnung");
+  h.app.words.markKnown("kurs-herbst:wohnung"); // an undo on offer
+  h.startOne("kurs-herbst:mieten", "1", "learn");
+  assert.ok(h.value(h.app.run.state));
+  h.storage.other("da1:v2:days", "{}");
+  assert.equal(h.value(h.app.run.state), null);
+  const shell = h.value(h.app.shell.state);
+  assert.deepEqual([shell.tab, shell.focus, shell.toast], ["learn", false, { code: "sync.elsewhere" }]);
+  const learn = JSON.stringify(h.S.learn);
+  h.app.words.undoKnown();
+  assert.equal(JSON.stringify(h.S.learn), learn, "the undo of the older state is gone");
+});
+
+test("another copy answers the first-start window: it closes here, and its sets load (DESIGN 21)", async () => {
+  const h = await harness({ storage: {} });
+  assert.ok(h.value(h.app.shell.state).welcome);
+  h.storage.other("da1:v2:settings", '{"sets":{"kurs-herbst":true}}');
+  assert.equal(h.value(h.app.shell.state).welcome, null);
+  await settle();
+  assert.ok(h.app.debug!.order().includes("kurs-herbst:wohnung"));
 });

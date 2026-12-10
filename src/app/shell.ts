@@ -8,7 +8,7 @@ import type { AppState, Ctx, Tab } from "./context.ts";
 import type { Readable } from "./observable.ts";
 import type { Clock, Timers, Updates } from "./ports.ts";
 import type { TimeTracker } from "./time.ts";
-import type { Title } from "../domain/types.ts";
+import type { Lang, Theme, Title } from "../domain/types.ts";
 
 export const TOAST_MS = 2400; // how long a toast shows
 export const TOAST_ACTION_MS = 6000; // how long a toast with a button shows
@@ -28,8 +28,8 @@ export interface ShellView {
   server: string | null; // the server's version when it is another than the app's own (About: "<own> → <server>")
   checking: boolean; // the About button's check runs: it is disabled
   voice: boolean;
-  lang: unknown; // the stored settings as they are (Decision 13); ui applies them to the document
-  theme: unknown;
+  lang: Lang; // the stored settings (checked when read, data/store.ts); ui applies them to the document
+  theme: Theme;
 }
 
 export interface Shell {
@@ -40,6 +40,7 @@ export interface Shell {
   welcomeClose(): void; // welcome-close: its close button
   speak(text: string): void; // speak: a word heading's or an example sentence's button
   visibility(visible: boolean): void; // the page is shown or hidden (visibilitychange)
+  storageChanged(key: string | null): void; // another copy of the app stored something (the storage event's key)
   updateReady(): void; // a new version waits: the banner shows (showUpdate)
   applyUpdate(): Promise<void>; // the banner's button (update-reload): takes the new version (DESIGN 19)
   checkUpdate(): Promise<void>; // the About button: asks the server, then takes a newer version or says why not
@@ -190,6 +191,7 @@ export function createShell(c: Ctx, time: TimeTracker, updateCheck: UpdateCheck,
     if (state.tab !== "sets") state.sets.msg = null;
     state.run = null; // a run ends without saving (close-run saves)
     state.peek = null; // closePeek
+    c.wake();
     hub.changed();
   }
 
@@ -206,12 +208,16 @@ export function createShell(c: Ctx, time: TimeTracker, updateCheck: UpdateCheck,
       if (!state.welcome || state.run) return;
       state.welcome = false;
       for (const e of defaults()) await catalog.switchSet(e.id, true);
+      c.wake();
       hub.changed();
     },
+    // Closed: the default sets stay off, and that choice is stored now.
     welcomeClose() {
       if (!state.welcome || state.run) return;
       state.welcome = false;
+      c.S.settings.sets = { ...c.S.settings.sets, ...Object.fromEntries(defaults().map((e) => [e.id, false])) };
       c.save("settings");
+      catalog.computeOrder();
       hub.changed();
     },
     // app.js's speak action: the voice says it, nothing without one (the port); nothing is drawn again.
@@ -226,7 +232,38 @@ export function createShell(c: Ctx, time: TimeTracker, updateCheck: UpdateCheck,
       if (c.deps.updates.registered()) c.deps.updates.update();
       void versions.ask();
       updateCheck.check();
-      if (!state.run) hub.changed();
+      if (state.run) return;
+      c.wake();
+      hub.changed();
+    },
+    // Two open copies of the app (DESIGN 21): the parts another one stored are taken as they are, so this copy
+    // never writes its older ones over them. An open run ends and goes home with a toast; an undo of the old state is
+    // gone; a choice of sets stored there ends the first-start window here; newly enabled built-in sets load.
+    storageChanged(key) {
+      const parts = c.deps.store.reload(key);
+      if (!parts.length || state.status !== "ready") return;
+      state.undo = null;
+      state.toastUndo = null;
+      if (state.toast?.undo) c.hideToast();
+      if (state.welcome && !c.deps.store.isFirstStart(defaults().map((e) => e.id))) state.welcome = false;
+      catalog.computeOrder();
+      if (state.run) {
+        state.run = null;
+        state.tab = "learn";
+        state.peek = null;
+        c.toast({ code: "sync.elsewhere" });
+      }
+      c.wake();
+      hub.changed();
+      const load = catalog.sets.filter((e): e is BuiltinEntry => e.builtin && !e.set && catalog.setOn(e));
+      if (load.length)
+        void Promise.all(load.map((e) => catalog.loadBuiltin(e)))
+          .catch(() => {})
+          .finally(() => {
+            catalog.rebuild();
+            c.wake();
+            hub.changed();
+          });
     },
     updateReady() {
       state.update = true;

@@ -47,8 +47,9 @@ export type Tab = "learn" | "words" | "stats" | "settings" | "sets" | "drills";
 // the word whose card is open on Words (it stays open across routes); `words` the list's filter, search and length;
 // `peek` the card of a word tapped in an example: the token and the words it can be; `confirm` the question open on
 // Settings ("reset": reset the progress?), closed by routing; `sets` the Sets screen: the message after an add, an
-// update or a delete (gone on another tab), the question open (closed by routing), the address typed and whether a link
-// is being fetched.
+// update or a delete (gone on another tab), the question open (closed by routing), the address typed, whether a link
+// is being fetched and for which set (`syncing`: a Resync's set, whose Delete waits), and whether the added sets could
+// not be read at the start (`unread`: no preset is offered in this visit).
 export interface AppState {
   status: "loading" | "failed" | "ready";
   tab: Tab;
@@ -69,13 +70,22 @@ export interface AppState {
   words: { filter: Filter; term: string; limit: number };
   peek: { word: string; ids: string[] } | null;
   confirm: "reset" | null;
-  sets: { msg: SetsMessage | null; confirm: SetsConfirm | null; link: string; busy: boolean };
+  sets: {
+    msg: SetsMessage | null;
+    confirm: SetsConfirm | null;
+    link: string;
+    busy: boolean;
+    syncing: string | null;
+    unread: boolean;
+  };
 }
 
 export interface Ctx {
   deps: AppDeps;
   S: Stored;
-  save: Store["save"];
+  save(...keys: (keyof Stored)[]): void; // marks the parts changed: written when the command ends (hub.changed)
+  flush(): void; // writes the parts marked now (a command that ends without changed())
+  wake(): void; // wakes the due words when home or the statistics show, and saves that (Decision 9)
   state: AppState;
   catalog: Catalog;
   hub: Hub;

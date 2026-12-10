@@ -31,21 +31,38 @@ const rec = (id: string, added: number): AddedSet => ({
   updated: added,
 });
 
-test("the added sets come in the order they were added; none without IndexedDB or when it fails", async () => {
+test("the added sets come in the order they were added; none without IndexedDB; none and failed when it fails", async () => {
   const { mem, sw, db } = fakeDb();
   for (const r of [rec("c", 3), rec("a", 1), rec("b", 2)]) mem.set(r.id, r);
   const sets = createAddedSets(db);
+  const loaded = await sets.loadAddedSets();
   assert.deepEqual(
-    (await sets.loadAddedSets()).map((r) => r.added),
+    loaded.sets.map((r) => r.added),
     [1, 2, 3],
   );
+  assert.equal(loaded.failed, false);
   sw.on = false;
   const calls = sw.getAllCalls;
-  assert.deepEqual(await sets.loadAddedSets(), []);
+  assert.deepEqual(await sets.loadAddedSets(), { sets: [], failed: false }, "no IndexedDB: no added sets");
   assert.equal(sw.getAllCalls, calls, "getAll is not called without IndexedDB");
   sw.on = true;
   sw.fail = true;
-  assert.deepEqual(await sets.loadAddedSets(), []);
+  assert.deepEqual(await sets.loadAddedSets(), { sets: [], failed: true }, "a read that fails is no empty list");
+});
+
+test("a record that is not one of an added set is left out, and the read counts as failed", async () => {
+  const { mem, db } = fakeDb();
+  const good = rec("gut", 1);
+  mem.set("gut", good);
+  const bad: unknown[] = [
+    null,
+    { ...rec("x", 2), source: { kind: "url", url: "javascript:x" } },
+    { ...rec("y", 3), added: "3" },
+    { ...rec("z", 4), id: "Z Z" },
+    { id: "w", source: { kind: "file", name: "w.json" }, added: 5, updated: 5 },
+  ];
+  bad.forEach((r, i) => mem.set(`bad${i}`, r as AddedSet));
+  assert.deepEqual(await createAddedSets(db).loadAddedSets(), { sets: [good], failed: true });
 });
 
 test("the added sets live in IndexedDB deu-trainer, store sets, key id, version 1", () => {

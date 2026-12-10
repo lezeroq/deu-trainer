@@ -24,6 +24,7 @@ export interface HarnessOptions {
   builtins?: { file: SetFileJson; default: boolean }[]; // the built-in sets, served as data/sets/<id>.json
   added?: AddedSet[]; // the records in IndexedDB
   db?: boolean; // IndexedDB is there (default true)
+  dbRead?: boolean; // reading IndexedDB works (default true); false: getAll rejects
   seed?: number; // rng = E.seeded(seed) (default 1)
   debug?: boolean; // ?debug (default true)
   voice?: boolean; // a German voice (default true)
@@ -36,6 +37,9 @@ export interface H {
   app: App;
   S: Stored;
   kv: Map<string, string>; // localStorage
+  // `fail` makes every write throw (storage full or blocked); `other(key, value)` is another copy of the app storing
+  // `value` (null: removing it) and the storage event this copy gets for it
+  storage: { fail: boolean; other(key: string, value: string | null): void };
   writes: string[]; // the keys written or removed, in order
   db: Map<string, AddedSet> | null; // IndexedDB's records by id; null without IndexedDB
   dbErrors: Map<string, unknown>; // a put or delete of a record with this id rejects with this error
@@ -65,10 +69,11 @@ export const OWN_VERSION = "0a1b2c3d4e"; // the app's own version (js/version.js
 export const versionJs = (v: string): string => `export const VERSION = "${v}";\n`;
 const DAY = 864e5;
 
-// A response with `text`, or with a status that is not ok.
-const response = (status: number, text = ""): FetchResponse => ({
+// A response with `text`, or with a status that is not ok; `length` its Content-Length, when the server says it.
+const response = (status: number, text = "", length: number | null = null): FetchResponse => ({
   ok: status >= 200 && status < 300,
   status,
+  headers: { get: (name) => (name.toLowerCase() === "content-length" && length !== null ? String(length) : null) },
   text: () => Promise.resolve(text),
   json: () => Promise.resolve(JSON.parse(text) as unknown),
 });
@@ -108,7 +113,16 @@ export function queueTimers(): Timers & { advance(ms: number): void } {
 }
 
 export async function harness(o: HarnessOptions = {}): Promise<H> {
-  const { kv, mem, writes } = fakeKv(o.storage ?? { "da1:v2:settings": '{"sets":{"kurs-herbst":true}}' });
+  const { kv: memKv, mem, writes } = fakeKv(o.storage ?? { "da1:v2:settings": '{"sets":{"kurs-herbst":true}}' });
+  const storage = { fail: false };
+  const kv: typeof memKv = {
+    getItem: (k) => memKv.getItem(k),
+    setItem: (k, v) => {
+      if (storage.fail) throw new Error("QuotaExceededError");
+      memKv.setItem(k, v);
+    },
+    removeItem: (k) => memKv.removeItem(k),
+  };
   const builtins = o.builtins ?? [
     { file: sample(), default: true },
     { file: formsSet(), default: false },
@@ -130,6 +144,7 @@ export async function harness(o: HarnessOptions = {}): Promise<H> {
     if (link?.kind === "network") return fail(link.error);
     if (link?.kind === "http") return Promise.resolve(response(link.status));
     if (link?.kind === "text") return Promise.resolve(response(200, link.text));
+    if (link?.kind === "tooBig") return Promise.resolve(response(200, "{}", 6 * 1024 * 1024));
     const text = files.get(url);
     return Promise.resolve(text === undefined ? response(404) : response(200, text));
   };
@@ -138,7 +153,8 @@ export async function harness(o: HarnessOptions = {}): Promise<H> {
   const dbErrors = new Map<string, unknown>();
   const records: RecordStore<AddedSet> = {
     available: () => !!db,
-    getAll: () => (db ? Promise.resolve([...db.values()]) : Promise.reject(new Error("no IndexedDB"))),
+    getAll: () =>
+      db && o.dbRead !== false ? Promise.resolve([...db.values()]) : Promise.reject(new Error("no IndexedDB")),
     put: (rec) =>
       !db
         ? Promise.reject(new Error("no IndexedDB"))
@@ -216,6 +232,19 @@ export async function harness(o: HarnessOptions = {}): Promise<H> {
     app,
     S: store.S,
     kv: mem,
+    storage: {
+      get fail() {
+        return storage.fail;
+      },
+      set fail(on: boolean) {
+        storage.fail = on;
+      },
+      other(key, value) {
+        if (value === null) mem.delete(key);
+        else mem.set(key, value);
+        app.shell.storageChanged(key);
+      },
+    },
     writes,
     db,
     dbErrors,

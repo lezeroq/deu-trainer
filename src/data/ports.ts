@@ -26,10 +26,12 @@ export interface RecordStore<T> {
   delete(id: string): Promise<unknown>;
 }
 
-// A response as data reads it: the browser's Response.
+// A response as data reads it: the browser's Response (`headers.get("Content-Length")`: the size, when the server
+// says it).
 export interface FetchResponse {
   ok: boolean;
   status: number;
+  headers: { get(name: string): string | null };
   text(): Promise<string>;
   json(): Promise<unknown>;
 }

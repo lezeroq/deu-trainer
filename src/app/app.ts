@@ -5,7 +5,8 @@
 import * as E from "../domain/engine.ts";
 import * as SE from "../domain/sets.ts";
 import { createCatalog, fileTitle } from "./catalog.ts";
-import type { BuiltinEntry } from "./catalog.ts";
+import type { BuiltinEntry, SetEntry } from "./catalog.ts";
+import type { Stored } from "../data/store.ts";
 import type { AppDeps, AppState, Ctx } from "./context.ts";
 import { createDebug } from "./debug.ts";
 import type { DebugApi } from "./debug.ts";
@@ -46,7 +47,19 @@ export interface App {
 export function createApp(deps: AppDeps): App {
   const { store } = deps;
   const S = store.S;
-  const save: Ctx["save"] = (...keys) => store.save(...keys);
+  // A command marks the parts it changed; they are written once, when it ends (its changed(), or flush). A write
+  // that fails says so once per visit (DESIGN 21).
+  const dirty = new Set<keyof Stored>();
+  let saveFailed = false;
+  const save: Ctx["save"] = (...keys) => keys.forEach((k) => dirty.add(k));
+  function flush(): void {
+    if (!dirty.size) return;
+    const keys = [...dirty];
+    dirty.clear();
+    if (store.save(...keys) || saveFailed) return;
+    saveFailed = true;
+    toaster.toast({ code: "save.fail" });
+  }
   const state: AppState = {
     status: "loading",
     tab: "learn",
@@ -67,22 +80,32 @@ export function createApp(deps: AppDeps): App {
     words: { filter: "all", term: "", limit: LIST_PAGE },
     peek: null,
     confirm: null,
-    sets: { msg: null, confirm: null, link: "", busy: false },
+    sets: { msg: null, confirm: null, link: "", busy: false, syncing: null, unread: false },
   };
   const today = (): string => E.dayKey(new Date(deps.clock.now()));
-  const catalog = createCatalog({ S, save, setFiles: deps.setFiles, toast: (t) => toaster.toast(t) });
-  // Showing home or the statistics wakes due words (Decision 9): app.js's viewHome and viewStats wake while drawing;
-  // a run fills the screen and shows neither.
-  const hub = createHub(() => {
-    if (!state.run && (state.tab === "learn" || state.tab === "stats"))
-      E.wake(S.learn, today(), catalog.order, (id) => catalog.trackOf(id), deps.clock.now());
+  const catalog = createCatalog({
+    S,
+    save,
+    setFiles: deps.setFiles,
+    toast: (t) => toaster.toast(t),
+    welcome: () => state.welcome,
   });
+  // Every change signal ends a command: what it changed is written before any view computes.
+  const hub = createHub(flush);
   const toaster = createToaster({ state, timers: deps.timers, changed: () => hub.changed() });
+  // Home and the statistics show the due words awake (Decision 9): the commands that show them (a route, the page
+  // shown again, a run closed) wake them and save that; a run fills the screen and shows neither.
+  function wake(): void {
+    if (state.run || (state.tab !== "learn" && state.tab !== "stats")) return;
+    if (E.wake(S.learn, today(), catalog.order, (id) => catalog.trackOf(id), deps.clock.now())) save("learn");
+  }
 
   const c: Ctx = {
     deps,
     S,
     save,
+    flush,
+    wake,
     state,
     catalog,
     hub,
@@ -122,7 +145,7 @@ export function createApp(deps: AppDeps): App {
     } catch {
       return failed();
     }
-    catalog.sets = index.map((e): BuiltinEntry => ({
+    const entries: SetEntry[] = index.map((e): BuiltinEntry => ({
       id: e.id,
       builtin: true,
       default: !!e.default,
@@ -132,10 +155,10 @@ export function createApp(deps: AppDeps): App {
       set: null,
       loading: null,
     }));
-    for (const rec of added) {
-      if (catalog.setById(rec.id)) continue; // a built-in set with the same id wins
+    for (const rec of added.sets) {
+      if (entries.some((e) => e.id === rec.id)) continue; // a built-in set with the same id wins
       const res = SE.checkSet(rec.file);
-      catalog.sets.push({
+      entries.push({
         id: rec.id,
         builtin: false,
         default: true,
@@ -145,13 +168,17 @@ export function createApp(deps: AppDeps): App {
         problems: res.set ? null : res.problems,
       });
     }
-    // First start (DESIGN 10.6): no set is on until the learner switches the default set on in the window. The
-    // choice is stored only when the window is answered, so a device that leaves the app first gets it again.
-    const defaults = catalog.sets.filter((e) => e.builtin && e.default).map((e) => e.id);
-    if (defaults.length && store.isFirstStart(defaults)) {
-      for (const id of defaults) S.settings.sets = { ...S.settings.sets, [id]: false };
-      state.welcome = true;
+    catalog.setList(entries);
+    // Added sets that could not be read (DESIGN 21): a toast, and no preset to add in this visit.
+    if (added.failed) {
+      state.sets.unread = true;
+      toaster.toast({ code: "sets.readFail" });
     }
+    // First start (DESIGN 10.6): no set is on until the learner switches the default set on in the window. The
+    // choice is stored only when the window is answered (catalog: `welcome`), so a device that leaves the app first,
+    // or a setting changed under the window, does not end it.
+    const defaults = entries.filter((e) => e.builtin && e.default).map((e) => e.id);
+    if (defaults.length && store.isFirstStart(defaults)) state.welcome = true;
     // The enabled built-in sets load now, the others 300 ms later.
     try {
       await Promise.all(

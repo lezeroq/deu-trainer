@@ -1,16 +1,17 @@
 // The Settings screen (app.js's viewSettings and the set-*, ask-reset, confirm-cancel, reset-do and export actions)
-// and the import of a backup (importBackup). The stored settings are shown as they are (Decision 13 of the phase-4
-// plan): no value is checked or narrowed here. The export and the stamps of the sets a backup brings use real time;
+// and the import of a backup (importBackup). The stored settings are shown as they are: the store checked each one
+// when it read them (data/store.ts), so they are what their type says. The export and the stamps of the sets a backup brings use real time;
 // the export's name uses the day of the ?debug-shiftable clock (Decision 5).
 import { readBackup } from "../data/backup.ts";
 import * as E from "../domain/engine.ts";
 import * as SE from "../domain/sets.ts";
 import type { AddedSet, Lang, Theme, Title } from "../domain/types.ts";
-import type { AddedEntry, BuiltinEntry } from "./catalog.ts";
+import type { BuiltinEntry } from "./catalog.ts";
 import { errText } from "./codes.ts";
 import type { Toast } from "./codes.ts";
 import type { Ctx } from "./context.ts";
 import type { Readable } from "./observable.ts";
+import type { PickedFile } from "./ports.ts";
 
 // `setsOn` every set that is on, loaded or not; `forgiveArticle` the switch of DESIGN 20 (absent: off); `autoplay`
 // the switch as shown: on only with a German voice (`voice`, without which it is disabled); `retention` the target
@@ -22,16 +23,16 @@ export interface SettingsView {
   forgiveArticle: boolean;
   autoplay: boolean;
   voice: boolean;
-  retention: unknown;
+  retention: number;
   targets: readonly number[];
-  lang: unknown;
-  theme: unknown;
+  lang: Lang;
+  theme: Theme;
   confirmReset: boolean;
   debug: { shift: number; today: string } | null;
 }
 
-// `exportFile` gives the backup's file name and text; ui shares or downloads it. `importBackup` takes the text of
-// the file chosen.
+// `exportFile` gives the backup's file name and text; ui shares or downloads it. `importFile` takes the file chosen
+// (a file that cannot be read is no backup), `importBackup` its text.
 export interface SettingsScreen {
   state: Readable<SettingsView>;
   setLang(l: Lang): void;
@@ -43,6 +44,7 @@ export interface SettingsScreen {
   cancelReset(): void;
   reset(): void;
   exportFile(): { name: string; json: string };
+  importFile(file: PickedFile): Promise<void>;
   importBackup(text: string): Promise<void>;
 }
 
@@ -82,7 +84,8 @@ export function createSettings(c: Ctx): SettingsScreen {
 
   // Backup import (format 2, with the added sets), in app.js's order: the check, the sets stored one by one, then
   // the progress. Nothing changes unless the whole file passes the check; a set that cannot be stored stops the
-  // import before the progress is applied (the sets stored before it stay, as on main).
+  // import before the progress is applied (the sets stored before it stay, with their words). A progress that
+  // cannot be written says so instead of "loaded" (DESIGN 21).
   async function importBackup(text: string): Promise<void> {
     let obj: unknown;
     try {
@@ -107,17 +110,14 @@ export function createSettings(c: Ctx): SettingsScreen {
       try {
         for (const r of sets) {
           // a backup brings no built-in set (checkBackup), so a set of the same id is an added one
-          const old = catalog.setById(r.id) as AddedEntry | undefined;
+          const old = catalog.addedById(r.id);
           const rec: AddedSet = {
             ...r,
-            added: old?.rec?.added ?? deps.realClock.now(),
+            added: old?.rec.added ?? deps.realClock.now(),
             updated: deps.realClock.now(),
           };
           await deps.addedSets.putAddedSet(rec);
-          const set = SE.checkSet(r.file).set!; // it passed the check with the backup
-          if (old) Object.assign(old, { set, rec, title: set.title, problems: null });
-          else
-            catalog.sets.push({ id: r.id, builtin: false, default: true, title: set.title, set, rec, problems: null });
+          catalog.putAdded(rec, SE.checkSet(r.file).set!); // it passed the check with the backup
         }
       } catch (e) {
         c.toast({ code: "sets.saveFail", why: errText(e) });
@@ -125,7 +125,7 @@ export function createSettings(c: Ctx): SettingsScreen {
       }
       note = { code: "set.import.sets", n: sets.length };
     }
-    deps.store.applyBackup(backup);
+    if (!deps.store.applyBackup(backup)) note = { code: "save.fail" };
     state.welcome = false;
     try {
       await Promise.all(
@@ -166,15 +166,26 @@ export function createSettings(c: Ctx): SettingsScreen {
     },
     reset() {
       if (state.confirm !== "reset") return; // "yes" is in the question
-      deps.store.resetProgress();
+      const ok = deps.store.resetProgress();
       state.confirm = null;
-      c.toast({ code: "reset.toast" });
+      c.toast({ code: ok ? "reset.toast" : "save.fail" });
       hub.changed();
     },
     exportFile: () => ({
       name: `deu-trainer-${c.today()}.json`,
       json: JSON.stringify(deps.store.exportData(catalog.addedRecords(), new Date(deps.realClock.now()))),
     }),
+    // A file that breaks off while it is read is no backup (DESIGN 21).
+    async importFile(file) {
+      let text: string;
+      try {
+        text = await file.text();
+      } catch (err) {
+        console.warn("import rejected:", String(err));
+        return refuse();
+      }
+      await importBackup(text);
+    },
     importBackup,
   };
 }

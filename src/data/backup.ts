@@ -3,28 +3,24 @@
 import { BIT_GAP, BIT_RECALL, FORMS_REVIEW, MAX_IV, SNOOZE_WINDOW, TARGETS } from "../domain/engine.ts";
 import { checkSet, ID_RE, isUid } from "../domain/sets.ts";
 import { LANG_IDS } from "../domain/types.ts";
-import type { Backup } from "../domain/types.ts";
-import { APP_ID, DEFAULT_SETTINGS, FORMAT } from "./store.ts";
+import type { Backup, Lang, Settings, SetSource } from "../domain/types.ts";
+
+export const APP_ID = "deu-trainer";
+export const FORMAT = 2; // backup format
 
 // What the check reads a JSON object as.
 type Obj = Record<string, unknown>;
 
 const TOP_KEYS = ["app", "format", "exported", "settings", "learn", "days", "drills", "sets"];
-// "articles": the old switch "ask for the article" (DESIGN 20), still accepted (true or false) so that older backups
-// import; the store drops it.
-const SETTING_KEYS = [...Object.keys(DEFAULT_SETTINGS), "groupsOff", "retention", "tr", "forgiveArticle", "articles"];
 const WORD_KEYS = ["s", "f", "at", "p", "iv", "due", "clean", "n", "w", "t"];
 const DAY_KEYS = ["ms", "ex", "ok", "new", "learned", "reviewed"];
 const DRILL_KEYS = ["n", "w", "d", "x"];
 const TOPIC_RE = /^[a-z0-9-]+$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const THEMES = ["system", "light", "dark"];
-// The interface languages as an object's keys: `lang` is checked with Object.hasOwn, which reads any value as a
-// key (as the check always did: ["ru"] is the key "ru").
-const LANGS: Record<string, true> = Object.fromEntries(LANG_IDS.map((lang) => [lang, true]));
 
-const isObj = (v: unknown): v is Obj => v !== null && typeof v === "object" && !Array.isArray(v);
-const isCount = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0;
+export const isObj = (v: unknown): v is Obj => v !== null && typeof v === "object" && !Array.isArray(v);
+export const isCount = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0;
 const isTime = (v: unknown): v is number => Number.isFinite(v) && (v as number) >= 0;
 const isDay = (v: unknown): v is string => typeof v === "string" && DAY.test(v);
 const between = (v: unknown, lo: number, hi: number): v is number =>
@@ -32,6 +28,43 @@ const between = (v: unknown, lo: number, hi: number): v is number =>
 const sameKeys = (obj: Obj, keys: readonly string[]) =>
   Object.keys(obj).length === keys.length && keys.every((k) => k in obj);
 const unknownKeys = (obj: Obj, allowed: readonly string[]) => Object.keys(obj).filter((k) => !allowed.includes(k));
+const setKnown = (id: unknown) => typeof id === "string" && ID_RE.test(id);
+
+// The check of one setting's value: its problems, none when it is valid.
+type SettingCheck = (v: unknown) => string[];
+const flag =
+  (k: string): SettingCheck =>
+  (v) =>
+    typeof v === "boolean" ? [] : [`${k} is not true/false`];
+// Every setting a backup or the stored settings may hold, with its check: a key of Settings that is missing here,
+// or one that is not a key of Settings, is a type error. "articles": the old switch "ask for the article" (DESIGN
+// 20), still accepted (true or false) so that older backups import; the store drops it.
+export const SETTING_CHECKS: Readonly<Record<keyof Settings | "articles", SettingCheck>> = {
+  lang: (v) => (LANG_IDS.includes(v as Lang) ? [] : [`unknown language ${String(v)}`]),
+  sets: (v) =>
+    !isObj(v)
+      ? ["sets is not an object"]
+      : Object.entries(v).flatMap(([id, on]) =>
+          !setKnown(id) ? [`unknown set ${id}`] : typeof on !== "boolean" ? [`set ${id} is not true/false`] : [],
+        ),
+  autoplay: flag("autoplay"),
+  theme: (v) => (THEMES.includes(v as string) ? [] : [`unknown theme ${String(v)}`]),
+  groupsOff: (v) =>
+    !isObj(v)
+      ? ["groupsOff is not an object"]
+      : Object.entries(v).flatMap(([key, off]) => {
+          const [set, group, more] = key.split(":");
+          if (more !== undefined || !setKnown(set) || !ID_RE.test(group ?? "")) return [`groupsOff: bad group ${key}`];
+          return off === true ? [] : [`groupsOff ${key} is not true`];
+        }),
+  retention: (v) => (TARGETS.includes(v as number) ? [] : [`unknown retention ${String(v)}`]),
+  tr: flag("tr"),
+  forgiveArticle: flag("forgiveArticle"),
+  articles: flag("articles"),
+};
+// The problems of a setting `k` with the value `v`; a key that is no setting is one.
+export const settingProblems = (k: string, v: unknown): string[] =>
+  Object.hasOwn(SETTING_CHECKS, k) ? SETTING_CHECKS[k as keyof typeof SETTING_CHECKS](v) : [`unknown setting ${k}`];
 
 // A word's state (engine.ts). The ranges cover both paths of DESIGN 11.2: a word without forms has steps 0..5
 // and review bits 0..3 in p; a forms word has steps 0..7 and, at step 7, counts right answers in p (0..1).
@@ -96,13 +129,15 @@ function drillRecordOk(r: unknown): boolean {
     (r.x === 0 || (r.x === 1 && r.w >= 1))
   );
 }
-// The key of an item: a progress key, for some topics plus "|" and a part of the word (forms: the slot).
+// The key of an item: a progress key, for some topics plus "|" and a part of the word (forms: the slot). A word id
+// may hold "|", so the part is what follows the last one.
 const drillKeyOk = (key: string) => {
-  const [uid, part, more] = key.split("|");
-  return isUid(uid) && more === undefined && (part === undefined || TOPIC_RE.test(part));
+  const i = key.lastIndexOf("|");
+  return isUid(key) || (i > 0 && isUid(key.slice(0, i)) && TOPIC_RE.test(key.slice(i + 1)));
 };
 
-function sourceOk(s: unknown): boolean {
+// Where an added set came from (SetSource): a file by name, or an http(s) link.
+export function sourceOk(s: unknown): s is SetSource {
   if (!isObj(s)) return false;
   if (s.kind === "file") return sameKeys(s, ["kind", "name"]) && typeof s.name === "string";
   if (s.kind === "url") return sameKeys(s, ["kind", "url"]) && typeof s.url === "string" && /^https?:\/\//.test(s.url);
@@ -123,35 +158,10 @@ export function checkBackup(obj: unknown, builtinSets: readonly string[]): strin
   }
   if (typeof obj.exported !== "string") bad("exported is not a date string");
   for (const k of unknownKeys(obj, TOP_KEYS)) bad(`unknown key ${k}`);
-  const setKnown = (id: unknown) => typeof id === "string" && ID_RE.test(id);
 
   const s = obj.settings;
   if (!isObj(s)) bad("settings is not an object");
-  else {
-    for (const k of unknownKeys(s, SETTING_KEYS)) bad(`unknown setting ${k}`);
-    if ("lang" in s && !Object.hasOwn(LANGS, s.lang as PropertyKey)) bad(`unknown language ${String(s.lang)}`);
-    if ("theme" in s && !THEMES.includes(s.theme as string)) bad(`unknown theme ${String(s.theme)}`);
-    for (const k of ["articles", "autoplay", "tr", "forgiveArticle"])
-      if (k in s && typeof s[k] !== "boolean") bad(`${k} is not true/false`);
-    if ("retention" in s && !TARGETS.includes(s.retention as number)) bad(`unknown retention ${String(s.retention)}`);
-    if ("sets" in s) {
-      if (!isObj(s.sets)) bad("sets is not an object");
-      else
-        for (const [id, on] of Object.entries(s.sets)) {
-          if (!setKnown(id)) bad(`unknown set ${id}`);
-          else if (typeof on !== "boolean") bad(`set ${id} is not true/false`);
-        }
-    }
-    if ("groupsOff" in s) {
-      if (!isObj(s.groupsOff)) bad("groupsOff is not an object");
-      else
-        for (const [key, off] of Object.entries(s.groupsOff)) {
-          const [set, group, more] = key.split(":");
-          if (more !== undefined || !setKnown(set) || !ID_RE.test(group ?? "")) bad(`groupsOff: bad group ${key}`);
-          else if (off !== true) bad(`groupsOff ${key} is not true`);
-        }
-    }
-  }
+  else for (const [k, v] of Object.entries(s)) problems.push(...settingProblems(k, v));
 
   const L = obj.learn;
   if (!isObj(L) || !sameKeys(L, ["tick", "last", "progress"])) bad("learn is malformed");
@@ -217,9 +227,7 @@ export function checkBackup(obj: unknown, builtinSets: readonly string[]): strin
 }
 
 // The typed path to an import: the backup itself when the whole of it passes checkBackup, else the problems. The
-// one cast from the parsed JSON to a Backup is here. The check backs the type except for `lang`, which it judges by
-// key as it always did (phase 3 Decision 4: ["ru"] is the key "ru"), so `backup.settings.lang` is cast like a
-// stored setting and every reader treats it as untrusted (Decision 13 of the phase-4 plan).
+// one cast from the parsed JSON to a Backup is here, and the check backs the whole type.
 export function readBackup(obj: unknown, builtinSets: readonly string[]): { backup: Backup } | { problems: string[] } {
   const problems = checkBackup(obj, builtinSets);
   return problems.length ? { problems } : { backup: obj as Backup };

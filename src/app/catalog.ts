@@ -1,9 +1,10 @@
 // The catalog of sets and words: what app.js keeps in SETS, WORDS, BY_ID, IDX, EXAMPLES, EXAMPLES_RU, ORDER,
 // ENABLED, LOOKUP and SAME_GLOSS, and the functions over them, each with the body of app.js's function of the same
-// name. The fields change in place on the catalog object (boot sets `sets`, `da1.setTranslations` replaces
-// `translations`), so every function reads them from it.
+// name. The fields change in place on the catalog object (`da1.setTranslations` replaces `translations`), so every
+// function reads them from it. The list of sets is the catalog's own: it changes only through setList, putAdded and
+// remove, which rebuild the words.
 import type { SetFiles } from "../data/setFiles.ts";
-import type { Store, Stored } from "../data/store.ts";
+import type { Stored } from "../data/store.ts";
 import * as E from "../domain/engine.ts";
 import type { Track } from "../domain/engine.ts";
 import * as X from "../domain/exercises.ts";
@@ -57,7 +58,7 @@ export interface Counts {
 }
 
 export interface Catalog {
-  sets: SetEntry[];
+  readonly sets: readonly SetEntry[];
   words: Word[]; // the words of every loaded set in learning order, switches ignored (distractors, synonyms)
   order: string[]; // learning order of the enabled words (DESIGN 10.5)
   enabledWords: Word[]; // the words of `order`
@@ -70,6 +71,7 @@ export interface Catalog {
   mustWord(id: string): Word;
   mustIndex(id: string): number;
   setById(id: string): SetEntry | undefined;
+  addedById(id: string): AddedEntry | undefined; // an added set of that id, not a built-in one
   setOn(entry: SetEntry): boolean;
   groupOn(setId: string, groupId: string): boolean;
   wordOn(w: Word): boolean;
@@ -88,6 +90,9 @@ export interface Catalog {
   verbParts(w: Word): string[];
   rebuild(): void;
   computeOrder(): void;
+  setList(entries: SetEntry[]): void; // the start's list: the built-in sets, then the added ones; rebuilt
+  putAdded(rec: AddedSet, set: SetFile): void; // an added set stored anew or for the first time (at the end); rebuilt
+  remove(id: string): void; // a set deleted; rebuilt
   loadBuiltin(entry: BuiltinEntry): Promise<void>;
   loadAllBuiltins(): Promise<void>;
   switchSet(id: string, on: boolean): Promise<void>;
@@ -101,11 +106,14 @@ export function fileTitle(file: unknown): Title | undefined {
   return typeof title === "string" || (typeof title === "object" && title !== null) ? (title as Title) : undefined;
 }
 
+// `welcome`: the first-start window is open (DESIGN 10.6); the default built-in sets without a stored choice are off
+// meanwhile, and nothing of that is stored.
 export function createCatalog(c: {
   S: Stored;
-  save: Store["save"];
+  save: (...keys: (keyof Stored)[]) => void;
   setFiles: SetFiles;
   toast(t: Toast): void;
+  welcome?(): boolean;
 }): Catalog {
   const { S, save } = c;
   const byId = new Map<string, Word>(); // "<set>:<word>" -> word
@@ -125,8 +133,12 @@ export function createCatalog(c: {
     return i;
   }
 
-  const setById = (id: string): SetEntry | undefined => cat.sets.find((x) => x.id === id);
-  const setOn = (entry: SetEntry): boolean => SE.setOn(S.settings, entry.id, entry.builtin ? entry.default : true);
+  let list: SetEntry[] = [];
+  const setById = (id: string): SetEntry | undefined => list.find((x) => x.id === id);
+  const addedById = (id: string): AddedEntry | undefined =>
+    list.find((x): x is AddedEntry => !x.builtin && x.id === id);
+  const setOn = (entry: SetEntry): boolean =>
+    SE.setOn(S.settings, entry.id, entry.builtin ? entry.default && !c.welcome?.() : true);
   const groupOn = (setId: string, groupId: string): boolean => SE.groupOn(S.settings, setId, groupId);
   const wordOn = (w: Word): boolean => groupOn(w.set, w.group) && setOn(setById(w.set)!);
   const enabledSets = (): SetEntry[] => cat.sets.filter((x) => x.set && setOn(x));
@@ -287,8 +299,24 @@ export function createCatalog(c: {
   // The same for one gap of a separable form: every word of every form.
   const verbParts = (w: Word): string[] => [...new Set(verbForms(w).flatMap((f) => f.split(" ")))];
 
+  function setList(entries: SetEntry[]): void {
+    list = entries;
+    rebuild();
+  }
+  function putAdded(rec: AddedSet, set: SetFile): void {
+    const old = addedById(rec.id);
+    const fresh = { set, rec, title: set.title, problems: null };
+    if (old) Object.assign(old, fresh);
+    else list = [...list, { id: rec.id, builtin: false, default: true, ...fresh }];
+    rebuild();
+  }
+  function remove(id: string): void {
+    list = list.filter((e) => e.id !== id);
+    rebuild();
+  }
+
   // Switches a set on or off; a built-in set that is not loaded yet is loaded first. The settings' `sets` is
-  // replaced, never changed in place (it may be the object of DEFAULT_SETTINGS).
+  // replaced, never changed in place.
   async function switchSet(id: string, on: boolean): Promise<void> {
     S.settings.sets = { ...S.settings.sets, [id]: on };
     save("settings");
@@ -315,7 +343,9 @@ export function createCatalog(c: {
   }
 
   const cat: Catalog = {
-    sets: [],
+    get sets() {
+      return list;
+    },
     words: [],
     order: [],
     enabledWords: [],
@@ -328,6 +358,7 @@ export function createCatalog(c: {
     mustWord,
     mustIndex,
     setById,
+    addedById,
     setOn,
     groupOn,
     wordOn,
@@ -346,6 +377,9 @@ export function createCatalog(c: {
     verbParts,
     rebuild,
     computeOrder,
+    setList,
+    putAdded,
+    remove,
     loadBuiltin,
     loadAllBuiltins,
     switchSet,

@@ -578,7 +578,7 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): RunInternal {
   function close(): void {
     if (!state.run) return; // the button is only on a run's screens
     state.run = null;
-    c.save("learn", "days");
+    c.wake(); // home shows again
     hub.changed();
   }
 
@@ -608,7 +608,6 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): RunInternal {
     openSets() {
       if (!state.run?.done) return; // the button is on the done screen
       state.run = null;
-      c.save("learn", "days");
       go("sets");
     },
     // One exercise of one word, outside the learning flow. Mode "try" (?debug, the word page) is a one-off run: its

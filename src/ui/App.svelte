@@ -8,7 +8,7 @@
   import { dropFocus } from "./actions/focus.ts";
   import { applyKey, keyCommand } from "./actions/keys.ts";
   import type { KeyTarget } from "./actions/keys.ts";
-  import { toTop } from "./actions/nav.ts";
+  import { showTab, toTop } from "./actions/nav.ts";
   import { watchViewport } from "./actions/viewport.ts";
   import { provideUi } from "./context.ts";
   import { setLanguage, t } from "./i18n.svelte.ts";
@@ -104,9 +104,16 @@
       app.shell.route(location.hash);
       toTop();
     };
+    // Another copy of the app stored progress (DESIGN 21): a run that ends goes home, and the address bar with it.
+    const stored = (e: StorageEvent): void => {
+      const before = $run;
+      app.shell.storageChanged(e.key);
+      if (before && !$run) showTab($shell.tab);
+    };
     for (const ev of ["pointerdown", "keydown", "input"]) document.addEventListener(ev, interacted, { passive: true });
     document.addEventListener("visibilitychange", visibility);
     window.addEventListener("hashchange", routed);
+    window.addEventListener("storage", stored);
     document.addEventListener("keydown", keydown);
     const unwatch = watchViewport();
     return () => {
@@ -115,6 +122,7 @@
       for (const ev of ["pointerdown", "keydown", "input"]) document.removeEventListener(ev, interacted);
       document.removeEventListener("visibilitychange", visibility);
       window.removeEventListener("hashchange", routed);
+      window.removeEventListener("storage", stored);
     };
   });
 </script>

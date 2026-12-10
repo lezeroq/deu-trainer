@@ -60,9 +60,11 @@ export function createDebug(
   run: Pick<RunInternal, "startOne">,
 ): DebugApi {
   const { catalog, S, state, hub } = c;
-  // app.js renders after setLevel and again only without a run: the run's screen stays as it is
+  // app.js renders after setLevel and again only without a run: the run's screen stays as it is (what changed is
+  // written all the same)
   const drawn = (): void => {
     if (!state.run) hub.changed();
+    else c.flush();
   };
   return {
     state: c.S,
@@ -88,6 +90,7 @@ export function createDebug(
     byId: (id) => catalog.word(id) ?? null,
     shiftDays(n) {
       shift.shift(n);
+      c.wake();
       c.hub.changed();
     },
     // `back` (ms) moves the last check into the past
