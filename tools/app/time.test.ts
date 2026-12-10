@@ -73,34 +73,33 @@ test("hiding the page saves the time not saved yet and starts a new gap; with no
   assert.equal(h.S.days[TODAY]!.ms, 10 * SEC);
 });
 
-test("back in the foreground the service worker is asked each time; the counted check at most once an hour of real time (visibilitychange, checkForUpdate)", async () => {
+test("back in the foreground the service worker is asked at most once an hour of real time (DESIGN 10.6, checkForUpdate)", async () => {
   assert.equal(UPDATE_EVERY, 3_600_000);
   const h = await harness();
   const da1 = h.app.debug!;
   h.updates.registered = true;
-  h.app.shell.visibility(true); // the first listener asks; the counted check: not an hour since the app was made
-  assert.deepEqual(h.updates.calls, ["update"]);
+  h.app.shell.visibility(true); // not an hour since the app was made: not asked
+  assert.deepEqual(h.updates.calls, []);
   assert.equal(da1.updateChecks(), 0);
   h.clock.real = NOON + UPDATE_EVERY - 1;
   h.app.shell.visibility(true);
-  assert.deepEqual(h.updates.calls, ["update", "update"]);
+  assert.deepEqual(h.updates.calls, []);
   assert.equal(da1.updateChecks(), 0);
-  h.clock.real = NOON + UPDATE_EVERY; // an hour: the counted check asks too
+  h.clock.real = NOON + UPDATE_EVERY; // an hour: asked once
   h.app.shell.visibility(true);
-  assert.deepEqual(h.updates.calls, ["update", "update", "update", "update"]);
+  assert.deepEqual(h.updates.calls, ["update"]);
   assert.equal(da1.updateChecks(), 1);
-  h.app.shell.visibility(true); // at once after: only the first listener
-  assert.equal(h.updates.calls.length, 5);
+  h.app.shell.visibility(true); // at once after: not again
+  assert.deepEqual(h.updates.calls, ["update"]);
   assert.equal(da1.updateChecks(), 1);
   da1.shiftDays(3); // the shifted clock moving days changes nothing
   h.app.shell.visibility(true);
-  assert.equal(h.updates.calls.length, 6);
+  assert.deepEqual(h.updates.calls, ["update"]);
   assert.equal(da1.updateChecks(), 1);
   assert.equal(da1.updateChecks(UPDATE_EVERY), 1); // moves the last check an hour back
   h.app.shell.visibility(true);
-  assert.deepEqual(h.updates.calls.slice(6), ["update", "update"]);
+  assert.deepEqual(h.updates.calls, ["update", "update"]);
   assert.equal(da1.updateChecks(), 2);
-  assert.ok(h.updates.calls.every((c) => c === "update"));
 
   // no service worker registered: no call, no count
   const none = await harness();

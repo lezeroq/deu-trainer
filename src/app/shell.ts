@@ -226,12 +226,11 @@ export function createShell(c: Ctx, time: TimeTracker, updateCheck: UpdateCheck,
     speak(text) {
       c.deps.speech.speak(text);
     },
-    // app.js's two visibilitychange listeners in their order: hidden, time tracking saves and starts a new gap;
-    // visible, the service worker is asked each time, and the server for its version (DESIGN 19), then the counted
-    // check, then the views are drawn again unless a run is open.
+    // Hidden, time tracking saves and starts a new gap; visible, the server is asked for its version each time
+    // (DESIGN 19), the service worker at most once an hour (the counted check, 10.6), then the views are drawn again
+    // unless a run is open.
     visibility(visible) {
       if (!visible) return time.hidden();
-      if (c.deps.updates.registered()) c.deps.updates.update();
       void versions.ask();
       updateCheck.check();
       if (state.run) return;
