@@ -1445,3 +1445,45 @@ make the code do what this document already says. These change or settle behavio
 - **The build** fails when a built-in set does not pass the app's check. Adjective endings drop the stem's final
   `e` (`müde` → `müder`, not `müdeer`).
 
+
+### 21.1 As built
+
+Batch 1 (data, storage and sets). What 21 does not settle:
+
+- **Saving.** A command marks the parts it changed (`c.save`); they are written once, at the change signal that
+  ends it (`hub.changed()`), or by `c.flush()` where a command draws nothing (time tracking, the `?debug` helpers
+  during a run). So an answer and the next exercise write `learn` once. Closing a run and the done screen's Sets
+  button write nothing of their own. The page going to the background writes only the time not saved yet; the days
+  are written with time added, at most every 10 seconds, and an interaction that adds no time writes nothing.
+- **A save that fails.** The toast `save.fail` shows once per visit for the saves of commands. An import or a reset
+  whose save fails says so each time, in place of "Прогресс загружен" or "Прогресс сброшен", since it answers the
+  learner's own action.
+- **Waking due words** is no longer done by the change signal: the commands that show home or the statistics wake
+  them and save that (a route, the page shown again, a run closed, the first-start window answered, a change from
+  another copy, the `?debug` day shift). A toast's end or a set loaded later wakes nothing.
+- **Another copy.** The `storage` event's key names the part read again (`store.reload`; `null`, a cleared storage,
+  reads all four). The toast `sync.elsewhere` shows only when a run was open; without one the screen just shows the
+  stored parts. Any such change drops the undo on offer, since it would put back an older state. A choice of sets
+  stored there ends the first-start window here, and built-in sets it switched on load.
+- **First start.** The default sets are off while the window is open through the catalog (`welcome`), never in
+  `S.settings`. Closing the window stores them off; switching on stores them on, as before.
+- **Stored settings** go through the backup's checks (`SETTING_CHECKS` in `src/data/backup.ts`, one entry per key
+  of `Settings`) when they are read: a value that fails is its default, or left out when it has none, and the next
+  save writes that. `lang` must be a language id itself: the backup check no longer reads `["ru"]` as "ru", so such
+  a backup is refused. Every store gets its own copy of `sets`.
+- **Stored parts.** Inside `learn`, a `tick` that is no count is 0 and a `last` that is no text is null; an entry of
+  `progress`, `days` or a drill topic that is no object is left out.
+- **Unreadable added sets.** A record that is not an added set's (id, file, source, both stamps) is left out and
+  counts as a failed read; the readable ones load. Adding a set from a file or a link still works in that visit;
+  only the preset block is not offered.
+- **IndexedDB.** A connection is dropped on its `close` event and on `versionchange` (closed then); a call that
+  cannot start a transaction drops it and opens a new one, once.
+- **Delete during Resync.** Only the Delete of the set being resynced is disabled (`actions.syncing`); a delete
+  question already open stays, and its answers do nothing until the Resync ends.
+- **Size and broken reads.** A link's `Content-Length` above 5 MB gives the file's message, `setErr.tooBig`. A body
+  that breaks off gives `sets.fetchFail` with the browser's error. A backup file that cannot be read gives
+  `set.import.bad` (`settings.importFile`).
+- **Marks and drill keys.** A mark is text without brackets that is not blank. A drill key that is a whole progress
+  key passes the backup check, so `kurs:x|du|er` is valid (the word `x|du`, the slot `er`).
+- **The catalog owns its list** (`setList`, `putAdded`, `remove`, each rebuilding). An import whose second set fails
+  to store keeps the first one listed with its words.
