@@ -541,7 +541,8 @@ export function answer(
 
 // One answered exercise of a word: the counters every answer moves. An answer ends a put-off (DESIGN 17).
 function count(st: Learn, id: string, e: WordState, { now = 0 }: Pick<EngineCtx, "now">): Outcome {
-  const out: Outcome = { isNew: e.n === 0, entered: false, completed: null, dropped: false };
+  // a word marked "I know this" before its first answer was counted new on the day of the mark (21)
+  const out: Outcome = { isNew: e.n === 0 && !hasMemory(e), entered: false, completed: null, dropped: false };
   st.tick += 1;
   st.last = id;
   e.n += 1;
@@ -657,15 +658,18 @@ export function randomAnswer(
 
 /* ---------------- "I know this" and other word actions ---------------- */
 
-// "I know this" (exercise screens and the word card): the word is learned at once, without an answer, with the
-// memory state first("easy") and its rest (DESIGN 14.3). No exercise is counted (tick, n, w unchanged).
+// "I know this" (exercise screens and the word card): the word is learned at once, without an answer, and rests
+// (DESIGN 14.3). A word without a memory state gets first("easy"); one with it keeps it, graded as an "easy" right
+// review for the days since `lr`, and a resting word's day never comes sooner (21). No exercise is counted (tick, n,
+// w unchanged).
 // A young word of the queue (introduced, steps 0–2, never learned) marked as known gives its place to the next
 // new word in learning order at once, at step 0 and due now, when new words are left and the queue has room by
 // the rule of next() (DESIGN 6.2). `ctx.order` is needed for that; without it no word replaces.
 // `ctx.rng` spreads the rest (fuzz) and `ctx.target` sets it, as for any rest. A mark ends a put-off and clears the
 // last answers `wr` (DESIGN 17).
-// Returns { prev, counted, added }: the previous entry (null if the word was new) for undoWord(), whether it
-// counts as a newly learned word in the statistics (not if it was already learned), and the id of the word
+// Returns { prev, counted, isNew, added }: the previous entry (null if the word was new) for undoWord(), whether it
+// counts as a newly learned word in the statistics (not if it was already learned), whether it counts as a new word
+// started (never answered and no memory state: its first answer later is not new, 21), and the id of the word
 // introduced in its place (or null).
 export function markLearned(
   st: Learn,
@@ -673,15 +677,17 @@ export function markLearned(
   today: string,
   track: Track = "word",
   ctx: (Partial<Pick<EngineCtx, "order" | "rng" | "target">> & { now: number }) | null = null,
-): { prev: WordState | null; counted: boolean; added: string | null } {
+): { prev: WordState | null; counted: boolean; isNew: boolean; added: string | null } {
   const old = st.progress[id];
   const prev = old ? { ...old } : null;
   const e = old || fresh(st.tick);
   Object.assign(e, { s: reviewOf(track), p: 0, f: 0, clean: true });
   delete e.sn;
   delete e.wr;
-  remember(e, FS.first("easy"), today);
+  if (hasMemory(e)) remember(e, FS.review(memOf(e), Math.max(0, daysBetween(e.lr, today)), "easy"), today);
+  else remember(e, FS.first("easy"), today);
   rest(e, today, ctx);
+  if (prev?.due && e.due! < prev.due) Object.assign(e, { due: prev.due, iv: daysBetween(today, prev.due) });
   st.progress[id] = e;
   let added: string | null = null;
   if (ctx?.order && !!prev && isActive(prev, ctx.now) && prev.s <= 2 && prev.iv === 0) {
@@ -691,7 +697,7 @@ export function markLearned(
       added = next;
     }
   }
-  return { prev, counted: !isLearned(prev), added };
+  return { prev, counted: !isLearned(prev), isNew: !prev || (prev.n === 0 && !hasMemory(prev)), added };
 }
 
 // Put off for an hour (DESIGN 17): the word is out of the queue until `now` + SNOOZE_MS, and its last answers (`wr`)

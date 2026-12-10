@@ -438,7 +438,7 @@ test("'I know this' learns a new word at once: first('easy') and its rest, no ex
   assert.deepEqual([e.s, e.p, e.f, e.clean, e.iv, e.due], [5, 0, 0, true, 3, E.addDays(TODAY, 3)]);
   assert.deepEqual([e.st, e.df, e.lr], [FSRS.W[3], 1, TODAY]);
   assert.deepEqual([e.n, e.w, st.tick, st.last], [0, 0, 77, "b"], "no exercise is counted");
-  assert.deepEqual(res, { prev: null, counted: true, added: null });
+  assert.deepEqual(res, { prev: null, counted: true, isNew: true, added: null });
   assert.equal(E.wordStatus(e), "learned");
   assert.ok(E.isResting(e, E.addDays(TODAY, 2)) && !E.isResting(e, E.addDays(TODAY, 3)), "back in 3 days");
   assert.equal((E.next(st, ctx(["a", "b"])) as Picked).id, "b", "it left the queue");
@@ -470,7 +470,62 @@ test("'I know this' on a word in learning keeps its totals; on a learned word it
     progress: { a: word(5, { iv: 2, due: E.addDays(TODAY, 1), ...memory(ago(1)) }) },
   };
   assert.equal(E.markLearned(resting, "a", TODAY).counted, false);
-  assert.equal(resting.progress.a.due, E.addDays(TODAY, 3));
+  assert.ok(resting.progress.a.due! > E.addDays(TODAY, 1), "it rests longer than before the mark");
+});
+
+test("'I know this' on a word with a memory state: an easy right review, never a shorter rest (14.3, 21)", () => {
+  // a mastered word: its memory grows from where it was, it stays mastered and comes back later than it would have
+  const mem = { ...memory(ago(89)), st: 222.5, df: 3 };
+  const st: Learn = {
+    tick: 5,
+    last: null,
+    progress: { a: word(5, { iv: 89, due: E.addDays(TODAY, 60), n: 12, ...mem, lr: ago(29) }) },
+  };
+  const res = E.markLearned(st, "a", TODAY);
+  const e = st.progress.a!;
+  const easy = FSRS.review({ S: 222.5, D: 3 }, 29, "easy");
+  assert.deepEqual([e.st, e.df, e.lr], [r4(easy.S), r4(easy.D), TODAY]);
+  assert.ok(e.st! > 222.5);
+  assert.equal(e.iv, FSRS.interval(r4(easy.S), E.TARGET, E.MAX_IV));
+  assert.equal(E.wordStatus(e), "mastered");
+  assert.ok(e.due! > E.addDays(TODAY, 60));
+  assert.deepEqual([res.counted, res.isNew, e.n], [false, false, 12]);
+  // marked on the day of its last review (t = 0, the rest spread shorter by the fuzz): its day stays where it was
+  for (let i = 1; i < 30; i++) {
+    const s2: Learn = {
+      tick: 0,
+      last: null,
+      progress: { a: word(5, { iv: 20, due: E.addDays(TODAY, 20), ...memory(TODAY) }) },
+    };
+    s2.progress.a!.st = 50;
+    E.markLearned(s2, "a", TODAY, "word", { rng: E.seeded(i), now: 0 });
+    assert.ok(s2.progress.a!.due! >= E.addDays(TODAY, 20), `seed ${i}`);
+    assert.equal(s2.progress.a!.iv, E.daysBetween(TODAY, s2.progress.a!.due!));
+  }
+  // a word that dropped out of its review stage keeps its memory too, and counts as learned again
+  const dropped: Learn = { tick: 0, last: null, progress: { a: word(4, { n: 9, w: 3, ...memory(ago(10)) }) } };
+  const before = dropped.progress.a!.st!;
+  assert.deepEqual(E.markLearned(dropped, "a", TODAY).counted, true);
+  assert.equal(dropped.progress.a!.st, r4(FSRS.review({ S: before, D: memory(ago(10)).df! }, 10, "easy").S));
+});
+
+test("a word marked before its first answer is new on the day of the mark, not on its first review (21)", () => {
+  // never answered, introduced or not: new now; the first answer later is not new
+  for (const prior of [undefined, word(0, { at: 3 })]) {
+    const st: Learn = { tick: 4, last: null, progress: prior ? { a: prior } : {} };
+    assert.equal(E.markLearned(st, "a", TODAY).isNew, true);
+    const later = E.addDays(TODAY, 3);
+    E.wake(st, later, ["a"], null, 0);
+    const out = E.answer(st, "a", "5", true, ctx(["a"], { today: later }));
+    assert.deepEqual([out.isNew, out.completed], [false, "later"]);
+  }
+  // answered before, or marked before: not new
+  const answered: Learn = { tick: 4, last: null, progress: { a: word(2, { n: 3 }) } };
+  assert.equal(E.markLearned(answered, "a", TODAY).isNew, false);
+  assert.equal(E.markLearned(answered, "a", TODAY).isNew, false, "marked again");
+  // a new word's first answer is new as before
+  const fresh: Learn = { tick: 0, last: null, progress: {} };
+  assert.equal(E.answer(fresh, "a", "0", true, ctx(["a"])).isNew, true);
 });
 
 test("undo of 'I know this' restores the previous state exactly, or makes the word new again", () => {

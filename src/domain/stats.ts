@@ -46,10 +46,12 @@ export function countAnswer(days: Days, day: string, correct: boolean, res: Coun
   return d;
 }
 
-// "I know this": a learned word without an exercise (n = +1), or its undo (n = -1).
-export function countMarked(days: Days, day: string, n: number): DayStats {
+// "I know this": a learned word without an exercise (n = +1), or its undo (n = -1); `isNew` a word never answered
+// before, which also counts as a new word started on that day (DESIGN 21).
+export function countMarked(days: Days, day: string, n: number, isNew = false): DayStats {
   const d = dayOf(days, day);
   d.learned = Math.max(0, d.learned + n);
+  if (isNew) d.new = Math.max(0, d.new + n);
   return d;
 }
 

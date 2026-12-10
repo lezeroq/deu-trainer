@@ -338,5 +338,5 @@ test("the run's day line: the day's exercises and words learned (runTop)", async
   // the done screen shows it too
   const k = await harness();
   toDone(k);
-  assert.deepEqual(run(k)!.day, day({ learned: 1 }));
+  assert.deepEqual(run(k)!.day, day({ learned: 1, new: 1 }), "a word never answered also counts as new (DESIGN 21)");
 });
