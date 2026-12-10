@@ -46,6 +46,19 @@ export function serviceWorkerUpdates(): SwUpdates {
       reg?.update().catch(() => {});
     },
     waiting: () => !!reg?.waiting,
+    installed() {
+      const w = reg?.installing;
+      if (!w) return Promise.resolve(false);
+      return new Promise((resolve) => {
+        const seen = (): void => {
+          if (w.state === "installing") return;
+          w.removeEventListener("statechange", seen);
+          resolve(w.state !== "redundant");
+        };
+        w.addEventListener("statechange", seen);
+        seen();
+      });
+    },
     apply() {
       const w = reg?.waiting;
       if (w) w.postMessage("skipWaiting");

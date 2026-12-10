@@ -5,7 +5,7 @@
 // Usage: node --import ./tools/ts-register.mjs --test tools/app/version.test.ts   (or `make test`)
 import assert from "node:assert/strict";
 import test from "node:test";
-import { versionOf } from "../../src/app/shell.ts";
+import { INSTALL_WAIT_MS, versionOf } from "../../src/app/shell.ts";
 import { harness, OWN_VERSION, settle, versionJs } from "./harness.ts";
 import type { H } from "./harness.ts";
 
@@ -164,6 +164,56 @@ test("the banner's button: the waiting service worker, else the full update, ref
   assert.equal(view(down).checking, true);
   await down.app.shell.applyUpdate(); // a second tap while the page reloads does nothing
   assert.deepEqual(down.updates.calls, ["reachable", "reachable", "reinstall"]);
+});
+
+test("the banner tapped while the new service worker installs: it waits for it, then the normal update; the full update only when none installs in time", async () => {
+  const deferred = () => {
+    let done!: (ok: boolean) => void;
+    const p = new Promise<boolean>((resolve) => (done = resolve));
+    return { p, done };
+  };
+  // installed within the wait: the waiting worker takes over, no full update
+  const ok = await harness({ server: versionJs(NEW) });
+  await settle();
+  const install = deferred();
+  ok.updates.installing = install.p;
+  const tap = ok.app.shell.applyUpdate();
+  await settle();
+  assert.deepEqual(ok.updates.calls, []);
+  assert.equal(view(ok).checking, true); // the About button is disabled while it waits
+  ok.timers.advance(INSTALL_WAIT_MS - 1);
+  install.done(true);
+  await tap;
+  assert.deepEqual(ok.updates.calls, ["apply"]);
+  assert.equal(view(ok).checking, true); // the page reloads
+
+  // the About button takes the same way
+  const about = await harness();
+  await settle();
+  about.updates.server.text = versionJs(NEW);
+  about.updates.installing = Promise.resolve(true);
+  await about.app.shell.checkUpdate();
+  assert.deepEqual(about.updates.calls, ["apply"]);
+
+  // the worker fails to install: the full update at once
+  const failed = await harness({ server: versionJs(NEW) });
+  await settle();
+  failed.updates.installing = Promise.resolve(false);
+  await failed.app.shell.applyUpdate();
+  assert.deepEqual(failed.updates.calls, ["reachable", "reinstall"]);
+
+  // it never ends: the full update after INSTALL_WAIT_MS
+  const stuck = await harness({ server: versionJs(NEW) });
+  await settle();
+  stuck.updates.installing = deferred().p;
+  const late = stuck.app.shell.applyUpdate();
+  await settle();
+  stuck.timers.advance(INSTALL_WAIT_MS - 1);
+  await settle();
+  assert.deepEqual(stuck.updates.calls, []);
+  stuck.timers.advance(1);
+  await late;
+  assert.deepEqual(stuck.updates.calls, ["reachable", "reinstall"]);
 });
 
 test("the About button is disabled while its check runs: a second tap and the banner do nothing", async () => {
