@@ -307,10 +307,11 @@ def fail(message: str) -> NoReturn:
     raise SystemExit(message)
 
 
-def check_sets(files: list[Path], what: str) -> None:
-    """Runs the app's own set check (CHECK_SETS) on set files. A file that fails the check is a warning, not an
-    error; a check that cannot run or crashes (any exit but 0 and CHECK_SETS_REJECTED) fails the build, so the
-    check is never skipped without notice."""
+def check_sets(files: list[Path], what: str, rejected_fails: bool = False) -> None:
+    """Runs the app's own set check (CHECK_SETS) on set files. A file that fails the check is a warning, or fails
+    the build with `rejected_fails` (the built-in sets: the app could not start with them); a check that cannot run
+    or crashes (any exit but 0 and CHECK_SETS_REJECTED) fails the build, so the check is never skipped without
+    notice."""
     if not files:
         return
     node = shutil.which("node")
@@ -332,6 +333,8 @@ def check_sets(files: list[Path], what: str) -> None:
         print(line if res.returncode == 0 else f"WARN {what}: {line}")
     if card_only:
         print(f"{what}: {card_only} verbs have examples that are shown on the card only")
+    if res.returncode == CHECK_SETS_REJECTED and rejected_fails:
+        fail(f"{what}: rejected by the app's set check")
 
 
 def copy_own_sets() -> list[Path]:
@@ -406,7 +409,7 @@ def main() -> None:
     copy_app()
     built = build_data()
     build_sw()
-    check_sets(built, "built-in set")
+    check_sets(built, "built-in set", rejected_fails=True)
     check_sets(copy_own_sets(), "own set (sets/)")
     print(f"built {DIST}")
 

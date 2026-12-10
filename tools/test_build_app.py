@@ -129,7 +129,8 @@ class OwnSets(unittest.TestCase):
 
 
 class SetCheck(unittest.TestCase):
-    """build_app.check_sets: a set file that fails the check is a warning; a check that crashes fails the build."""
+    """build_app.check_sets: a set file that fails the check is a warning (a built-in set fails the build); a check
+    that crashes fails the build."""
 
     def setUp(self) -> None:
         tmp = tempfile.TemporaryDirectory()
@@ -146,12 +147,12 @@ class SetCheck(unittest.TestCase):
 
         self.addCleanup(restore)
 
-    def run_check(self, files: list[Path]) -> tuple[str, SystemExit | None]:
+    def run_check(self, files: list[Path], rejected_fails: bool = False) -> tuple[str, SystemExit | None]:
         out = io.StringIO()
         exit_: SystemExit | None = None
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
             try:
-                build_app.check_sets(files, "test set")
+                build_app.check_sets(files, "test set", rejected_fails)
             except SystemExit as e:
                 exit_ = e
         return out.getvalue(), exit_
@@ -178,6 +179,16 @@ class SetCheck(unittest.TestCase):
         self.assertIn("WARN test set: " + str(bad) + ": REJECTED", out)
         self.assertIn("missing.json: cannot be read", out)
         self.assertTrue(self.dist.exists(), "the build is kept")
+
+    def test_a_rejected_built_in_file_fails_the_build(self) -> None:
+        bad = self.tmp / "bad.json"
+        bad.write_text('{ "format": 1, "id": "k", "words": [] }')
+        out, exit_ = self.run_check([bad], rejected_fails=True)
+        self.assertIsNotNone(exit_, f"a rejected built-in set fails the build:\n{out}")
+        assert exit_
+        self.assertEqual(exit_.code, "test set: rejected by the app's set check")
+        self.assertIn(str(bad) + ": REJECTED", out, "the reason is shown")
+        self.assertFalse(self.dist.exists(), "a failed build leaves no output behind")
 
     def assert_crash(self, source: str, text: str) -> None:
         self.checker(source)
@@ -419,6 +430,17 @@ class BuildAndSetCheck(unittest.TestCase):
             self.assertIsNone(exit_, log)
             self.assertRegex(log, r"WARN own set \(sets/\): \S*own\.json: REJECTED")
             self.assertTrue((out / "sw.js").is_file() and (out / "sets" / "own.json").is_file())
+
+    def test_a_rejected_built_in_set_fails_the_build(self) -> None:
+        # a check that rejects every file: the built-in sets are checked first, and their rejection ends the build
+        rejecting = "for (const f of process.argv.slice(2)) console.log(`${f}: REJECTED`);\nprocess.exitCode = 2;\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            out, log, exit_ = self.build(Path(tmp), "{}", rejecting)
+            self.assertIsNotNone(exit_, log)
+            assert exit_
+            self.assertEqual(exit_.code, "built-in set: rejected by the app's set check")
+            self.assertRegex(log, r"a1-core\.json: REJECTED")
+            self.assertFalse(out.exists(), "no output folder is left behind")
 
     def test_a_crash_of_the_set_check_fails_the_build(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
