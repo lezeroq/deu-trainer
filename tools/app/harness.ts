@@ -60,7 +60,10 @@ export interface H {
   // app.js's startOne: one exercise of one word, "try" (the debug button's one-off run) unless told; ui has no such
   // command (app.run is a Run), so the tests open an exercise at a level through the run's internal startOne
   startOne: RunInternal["startOne"];
-  value<T>(s: Readable<T>): T; // a store's value now
+  // A store's value now; it throws when the store did not push it: a command changed it without the change signal.
+  value<T>(s: Readable<T>): T;
+  // The test changed the state behind the app's back (h.S, the clock): what the stores show now is taken as pushed.
+  sync(): void;
 }
 
 export const NOON = new Date(`${TODAY}T12:00:00`).getTime(); // TODAY 12:00 local
@@ -228,6 +231,23 @@ export async function harness(o: HarnessOptions = {}): Promise<H> {
   });
   await app.boot(o.hash ?? "");
 
+  // Every store of the app, subscribed once from the start as ui is: `value` checks that the value a store pushed
+  // last is what it computes now, so a command that changes what a screen shows without the change signal
+  // (hub.changed()) fails the test that reads that screen.
+  const pushed = new Map<Readable<unknown>, string>();
+  const stores: Readable<unknown>[] = [
+    app.shell.state,
+    app.run.state,
+    app.home.state,
+    app.home.drills,
+    app.words.state,
+    app.peek.state,
+    app.stats.state,
+    app.settings.state,
+    app.sets.state,
+  ];
+  for (const s of stores) s.subscribe((v) => pushed.set(s, snap(v)));
+
   return {
     app,
     S: store.S,
@@ -261,9 +281,30 @@ export async function harness(o: HarnessOptions = {}): Promise<H> {
     value<T>(s: Readable<T>): T {
       let v!: T;
       s.subscribe((x) => (v = x))();
+      const last = pushed.get(s);
+      const now = snap(v);
+      if (last !== undefined && last !== now) {
+        let i = 0;
+        while (last[i] === now[i]) i++;
+        const at = (t: string): string => t.slice(Math.max(0, i - 60), i + 60);
+        throw new Error(`a view changed without the change signal:\n  shown: …${at(last)}…\n  now:   …${at(now)}…`);
+      }
       return v;
     },
+    sync() {
+      for (const s of stores) pushed.set(s, snap(current(s)));
+    },
   };
+}
+
+// A view as text, to compare what a store pushed with what it computes now: sets and maps as their entries.
+const snap = (v: unknown): string =>
+  JSON.stringify(v, (_, x: unknown) => (x instanceof Set ? [...x] : x instanceof Map ? [...x] : x)) ?? "undefined";
+// A store's value now, without the check.
+function current<T>(s: Readable<T>): T {
+  let v!: T;
+  s.subscribe((x) => (v = x))();
+  return v;
 }
 
 // Lets the promises that are ready run (a load the timer started, a fetch answered at once).
