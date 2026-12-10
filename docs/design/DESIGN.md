@@ -627,7 +627,7 @@ Every word of an example sentence can be tapped: on the card, in the exercises a
 
 ### 11.5 As built
 
-- **Stored shape.** There is no new field. `s` goes up to 7. At step 7, `p` counts right answers; for other words it holds the 5/5a bits.
+- **Stored shape.** There is no new field. `s` goes up to 7. At step 7, `p` counts right answers; for other words it holds the 5/5a bits. (Since 21.1, batch 3: one right answer completes step 7 and `p` is 0 on this path.)
   - The backup check accepts `s` 0..7 and `p` 0..3 for every word. Which path a word follows is in its set, which may not be present.
   - A state read on another path (a set gained or lost `conj`, or a verb's forms changed) is fitted. A step beyond the path's last step becomes its last step. A step the path does not have (5 or 6 for a regular verb) becomes the one before it. A count the path does not have is cleared or cut to what it needs.
 - **Engine.**
@@ -967,6 +967,7 @@ A typed sentence (or a typed blank) is compared word by word with the right one:
 - **Domain (`src/domain/`).**
   - `engine.ts`: the `sentence` track. `SENTENCE_NEED` is 1 and `SENTENCE_REVIEW` is `sw`. `fit` brings a stored
     state from another path onto it: a step above 5 becomes 5 with `p` and `f` cleared, and `p` above 1 is cut to 1.
+    (Since 21.1, batch 3: no `SENTENCE_NEED`; one right answer completes step 5, and `fit` clears `p`.)
   - `exercises.ts`:
     - `isSentence`, `checkSentence` (returns `{ ok, typos }`), `sentenceWords`, `sentenceParts` (each word with the
       punctuation around it) and `sentenceEnd` (only `. ! ? …`, so `„Ja“.` ends in `.`).

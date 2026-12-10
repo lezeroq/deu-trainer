@@ -80,7 +80,6 @@ export const SNOOZE_AFTER = 3; // wrong answers of the card's last SNOOZE_WINDOW
 export const SNOOZE_WINDOW = 7; // the card's last judged answers that `wr` keeps (DESIGN 17)
 
 export const FORMS_DROP = 3; // mistakes (over the sittings of a step, or at step 7) that move a forms word down
-export const FORMS_NEED = 1; // right answers at step 7 that make a forms word learned (owner, 2026-12-02)
 export const FORMS_REVIEW = 7; // the last step of a forms word: form in a sentence, reviews
 
 // The exercise of each step of a verb with forms before its last one (DESIGN 11.2): card, choice of the
@@ -91,7 +90,6 @@ const FORMS_EX: Record<number, ExerciseId> = { 0: "0", 1: "1", 2: "2", 3: "3", 4
 const PAST_EX: Record<number, ExerciseId> = { 0: "0", 1: "pc", 2: "pp", 3: "pt", 4: "pf", 5: "fc", 6: "ft" };
 const formsDrop = (s: number): number => ([5, 6, FORMS_REVIEW].includes(s) ? FORMS_DROP : DROP_AFTER);
 
-export const SENTENCE_NEED = 1; // right answers at step 5 that complete a sentence's review stage (DESIGN 15.2)
 export const SENTENCE_REVIEW: ExerciseId = "sw"; // a sentence's exercise at step 5: learning, reviews and RANDOM
 // The exercise of each step of a sentence card before its last one (DESIGN 15.2): card, choice of the
 // translation, word order, blanks, first-letter hints.
@@ -108,9 +106,8 @@ const SENTENCE_EX: readonly ExerciseId[] = ["0", "sc", "so", "sg", "sh"];
 //   past          a past card (DESIGN 16) with irregular Präteritum persons: steps 0–7, the sittings and drops of
 //                 "forms", its own exercises on steps 1–4
 //   pastRegular   a past card whose every Präteritum person is regular: steps 0–4, then 7
-// A forms word keeps the stored shape of a "word": `s` goes up to 7, and at step 7 `p` counts right answers
-// instead of holding the bits of exercises 5 and 5a; a past card's state is a forms word's. A sentence does the same
-// at step 5: `p` is 0 or 1.
+// A forms word keeps the stored shape of a "word": `s` goes up to 7, and `p` is 0, since one right answer completes
+// step 7 (no bits of exercises 5 and 5a); a past card's state is a forms word's. A sentence does the same at step 5.
 export const TRACKS: Record<Track, TrackDef> = {
   word: {
     steps: [0, 1, 2, 3, 4, 5],
@@ -194,21 +191,16 @@ export function levelOf(track: Track, s: number): { label: string; bucket: numbe
   return { label, bucket };
 }
 
-// Right answers at step 7 a forms word needs: one, to be learned and in every review (DESIGN 11.2).
-export const formsNeed: (e?: WordState) => number = () => FORMS_NEED;
-
 // A stored state read on another path (a set gained or lost `conj`, a verb's forms changed, a word became a
 // sentence card): a step beyond the path's last step is its last step, a step the path does not have is the one
-// before it (either way with its mistakes cleared), and review bits or counts that mean nothing there are cleared or
-// cut to what the path needs.
+// before it (either way with its mistakes cleared), and review bits that mean nothing there are cleared: `p` holds the
+// 5/5a bits of a word's review stage only (a forms word and a sentence card complete theirs with one right answer).
 // Changes `e`.
 export function fit(e: WordState, track: Track = "word"): WordState {
   const T = TRACKS[track] || TRACKS.word;
   if (e.s > T.review) Object.assign(e, { s: T.review, p: 0, f: 0 });
   if (!T.steps.includes(e.s)) Object.assign(e, { s: Math.max(...T.steps.filter((x) => x < e.s)), f: 0 });
-  if (track === "word" && e.p > (BIT_GAP | BIT_RECALL)) e.p = 0;
-  if (isFormsTrack(track) && e.p > FORMS_NEED) e.p = FORMS_NEED;
-  if (track === "sentence" && e.p > SENTENCE_NEED) e.p = SENTENCE_NEED;
+  if (track !== "word" || e.p > (BIT_GAP | BIT_RECALL)) e.p = 0;
   return e;
 }
 
@@ -491,23 +483,15 @@ export function answer(
       e.f = 0;
       e.at = st.tick + randInt(rng, ...GAP_OK);
       if (e.s === T.review) {
-        if (!isFormsTrack(tr)) e.p = 0; // a forms word keeps the right answers it had at step 7 (DESIGN 11.2)
+        e.p = 0;
         e.clean = true;
         out.entered = true;
       }
     } else {
-      const forms = isFormsTrack(tr),
-        sentence = tr === "sentence";
-      if (forms) e.p = Math.min(FORMS_NEED, e.p + 1);
-      else if (sentence) e.p = Math.min(SENTENCE_NEED, e.p + 1);
-      else e.p |= ex === "5a" ? BIT_RECALL : BIT_GAP;
-      const done = forms
-        ? e.p >= formsNeed(e)
-        : sentence
-          ? e.p >= SENTENCE_NEED
-          : e.iv >= 1
-            ? e.p !== 0
-            : e.p === (BIT_GAP | BIT_RECALL);
+      // one right answer completes the last step of a forms word or a sentence card (DESIGN 11.2, 15.2); a word
+      // needs 5 and 5a the first time, either of them in a review
+      if (tr === "word") e.p |= ex === "5a" ? BIT_RECALL : BIT_GAP;
+      const done = tr !== "word" || (e.iv >= 1 ? e.p !== 0 : e.p === (BIT_GAP | BIT_RECALL));
       if (done) {
         out.completed = e.iv === 0 && !hasMemory(e) ? "first" : "later";
         if (!hasMemory(e)) learnFirst(e, today);
@@ -528,7 +512,7 @@ export function answer(
     e.at = st.tick + randInt(rng, ...GAP_BAD);
     if (e.f >= T.drop(e.s)) {
       if (e.s === T.review) {
-        if (!isFormsTrack(tr)) e.p = 0; // forms: the right answers of step 7 are kept
+        e.p = 0;
         e.iv = 0;
       }
       e.s = stepDown(tr, e.s);

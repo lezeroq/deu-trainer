@@ -556,10 +556,10 @@ test("forms sitting: the irregular persons once; all right passes the step, mist
   // three mistakes at step 5: back to step 4
   for (let i = 0; i < 3; i++) r = E.answerSlot(st, "v1", false, FCTX());
   assert.deepEqual([r.dropped, e().s], [true, 4]);
-  // passing step 6 enters step 7 with the right answers kept and a clean slate
+  // passing step 6 enters step 7 with a clean slate (`p` means nothing on the path: cleared)
   const st2 = { tick: 0, last: null, progress: { v1: word(6, { p: 4, clean: false }) } };
   r = E.endSitting(st2, "v1", true, FCTX());
-  assert.deepEqual([r.entered, st2.progress.v1.s, st2.progress.v1.p, st2.progress.v1.clean], [true, 7, 1, true]);
+  assert.deepEqual([r.entered, st2.progress.v1.s, st2.progress.v1.p, st2.progress.v1.clean], [true, 7, 0, true]);
   // answer() on a sitting step is a sitting of one question
   const st3 = { tick: 0, last: null, progress: { v1: word(6) } };
   r = E.answer(st3, "v1", "ft", true, FCTX());
@@ -567,7 +567,6 @@ test("forms sitting: the irregular persons once; all right passes the step, mist
 });
 
 test("forms step 7: one right answer makes the word learned; wrong ones before it; three send it to step 6", () => {
-  assert.equal(E.FORMS_NEED, 1);
   const st = { tick: 0, last: null, progress: { v1: word(7) } };
   const e = () => st.progress.v1;
   E.answer(st, "v1", "fs", false, FCTX());
@@ -623,7 +622,6 @@ test("forms word reviews: one sentence; right grows the rest, a mistake is one w
   st.progress.v1 = word(7, { iv: 6, st: 16.13, df: 2.1, lr });
   for (let i = 0; i < 3; i++) r = E.answer(st, "v1", "fs", false, FCTX());
   assert.deepEqual([r.dropped, st.progress.v1.s, st.progress.v1.iv, st.progress.v1.st], [true, 6, 0, r4(wrong.S)]);
-  assert.equal(E.formsNeed(st.progress.v1), E.FORMS_NEED);
 });
 
 test("forms word: RANDOM asks a form in a sentence; a mistake sends it back to step 7; 'I know this' rests it there", () => {
@@ -677,7 +675,7 @@ test("tracks: forms words in the six level buckets of the queue summary; a state
   assert.deepEqual([x.s, x.p], [5, 0], "a verb whose set lost its forms: the review stage, its count cleared");
   const y = word(5, { p: 3 });
   E.fit(y, "forms");
-  assert.deepEqual([y.s, y.p], [5, 1], "a count above FORMS_NEED is brought down");
+  assert.deepEqual([y.s, y.p], [5, 0], "`p` means nothing on the forms path: cleared");
 });
 
 test("verbs at their sentence count in the queue limit like every other word (DESIGN 6.3)", () => {
@@ -986,7 +984,7 @@ test("past card: RANDOM and reviews ask a sentence; 'I know this' rests it at st
   // a word's review stage with both bits, read on a past path: its count cut to one right answer
   const a = word(5, { p: 3 });
   E.fit(a, "past");
-  assert.deepEqual([a.s, a.p], [5, 1]);
+  assert.deepEqual([a.s, a.p], [5, 0]);
   const b = word(5, { p: 3, f: 1 });
   E.fit(b, "pastRegular");
   assert.deepEqual([b.s, b.f], [4, 0], "a step the path has not: the one before");

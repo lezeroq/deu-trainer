@@ -151,9 +151,9 @@ make format     # black, isort, eslint --fix, prettier
   the one rule for it (the catalog, `tools/simulate.mjs` and the tests; no copies): "forms" (a verb with irregular
   persons to drill, `forms.drillSlots`: a vowel-change verb (`forms.vowelChange`) only du, or du and er),
   "formsRegular" (none: steps 0–4 and 7) or "word"; a word without `conj`
-  follows exactly the rules of DESIGN 6. A forms word keeps the stored shape: `s` goes up to 7 and `p` counts the
-  right answers of step 7. The e2e test reaches every step with `da1.setLevel(id, step, p)` and repeats a
-  sitting with `da1.again(id)`.
+  follows exactly the rules of DESIGN 6. A forms word keeps the stored shape: `s` goes up to 7 and `p` is 0 (one
+  right answer completes step 7; `p` holds only a word's 5/5a bits). The e2e test reaches every step with
+  `da1.setLevel(id, step, p)` and repeats a sitting with `da1.again(id)`.
 - Past cards (DESIGN 16): `pos: "past"` alone makes a past card (never a set id, a group or a word id), and `isPast`
   is asked before anything else. `track(id)` is "past" (irregular Präteritum slots, `forms.pretIrregularSlots`:
   steps 0–7, exercises `0`, `pc`, `pp`, `pt`, `pf`, `fc`, `ft`, `fs`) or "pastRegular" (steps 0–4 and 7). The
