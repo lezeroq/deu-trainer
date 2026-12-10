@@ -47,6 +47,9 @@ export interface Sentence {
   idx: number;
   ru: string | null;
 }
+// The key of a sentence's open translation in the hints (`state.hints`, a view's `hints`): the word's id and the
+// sentence's index. The run, the word card and ui's sentences all build it here.
+export const hintKey = (id: string, idx: number): string => `${id}:${idx}`;
 
 // Words by state (countWords).
 export interface Counts {

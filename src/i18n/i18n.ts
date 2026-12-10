@@ -35,6 +35,9 @@ export const getLang = (): Lang => lang;
 // table's own keys, not what every object inherits ("toString", "__proto__").
 export const hasKey = (key: string): key is Key => Object.hasOwn(STR.ru, key);
 
+// The key of a drill topic's name (DESIGN 12): "drill.<topic id>", a key of the strings for every topic of TOPICS.
+export const drillKey = (id: string): string => `drill.${id}`;
+
 const fill = (s: string, vars?: Vars): string =>
   vars ? s.replace(/\{(\w+)\}/g, (m: string, k: string) => (k in vars ? String(vars[k]) : m)) : s;
 

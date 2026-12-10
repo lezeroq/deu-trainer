@@ -9,7 +9,7 @@ import * as D from "../../src/domain/drills.ts";
 import * as E from "../../src/domain/engine.ts";
 import * as X from "../../src/domain/exercises.ts";
 import type { Article, DrillRecord, Drills, Lang, Word, WordState } from "../../src/domain/types.ts";
-import { LANGS, STR } from "../../src/i18n/i18n.ts";
+import { drillKey, hasKey, LANGS, STR } from "../../src/i18n/i18n.ts";
 import type { Key } from "../../src/i18n/i18n.ts";
 import { formsSet, TODAY, word } from "../test-helpers.ts";
 
@@ -36,7 +36,8 @@ test("drills: every topic of the registry has an id, items, an exercise and a na
     assert.equal(typeof tp.items, "function");
     assert.equal(typeof tp.exercise, "function");
     for (const lang of Object.keys(LANGS) as Lang[])
-      assert.equal(typeof STR[lang][("drill." + tp.id) as Key], "string", `${lang} ${tp.id}`);
+      assert.equal(typeof STR[lang][drillKey(tp.id) as Key], "string", `${lang} ${tp.id}`);
+    assert.ok(hasKey(drillKey(tp.id)));
     assert.equal(D.topicById(tp.id), tp);
   }
   assert.deepEqual(

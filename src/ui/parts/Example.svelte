@@ -10,6 +10,7 @@
   // `row`: a sentence of the word's card (viewWordCard): the sentence, its speak button (with a voice) and its bulb in
   // one row, the translation under it.
   import type { Snippet } from "svelte";
+  import { hintKey } from "../../app/catalog.ts";
   import type { Sentence } from "../../app/catalog.ts";
   import type { At } from "../../app/peek.ts";
   import * as X from "../../domain/exercises.ts";
@@ -38,7 +39,7 @@
   // the sentence's parts with its marks, and its tokens by part (the sentence is a value of the view, never changed)
   const parts = $derived(X.parseSentence(sentence.text));
   const tokens = $derived(F.sentenceTokens(sentence.text));
-  const key = $derived(`${wordId}:${sentence.idx}`);
+  const key = $derived(hintKey(wordId, sentence.idx));
   // the verb's bulb: on or not, used up or not, and its name
   const bulb = $derived(formsBulb(!!sentence.ru, hints.has(key), !!forms?.inf));
   // the number of the mark of part `part`
