@@ -29,8 +29,9 @@ def source(groups: list[dict[str, Any]], words: list[dict[str, Any]], **top: Any
     return {"format": 1, "id": "test", "title": {"ru": "Тест", "en": "Test"}, **top, "groups": groups, "words": words}
 
 
-def built(data: dict[str, Any], examples: dict[str, list] | None = None) -> dict[str, Any]:
-    """build() over a lessons folder with words.json = `data` and examples/<id>.json = `examples`."""
+def build_in(data: dict[str, Any], examples: dict[str, list] | None = None) -> tuple[dict[str, Any], list[str]]:
+    """build() over a lessons folder with words.json = `data` and examples/<id>.json = `examples`: the set and the
+    problems."""
     with tempfile.TemporaryDirectory() as tmp:
         folder = Path(tmp)
         (folder / "examples").mkdir()
@@ -38,6 +39,12 @@ def built(data: dict[str, Any], examples: dict[str, list] | None = None) -> dict
         for wid, ex in (examples or {}).items():
             (folder / "examples" / f"{wid}.json").write_text(json.dumps(ex, ensure_ascii=False), encoding="utf-8")
         result, _, problems = build(folder)
+    return result, problems
+
+
+def built(data: dict[str, Any], examples: dict[str, list] | None = None) -> dict[str, Any]:
+    """build_in() of a source without problems: the set."""
+    result, problems = build_in(data, examples)
     if problems:
         raise AssertionError(problems)
     return result
@@ -93,6 +100,27 @@ class Mix(unittest.TestCase):
         words = [word("x0", "x"), word("x1", "x"), word("x2", "x"), word("z0", "z"), word("y0", "y")]
         _, mixed = mix_groups(groups, words)
         self.assertEqual(ids(mixed), ["x0", "z0", "y0", "x1", "x2"])
+
+
+class MixNeedsOrderAndGroup(unittest.TestCase):
+    """`order` of a group and `group` of a word are optional in the set format; mixing needs them."""
+
+    def test_a_group_without_order_is_a_problem(self) -> None:
+        groups = [group("a", 1), {"id": "b", "title": {"ru": "b", "en": "b"}}, group("c", 3)]
+        _, problems = build_in(source(groups, WORDS, mix=True))
+        self.assertEqual(len(problems), 1, problems)
+        self.assertRegex(problems[0], r"words\.json: mix needs an order for every group: b$")
+
+    def test_a_word_without_group_is_a_problem(self) -> None:
+        words = [*WORDS, {"id": "x0", "w": "x0", "ru": "слово"}]
+        _, problems = build_in(source(GROUPS, words, mix=True))
+        self.assertEqual(len(problems), 1, problems)
+        self.assertRegex(problems[0], r"words\.json: mix needs a group for every word: x0$")
+
+    def test_without_mix_neither_is_needed(self) -> None:
+        groups = [{"id": "a", "title": {"ru": "a", "en": "a"}}]
+        words = [{"id": "x0", "w": "x0", "ru": "слово"}]
+        self.assertEqual(ids(built(source(groups, words))["words"]), ["x0"])
 
 
 class PastAfterVerb(unittest.TestCase):
