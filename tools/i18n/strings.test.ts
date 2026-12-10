@@ -1,5 +1,6 @@
-// The interface strings (src/i18n/): every language has the keys, placeholders and plural forms of Russian, every
-// problem code of the set check has a text, the fallbacks of t, and the numbers, days and durations as shown.
+// The interface strings (src/i18n/): every language has the keys, placeholders and plural forms of Russian, every key
+// is used, every problem code of the set check has a text, the fallbacks of t, and the numbers, days and durations
+// as shown.
 // Usage: node --import ./tools/ts-register.mjs --test tools/i18n/strings.test.ts   (or `make test`)
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -90,6 +91,26 @@ test("every interface language has the keys and placeholders of Russian, and plu
   assert.equal(tn("days", 1), "1 day");
   assert.equal(t("done.set.on", { title: "A2" }), "Turn on “A2”");
   setLang("ru");
+});
+
+// The keys of a family whose key is built from a value (`tab.${tab}`, `level.${name}`, `pos.${pos}`,
+// `setErr.${code}`, `drill.${id}` …): src/ names its prefix only, so they count as used.
+const BUILT = ["tab.", "level.", "words.", "pos.", "theme.", "setErr.", "drill."];
+
+test("every key is used: named in src/ outside src/i18n/, or of a family built from a value", () => {
+  const code: string[] = [];
+  const walk = (dir: URL): void => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true }))
+      if (e.isDirectory()) walk(new URL(e.name + "/", dir));
+      else if (/\.(ts|svelte)$/.test(e.name)) code.push(fs.readFileSync(new URL(e.name, dir), "utf8"));
+  };
+  for (const d of ["app/", "data/", "domain/", "platform/", "ui/"]) walk(new URL("../../src/" + d, import.meta.url));
+  code.push(fs.readFileSync(new URL("../../src/i18n/i18n.ts", import.meta.url), "utf8"));
+  const all = code.join("\n");
+  const unused = Object.keys(STR.ru).filter(
+    (k) => !BUILT.some((p) => k.startsWith(p)) && !['"', "'", "`"].some((q) => all.includes(q + k + q)),
+  );
+  assert.deepEqual(unused, []);
 });
 
 test("the interface languages are the domain's LANG_IDS, in picker order", () => {
