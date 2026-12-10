@@ -1,10 +1,15 @@
 // The change signal and its views (src/app/observable.ts, Decision 2 of the phase-4 plan): a view computes only
-// while it has subscribers, at once and after each change, and is a Svelte store.
+// while it has subscribers, at once and after each change, and is a Svelte store; the harness checks that every
+// command ends with the signal.
 // Usage: node --import ./tools/ts-register.mjs --test tools/app/observable.test.ts   (or `make test`)
 import assert from "node:assert/strict";
 import test from "node:test";
 import { get } from "svelte/store";
 import { createHub } from "../../src/app/observable.ts";
+import { word } from "../test-helpers.ts";
+import { harness } from "./harness.ts";
+
+const WOHNUNG = "kurs-herbst:wohnung";
 
 test("a view gives its value at once and after each change, only while subscribed", () => {
   const hub = createHub(() => {});
@@ -102,4 +107,20 @@ test("a subscribe whose compute throws leaves no subscription behind", () => {
   hub.changed();
   assert.equal(computed, 1);
   assert.deepEqual(seen, []);
+});
+
+test("the harness holds every command to the change signal: a screen changed without it fails the test that reads it", async () => {
+  const h = await harness();
+  h.app.shell.route("#words");
+  h.app.words.open(WOHNUNG);
+  assert.equal(h.value(h.app.words.state).card!.relearn, false);
+  // what a command that forgot hub.changed() leaves: the state changed, the screen as it was
+  h.S.learn.progress[WOHNUNG] = word(2);
+  assert.throws(() => h.value(h.app.words.state), /a view changed without the change signal/);
+  // with the signal (any command), or taken as it is, it reads
+  h.sync();
+  assert.equal(h.value(h.app.words.state).card!.relearn, true);
+  h.S.learn.progress[WOHNUNG] = word(3);
+  h.app.words.close();
+  assert.equal(h.value(h.app.words.state).card, null);
 });

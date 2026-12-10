@@ -292,6 +292,7 @@ test("the dots: none for a new word, all for a learned one, else the level's buc
   const dots = (id: string, e: WordState | undefined): unknown => {
     if (e) h.S.learn.progress[id] = e;
     else delete h.S.learn.progress[id];
+    h.sync(); // set behind the app's back
     const row = view(h).rows.find((r) => r.word.id === id)!.dots;
     h.app.words.open(id);
     assert.deepEqual(card(h).dots, row); // the card shows the row's dots

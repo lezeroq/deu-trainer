@@ -187,6 +187,7 @@ test("the last card put off ends the run for now; its undo brings it back; after
   assert.equal(view(h)!.done, true);
   h.app.run.close();
   h.clock.shifted += E.SNOOZE_MS;
+  h.sync(); // the hour passes without a command: home shows it at the next one
   assert.equal(h.value(h.app.home.state).queue.active, 1);
   h.app.run.start("learn");
   assert.equal(ex(h).id, WOHNUNG);

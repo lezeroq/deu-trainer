@@ -144,6 +144,7 @@ test("done: the queue, RANDOM when anything is learned, the relearn note, the fi
   assert.deepEqual(v.more, { id: "verben-test", title: formsSet().title, n: 12 });
   // a word of that set with progress is not new
   h.S.learn.progress["verben-test:sein"] = learned();
+  h.sync(); // set behind the app's back
   assert.equal(done(h).more!.n, 11);
   // the run's view has no done screen while an exercise is on
   h.app.run.close();
