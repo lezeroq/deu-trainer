@@ -2,7 +2,8 @@
 // the regular pattern and what differs from it (the table of forms), the slot of an example sentence, the
 // options of the forms choice, which sentence step 7 shows, and the lookup of a word tapped in an example.
 // Pure: no DOM, no storage; randomness comes from the `rng` passed in.
-import { norm, parseSentence, same, withArticle } from "./exercises.ts";
+import type { Track } from "./engine.ts";
+import { isSentence, norm, parseSentence, same, withArticle } from "./exercises.ts";
 import type { SentencePart, Verdict, WordShape } from "./exercises.ts";
 import type { Aux, Conj, PastWrong, Rng, Slot, VowelChange } from "./types.ts";
 
@@ -321,6 +322,16 @@ export function vowelChange(word: VerbShape | null | undefined): VowelChange | n
 // person. [] for a regular verb (it skips those levels). A past card's are its irregular Präteritum slots (16.2).
 export const drillSlots = (word: VerbShape | null | undefined): Slot[] =>
   isPast(word) ? pretIrregularSlots(word) : (vowelChange(word)?.drill ?? irregularSlots(word));
+
+// The path a word follows in the engine (engine TRACKS), from the word alone: a past card (DESIGN 16) is "past" when
+// some of its Präteritum persons are irregular (they get the sittings), else "pastRegular"; a sentence card (15)
+// "sentence"; a word with `conj` (11.2) "forms" when it has persons to drill, else "formsRegular"; any other word
+// "word". The app (catalog.trackOf), the simulator and the tests all ask this.
+export function trackOfWord(w: VerbShape | null | undefined): Track {
+  if (isPast(w)) return drillSlots(w).length ? "past" : "pastRegular";
+  if (w && isSentence(w)) return "sentence";
+  return !isFormsWord(w) ? "word" : drillSlots(w).length ? "forms" : "formsRegular";
+}
 
 /* ---------------- past cards (DESIGN 16) ---------------- */
 

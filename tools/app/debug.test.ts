@@ -10,7 +10,6 @@ import type { WordsView } from "../../src/app/words.ts";
 import * as E from "../../src/domain/engine.ts";
 import type { Track } from "../../src/domain/engine.ts";
 import * as F from "../../src/domain/forms.ts";
-import type { Word } from "../../src/domain/types.ts";
 import { TODAY, word } from "../test-helpers.ts";
 import { harness, NOON } from "./harness.ts";
 import type { H } from "./harness.ts";
@@ -40,7 +39,6 @@ const same = (h: H, fn: () => unknown): void => {
   assert.equal(look(), before);
 };
 // The path a word follows in the engine (DESIGN 11.2).
-const trackOf = (w: Word): Track => (!F.isFormsWord(w) ? "word" : w.irr.length ? "forms" : "formsRegular");
 
 test("da1 gives what the old helpers give (debugApi)", async () => {
   const h = await harness({ storage: BOTH });
@@ -119,7 +117,7 @@ test("restAll rests every enabled word until tomorrow with a first memory; the n
   assert.deepEqual(Object.keys(h.S.learn.progress), order);
   const tracks = new Set<Track>();
   for (const id of order) {
-    const track = trackOf(da1.byId(id)!);
+    const track = F.trackOfWord(da1.byId(id));
     tracks.add(track);
     const e = { ...E.fresh(0), s: E.reviewOf(track), iv: 1, due: E.addDays(today, 1), n: 7, t: NOON + DAY };
     assert.deepEqual(h.S.learn.progress[id], E.learnFirst(e, today), id);
