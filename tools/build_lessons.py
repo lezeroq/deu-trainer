@@ -13,7 +13,8 @@ to the set file. Every group gets the smallest `order` of the groups, so the app
 10.5), and the words are written in an even spread: the i-th of a group's n words (0-based, in file order) gets the
 key (i + 0.5) / n, and the words are sorted by (key, the group's own order, position in words.json). A past card
 that lands before its verb (`of`) then moves to right after it. Without `mix`, or with `false`, the words keep the
-order of words.json and the groups their own orders.
+order of words.json and the groups their own orders. With `mix`, a group without `order` or a word without `group`
+(both optional in the set format) is a problem that stops the build.
 
 The output is formatted with the repository's Prettier when it is installed (so `make check` stays green) and then
 checked with the app's own set check (tools/check_sets.mjs, through the .ts hook as the Makefile runs it) when
@@ -113,8 +114,17 @@ def build(lessons: Path = LESSONS) -> tuple[dict, list[str], list[str]]:
         problems.append(f"{shown(lessons / 'words.json')}: mix must be true or false")
     result = {k: v for k, v in data.items() if k not in SOURCE_KEYS}
     if mix is True:
-        groups, words = mix_groups(data["groups"], words)
-        result["groups"] = groups
+        # both are optional in the set format, but mixing reads them
+        source = shown(lessons / "words.json")
+        no_order = [str(g.get("id")) for g in data.get("groups", []) if "order" not in g]
+        no_group = [str(w.get("id")) for w in data["words"] if "group" not in w]
+        if no_order:
+            problems.append(f"{source}: mix needs an order for every group: {', '.join(no_order)}")
+        if no_group:
+            problems.append(f"{source}: mix needs a group for every word: {', '.join(no_group)}")
+        if not no_order and not no_group:
+            groups, words = mix_groups(data.get("groups", []), words)
+            result["groups"] = groups
     return {**result, "words": words}, missing, problems
 
 
