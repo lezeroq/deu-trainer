@@ -121,7 +121,12 @@ const CONTROL = /[\u0000-\u001f\u007f]/;
 
 const isObj = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === "object" && !Array.isArray(v);
 const isText = (v: unknown): v is string => typeof v === "string" && v.trim() !== "";
-const marksOk = (s: string): boolean => s.split("[[").length === s.split("]]").length;
+// Every mark of a sentence holds a word ("[[Tag]]": text that is not blank, without brackets), and no "[[" or "]]"
+// is left outside the marks: "[[]]", "[[ ]]", a stray "[[" or "]]" and marks in the wrong order fail.
+const marksOk = (s: string): boolean => {
+  const rest = s.replace(/\[\[([^[\]]*)\]\]/g, (_, w: string) => (w.trim() ? "" : "[["));
+  return !rest.includes("[[") && !rest.includes("]]");
+};
 const oneSpace = (s: string): string => s.trim().replace(/\s+/g, " ");
 
 // The identity of a word in the app and in the stored progress: "<set id>:<word id>".
