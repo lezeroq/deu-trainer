@@ -3798,18 +3798,19 @@ async function nextIsSensible(p, what) {
 const storageOf = (p) => p.evaluate(() => ({ ...localStorage }));
 
 // Progress in the current shape (with a word of a set that is not there, and a group switched off) loads as
-// it is and opening the app does not rewrite it.
+// it is and opening the app does not rewrite it, except learn: home wakes the due words and saves that (DESIGN 21.1).
 {
   const fixture = JSON.parse(fs.readFileSync(new URL("fixtures/progress-v2.json", import.meta.url)));
   const p = await freshProfile("stored progress", fixture.localStorage, { welcome: "keep" });
   check(!(await p.$("#modal .welcome")), "a device with progress: no first-start window");
   const stored = await storageOf(p);
   check(
-    Object.entries(fixture.localStorage).every(([k, v]) => stored[k] === v),
+    Object.entries(fixture.localStorage).every(([k, v]) => k === "da1:v2:learn" || stored[k] === v),
     "stored progress: opening the app does not rewrite it",
   );
-  // learn is compared as stored: the home screen wakes due words in memory (DESIGN 6.2)
+  // learn as the app holds it: the home screen woke the due words (DESIGN 6.2) and saved that
   const state = await p.evaluate(() => JSON.parse(JSON.stringify(window.da1.state)));
+  check(stored["da1:v2:learn"] === JSON.stringify(state.learn), "stored progress: the woken words are saved");
   check(
     JSON.stringify(state.days) === JSON.stringify(fixture.exported.days) &&
       JSON.stringify(state.settings) === JSON.stringify(fixture.exported.settings),
@@ -3849,8 +3850,8 @@ const storageOf = (p) => p.evaluate(() => ({ ...localStorage }));
   await p.close();
 }
 
-// The app goes to the background while the first-start window is open (it saves the progress then): the window
-// is still there at the next start, and A1 stays off until it is answered (DESIGN 10.6).
+// The app goes to the background while the first-start window is open (nothing changed, so nothing is written,
+// DESIGN 21): the window is still there at the next start, and A1 stays off until it is answered (DESIGN 10.6).
 {
   const p = await freshProfile("first start, hidden", {}, { welcome: "keep" });
   check(!!(await p.$("#modal .welcome")), "fresh device, hidden: the first-start window");
@@ -3860,8 +3861,8 @@ const storageOf = (p) => p.evaluate(() => ({ ...localStorage }));
   });
   const stored = await storageOf(p);
   check(
-    stored["da1:v2:learn"] !== undefined && stored["da1:v2:settings"] === undefined,
-    "fresh device, hidden: the progress was saved, the settings not",
+    stored["da1:v2:learn"] === undefined && stored["da1:v2:settings"] === undefined,
+    "fresh device, hidden: nothing changed, nothing was written (the settings not either)",
   );
   await p.reload({ waitUntil: "networkidle0" });
   await p.waitForSelector(".kpis");
