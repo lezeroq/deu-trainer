@@ -122,6 +122,21 @@ Before the vowel rule, the vowel-change verbs needed a median of 21 to 23 (p90 2
 learned once after 9 to 11 days. New words pause for up to 350 to 400 exercises. The targets of DESIGN 9 still
 hold: ordinary words need 7.8 exercises, no word repeats within 5, and the queue stays within 10 to 40 words.
 
+### Batch 2 of the review fixes (2026-12-11)
+
+"Уже знаю" on a word with a memory state is now an easy right review, and a word marked before its first answer
+is new on the day of the mark (DESIGN 21). The simulator never marks a word, so its numbers on the default set are
+the same as above, run for run: 150 a day, every word learned once after 75, 82 and 83 days, 21.6, 20.8 and 22.3
+reviews a day after day 180; 450 a day, 24, 23 and 23 days, 133.3 to 135.2 reviews a day in month 1; with
+`--forget 0.7` 70, 72 and 70 days and 24 days. The other targets of DESIGN 9 hold as before (7.7 to 7.8 exercises
+to the first rest, a queue of median 28 to 29 and at most 36 to 40).
+
+The simulator now takes each word's path from the app's rule (`forms.trackOfWord`). Before, it played the lessons
+set's 9 past cards and 22 sentence cards as plain words. With `--set-file sets/artsiom-a1-lessons.json`, 150 a day,
+seeds 1 to 3, every lessons word is learned once after 16, 15 and 16 days (16 in each run before); ordinary words
+still need 7.7 to 7.8 exercises, the queue stays within 10 to 37 words, and no word repeats within 5 exercises with a
+queue of 6 or more. The table of the 53 verbs above is older than the past and sentence cards and was not run again.
+
 ## The rewrite's tooling
 
 ### `.ts` tests run through a module hook

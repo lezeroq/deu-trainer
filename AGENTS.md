@@ -82,7 +82,7 @@ The lead reviews every result before it goes live and sends it back to the same 
 | `tools/i18n/strings.test.ts`                            | Tests of the interface strings: keys, placeholders, plural forms, fallbacks, formats                             |
 | `tools/platform/clock.test.ts`                          | Test of the `?debug` clock: real time without it, the stored shift with it, failing storage                      |
 | `tools/platform/indexeddb.test.ts`                      | Test of the IndexedDB store over a stand-in: one connection, opened again when it closes                         |
-| `tools/app/*.test.ts`, `tools/app/harness.ts`           | Tests of the app layer over `harness.ts`: a booted app over stand-ins for data and every port                    |
+| `tools/app/*.test.ts`, `tools/app/harness.ts`           | Tests of the app layer over `harness.ts`: a booted app over stand-ins, every store checked                       |
 | `tools/ui/*.test.ts`                                    | Tests of ui's modules without the DOM: texts, keys, swipe, debounce, layout; the radius, text and gap tokens     |
 | `tools/ts-hooks.mjs`, `tools/ts-register.mjs`           | The `.ts` hook every Node script of `tools/` runs with (the Makefile's `NODE`; IMPLEMENTATION.md)                |
 | `tools/lint_guards.test.ts`                             | Tests that the ESLint rules for `src/` reject what they must                                                     |
@@ -147,7 +147,8 @@ make format     # black, isort, eslint --fix, prettier
 - Everything shown from a set file is shown as text: Svelte escapes `{…}`, and ESLint refuses `{@html}`,
   `innerHTML`, `outerHTML` and `insertAdjacentHTML` (`tools/lint_guards.test.ts`).
 - Verbs with forms (DESIGN 11): `conj` alone makes a word a forms word (never `pos`, a set id or a group). The
-  engine is told the path of each word through `track(id)` in its context: "forms" (a verb with irregular
+  engine is told the path of each word through `track(id)` in its context, which asks `forms.trackOfWord(word)`,
+  the one rule for it (the catalog, `tools/simulate.mjs` and the tests; no copies): "forms" (a verb with irregular
   persons to drill, `forms.drillSlots`: a vowel-change verb (`forms.vowelChange`) only du, or du and er),
   "formsRegular" (none: steps 0–4 and 7) or "word"; a word without `conj`
   follows exactly the rules of DESIGN 6. A forms word keeps the stored shape: `s` goes up to 7 and `p` counts the
@@ -170,9 +171,9 @@ make format     # black, isort, eslint --fix, prettier
   kept in memory only (`lastBlanks`). Typed answers go through `exercises.checkSentence`: a pass with typos is
   right, and the sheet marks those words. The e2e test reaches every step with `da1.setLevel(id, step)`.
 - Drills (DESIGN 12): a topic is one entry of `TOPICS` in `src/domain/drills.ts` (`id`, `items(words, progress)`,
-  `exercise(item)`) plus its name `drill.<id>` in `src/i18n/`; no other code names a topic id. Topics: `articles`
-  (learned nouns with an article, exercise `art`) and `forms` (every slot of a learned verb with `conj`, and every
-  Präteritum slot of a learned past card, `ft`). The drill run (mode `"drill"` in `src/app/run.ts`) builds
+  `exercise(item)`) plus its name `drill.<id>` (`drillKey(id)`) in `src/i18n/`; no other code names a topic id.
+  Topics: `articles` (learned nouns with an article, exercise `art`) and `forms` (every slot of a learned verb with
+  `conj`, and every Präteritum slot of a learned past card, `ft`). The drill run (mode `"drill"` in `src/app/run.ts`) builds
   whatever exercise `exercise(item)` names with `buildExercise(id, ex, item)`, and its answers go through
   `finish()` / `sitAnswer()` to `drillAnswer()`: the item's record (`drills`, a fourth stored part, optional in the
   backup) and the day's statistics, never `learn` (no tick, no `n`/`w`, no queue).
@@ -185,9 +186,11 @@ make format     # black, isort, eslint --fix, prettier
   A new exercise opens its sentence's translation in `build` (`src/app/run.ts`), for every mode.
 - The article (DESIGN 20): levels 3, 4 and 5a always ask it (`exercises.asksArticle`, no setting).
   `settings.forgiveArticle` (optional) makes a right word with a wrong article right (`finishWithArticle` in
-  `src/app/run.ts`) with the warning note `fb.article` on the sheet; the article exercise `art` never forgives. The old
-  setting `articles` is the one exception to "no backward compatibility" below: `checkBackup` still accepts it (true
-  or false) and the store drops it at the start and on import.
+  `src/app/run.ts`, which adds the picked article to the given word) with the warning note `fb.article` on the
+  sheet; the article exercise `art` and the drills never forgive. On 5a `der`, `die` or `das` typed in front of the
+  word is the pick (`exercises.splitArticle`, DESIGN 21). The old setting `articles` is the one exception to "no
+  backward compatibility" below: `checkBackup` still accepts it (true or false) and the store drops it at the start
+  and on import.
 - Levels (DESIGN 5): the learner only ever sees levels 0–5 with letters for optional ones (5a, a verb's 1a and
   4a), counted in six buckets. Show a word's level only through `engine.levelOf(track, s)`; never print the
   internal step `s` or a counter (right sentences, mistakes) on a learner's screen.
@@ -217,7 +220,12 @@ make format     # black, isort, eslint --fix, prettier
 - Saving (DESIGN 21): a command marks the parts it changed with `c.save(...)`; they are written once, when it ends
   (`hub.changed()`, or `c.flush()` for a command that draws nothing). A write that fails shows "save.fail" once per
   visit. Views only read: waking due words (`c.wake()`) belongs to the commands that show home or the statistics.
-  A `storage` event from another copy of the app goes to `shell.storageChanged`, which takes the stored parts.
+  A `storage` event from another copy of the app goes to `shell.storageChanged`, which takes the stored parts. The
+  app tests' harness fails a test that reads a screen a command changed without `hub.changed()`; a test that changes
+  the state itself calls `h.sync()`.
+- The undo of a mark (DESIGN 17, 21) acts only while its toast shows and never on the word on the screen
+  (`marks.undoOffered`). A command that starts a run, stores or deletes a set, resets or imports the progress calls
+  `marks.dropUndo(c)`. An async command checks its conditions again after each `await` (the screen, the run).
 - The catalog owns its list of sets: change it only through `setList`, `putAdded` and `remove`, which rebuild.
 - Phone first: check `make e2e` screenshots (390×844, light and dark) after visual changes, with long words
   such as "Sehenswürdigkeit", "Auf Wiederhören", "siebenundzwanzigst".
