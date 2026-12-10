@@ -46,7 +46,7 @@ The lead reviews every result before it goes live and sends it back to the same 
 | `src/platform/fetch.ts`                                 | The browser's `fetch` as data's `Fetch`                                                                          |
 | `src/platform/clock.ts`                                 | The clock, shiftable by days with `?debug`; the shift stored under `da1:debug:shift` through `KeyValue`          |
 | `src/platform/timers.ts`, `src/platform/speech.ts`      | `setTimeout` as the app's `Timers`; the German voice of speech synthesis as its `Speech`                         |
-| `src/platform/updates.ts`                               | The service worker as the app's `Updates`: registration, the waiting version, the update check, the reload       |
+| `src/platform/updates.ts`                               | The service worker as the app's `Updates`: registration, a waiting or installing worker, the check, the reload   |
 | `src/i18n/ru.ts`, `src/i18n/en.ts`                      | Every interface string, Russian and English; English has exactly Russian's keys (the type `Strings`)             |
 | `src/i18n/i18n.ts`                                      | The interface languages (`LANGS`), `t`/`tn` with the keys as a type, number, day and duration formats            |
 | `src/app/app.ts`, `context.ts`, `ports.ts`              | `createApp` over data and the ports (clocks, timers, speech, updates, `?debug` shift); the shared state          |
@@ -140,7 +140,8 @@ make format     # black, isort, eslint --fix, prettier
 ## Rules
 
 - The content files may be missing, partial or half-written at any time; the build and the app must keep
-  working (`build_app.py` skips what it cannot read). Never edit them from the app side.
+  working (`build_app.py` skips what it cannot read). Never edit them from the app side. A built-in set that the
+  app's set check rejects fails the build; an own set (`sets/*.json`) is a warning.
 - Word sets are data. No app code may depend on a word's `set` field, on "core"/"extra", on particular set ids or on
   there being two sets; a new built-in set is one entry in `SETS` in `tools/build_app.py` plus its words. A
   word is identified by `<set id>:<word id>`; built-in word ids (`w0001` …) and set ids never change.
@@ -211,7 +212,8 @@ make format     # black, isort, eslint --fix, prettier
 - No texts that explain the interface (legends, how-to hints, notes on what a screen does): the owner does not
   want them. Facts about a word or a set are fine.
 - Interface text lives only in `src/i18n/`, for every language in `LANGS`; the type check holds every language to
-  Russian's keys, and `tools/i18n/strings.test.ts` checks keys, placeholders and plural forms.
+  Russian's keys, and `tools/i18n/strings.test.ts` checks keys, placeholders and plural forms, and that every key is
+  used (a key built from a value, such as `` `tab.${tab}` ``, needs its family's prefix in `BUILT` there).
 - The progress shape (`learn`, `days`, `settings`, `drills`) and the backup (format 2) are checked strictly on
   import (`checkBackup` in `src/data/backup.ts`); a change needs an update of the check and its test. Every setting
   has one entry in `SETTING_CHECKS` (`src/data/backup.ts`, typed by `Settings`): the backup check and the store's
