@@ -22,7 +22,8 @@ export type Source = { kind: "builtin" } | { kind: "link"; host: string } | { ki
 // problems, or the size of a built-in set that is still loading; `groups` by order, then position, each with its
 // words by state and its switch (disabled while the set is off); `problems` those of an added set's file;
 // `actions` a built-in set's file address, or an added set's buttons: Resync (a link or a preset set; else Update
-// from a file), disabled while `busy`, and whether its delete question is open.
+// from a file), disabled while `busy`, Delete, disabled while this set's Resync runs (`syncing`), and whether its
+// delete question is open.
 export interface SetBlock {
   id: string;
   title: Title;
@@ -35,7 +36,9 @@ export interface SetBlock {
     | { kind: "waiting"; count: number };
   groups: { key: string; id: string; title: Title; order: number; counts: Counts; on: boolean; disabled: boolean }[];
   problems: Problem[] | null;
-  actions: { kind: "builtin"; url: string } | { kind: "added"; resync: boolean; busy: boolean; confirmDelete: boolean };
+  actions:
+    | { kind: "builtin"; url: string }
+    | { kind: "added"; resync: boolean; busy: boolean; syncing: boolean; confirmDelete: boolean };
 }
 
 // `presets` the preset sets not on the device, with their link and whether Add can be pressed; `db` IndexedDB is
@@ -71,6 +74,13 @@ export interface SetsScreen {
 
 // The problems of an entry's file: an added set's (null when it loaded); a built-in entry has none (undefined).
 const problemsOf = (e: SetEntry): Problem[] | null | undefined => (e as Partial<AddedEntry>).problems;
+// A set file above the set check's MAX_BYTES (a file's size, a link's Content-Length).
+const TOO_BIG: SetsMessage = {
+  ok: false,
+  code: "sets.bad",
+  problems: [{ code: "tooBig", mb: SE.MAX_BYTES / 1024 / 1024 }],
+  errors: [],
+};
 // The source of an added set's record as stored (app.js reads it with `?.`).
 const sourceOfRecord = (e: AddedEntry): SetSource | undefined => e.rec?.source;
 
@@ -134,6 +144,7 @@ export function createSets(c: Ctx): SetsScreen {
             kind: "added",
             resync: canResync(entry),
             busy: ui.busy,
+            syncing: ui.syncing === entry.id,
             confirmDelete: conf?.kind === "delete" && conf.id === entry.id,
           },
     };
@@ -141,9 +152,11 @@ export function createSets(c: Ctx): SetsScreen {
 
   const view = hub.view((): SetsView => {
     const can = db() && !ui.busy;
+    // none when the added sets could not be read at the start: the preset may be there already (DESIGN 21)
+    const presets = ui.unread ? [] : SE.PRESET_SETS.filter((p) => !catalog.setById(p.id));
     return {
       blocks: catalog.sets.map(block),
-      presets: SE.PRESET_SETS.filter((p) => !catalog.setById(p.id)).map((p) => ({ id: p.id, url: p.url, can })),
+      presets: presets.map((p) => ({ id: p.id, url: p.url, can })),
       db: db(),
       busy: ui.busy,
       link: ui.link,
@@ -177,7 +190,7 @@ export function createSets(c: Ctx): SetsScreen {
 
   async function storeSet(set: SetFile, file: unknown, source: SetSource): Promise<void> {
     // receiveSet refuses a built-in set's id: a set of the same id is an added one
-    const old = catalog.setById(set.id) as AddedEntry | undefined;
+    const old = catalog.addedById(set.id);
     const now = deps.realClock.now();
     const rec: AddedSet = { id: set.id, file, source, added: old?.rec.added ?? now, updated: now };
     try {
@@ -186,9 +199,7 @@ export function createSets(c: Ctx): SetsScreen {
       return message({ ok: false, code: "sets.saveFail", why: errText(e) });
     }
     const diff = SE.diffSets(old?.set ?? null, set);
-    if (old) Object.assign(old, { set, rec, title: set.title, problems: null });
-    else catalog.sets.push({ id: set.id, builtin: false, default: true, title: set.title, set, rec, problems: null });
-    catalog.rebuild();
+    catalog.putAdded(rec, set);
     const named = { id: set.id, title: set.title };
     if (!old) message({ ok: true, code: "sets.added", set: named, words: set.words.length, groups: set.groups.length });
     else if (diff.same) message({ ok: true, code: "sets.same", set: named });
@@ -199,15 +210,18 @@ export function createSets(c: Ctx): SetsScreen {
   // service worker's cache (setFiles.fetchSet).
   async function fetchSet(url: string, expect: string | null): Promise<void> {
     ui.busy = true;
+    ui.syncing = expect;
     ui.msg = null;
     hub.changed();
     try {
       const got = await deps.setFiles.fetchSet(url);
       if (got.kind === "network") return message({ ok: false, code: "sets.fetchFail", url, why: errText(got.error) });
       if (got.kind === "http") return message({ ok: false, code: "sets.fetchFail", url, why: `HTTP ${got.status}` });
+      if (got.kind === "tooBig") return message(TOO_BIG);
       await receiveSet(got.text, { kind: "url", url }, expect);
     } finally {
       ui.busy = false;
+      ui.syncing = null;
       hub.changed();
     }
   }
@@ -219,7 +233,7 @@ export function createSets(c: Ctx): SetsScreen {
     } catch (e) {
       return message({ ok: false, code: "sets.saveFail", why: errText(e) });
     }
-    catalog.sets = catalog.sets.filter((e) => e.id !== id);
+    catalog.remove(id);
     const sets = { ...S.settings.sets };
     delete sets[id];
     S.settings.sets = sets;
@@ -230,11 +244,13 @@ export function createSets(c: Ctx): SetsScreen {
     }
     c.save("settings");
     if (!keep) {
-      for (const k of Object.keys(S.learn.progress)) if (k.startsWith(id + ":")) delete S.learn.progress[k];
-      if (S.learn.last?.startsWith(id + ":")) S.learn.last = null;
-      c.save("learn");
+      const ofSet = (k: string): boolean => k.startsWith(id + ":");
+      for (const k of Object.keys(S.learn.progress)) if (ofSet(k)) delete S.learn.progress[k];
+      if (S.learn.last && ofSet(S.learn.last)) S.learn.last = null;
+      // the set's drill records too (DESIGN 21): an item's key starts with its word's progress key
+      for (const recs of Object.values(S.drills)) for (const k of Object.keys(recs)) if (ofSet(k)) delete recs[k];
+      c.save("learn", "drills");
     }
-    catalog.rebuild();
     message({ ok: true, code: "sets.deleted" });
   }
 
@@ -277,8 +293,7 @@ export function createSets(c: Ctx): SetsScreen {
     async readFile(file, expect) {
       ui.msg = null;
       try {
-        if (file.size > SE.MAX_BYTES)
-          return message({ ok: false, code: "sets.bad", problems: [{ code: "tooBig", mb: 5 }], errors: [] });
+        if (file.size > SE.MAX_BYTES) return message(TOO_BIG);
         await receiveSet(await file.text(), { kind: "file", name: file.name }, expect);
       } catch (e) {
         message({ ok: false, code: "sets.bad", problems: [], errors: [errText(e)] });
@@ -301,7 +316,8 @@ export function createSets(c: Ctx): SetsScreen {
     },
     askDelete(id) {
       const entry = catalog.setById(id);
-      if (!shown() || !entry || entry.builtin) return; // an added set's Delete (Decision 10)
+      // an added set's Delete (Decision 10), disabled while its Resync runs (DESIGN 21)
+      if (!shown() || !entry || entry.builtin || ui.syncing === id) return;
       const same = ui.confirm?.kind === "delete" && ui.confirm.id === id;
       ui.confirm = same ? null : { kind: "delete", id };
       ui.msg = null;
@@ -311,7 +327,7 @@ export function createSets(c: Ctx): SetsScreen {
     // cannot be answered (Decision 10).
     async delete(keep) {
       const conf = ui.confirm;
-      if (!shown() || conf?.kind !== "delete") return;
+      if (!shown() || conf?.kind !== "delete" || ui.syncing === conf.id) return; // not while its Resync runs
       await deleteSet(conf.id, keep);
       hub.changed();
     },

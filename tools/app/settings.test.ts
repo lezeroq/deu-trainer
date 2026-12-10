@@ -333,13 +333,23 @@ test("import: a put that fails stops before the progress is applied (importBacku
   assert.deepEqual(toast(h), { code: "sets.saveFail", why: "The quota has been exceeded." });
   assert.equal(JSON.stringify(h.S), learn, "S as before");
   assert.equal(JSON.stringify([...h.kv]), kv);
-  // as on main, a set stored before the failing one stays stored and listed; the words are not rebuilt
+  // a set stored before the failing one stays stored and listed, with its words (the catalog rebuilds)
   assert.deepEqual([...h.db!.keys()], ["eigene"]);
   assert.deepEqual(
     h.app.debug!.sets().map((s) => s.id),
     ["kurs-herbst", "verben-test", "eigene"],
   );
-  assert.deepEqual(h.app.debug!.order(), order);
+  assert.deepEqual(h.app.debug!.order(), [
+    ...order,
+    ...h.app
+      .debug!.words()
+      .filter((w) => w.set === "eigene")
+      .map((w) => w.id),
+  ]);
+  assert.ok(
+    h.app.debug!.order().some((id) => id.startsWith("eigene:")),
+    "the words of the stored set are there",
+  );
 
   // an error that is no Error is shown as it is
   h.dbErrors.set("dritte", "blocked");
@@ -387,19 +397,54 @@ test("import: a built-in set that fails to load is left for later (importBackup)
   );
 });
 
-test("odd stored values are used as they are (stored parts are cast)", async () => {
+test("odd stored settings are read as their defaults (each setting through its check)", async () => {
   const h = await harness({
     storage: { "da1:v2:settings": '{"sets":{"kurs-herbst":true},"lang":["ru"],"theme":7,"autoplay":"yes"}' },
   });
   assert.equal(h.value(h.app.shell.state).status, "ready");
-  assert.deepEqual(h.value(h.app.shell.state).lang, ["ru"]);
+  assert.equal(h.value(h.app.shell.state).lang, "ru");
   h.app.shell.route("#settings");
-  assert.deepEqual(view(h).lang, ["ru"]);
-  assert.equal(view(h).theme, 7);
-  assert.equal(view(h).autoplay, true);
+  assert.equal(view(h).lang, "ru");
+  assert.equal(view(h).theme, "system");
+  assert.equal(view(h).autoplay, false);
   h.app.shell.route("#learn");
   h.app.run.start("learn");
   assert.ok(h.value(h.app.run.state)?.ex, "a learn run starts");
-  assert.ok(h.spoken.length, '"yes" plays the card');
-  assert.deepEqual(stored(h), { sets: { "kurs-herbst": true }, lang: ["ru"], theme: 7, autoplay: "yes" }, "kept");
+  assert.deepEqual(h.spoken, [], '"yes" is no "on"');
+  h.app.run.close();
+  h.app.shell.route("#settings");
+  h.app.settings.setTheme("dark");
+  assert.deepEqual(stored(h), { lang: "ru", sets: { "kurs-herbst": true }, autoplay: false, theme: "dark" });
+});
+
+test("an import whose progress cannot be written says so instead of loaded; a reset too (DESIGN 21)", async () => {
+  const h = await harness({ db: false });
+  h.app.shell.route("#settings");
+  h.storage.fail = true;
+  await h.app.settings.importBackup(JSON.stringify({ ...backup([]) }));
+  assert.deepEqual(toast(h), { code: "save.fail" });
+  h.timers.advance(TOAST_MS);
+  h.app.settings.askReset();
+  h.app.settings.reset();
+  assert.deepEqual(toast(h), { code: "save.fail" }, "said again: the learner asked for it");
+  h.storage.fail = false;
+  await h.app.settings.importBackup(JSON.stringify({ ...backup([]) }));
+  assert.deepEqual(toast(h), { code: "set.import.ok" });
+});
+
+test("a backup file that breaks off while it is read is no backup; nothing changes (importFile)", async () => {
+  const h = await harness();
+  h.app.shell.route("#settings");
+  const before = snapshot(h);
+  await h.app.settings.importFile({
+    name: "b.json",
+    size: 10,
+    text: () => Promise.reject(new Error("NotReadableError")),
+  });
+  assert.deepEqual(toast(h), { code: "set.import.bad" });
+  assert.equal(snapshot(h), before);
+  const text = JSON.stringify(backup([]));
+  await h.app.settings.importFile({ name: "b.json", size: text.length, text: () => Promise.resolve(text) });
+  assert.deepEqual(toast(h), { code: "set.import.ok" });
+  assert.deepEqual(h.S.learn, backup([]).learn);
 });

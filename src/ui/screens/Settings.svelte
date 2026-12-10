@@ -39,7 +39,7 @@
     const file = field.files?.[0];
     if (!file) return;
     field.value = "";
-    await app.settings.importBackup(await file.text());
+    await app.settings.importFile(file);
     const code = $shell.toast?.code;
     if (code === "set.import.ok" || code === "set.import.sets" || code === "set.import.noDb") {
       dropFocus();

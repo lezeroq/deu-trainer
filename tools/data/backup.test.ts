@@ -6,13 +6,13 @@ process.env.TZ = "Europe/Berlin"; // as the domain's tests (tools/domain/), with
 
 import assert from "node:assert/strict";
 import test from "node:test";
-import { checkBackup, readBackup } from "../../src/data/backup.ts";
-import { APP_ID, DEFAULT_SETTINGS } from "../../src/data/store.ts";
+import { checkBackup, readBackup, SETTING_CHECKS } from "../../src/data/backup.ts";
+import { APP_ID, createStore, DEFAULT_SETTINGS } from "../../src/data/store.ts";
 import * as E from "../../src/domain/engine.ts";
 import * as SE from "../../src/domain/sets.ts";
-import type { Backup, DrillRecord, Learn, WordState } from "../../src/domain/types.ts";
+import type { Backup, DrillRecord, Learn, Settings, WordState } from "../../src/domain/types.ts";
 import { BUILT } from "../test-built.ts";
-import { fakeStorage, learnerBackup, loadStore, memory, sample, TODAY, word } from "../test-helpers.ts";
+import { fakeKv, fakeStorage, learnerBackup, loadStore, memory, sample, TODAY, word } from "../test-helpers.ts";
 
 // A breaker writes what the types forbid through one of these.
 type Loose = Record<string, unknown>;
@@ -319,8 +319,8 @@ test("checkBackup: drills are optional, any topic id, every record checked stric
     "a topic that is no object": (b) => ((b.drills as Loose).forms = 3),
     "a bare word id": (b) => (b.drills!.forms!.w0007 = rec(b)),
     "a bad set id": (b) => (b.drills!.forms!["Kurs:x|du"] = rec(b)),
-    "two parts after the word": (b) => (b.drills!.forms!["kurs:x|du|er"] = rec(b)),
-    "a bad part": (b) => (b.drills!.forms!["kurs:x|Du"] = rec(b)),
+    "a bad set id before a part": (b) => (b.drills!.forms!["Kurs:x|du"] = rec(b)),
+    "a word id with a control character": (b) => (b.drills!.forms!["kurs:x\u0001|du"] = rec(b)),
     "a missing field": (b) => delete (rec(b) as Partial<DrillRecord>).d,
     "an extra field": (b) => ((rec(b) as unknown as Loose).t = 1),
     "no answer": (b) => Object.assign(rec(b), { n: 0, w: 0, x: 0 }),
@@ -347,11 +347,56 @@ test("readBackup: the backup when the check passes, its problems otherwise", () 
   assert.ok(problems.length);
   assert.deepEqual(readBackup(broken, BUILT.builtinSets), { problems });
   assert.deepEqual(readBackup("{}", BUILT.builtinSets), { problems: ["not a JSON object"] });
-  // `lang` is judged by key, so a list holding a language passes and comes back as it is (cast, not checked)
+  // `lang` is a language itself: a list holding one is refused (the check backs the type)
   const odd = learnerBackup();
   (odd.settings as Record<string, unknown>).lang = ["ru"];
-  const oddRead = readBackup(odd, BUILT.builtinSets);
-  assert.ok("backup" in oddRead);
-  assert.deepEqual(oddRead.backup.settings.lang, ["ru"]);
-  assert.equal(oddRead.backup, odd);
+  assert.deepEqual(readBackup(odd, BUILT.builtinSets), { problems: ["unknown language ru"] });
+});
+
+test("export → import of every setting, each one set: the same settings (SETTING_CHECKS knows every key)", () => {
+  const all: Required<Settings> = {
+    lang: "en",
+    sets: { "a1-core": false, "kurs-herbst": true },
+    autoplay: true,
+    theme: "dark",
+    groupsOff: { "kurs-herbst:woche-02": true },
+    retention: E.TARGETS.find((t) => t !== E.TARGET)!,
+    tr: true,
+    forgiveArticle: true,
+  };
+  assert.deepEqual(
+    Object.keys(all).sort(),
+    Object.keys(SETTING_CHECKS)
+      .filter((k) => k !== "articles")
+      .sort(),
+  );
+  const from = createStore(fakeKv({ "da1:v2:settings": JSON.stringify(all) }).kv);
+  assert.deepEqual(from.S.settings, all, "stored settings load as they are");
+  const file = JSON.parse(JSON.stringify(from.exportData([], new Date(0)))) as Backup;
+  assert.deepEqual(checkBackup(file, BUILT.builtinSets), []);
+  const to = createStore(fakeKv({}).kv);
+  to.applyBackup(file);
+  assert.deepEqual(to.S.settings, all);
+});
+
+test("export → import of a word id with \"|\": its drill records pass the check (split at the last \"|\")", () => {
+  const set = { ...sample(), id: "kurs-pipe" };
+  set.words = [
+    ...set.words,
+    { id: "an|aus", w: "anmachen", ru: "включать", pos: "verb", conj: { ich: "mache an", du: "machst an", er: "macht an" } },
+    { id: "Herr|Frau", w: "Herr", ru: "господин", pos: "noun", a: ["der"] },
+  ];
+  assert.ok(SE.checkSet(set).set, "the set passes its check");
+  const store = createStore(fakeKv({}).kv);
+  store.S.learn.progress["kurs-pipe:an|aus"] = word(5, { iv: 3, due: "2026-03-30", ...memory(TODAY) });
+  store.S.drills = {
+    forms: { "kurs-pipe:an|aus|du": { n: 2, w: 1, d: TODAY, x: 0 } },
+    articles: { "kurs-pipe:Herr|Frau": { n: 1, w: 0, d: TODAY, x: 0 } },
+  };
+  const source = { kind: "file" as const, name: "pipe.json" };
+  const file = JSON.parse(JSON.stringify(store.exportData([{ id: "kurs-pipe", file: set, source }], new Date(0)))) as Backup;
+  assert.deepEqual(checkBackup(file, BUILT.builtinSets), []);
+  const again = createStore(fakeKv({}).kv);
+  again.applyBackup(file);
+  assert.deepEqual(again.S.drills, store.S.drills);
 });

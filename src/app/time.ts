@@ -18,19 +18,27 @@ export interface TimeTracker extends Time {
 export function createTime(c: Ctx): TimeTracker {
   let lastInteraction = 0;
   let lastTimeSave = 0;
+  let unsaved = false; // time added to the days since they were saved
   return {
     interacted() {
       const n = c.deps.clock.now();
-      ST.addTime(c.S.days, c.today(), ST.activeGap(lastInteraction, n));
+      const gap = ST.activeGap(lastInteraction, n);
+      ST.addTime(c.S.days, c.today(), gap);
       lastInteraction = n;
-      if (n - lastTimeSave > SAVE_TIME_EVERY) {
+      if (gap > 0) unsaved = true;
+      if (unsaved && n - lastTimeSave > SAVE_TIME_EVERY) {
         lastTimeSave = n;
+        unsaved = false;
         c.save("days");
+        c.flush();
       }
     },
-    // The page is hidden: the progress is saved and the time away starts a new gap.
+    // The page is hidden: what changed is saved, nothing when nothing did (DESIGN 21: another copy of the app may
+    // have stored since), and the time away starts a new gap.
     hidden() {
-      c.save("days", "learn");
+      if (unsaved) c.save("days");
+      unsaved = false;
+      c.flush();
       lastInteraction = 0;
     },
   };

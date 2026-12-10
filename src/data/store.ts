@@ -4,14 +4,14 @@
 //   learn      { tick, last, progress }: the engine state (engine.ts), keyed by "<set id>:<word id>"
 //   days       statistics per day (stats.ts)
 //   drills     the records of the drills (drills.ts, DESIGN 12.4): topic id -> item key -> { n, w, d, x }
-// The backup is exported and imported here; its check is in backup.ts. The added sets are in IndexedDB
-// (addedSets.ts).
-import type { Backup, BackupSet, Days, Drills, Learn, Settings } from "../domain/types.ts";
+// The backup is exported and imported here; its check is in backup.ts, which also checks each stored setting. The
+// added sets are in IndexedDB (addedSets.ts).
+import type { Backup, BackupSet, Days, DrillRecord, Drills, Learn, Settings } from "../domain/types.ts";
+import { APP_ID, FORMAT, isCount, isObj, settingProblems } from "./backup.ts";
 import type { KeyValue } from "./ports.ts";
 
+export { APP_ID, FORMAT };
 const NS = "da1:v2:";
-export const APP_ID = "deu-trainer";
-export const FORMAT = 2; // backup format
 
 // sets: set id -> on/off chosen by the user; a set without an entry uses its default (built-in sets: "default"
 // of data/sets/index.json; added sets: on). groupsOff (absent until a group is switched off):
@@ -21,8 +21,7 @@ export const FORMAT = 2; // backup format
 // translation with its bulb): the translation of a sentence with a gap opens by itself (DESIGN 18); absent means false.
 // forgiveArticle (absent until the learner first switches it): a right word with a wrong article counts as right
 // (DESIGN 20); absent means false.
-// Read-only, `sets` too: a store whose stored settings have no `sets` shares the defaults' object (createStore's
-// Object.assign).
+// Read-only, `sets` too: every store's settings get their own copy of `sets` (settingsOf).
 type DefaultSettings = Readonly<Omit<Settings, "sets">> & { readonly sets: Readonly<Record<string, boolean>> };
 export const DEFAULT_SETTINGS: DefaultSettings = {
   lang: "ru",
@@ -32,13 +31,37 @@ export const DEFAULT_SETTINGS: DefaultSettings = {
 };
 const emptyLearn = (): Learn => ({ tick: 0, last: null, progress: {} });
 
-// The settings from storage or a backup over the defaults, without `articles`: the old switch "ask for the article"
-// (DESIGN 20), which stored settings and backups may still have; it is not read, and the next save leaves it out.
-function withDefaults(stored: unknown): Settings {
-  const s = Object.assign({}, DEFAULT_SETTINGS, stored) as Settings & { articles?: unknown };
-  delete s.articles;
-  return s;
+// The settings from storage or a backup over the defaults, each one through its check (backup.ts: SETTING_CHECKS):
+// a value that fails it is the default, or absent when there is none; anything that is no object is no settings.
+// `articles`, the old switch "ask for the article" (DESIGN 20), which stored settings and backups may still have,
+// is not read, and the next save leaves it out. `sets` is a copy, never the defaults' object.
+function settingsOf(stored: unknown): Settings {
+  const s: Record<string, unknown> = Object.assign({}, DEFAULT_SETTINGS, isObj(stored) ? stored : {});
+  for (const [k, v] of Object.entries(s))
+    if (k === "articles" || settingProblems(k, v).length) {
+      if (Object.hasOwn(DEFAULT_SETTINGS, k)) s[k] = DEFAULT_SETTINGS[k as keyof DefaultSettings];
+      else delete s[k];
+    }
+  s.sets = { ...(s.sets as Settings["sets"]) };
+  return s as unknown as Settings;
 }
+
+// The entries of `v` that are objects; nothing when `v` is no object.
+const objectsIn = <T>(v: unknown): Record<string, T> =>
+  isObj(v) ? (Object.fromEntries(Object.entries(v).filter(([, x]) => isObj(x))) as Record<string, T>) : {};
+
+// The stored parts as the app holds them, whatever storage gave: a part, or a field of one, that is no object (null,
+// a number) is read as empty, as a missing one is. What is stored by the app passes unchanged.
+const learnOf = (v: unknown): Learn =>
+  isObj(v)
+    ? {
+        tick: isCount(v.tick) ? v.tick : 0,
+        last: typeof v.last === "string" ? v.last : null,
+        progress: objectsIn(v.progress),
+      }
+    : emptyLearn();
+const drillsOf = (v: unknown): Drills =>
+  Object.fromEntries(Object.entries(objectsIn(v)).map(([topic, recs]) => [topic, objectsIn<DrillRecord>(recs)]));
 
 // The four stored parts, as the app holds them.
 export interface Stored {
@@ -48,25 +71,30 @@ export interface Stored {
   drills: Drills;
 }
 
+const PARTS: readonly (keyof Stored)[] = ["settings", "learn", "days", "drills"];
+
 export interface Store {
   // the parts, read when the store is made; the app changes them in place and saves them
   S: Stored;
-  save(...keys: (keyof Stored)[]): void;
+  save(...keys: (keyof Stored)[]): boolean; // false: a part could not be written (storage full or blocked)
+  // The parts stored anew by another copy of the app (the storage event's key: null for all) are read again into
+  // S; returns those read.
+  reload(key: string | null): (keyof Stored)[];
   isFirstStart(defaultIds: readonly string[]): boolean;
   exportData(addedSets: readonly BackupSet[], now: Date): Backup;
-  applyBackup(obj: Backup): void;
-  resetProgress(): void;
+  applyBackup(obj: Backup): boolean; // false: the progress could not be written
+  resetProgress(): boolean;
 }
 
 // The store over `kv`: reads the four parts now (as the old app's start did). A part that is
-// missing, unreadable or not JSON gets its default; saving never throws (storage full or blocked).
+// missing, unreadable, not JSON or not an object gets its default; saving never throws (storage full or blocked).
 export function createStore(kv: KeyValue): Store {
-  function read(key: string, fallback: unknown): unknown {
+  function read(key: string): unknown {
     try {
       const raw = kv.getItem(NS + key);
-      return raw == null ? fallback : (JSON.parse(raw) as unknown);
+      return raw == null ? null : (JSON.parse(raw) as unknown);
     } catch {
-      return fallback;
+      return null;
     }
   }
 
@@ -80,23 +108,38 @@ export function createStore(kv: KeyValue): Store {
     }
   }
 
+  const readPart = {
+    settings: () => settingsOf(read("settings")),
+    learn: () => learnOf(read("learn")),
+    days: (): Days => objectsIn(read("days")),
+    drills: () => drillsOf(read("drills")),
+  } satisfies { [K in keyof Stored]: () => Stored[K] };
+
   const S: Stored = {
-    settings: withDefaults(read("settings", {})),
-    learn: Object.assign(emptyLearn(), read("learn", {})),
-    days: read("days", {}) as Days,
-    drills: (read("drills", null) || {}) as Drills,
+    settings: readPart.settings(),
+    learn: readPart.learn(),
+    days: readPart.days(),
+    drills: readPart.drills(),
   };
+
+  function reload(key: string | null): (keyof Stored)[] {
+    const parts = key === null ? PARTS : PARTS.filter((k) => key === NS + k);
+    for (const k of parts) (S as unknown as Record<string, unknown>)[k] = readPart[k]();
+    return [...parts];
+  }
 
   // The first start (DESIGN 10.6), by content: no progress at all and no choice stored for any of the default
   // built-in sets (`defaultIds`) in settings.sets. Saving the progress while the window is open (the app going to
   // the background) or other settings (language, theme) does not end it; answering the window stores the choice.
   function isFirstStart(defaultIds: readonly string[]): boolean {
-    const sets = S.settings.sets || {};
-    return Object.keys(S.learn.progress || {}).length === 0 && defaultIds.every((id) => !(id in sets));
+    const sets = S.settings.sets;
+    return Object.keys(S.learn.progress).length === 0 && defaultIds.every((id) => !(id in sets));
   }
 
-  function save(...keys: (keyof Stored)[]): void {
-    for (const k of keys) write(k, S[k]);
+  function save(...keys: (keyof Stored)[]): boolean {
+    let ok = true;
+    for (const k of keys) ok = write(k, S[k]) && ok;
+    return ok;
   }
 
   /* ---------------- export and import ---------------- */
@@ -118,20 +161,20 @@ export function createStore(kv: KeyValue): Store {
   // Replaces settings, progress, statistics and the records of the drills with a backup that passed checkBackup(),
   // as it is; a backup without drills clears them. The added sets of a backup are stored by the caller (IndexedDB
   // is async).
-  function applyBackup(obj: Backup): void {
-    S.settings = withDefaults(obj.settings);
+  function applyBackup(obj: Backup): boolean {
+    S.settings = settingsOf(obj.settings);
     S.learn = obj.learn;
     S.days = obj.days;
     S.drills = obj.drills || {};
-    save("settings", "learn", "days", "drills");
+    return save("settings", "learn", "days", "drills");
   }
 
-  function resetProgress(): void {
+  function resetProgress(): boolean {
     S.learn = emptyLearn();
     S.days = {};
     S.drills = {};
-    save("learn", "days", "drills");
+    return save("learn", "days", "drills");
   }
 
-  return { S, save, isFirstStart, exportData, applyBackup, resetProgress };
+  return { S, save, reload, isFirstStart, exportData, applyBackup, resetProgress };
 }

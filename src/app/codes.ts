@@ -20,6 +20,11 @@ export const CODES = [
   "set.import.sets",
   "set.import.noDb",
   "sets.saveFail",
+  // the stored progress (DESIGN 21): a save that failed, a change from another copy of the app; the added sets
+  // that could not be read at the start
+  "save.fail",
+  "sync.elsewhere",
+  "sets.readFail",
   // the Sets screen's messages
   "sets.bad",
   "sets.otherId",
@@ -86,6 +91,9 @@ export type Toast =
         | "set.import.noDb"
         | "update.latest"
         | "update.offline"
+        | "save.fail"
+        | "sync.elsewhere"
+        | "sets.readFail"
       >;
       undo?: undefined;
     }

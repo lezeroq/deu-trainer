@@ -138,6 +138,126 @@ test("storage that fails: the defaults, and saving does not throw", () => {
   assert.deepEqual(broken.S.learn, { tick: 0, last: null, progress: {} });
 });
 
+test("stored parts that are not objects are read as empty, like missing ones (null, a number, a list)", () => {
+  const empty = { tick: 0, last: null, progress: {} };
+  for (const raw of ["null", "7", '"text"', "[]", "true"]) {
+    const store = createStore(
+      fakeKv({
+        "da1:v2:settings": raw,
+        "da1:v2:learn": raw,
+        "da1:v2:days": raw,
+        "da1:v2:drills": raw,
+      }).kv,
+    );
+    assert.deepEqual(store.S, { settings: DEFAULT_SETTINGS, learn: empty, days: {}, drills: {} }, raw);
+    assert.equal(store.isFirstStart(["a1-core"]), true, `${raw}: the first start can be asked`);
+  }
+  // inside a part: a field or an entry that is no object is empty or left out; the rest is kept
+  const store = createStore(
+    fakeKv({
+      "da1:v2:learn": JSON.stringify({ tick: "x", last: 7, progress: null }),
+      "da1:v2:days": JSON.stringify({ [TODAY]: null, "2026-03-26": { ms: 1, ex: 1, ok: 1, new: 0, learned: 0, reviewed: 0 } }),
+      "da1:v2:drills": JSON.stringify({ forms: null, articles: { "a1-core:w0007": null } }),
+    }).kv,
+  );
+  assert.deepEqual(store.S.learn, empty);
+  assert.deepEqual(Object.keys(store.S.days), ["2026-03-26"]);
+  assert.deepEqual(store.S.drills, { articles: {} });
+  const progress = createStore(
+    fakeKv({ "da1:v2:learn": JSON.stringify({ tick: 3, last: null, progress: { "a1-core:w0001": null, "a1-core:w0002": word(1) } }) }).kv,
+  ).S.learn;
+  assert.deepEqual(progress, { tick: 3, last: null, progress: { "a1-core:w0002": word(1) } });
+});
+
+test("stored settings are checked on load: a value that fails its check is the default, or left out", () => {
+  const raw = JSON.stringify({
+    lang: ["ru"],
+    sets: { "kurs-herbst": "on" },
+    theme: 7,
+    autoplay: "yes",
+    retention: 0.5,
+    tr: true,
+    forgiveArticle: 1,
+    groupsOff: { "kurs-herbst:woche-01": true },
+    extra: true,
+  });
+  const stored = fakeKv({ "da1:v2:settings": raw });
+  const store = createStore(stored.kv);
+  assert.deepEqual(store.S.settings, {
+    lang: "ru",
+    sets: {},
+    autoplay: false,
+    theme: "system",
+    tr: true,
+    groupsOff: { "kurs-herbst:woche-01": true },
+  });
+  assert.deepEqual(stored.writes, [], "loading writes nothing");
+  // valid settings stay as they are, key order too
+  const good = '{"lang":"en","sets":{"a1-core":true},"autoplay":true,"theme":"dark","retention":0.9,"forgiveArticle":false}';
+  const kept = fakeKv({ "da1:v2:settings": good });
+  createStore(kept.kv).save("settings");
+  assert.equal(kept.mem.get("da1:v2:settings"), good);
+});
+
+test("no store shares the defaults' `sets`: from storage, without stored settings, or from a backup", () => {
+  const cases: Record<string, string>[] = [{}, { "da1:v2:settings": '{"lang":"en"}' }, { "da1:v2:settings": "null" }];
+  for (const entries of cases) {
+    const store = createStore(fakeKv(entries).kv);
+    assert.notEqual(store.S.settings.sets, DEFAULT_SETTINGS.sets);
+    store.S.settings.sets["kurs-herbst"] = true;
+    assert.deepEqual(DEFAULT_SETTINGS.sets, {}, "the defaults stay empty");
+  }
+  const store = createStore(fakeKv({}).kv);
+  const b = learnerBackup();
+  delete b.settings.sets;
+  store.applyBackup(b);
+  assert.notEqual(store.S.settings.sets, DEFAULT_SETTINGS.sets);
+});
+
+test("saving says whether every part was written; an import and a reset too", () => {
+  const { kv, mem } = fakeKv({});
+  let full = false;
+  const quota: KeyValue = {
+    getItem: (k) => kv.getItem(k),
+    setItem: (k, v) => {
+      if (full && k === "da1:v2:learn") throw new Error("QuotaExceededError");
+      kv.setItem(k, v);
+    },
+    removeItem: (k) => kv.removeItem(k),
+  };
+  const store = createStore(quota);
+  assert.equal(store.save("learn", "days"), true);
+  full = true;
+  store.S.days[TODAY] = { ms: 1, ex: 1, ok: 1, new: 0, learned: 0, reviewed: 0 };
+  assert.equal(store.save("learn", "days"), false, "learn failed");
+  assert.ok(mem.get("da1:v2:days")!.includes(TODAY), "the parts after the failing one are still written");
+  assert.equal(store.save("days"), true);
+  assert.equal(store.applyBackup(learnerBackup()), false);
+  assert.equal(store.resetProgress(), false);
+  full = false;
+  assert.equal(store.applyBackup(learnerBackup()), true);
+  assert.equal(store.resetProgress(), true);
+});
+
+test("reload: a part another copy of the app stored is read again; other keys change nothing", () => {
+  const { kv, mem } = fakeKv({ "da1:v2:learn": JSON.stringify({ tick: 1, last: null, progress: {} }) });
+  const store = createStore(kv);
+  const S = store.S;
+  mem.set("da1:v2:learn", JSON.stringify({ tick: 9, last: "a1-core:w0001", progress: { "a1-core:w0001": word(4) } }));
+  mem.set("da1:v2:settings", '{"lang":"en"}');
+  assert.deepEqual(store.reload("da1:debug:shift"), []);
+  assert.deepEqual(store.reload("other"), []);
+  assert.equal(S.learn.tick, 1);
+  assert.deepEqual(store.reload("da1:v2:learn"), ["learn"]);
+  assert.equal(store.S, S, "the same object, its parts replaced");
+  assert.equal(S.learn.tick, 9);
+  assert.equal(S.settings.lang, "ru", "settings not read: their key did not change");
+  mem.set("da1:v2:days", "null");
+  assert.deepEqual(store.reload(null), ["settings", "learn", "days", "drills"], "storage cleared: every part");
+  assert.equal(S.settings.lang, "en");
+  assert.deepEqual(S.days, {});
+});
+
 // The type check runs this, the tests never call it: the defaults are read-only, their `sets` too.
 export function defaultsAreReadOnly(): void {
   // @ts-expect-error the defaults' sets are shared by every store

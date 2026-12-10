@@ -275,5 +275,5 @@ test("closing a drill returns to the Drills screen (close-run)", async () => {
   assert.equal(view(h), null);
   assert.equal(tab(h), "drills");
   assert.equal(h.value(h.app.shell.state).focus, false);
-  assert.deepEqual(h.writes, ["da1:v2:learn", "da1:v2:days"]);
+  assert.deepEqual(h.writes, [], "every answer was saved with it: nothing is left to write");
 });

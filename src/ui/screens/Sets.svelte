@@ -167,6 +167,7 @@
           class="btn small danger-outline"
           data-act="set-ask-delete"
           data-set={b.id}
+          disabled={b.actions.syncing}
           onclick={() => {
             app.sets.askDelete(b.id);
             dropFocus(); // app.js drew the screen anew

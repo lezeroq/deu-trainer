@@ -118,7 +118,7 @@ test("the screen: each set with its line, source and switch, its groups by order
       on: true,
       disabled: !on,
     }));
-  const added = (resync: boolean) => ({ kind: "added", resync, busy: false, confirmDelete: false });
+  const added = (resync: boolean) => ({ kind: "added", resync, busy: false, syncing: false, confirmDelete: false });
   const v = view(h);
   assert.deepEqual(v.blocks, [
     {
@@ -568,7 +568,13 @@ test("storing fails: the message with the browser's text, nothing changes (store
   await unchanged(h, () => h.app.sets.delete(false));
   assert.deepEqual(msg(h), { ok: false, code: "sets.saveFail", why: "QuotaExceededError" });
   assert.equal(block(h, "eigene")!.actions.kind, "added");
-  assert.deepEqual(block(h, "eigene")!.actions, { kind: "added", resync: true, busy: false, confirmDelete: false });
+  assert.deepEqual(block(h, "eigene")!.actions, {
+    kind: "added",
+    resync: true,
+    busy: false,
+    syncing: false,
+    confirmDelete: false,
+  });
 });
 
 test("delete: asks, keeps the progress or not, drops the set's switches and groups (set-ask-delete, deleteSet)", async () => {
@@ -588,7 +594,7 @@ test("delete: asks, keeps the progress or not, drops the set's switches and grou
   h.app.sets.askDelete("eigene");
   assert.deepEqual(
     [block(h, "eigene")!.actions, msg(h)],
-    [{ kind: "added", resync: true, busy: false, confirmDelete: true }, null],
+    [{ kind: "added", resync: true, busy: false, syncing: false, confirmDelete: true }, null],
   );
   h.app.sets.askDelete("eigene");
   assert.equal((block(h, "eigene")!.actions as { confirmDelete: boolean }).confirmDelete, false);
@@ -630,7 +636,7 @@ test("delete: asks, keeps the progress or not, drops the set's switches and grou
   g.app.sets.askDelete("eigene");
   const w = g.writes.length;
   await g.app.sets.delete(false);
-  assert.deepEqual(g.writes.slice(w), ["da1:v2:settings", "da1:v2:learn"]);
+  assert.deepEqual(g.writes.slice(w), ["da1:v2:settings", "da1:v2:learn", "da1:v2:drills"]);
   assert.equal("groupsOff" in g.S.settings, false);
   assert.deepEqual(g.S.learn.progress, { "kurs-herbst:wohnung": word(1) });
   assert.equal(g.S.learn.last, null);
@@ -652,7 +658,13 @@ test("busy while a link is fetched; Add and Resync do nothing then (fetchSet)", 
   const v = view(h);
   assert.deepEqual([v.busy, v.msg, v.link], [true, null, LINK]);
   assert.deepEqual(v.presets, [{ id: PRESET_ID, url: PRESET, can: false }]);
-  assert.deepEqual(block(h, "andere")!.actions, { kind: "added", resync: true, busy: true, confirmDelete: false });
+  assert.deepEqual(block(h, "andere")!.actions, {
+    kind: "added",
+    resync: true,
+    busy: true,
+    syncing: false,
+    confirmDelete: false,
+  });
   const fetched = h.fetched.length;
   void h.app.sets.addLink(PRESET);
   void h.app.sets.resync("andere");
@@ -687,7 +699,13 @@ test("routing closes the confirmations, and the message outside Sets (route)", a
   h.app.shell.route("#settings");
   await same(h, () => h.app.sets.delete(false));
   h.app.shell.route("#sets");
-  assert.deepEqual(block(h, "andere")!.actions, { kind: "added", resync: false, busy: false, confirmDelete: false });
+  assert.deepEqual(block(h, "andere")!.actions, {
+    kind: "added",
+    resync: false,
+    busy: false,
+    syncing: false,
+    confirmDelete: false,
+  });
 
   // a replace question that arrives after the learner left Sets cannot be answered there (Decision 10)
   h.app.shell.route("#sets");
@@ -706,4 +724,81 @@ test("routing closes the confirmations, and the message outside Sets (route)", a
   await same(h, () => h.app.sets.typeLink("x"));
   await same(h, () => h.app.sets.askDelete("andere"));
   await same(h, () => h.app.sets.addPreset(PRESET_ID));
+});
+
+test("delete with its progress drops the set's drill records too; keeping the progress keeps them (DESIGN 21)", async () => {
+  const rec = { n: 2, w: 1, d: "2026-03-26", x: 1 as const };
+  const drills = {
+    articles: { "eigene:bude": rec, "kurs-herbst:wohnung": rec, "eigene-zwei:bude": rec },
+    forms: { "eigene:sein|du": rec, "eigene:a|b|er": rec, "kurs-herbst:sein|du": rec },
+  };
+  const start = (): Promise<H> =>
+    onSets({
+      storage: {
+        "da1:v2:settings": '{"sets":{"kurs-herbst":true}}',
+        "da1:v2:drills": JSON.stringify(drills),
+      },
+      added: [record(own(), "eigene", fromLink(LINK), 5)],
+    });
+  const h = await start();
+  h.app.sets.askDelete("eigene");
+  await h.app.sets.delete(false);
+  const left = {
+    articles: { "kurs-herbst:wohnung": rec, "eigene-zwei:bude": rec },
+    forms: { "kurs-herbst:sein|du": rec },
+  };
+  assert.deepEqual(h.S.drills, left);
+  assert.equal(h.kv.get("da1:v2:drills"), JSON.stringify(left));
+  const k = await start();
+  k.app.sets.askDelete("eigene");
+  await k.app.sets.delete(true);
+  assert.deepEqual(k.S.drills, drills);
+});
+
+test("delete is refused while that set's Resync runs; another set's Delete is not (DESIGN 21)", async () => {
+  const h = await onSets({
+    links: { [LINK]: text(own()) },
+    added: [record(own(), "eigene", fromLink(LINK), 5), record(own("andere"), "andere", fromFile("a.json"), 6)],
+  });
+  h.app.sets.askDelete("eigene"); // the question is open when the Resync starts
+  const syncing = h.app.sets.resync("eigene");
+  assert.equal((block(h, "eigene")!.actions as { syncing: boolean }).syncing, true, "its Delete is disabled");
+  assert.equal((block(h, "andere")!.actions as { syncing: boolean }).syncing, false);
+  await h.app.sets.delete(false);
+  assert.ok(block(h, "eigene"), "not deleted");
+  assert.ok(h.db!.has("eigene"));
+  h.app.sets.askDelete("eigene");
+  assert.equal(
+    (block(h, "eigene")!.actions as { confirmDelete: boolean }).confirmDelete,
+    true,
+    "the question as it was",
+  );
+  await syncing;
+  assert.deepEqual(msg(h), { ok: true, code: "sets.same", set: { id: "eigene", title: "Eigene" } });
+  assert.equal((block(h, "eigene")!.actions as { syncing: boolean }).syncing, false);
+  h.app.sets.askDelete("eigene");
+  await h.app.sets.delete(false);
+  assert.equal(block(h, "eigene"), undefined, "deleted once the Resync has ended");
+  await settle();
+  assert.equal(block(h, "eigene"), undefined, "and it stays deleted");
+});
+
+test("a set link whose Content-Length is above 5 MB is refused before the download", async () => {
+  const h = await onSets({ links: { [LINK]: { kind: "tooBig" } } });
+  await unchanged(h, () => h.app.sets.addLink(LINK));
+  assert.deepEqual(msg(h), { ok: false, code: "sets.bad", problems: [{ code: "tooBig", mb: 5 }], errors: [] });
+  assert.equal(view(h).busy, false);
+});
+
+test("added sets that cannot be read at the start: a toast, and no preset to add in that visit (DESIGN 21)", async () => {
+  const h = await onSets({ dbRead: false });
+  assert.deepEqual(h.value(h.app.shell.state).toast, { code: "sets.readFail" });
+  assert.deepEqual(view(h).presets, []);
+  assert.equal(view(h).db, true, "adding a set from a file or a link still works");
+  const fine = await onSets();
+  assert.equal(fine.value(fine.app.shell.state).toast, null);
+  assert.deepEqual(
+    view(fine).presets.map((p) => p.id),
+    [PRESET_ID],
+  );
 });

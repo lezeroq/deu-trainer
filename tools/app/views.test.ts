@@ -202,7 +202,7 @@ test("the done screen: switching the offered set on starts learning; Sets ends t
   k.writes.length = 0;
   k.app.run.openSets();
   assert.equal(run(k), null);
-  assert.deepEqual(k.writes, ["da1:v2:learn", "da1:v2:days"]);
+  assert.deepEqual(k.writes, [], "nothing changed since the last answer");
   assert.equal(k.value(k.app.shell.state).tab, "sets");
   assert.equal(k.value(k.app.shell.state).focus, false);
   // during an exercise there is no Sets button

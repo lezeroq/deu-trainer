@@ -194,7 +194,7 @@ test("try: one exercise that stores and counts nothing; next ends it (startOne, 
   assert.equal(JSON.stringify(h.S), before);
   h.app.run.next();
   assert.equal(view(h), null);
-  assert.deepEqual(h.writes, ["da1:v2:learn", "da1:v2:days"]); // as closing the run (close-run)
+  assert.deepEqual(h.writes, [], "closing the run writes nothing: nothing changed");
   assert.equal(h.value(h.app.shell.state).tab, "words"); // back where it was opened
   h.startOne("nope:x", "1");
   assert.equal(view(h), null);
@@ -271,7 +271,7 @@ test("undo on the done screen while its toast shows: the word is back and the ru
   assert.equal(view(h)!.done, false);
   assert.equal(ex(h).id, o[0]); // advance: the engine picks the word again
   assert.equal(view(h)!.seq, seq + 1);
-  assert.deepEqual(h.writes, ["da1:v2:learn", "da1:v2:days", "da1:v2:learn"]); // the undo, then advance's save
+  assert.deepEqual(h.writes, ["da1:v2:learn", "da1:v2:days"]); // the undo and advance's save, written once
   assert.equal(h.value(h.app.shell.state).toast, null);
 });
 
@@ -331,13 +331,13 @@ test("a sitting: a wrong slot shows the form until next, the third mistake ends 
   assert.ok(sitting(r).sit.results.every((x) => x.ok));
 });
 
-test("close and route end the run; learn and days are saved on close (close-run, route)", async () => {
+test("close and route end the run; closing writes nothing that was saved already (close-run, route)", async () => {
   const h = await harness();
   h.app.run.start("learn");
   h.writes.length = 0;
   h.app.run.close();
   assert.equal(view(h), null);
-  assert.deepEqual(h.writes, ["da1:v2:learn", "da1:v2:days"]);
+  assert.deepEqual(h.writes, []);
   assert.equal(h.value(h.app.shell.state).focus, false);
   h.app.run.start("learn");
   h.writes.length = 0;
@@ -428,12 +428,13 @@ function catalogOf(S: Stored): Catalog {
     setFiles: createSetFiles(() => Promise.reject(new Error("offline"))),
     toast: () => {},
   });
-  cat.sets = [sample(), formsSet()].map((file): BuiltinEntry => {
-    const set = SE.checkSet(file).set!;
-    const words = set.words.length;
-    return { id: set.id, builtin: true, default: true, title: set.title, count: words, file: "", set, loading: null };
-  });
-  cat.rebuild();
+  cat.setList(
+    [sample(), formsSet()].map((file): BuiltinEntry => {
+      const set = SE.checkSet(file).set!;
+      const words = set.words.length;
+      return { id: set.id, builtin: true, default: true, title: set.title, count: words, file: "", set, loading: null };
+    }),
+  );
   return cat;
 }
 
@@ -585,4 +586,33 @@ test("showing home during a run wakes nothing; back in the foreground during a r
   h.app.run.close(); // home shows
   assert.equal(h.S.learn.progress[id].due, null);
   stop();
+});
+
+test("an answer writes learn once: the answer and the next exercise together (one write per command)", async () => {
+  const h = await harness();
+  h.app.run.start("learn");
+  h.app.run.cardNext(); // the level-0 card: the answer and the next exercise
+  h.writes.length = 0;
+  h.app.run.cardNext();
+  assert.deepEqual(h.writes, ["da1:v2:learn", "da1:v2:days"]);
+  assert.equal(h.kv.get("da1:v2:learn"), JSON.stringify(h.S.learn));
+  // a judged answer: once with the answer, once more with "next" (the next exercise)
+  h.startOne(WOHNUNG, "1", "learn");
+  h.writes.length = 0;
+  h.app.run.dontKnow();
+  assert.deepEqual(h.writes, ["da1:v2:learn", "da1:v2:days"]);
+});
+
+test("a save that fails shows its toast once per visit; the app goes on (DESIGN 21)", async () => {
+  const h = await harness();
+  h.storage.fail = true;
+  h.app.run.start("learn");
+  assert.deepEqual(h.value(h.app.shell.state).toast, { code: "save.fail" });
+  assert.ok(view(h)!.ex, "the run goes on");
+  h.timers.advance(5000);
+  h.app.run.cardNext();
+  assert.equal(h.value(h.app.shell.state).toast, null, "not again in this visit");
+  h.storage.fail = false;
+  h.app.run.cardNext();
+  assert.equal(h.kv.get("da1:v2:learn"), JSON.stringify(h.S.learn), "written again once storage works");
 });
