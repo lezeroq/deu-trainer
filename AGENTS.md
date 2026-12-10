@@ -36,13 +36,13 @@ The lead reviews every result before it goes live and sends it back to the same 
 | `src/domain/drills.ts`                                  | Drills by topic (DESIGN 12): the topic registry, items of a topic, what is asked next, the record update. Pure   |
 | `src/domain/stats.ts`                                   | Per-day statistics, streaks, calendar grid. Pure                                                                 |
 | `src/domain/sets.ts`                                    | Word sets (DESIGN 10): set file check, learning order, what changed, links. Pure                                 |
-| `src/data/store.ts`                                     | The stored progress: `localStorage` under `da1:v2:` through `KeyValue` (`ports.ts`); export, import              |
-| `src/data/backup.ts`                                    | `checkBackup`: the strict check of a backup (format 2) before it is imported; `readBackup` gives it typed        |
+| `src/data/store.ts`                                     | The stored progress: `localStorage` `da1:v2:` through `KeyValue` (`ports.ts`), checked on load; export, import   |
+| `src/data/backup.ts`                                    | `checkBackup`: the strict check of a backup (format 2) before import, `readBackup`; `SETTING_CHECKS` of settings |
 | `src/data/addedSets.ts`                                 | The added sets through `RecordStore` (`ports.ts`): IndexedDB `deu-trainer`, store `sets`, in the order added     |
 | `src/data/setFiles.ts`                                  | Set files through `Fetch` (`ports.ts`): built-in index and files (checked), a set link; a failure as a code      |
 | `src/data/ports.ts`                                     | What data needs from the browser: `KeyValue`, `RecordStore`, `Fetch`; `src/platform/` implements them            |
 | `src/platform/storage.ts`                               | `localStorage` as data's `KeyValue`                                                                              |
-| `src/platform/indexeddb.ts`                             | IndexedDB as data's `RecordStore`: opens on the first call, and again after a failed or blocked open             |
+| `src/platform/indexeddb.ts`                             | IndexedDB as data's `RecordStore`: opens on the first call, again after a failed, blocked or closed one          |
 | `src/platform/fetch.ts`                                 | The browser's `fetch` as data's `Fetch`                                                                          |
 | `src/platform/clock.ts`                                 | The clock, shiftable by days with `?debug`; the shift stored under `da1:debug:shift` through `KeyValue`          |
 | `src/platform/timers.ts`, `src/platform/speech.ts`      | `setTimeout` as the app's `Timers`; the German voice of speech synthesis as its `Speech`                         |
@@ -81,6 +81,7 @@ The lead reviews every result before it goes live and sends it back to the same 
 | `tools/test-helpers.ts`, `tools/test-built.ts`          | What the unit tests share: word states, fixtures, stand-in storage; the built-in sets, built once per test file  |
 | `tools/i18n/strings.test.ts`                            | Tests of the interface strings: keys, placeholders, plural forms, fallbacks, formats                             |
 | `tools/platform/clock.test.ts`                          | Test of the `?debug` clock: real time without it, the stored shift with it, failing storage                      |
+| `tools/platform/indexeddb.test.ts`                      | Test of the IndexedDB store over a stand-in: one connection, opened again when it closes                         |
 | `tools/app/*.test.ts`, `tools/app/harness.ts`           | Tests of the app layer over `harness.ts`: a booted app over stand-ins for data and every port                    |
 | `tools/ui/*.test.ts`                                    | Tests of ui's modules without the DOM: texts, keys, swipe, debounce, layout; the radius, text and gap tokens     |
 | `tools/ts-hooks.mjs`, `tools/ts-register.mjs`           | The `.ts` hook every Node script of `tools/` runs with (the Makefile's `NODE`; IMPLEMENTATION.md)                |
@@ -209,7 +210,15 @@ make format     # black, isort, eslint --fix, prettier
 - Interface text lives only in `src/i18n/`, for every language in `LANGS`; the type check holds every language to
   Russian's keys, and `tools/i18n/strings.test.ts` checks keys, placeholders and plural forms.
 - The progress shape (`learn`, `days`, `settings`, `drills`) and the backup (format 2) are checked strictly on
-  import (`checkBackup` in `src/data/backup.ts`); a change needs an update of the check and its test.
+  import (`checkBackup` in `src/data/backup.ts`); a change needs an update of the check and its test. Every setting
+  has one entry in `SETTING_CHECKS` (`src/data/backup.ts`, typed by `Settings`): the backup check and the store's
+  reading of the stored settings both use it, so a value that fails it is never in `S.settings`. A stored part or
+  field that is no object is read as empty.
+- Saving (DESIGN 21): a command marks the parts it changed with `c.save(...)`; they are written once, when it ends
+  (`hub.changed()`, or `c.flush()` for a command that draws nothing). A write that fails shows "save.fail" once per
+  visit. Views only read: waking due words (`c.wake()`) belongs to the commands that show home or the statistics.
+  A `storage` event from another copy of the app goes to `shell.storageChanged`, which takes the stored parts.
+- The catalog owns its list of sets: change it only through `setList`, `putAdded` and `remove`, which rebuild.
 - Phone first: check `make e2e` screenshots (390×844, light and dark) after visual changes, with long words
   such as "Sehenswürdigkeit", "Auf Wiederhören", "siebenundzwanzigst".
 - Python: black and isort (line length 120), pyright, standard library only. JS/CSS/HTML/JSON/Markdown:
