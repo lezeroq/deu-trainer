@@ -11,7 +11,7 @@ import * as F from "../domain/forms.ts";
 import * as SE from "../domain/sets.ts";
 import type { Problem, SetDiff } from "../domain/sets.ts";
 import type { Slot, Title, Word } from "../domain/types.ts";
-import { fmtDay, fmtDuration, getLang, hasKey, t, tn } from "../i18n/i18n.ts";
+import { drillKey, fmtDay, fmtDuration, getLang, hasKey, t, tn } from "../i18n/i18n.ts";
 import type { Key, Vars } from "../i18n/i18n.ts";
 
 // A set's or a group's title in the interface language (app.js's titleOf; setTitle passes the id as `fallback`).
@@ -46,7 +46,7 @@ export const learnedOf = (c: Counts): string => t("home.setLearned", { n: c.lear
 
 // A drill topic's name ("drill.<topic id>"); as t, the key itself when there is none.
 export function drillName(id: string): string {
-  const key = `drill.${id}`;
+  const key = drillKey(id);
   return hasKey(key) ? t(key) : key;
 }
 

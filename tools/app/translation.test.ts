@@ -5,6 +5,7 @@
 // Usage: node --import ./tools/ts-register.mjs --test tools/app/translation.test.ts   (or `make test`)
 import assert from "node:assert/strict";
 import test from "node:test";
+import { hintKey } from "../../src/app/catalog.ts";
 import type { Exercise } from "../../src/app/exercise.ts";
 import type { RunView } from "../../src/app/run.ts";
 import { formsSet, pastSet, sample, word } from "../test-helpers.ts";
@@ -52,7 +53,7 @@ const ex = <S extends Exercise["screen"]>(h: H, screen: S): Of<S> => {
 // The key of the translation of the exercise's sentence, and whether it is open.
 const keyOf = (h: H): string => {
   const x = view(h).ex as Of<"5" | "fs">;
-  return `${x.id}:${x.sentence!.idx}`;
+  return hintKey(x.id, x.sentence!.idx);
 };
 const trOpen = (h: H): boolean => view(h).hints.has(keyOf(h));
 // The switch as the app holds it and as it is stored.
@@ -116,6 +117,16 @@ test("a gap's bulb works under the sheet; a sentence without a translation has n
   const before = JSON.stringify([h.S, h.writes, view(h)]);
   h.app.run.gapHint();
   assert.equal(JSON.stringify([h.S, h.writes, view(h)]), before);
+});
+
+test("a sentence's translation is known by one key, the word's id and the sentence's index (hintKey)", async () => {
+  assert.equal(hintKey(WOHNUNG, 1), `${WOHNUNG}:1`);
+  const h = await open(settings(`,"tr":true`));
+  // the two sentences take turns: the first one is translated
+  h.startOne(WOHNUNG, "5", "learn");
+  if (ex(h, "5").sentence.idx !== 0) h.startOne(WOHNUNG, "5", "learn");
+  assert.equal(ex(h, "5").sentence.idx, 0);
+  assert.deepEqual([...view(h).hints], [hintKey(WOHNUNG, 0)], "the gap opens with it");
 });
 
 test("the level-0 card's bulb and the sheet's open and close the translation only, never the switch", async () => {

@@ -10,6 +10,7 @@ import type { ExerciseId } from "../domain/exercises.ts";
 import * as ST from "../domain/stats.ts";
 import * as F from "../domain/forms.ts";
 import type { Article, DayStats, Slot } from "../domain/types.ts";
+import { hintKey } from "./catalog.ts";
 import type { Sentence } from "./catalog.ts";
 import type { Ctx, Tab } from "./context.ts";
 import { buildExercise, PAST_LEVELS, prepSlot } from "./exercise.ts";
@@ -148,7 +149,7 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): RunInternal {
     seq++;
     const ex = buildExercise(c, id, level, item);
     const s = gapSentence(ex);
-    if (S.settings.tr && s?.ru) state.hints.add(`${ex.id}:${s.idx}`);
+    if (S.settings.tr && s?.ru) state.hints.add(hintKey(ex.id, s.idx));
     return ex;
   };
   // The switch `tr` (DESIGN 18), stored with the settings at once.
@@ -394,7 +395,7 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): RunInternal {
     ex.retried = true;
     const s = ex.sentence;
     const hint = s && c.catalog.translation(ex.id, s.idx);
-    if (hint) state.hints.add(`${ex.id}:${s.idx}`);
+    if (hint) state.hints.add(hintKey(ex.id, s.idx));
     // a verb's sentence: the bulb starts again, with the translation the note points to open; the switch `tr` stays
     // as it is (the learner did not open it)
     if (ex.screen === "fs") ex.infOpen = false;
@@ -705,7 +706,7 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): RunInternal {
     gapHint() {
       const ex = state.run?.ex;
       if (state.peek || ex?.screen !== "5" || !ex.sentence.ru) return;
-      const key = `${ex.id}:${ex.sentence.idx}`;
+      const key = hintKey(ex.id, ex.sentence.idx);
       const on = !state.hints.has(key);
       if (on) state.hints.add(key);
       else state.hints.delete(key);
@@ -877,7 +878,7 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): RunInternal {
     formsHint() {
       const ex = state.run?.ex;
       if (state.peek || ex?.screen !== "fs" || !ex.sentence) return; // the bulb is under the peek's backdrop
-      const key = `${ex.id}:${ex.sentence.idx}`;
+      const key = hintKey(ex.id, ex.sentence.idx);
       if (!ex.sentence.ru) ex.infOpen = true;
       else if (!state.hints.has(key)) {
         state.hints.add(key);
