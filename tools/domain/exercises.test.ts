@@ -4,6 +4,7 @@
 process.env.TZ = "Europe/Berlin"; // as every domain test (the engine's and statistics' dates cross the time switches)
 
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import test from "node:test";
 import * as E from "../../src/domain/engine.ts";
 import * as X from "../../src/domain/exercises.ts";
@@ -477,4 +478,20 @@ test("hintOf: the first letter of each word, a _ for each further letter, punctu
   assert.equal(X.hintOf("Kommst Du mit?"), "K_____ D_ m__?");
   assert.equal(X.hintOf("Ja, ich komme – gern!"), "J_, i__ k____ – g___!");
   assert.equal(X.hintOf("Ich möchte übernachten."), "I__ m_____ ü__________.");
+});
+
+test("one shuffle, one seeded generator and one ARTICLES in src/: the domain's, which the app imports", () => {
+  const code: Record<string, string> = {};
+  const walk = (dir: URL, name: string): void => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true }))
+      if (e.isDirectory()) walk(new URL(e.name + "/", dir), name + e.name + "/");
+      else if (/\.(ts|svelte)$/.test(e.name)) code[name + e.name] = fs.readFileSync(new URL(e.name, dir), "utf8");
+  };
+  walk(new URL("../../src/", import.meta.url), "src/");
+  const defined = (re: RegExp) => Object.keys(code).filter((f) => re.test(code[f]!));
+  assert.deepEqual(defined(/function shuffle\b/), ["src/domain/exercises.ts"]);
+  assert.deepEqual(defined(/function seeded\b/), ["src/domain/engine.ts"]);
+  assert.deepEqual(defined(/\bARTICLES\s*[:=]/), ["src/domain/exercises.ts"]);
+  // the same draws as before: a seeded shuffle the tests and the simulator rely on
+  assert.deepEqual(X.shuffle([1, 2, 3, 4, 5, 6, 7, 8], E.seeded(7)), [5, 7, 2, 3, 4, 6, 8, 1]);
 });

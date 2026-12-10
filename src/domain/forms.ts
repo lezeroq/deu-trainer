@@ -2,8 +2,9 @@
 // the regular pattern and what differs from it (the table of forms), the slot of an example sentence, the
 // options of the forms choice, which sentence step 7 shows, and the lookup of a word tapped in an example.
 // Pure: no DOM, no storage; randomness comes from the `rng` passed in.
+import { seeded } from "./engine.ts";
 import type { Track } from "./engine.ts";
-import { isSentence, norm, parseSentence, same, withArticle } from "./exercises.ts";
+import { isSentence, norm, parseSentence, same, shuffle, withArticle } from "./exercises.ts";
 import type { SentencePart, Verdict, WordShape } from "./exercises.ts";
 import type { Aux, Conj, PastWrong, Rng, Slot, VowelChange } from "./types.ts";
 
@@ -562,15 +563,6 @@ export function pastSlotOf(marks: string, word: PastShape | null | undefined): {
 
 /* ---------------- the forms choice ---------------- */
 
-function shuffle<T>(arr: readonly T[], rng: Rng): T[] {
-  const a = arr.slice();
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(rng() * (i + 1));
-    [a[i], a[j]] = [a[j]!, a[i]!];
-  }
-  return a;
-}
-
 // Options of the forms choice: the distinct forms of the verb, plus the infinitive when it is not among them,
 // shuffled; at least MIN_OPTIONS (filled up with the word's other forms, then the regular forms).
 export function formOptions(word: { w: string; conj: Conj; forms?: readonly string[] | null }, rng: Rng): string[] {
@@ -635,18 +627,6 @@ export function hashSeed(text: string): number {
     h = Math.imul(h, 0x01000193) >>> 0;
   }
   return h;
-}
-
-// mulberry32, as engine.seeded(); kept here so this module needs nothing from the engine.
-function seeded(seed: number): Rng {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
 }
 
 // The sentences step 7 can ask, by key (keyedSlots): { slots: [key, ...] (those with a sentence, rotated by the

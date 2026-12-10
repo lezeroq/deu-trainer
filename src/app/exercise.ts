@@ -89,16 +89,6 @@ export type Exercise = ExerciseBase &
 // A sitting's exercise: the forms choice or the forms typing.
 export type SittingExercise = Extract<Exercise, { screen: "fc" | "ft" }>;
 
-// app.js's shuffle with the rng passed in: the same loop, the same draws.
-export function shuffle<T>(arr: readonly T[], rng: Rng): T[] {
-  const a = arr.slice();
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(rng() * (i + 1));
-    [a[i], a[j]] = [a[j]!, a[i]!];
-  }
-  return a;
-}
-
 // The forms of a forms word: only a forms word is asked fc, ft or fs (app.js reads `word.conj` as it is); a past
 // card's are its Präteritum (DESIGN 16.2).
 const conjOf = (word: Word): Conj => (F.isPast(word) ? word.pret! : word.conj!);
@@ -125,7 +115,12 @@ export function buildExercise(c: Ctx, id: string, level: ExerciseId, item: Drill
   let ex: Exercise;
   if (level === "fc" || level === "ft") {
     // a sitting: every irregular person once, in random order (DESIGN 11.2)
-    const sit: Sitting = { slots: item?.slot ? [item.slot] : shuffle(word.irr, rng), i: 0, results: [], shown: false };
+    const sit: Sitting = {
+      slots: item?.slot ? [item.slot] : X.shuffle(word.irr, rng),
+      i: 0,
+      results: [],
+      shown: false,
+    };
     const slot = sit.slots[0]!;
     const target = conjOf(word)[slot]!;
     const s: SittingExercise =
@@ -148,7 +143,7 @@ export function buildExercise(c: Ctx, id: string, level: ExerciseId, item: Drill
     const d = words
       ? X.distractor(words, words.indexOf(word), rng)
       : X.distractor(c.catalog.words, c.catalog.mustIndex(id), rng);
-    const options = shuffle(
+    const options = X.shuffle(
       [{ text: X.withArticle(word), ok: true }].concat(d ? [{ text: X.withArticle(d), ok: false }] : []),
       rng,
     );

@@ -45,7 +45,8 @@ const isVowel = (c: string): boolean => VOWELS.includes(c.toLowerCase());
 // Letters and digits are typed or placed; spaces, hyphens, apostrophes and dots are fixed in place.
 export const isLetter = (c: string): boolean => /[\p{L}\p{N}]/u.test(c);
 
-function shuffle<T>(arr: readonly T[], rng: Rng): T[] {
+// The items in a random order (Fisher–Yates over `rng`): the one shuffle of the app.
+export function shuffle<T>(arr: readonly T[], rng: Rng): T[] {
   const a = arr.slice();
   for (let i = a.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1));
