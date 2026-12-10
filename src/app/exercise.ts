@@ -155,7 +155,12 @@ export function buildExercise(c: Ctx, id: string, level: ExerciseId, item: Drill
     ex = { ...base, screen: "1", options, picked: null };
   } else if (level === "2") {
     const bv = X.blankVowels(word.w, rng);
-    ex = { ...base, screen: "2", vowels: { ...bv, filled: bv.blanks.map(() => null), sel: 0 } };
+    if (bv.blanks.length) ex = { ...base, screen: "2", vowels: { ...bv, filled: bv.blanks.map(() => null), sel: 0 } };
+    else {
+      // a word without letters ("100", "24/7") has nothing to blank: it is asked with level 3's tiles (DESIGN 21)
+      const tl = X.buildTiles(word.w, rng, false);
+      ex = { ...base, screen: "3", tiles: { ...tl, used: tl.slots.map(() => null) } };
+    }
   } else if (level === "3" || level === "4") {
     const tl = X.buildTiles(word.w, rng, level === "4");
     ex = { ...base, screen: level, tiles: { ...tl, used: tl.slots.map(() => null) } };
@@ -183,7 +188,7 @@ export function buildExercise(c: Ctx, id: string, level: ExerciseId, item: Drill
   } else if (level === "sh") ex = { ...base, screen: "sh", hint: X.hintOf(word.w), typed: null };
   else if (level === "sw") ex = { ...base, screen: "sw", typed: null };
   else ex = { ...base, screen: "0" };
-  ex.askArticle = X.asksArticle(word, ex.screen);
+  ex.askArticle = level !== "2" && X.asksArticle(word, ex.screen); // level 2 never asks it, even drawn as tiles
   return ex;
 }
 

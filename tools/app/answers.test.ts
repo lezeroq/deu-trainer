@@ -307,6 +307,31 @@ test("letters: a tile fills the first free slot, a placed letter tapped frees it
   assert.equal(view(h).fb!.given, `die ${X.spelled(t4.used.map((id) => t4.tiles[id!]!.ch))}`);
 });
 
+test("level 2 of a word without letters is asked with level 3's tiles, and no article (DESIGN 21)", async () => {
+  const s = sample();
+  s.words.push({ id: "hundert", group: "woche-01", w: "100", ru: "сто", pos: "other" });
+  const h = await harness({ builtins: [{ file: s, default: true }], storage: SETTINGS });
+  const id = "kurs-herbst:hundert";
+  h.startOne(id, "2", "learn");
+  const x = ex(h, "3");
+  assert.deepEqual([x.level, x.askArticle], ["2", false]);
+  assert.equal(x.tiles.chars.join(""), "100");
+  h.app.run.checkTiles(); // "check" waits for every slot
+  assert.equal(view(h).fb, null);
+  rightTiles(h);
+  h.app.run.checkTiles();
+  assert.deepEqual([view(h).fb!.correct, view(h).badge], [true, { kind: "level", random: false, n: "2", name: "2" }]);
+  assert.equal(h.S.learn.progress[id]!.n, 1);
+  // a wrong digit is wrong
+  h.startOne(id, "2", "learn");
+  const t = ex(h, "3").tiles;
+  const wrong = t.tiles.find((k) => k.ch !== "1")!;
+  h.app.run.tile(wrong.id);
+  for (const k of t.tiles) if (k.id !== wrong.id) h.app.run.tile(k.id);
+  h.app.run.checkTiles();
+  assert.equal(view(h).fb!.correct, false);
+});
+
 // Every letter of levels 3 and 4 put in its slot, in order.
 function rightTiles(h: H): void {
   const tl = ex(h, view(h).ex!.screen as "3" | "4").tiles;
