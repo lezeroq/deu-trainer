@@ -154,11 +154,9 @@ export const TRACKS: Record<Track, TrackDef> = {
 };
 const trackOf = (ctx: Pick<EngineCtx, "track"> | null | undefined, id: string): Track =>
   ctx && typeof ctx.track === "function" && TRACKS[ctx.track(id)] ? ctx.track(id) : "word";
-// A path with step 7 (a form in a sentence, counted right answers): a verb with forms, or a past card.
+// A path with step 7 (a form in a sentence): a verb with forms, or a past card.
 export const isFormsTrack = (track: Track): boolean =>
   track === "forms" || track === "formsRegular" || track === "past" || track === "pastRegular";
-// A past card's path (DESIGN 16.2).
-export const isPastTrack = (track: Track): boolean => track === "past" || track === "pastRegular";
 export const reviewOf = (track: Track): number => (TRACKS[track] || TRACKS.word).review;
 // The step after `s` on a path, and the one before (not below the first).
 export function stepUp(track: Track, s: number): number {

@@ -654,13 +654,6 @@ function keyedSentences<K extends string>(
   return { slots, bySlot };
 }
 
-// The sentences step 7 can ask of a verb, by slot (keyedSentences over its present).
-export const formSentences = (
-  sentences: readonly string[] | null | undefined,
-  conj: Conj | null | undefined,
-  seed = 0,
-): { slots: Slot[]; bySlot: Partial<Record<Slot, number[]>> } => keyedSentences(sentences, present(conj), seed);
-
 // What step 7 is told of the word's answers so far (pickFormSentence).
 export type PickOptions = { right?: number; mistakes?: number; seed?: number; avoid?: number };
 
