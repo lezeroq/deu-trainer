@@ -1528,3 +1528,34 @@ Batch 2 (learning, the run and exercises). What 21 does not settle:
   reads its screen. A test that changes the state behind the app's back calls `sync()`. No command was found without
   the signal. The browser test now checks that a toast that has gone leaves no undo for the keyboard (it used to
   check the opposite) and puts the word back itself for the steps after it.
+
+Batch 3 (updates, the build and dead code). What 21 does not settle:
+
+- **Waiting for an install.** The port's `installed()` answers for the worker installing at that moment: true once it
+  is installed (or already further), false when it turns redundant, false at once when none installs. `take()` (the
+  banner and About's button alike) waits for it up to `INSTALL_WAIT_MS` (30 s, on the app's timers) and then lets it
+  take over (`apply`); a worker that fails or is not installed in time leads to the full update as before. `checking`
+  is set while it waits, so About's button is disabled and a second tap does nothing. Only a worker already installing
+  is waited for: a registration that has not yet found the new `sw.js` still takes the full update. The browser test
+  taps the banner once the new worker installs or waits (it used to wait for "waits").
+- **Once an hour.** The return to the foreground no longer calls `registration.update()` every time; only the counted
+  check does, at most once per hour of real time (10.6). The server's version is still asked every time (19.1).
+- **The build.** `check_sets(…, rejected_fails=True)` for the built-in sets: their lines are printed, then the build
+  ends with "built-in set: rejected by the app's set check" and leaves no output. `sets/*.json` stay a warning.
+  `adjective_form` in `tools/build_app.py` drops the final `e` as `forms.lookupForms` does; the built sets' forms of
+  `müde`, `leise` and the like change, nothing else.
+- **Unused strings.** `home.today`, `random.none` and `card.due` are gone. `tools/i18n/strings.test.ts` now wants every
+  key named in `src/` outside `src/i18n/`, or of a family whose key is built from a value (`BUILT` there: `tab.`,
+  `level.`, `words.`, `pos.`, `theme.`, `setErr.`, `drill.`); a new such family adds its prefix there.
+- **The last step of a forms word or a sentence card** is completed by one right answer, as a plain rule; `FORMS_NEED`,
+  `SENTENCE_NEED` and `formsNeed` are gone. `p` holds only a word's 5/5a bits: `fit` clears it on every other path
+  (it used to cut it to 1 and keep it into and out of step 7, where nothing read it). The stored shape and the backup
+  check are unchanged (`p` 0..3 for every word).
+- **One copy each.** `shuffle` and `ARTICLES` live in `src/domain/exercises.ts`, `seeded` in `src/domain/engine.ts`;
+  `forms.ts` imports `seeded` from the engine, `sets.ts` imports `ARTICLES`, the app uses `exercises.shuffle`. The
+  copies were the same code, so every seeded sequence is the same: `make simulate` gives the same output, and a test
+  pins one seeded shuffle.
+- **Test-only exports.** `engine.isPastTrack` and `forms.formSentences` are gone; the step-7 tests read what
+  `pickFormSentence` shows.
+- **`tools/build_lessons.py`** with `mix`: a group without `order` or a word without `group` (both optional in the set
+  format) is a problem line naming them, and nothing is written. Without `mix` neither is needed.
