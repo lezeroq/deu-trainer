@@ -1,6 +1,7 @@
 <script lang="ts">
   // The toast (app.js's toast and hideToast): a short message at the bottom; one with an undo has its button and
-  // takes taps. Hidden, it keeps the last message, as hideToast only takes its classes away.
+  // takes taps while it shows. Hidden, it keeps the last message as it fades out, but no button: the undo has gone
+  // with it, and nothing hidden stays in the tab order (DESIGN 21).
   import type { Toast } from "../../app/codes.ts";
   import { useUi } from "../context.ts";
   import { t } from "../i18n.svelte.ts";
@@ -20,21 +21,21 @@
 </script>
 
 <div class="toast" id="toast" role="status" aria-live="polite" class:show={!!toast} class:has-action={!!toast?.undo}>
-  {#if last}<span>{toastText(last)}</span>{#if last.undo === "known"}<button
+  {#if last}<span>{toastText(last)}</span>{#if toast?.undo === "known"}<button
         type="button"
         class="toast-btn"
         data-act="undo-known"
         onclick={() => app.run.undoKnown()}
       >
         {t("undo")}
-      </button>{:else if last.undo === "reset"}<button
+      </button>{:else if toast?.undo === "reset"}<button
         type="button"
         class="toast-btn"
         data-act="undo-reset"
         onclick={() => app.words.undoReset()}
       >
         {t("undo")}
-      </button>{:else if last.undo === "snooze"}<button
+      </button>{:else if toast?.undo === "snooze"}<button
         type="button"
         class="toast-btn"
         data-act="undo-snooze"

@@ -379,27 +379,19 @@ test('"I know this" and "Learn again" on the card, each with an undo (know, rele
   assert.deepEqual(h.S.learn.progress[WOHNUNG], prev);
   assert.equal(h.S.learn.last, VERMIETER);
 
-  // the undo's button stays in the toast when it hides after TOAST_ACTION_MS (hideToast keeps the toast's markup),
-  // where the keyboard still reaches it: it acts after the toast's end, also on another screen, until another toast
-  // replaces it
+  // the undo goes with its toast when it hides after TOAST_ACTION_MS (DESIGN 21): no button is left for the keyboard
   h.app.words.markKnown(WOHNUNG);
   h.timers.advance(TOAST_ACTION_MS);
   assert.equal(toast(h), null);
-  same(h, () => h.app.words.undoReset()); // not the undo on offer
-  h.app.words.undoKnown();
-  assert.deepEqual(h.S.learn.progress[WOHNUNG], prev);
-  same(h, () => h.app.words.undoKnown()); // once
-  h.app.words.markKnown(WOHNUNG);
-  h.timers.advance(TOAST_ACTION_MS);
-  h.app.shell.route("#stats");
-  h.app.run.undoKnown();
-  assert.deepEqual(h.S.learn.progress[WOHNUNG], prev);
-  h.app.shell.route("#words"); // the card is still open
+  same(h, () => h.app.words.undoKnown());
   h.app.words.relearn(WOHNUNG);
   h.timers.advance(TOAST_ACTION_MS);
-  assert.equal(toast(h), null);
-  h.app.shell.route("#settings");
-  h.app.words.undoReset();
+  same(h, () => h.app.words.undoReset());
+  h.S.learn.progress[WOHNUNG] = structuredClone(prev);
+  // while the toast shows, its undo acts from another tab too
+  h.app.words.markKnown(WOHNUNG);
+  h.app.shell.route("#stats");
+  h.app.run.undoKnown();
   assert.deepEqual(h.S.learn.progress[WOHNUNG], prev);
   h.app.shell.route("#words");
   h.app.words.markKnown(WOHNUNG);

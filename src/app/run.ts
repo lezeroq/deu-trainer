@@ -212,7 +212,9 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): RunInternal {
     if (S.settings.autoplay && ex && ex.screen === "0") deps.speech.speak(spoken(ex));
   }
 
+  // A run starts: the undo on offer goes (DESIGN 21), as with every run (startDrill, startOne).
   function startRun(mode: Mode): void {
+    M.dropUndo(c);
     state.run = { mode, ex: null, fb: null, done: false, relearned: 0 };
     advance();
   }
@@ -332,6 +334,7 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): RunInternal {
     const topic = D.topicById(topicId);
     const items = topic ? topic.items(c.catalog.enabledWords, S.learn.progress) : [];
     if (items.length < D.DRILL_MIN) return;
+    M.dropUndo(c);
     state.run = {
       mode: "drill",
       ex: null,
@@ -608,11 +611,13 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): RunInternal {
       hub.changed();
     },
     // The done screen's button for the first set that is off: switched on (a built-in set loads first), then the
-    // run starts again in learn, without autoPlay (app.js's set-on calls startRun directly).
+    // run starts again in learn, without autoPlay (app.js's set-on calls startRun directly). Only while that done
+    // screen is still there when the set has loaded (DESIGN 21): the learner may have left it meanwhile.
     async setOn(setId) {
       const r = state.run;
       if (!r?.done || doneOf(c, r).more?.id !== setId) return;
       await c.catalog.switchSet(setId, true);
+      if (state.run !== r) return hub.changed();
       startRun("learn");
       hub.changed();
     },
@@ -625,6 +630,7 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): RunInternal {
     // answer changes nothing stored, "next" and closing go back.
     startOne(id, level, mode = "try") {
       if (!c.catalog.word(id)) return;
+      M.dropUndo(c);
       state.run = { mode, ex: null, fb: null, done: false, relearned: 0 };
       state.hints = new Set();
       state.run.ex = build(id, level);
@@ -665,8 +671,8 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): RunInternal {
       hub.changed();
     },
     undoKnown() {
-      // the toast's button: there until a newer toast replaces it (the toast's end only hides it)
-      if (state.undo?.kind !== "known" || state.toastUndo !== "known") return;
+      // the toast's button: there while the toast shows
+      if (!M.undoOffered(c, "known")) return;
       M.undoKnown(c);
       if (state.run?.done) advance();
       hub.changed();
@@ -683,7 +689,7 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): RunInternal {
     },
     undoSnooze() {
       // the toast's button, as undoKnown's
-      if (state.undo?.kind !== "snooze" || state.toastUndo !== "snooze") return;
+      if (!M.undoOffered(c, "snooze")) return;
       M.undoSnooze(c);
       if (state.run?.done) advance();
       hub.changed();

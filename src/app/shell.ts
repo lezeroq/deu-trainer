@@ -3,6 +3,7 @@
 // buttons. ui draws the view and keeps the address bar: it calls `route(location.hash)` on hashchange, and `route`
 // may be called again for the same tab.
 import type { BuiltinEntry } from "./catalog.ts";
+import { dropUndo } from "./marks.ts";
 import type { Toast } from "./codes.ts";
 import type { AppState, Ctx, Tab } from "./context.ts";
 import type { Readable } from "./observable.ts";
@@ -125,7 +126,7 @@ export function createVersionCheck(c: Ctx): VersionCheck {
 }
 
 // app.js's toast and hideToast over the state: a new toast replaces the one shown, its timer and its button; the
-// timer's end hides it and notifies. Hidden, a toast keeps its button (`toastUndo`), as hideToast left the markup.
+// timer's end hides it and notifies. Hidden, a toast has no button: its undo is gone with it (DESIGN 21).
 export function createToaster(c: { state: AppState; timers: Timers; changed(): void }): {
   toast(t: Toast): void;
   hide(): void;
@@ -135,6 +136,7 @@ export function createToaster(c: { state: AppState; timers: Timers; changed(): v
     cancel?.();
     cancel = null;
     c.state.toast = null;
+    c.state.toastUndo = null;
   }
   function toast(t: Toast): void {
     c.state.toast = t;
@@ -242,9 +244,7 @@ export function createShell(c: Ctx, time: TimeTracker, updateCheck: UpdateCheck,
     storageChanged(key) {
       const parts = c.deps.store.reload(key);
       if (!parts.length || state.status !== "ready") return;
-      state.undo = null;
-      state.toastUndo = null;
-      if (state.toast?.undo) c.hideToast();
+      dropUndo(c);
       if (state.welcome && !c.deps.store.isFirstStart(defaults().map((e) => e.id))) state.welcome = false;
       catalog.computeOrder();
       if (state.run) {

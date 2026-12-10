@@ -10,6 +10,7 @@ import type { AddedEntry, BuiltinEntry, Counts, SetEntry } from "./catalog.ts";
 import { errText } from "./codes.ts";
 import type { SetsMessage } from "./codes.ts";
 import type { Ctx } from "./context.ts";
+import * as M from "./marks.ts";
 import type { Readable } from "./observable.ts";
 import type { PickedFile } from "./ports.ts";
 
@@ -200,6 +201,7 @@ export function createSets(c: Ctx): SetsScreen {
     }
     const diff = SE.diffSets(old?.set ?? null, set);
     catalog.putAdded(rec, set);
+    afterChange();
     const named = { id: set.id, title: set.title };
     if (!old) message({ ok: true, code: "sets.added", set: named, words: set.words.length, groups: set.groups.length });
     else if (diff.same) message({ ok: true, code: "sets.same", set: named });
@@ -226,6 +228,18 @@ export function createSets(c: Ctx): SetsScreen {
     }
   }
 
+  // A set stored or deleted (DESIGN 21): the undo on offer would put back a state from before it, so it goes; a run
+  // the learner opened while the set was being written (a Resync's download takes a while) ends when its word is no
+  // word of the sets any more.
+  function afterChange(): void {
+    M.dropUndo(c);
+    const ex = state.run?.ex;
+    if (ex && !catalog.word(ex.id)) {
+      state.run = null;
+      c.wake();
+    }
+  }
+
   // Deletes an added set; its progress too unless `keep`.
   async function deleteSet(id: string, keep: boolean): Promise<void> {
     try {
@@ -234,6 +248,7 @@ export function createSets(c: Ctx): SetsScreen {
       return message({ ok: false, code: "sets.saveFail", why: errText(e) });
     }
     catalog.remove(id);
+    afterChange();
     const sets = { ...S.settings.sets };
     delete sets[id];
     S.settings.sets = sets;

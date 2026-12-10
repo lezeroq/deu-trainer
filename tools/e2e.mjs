@@ -329,8 +329,8 @@ const whileToast = async (ready) => {
   await toastGone();
   return showing;
 };
-// The keyboard on a toast that has gone: hideToast leaves its markup, so Tab from the last tab still reaches its
-// button (`act`), and Enter presses it; whether it got there. The focus is let go after it.
+// The keyboard on a toast: Tab from the last tab reaches its button (`act`) if it has one, and Enter presses it;
+// whether it got there. The focus is let go after it. A toast that has gone has no button (DESIGN 21).
 const keyToToast = async (act) => {
   await page.evaluate(() => [...document.querySelectorAll("#tabbar button")].at(-1).focus());
   await page.keyboard.press("Tab");
@@ -560,15 +560,32 @@ check(!!(await progressOf(replacement[0])), "the word that took its place stays:
     !(await progressOf(added[0])) && (await progressOf(youngId)).s === 0,
     "undo: the word back at its level, the replacement out of the queue again",
   );
-  // the toast has gone and another tab is shown: its undo, reached from the keyboard, still undoes
+  // the toast has gone and another tab is shown: its undo has gone with it, and the keyboard finds no button there
+  // (DESIGN 21)
+  const young = await progressOf(youngId);
+  const today = await page.evaluate((d) => ({ ...window.da1.state.days[d] }), day);
   await click('[data-act="know"]');
   check((await progressOf(youngId)).iv >= 1, "word page: marked as known again");
+  const replaced = (await page.evaluate(() => Object.keys(window.da1.state.learn.progress))).filter(
+    (id) => !keys.includes(id),
+  );
   await toastGone();
   await click('[data-act="go"][data-tab="settings"]');
-  check(await keyToToast("undo-known"), "the keyboard reaches the undo of a toast that has gone");
-  check(
-    !(await progressOf(added[0])) && (await progressOf(youngId)).s === 0,
-    "the undo of a toast that has gone, on another tab, puts the word back",
+  check(!(await keyToToast("undo-known")), "a toast that has gone leaves no undo for the keyboard");
+  check((await progressOf(youngId)).iv >= 1, "… and the word stays learned");
+  // the young word and the day back as they were for the rest of the test, as the undo would have put them
+  await page.evaluate(
+    (id, prev, gone, d, stats) => {
+      const p = window.da1.state.learn.progress;
+      p[id] = prev;
+      for (const x of gone) delete p[x];
+      window.da1.state.days[d] = stats;
+    },
+    youngId,
+    young,
+    replaced,
+    day,
+    today,
   );
   await click('[data-act="go"][data-tab="words"]');
   await page.waitForSelector('[data-act="close-word"]');
