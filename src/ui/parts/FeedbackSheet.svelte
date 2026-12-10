@@ -8,7 +8,7 @@
   import type { RunView } from "../../app/run.ts";
   import { useUi } from "../context.ts";
   import { t } from "../i18n.svelte.ts";
-  import { sheetHeadText, sheetNoteText } from "../text.ts";
+  import { sheetHeadText, sheetNoteText, textAround } from "../text.ts";
   import Example from "./Example.svelte";
   import FormsTable from "./FormsTable.svelte";
   import PresentOf from "./PresentOf.svelte";
@@ -65,7 +65,9 @@
         {knows}
       />{/if}
     {#each view.sheet.notes as n, i (i)}<p class="fb-note" class:warn={n.code === "fb.article"}>
-        {sheetNoteText(n)}
+        {#if n.code === "fb.article"}{@const [pre, post] = textAround(n.code, "word")}{pre}<span lang="de">
+            {n.word}
+          </span>{post}{:else}{sheetNoteText(n)}{/if}
       </p>{/each}
     {#if view.canSnooze}<div class="fb-btns">
         <button type="button" class="btn" data-act="snooze" onclick={() => app.run.snooze()}>{t("snooze")}</button>
