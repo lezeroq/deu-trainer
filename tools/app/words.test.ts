@@ -328,6 +328,7 @@ test('"I know this" and "Learn again" on the card, each with an undo (know, rele
   const e = h.S.learn.progress[WOHNUNG]!;
   assert.ok(e.iv >= 1 && e.due! > TODAY);
   assert.equal(h.S.days[TODAY]!.learned, 1);
+  assert.equal(h.S.days[TODAY]!.new, 1, "never answered: a new word today (DESIGN 21)");
   assert.deepEqual(h.writes, ["da1:v2:learn", "da1:v2:days"]);
   assert.equal(h.kv.get("da1:v2:learn"), JSON.stringify(h.S.learn));
   assert.deepEqual(toast(h), { code: "known.toast", word: "die Wohnung", days: e.iv, undo: "known" });
@@ -339,7 +340,7 @@ test('"I know this" and "Learn again" on the card, each with an undo (know, rele
   h.writes.length = 0;
   h.app.words.undoKnown();
   assert.deepEqual(h.S.learn, before);
-  assert.equal(h.S.days[TODAY]!.learned, 0);
+  assert.deepEqual([h.S.days[TODAY]!.learned, h.S.days[TODAY]!.new], [0, 0]);
   assert.deepEqual(h.writes, ["da1:v2:learn", "da1:v2:days"]);
   assert.equal(h.kv.get("da1:v2:learn"), JSON.stringify(h.S.learn));
   assert.equal(toast(h), null);

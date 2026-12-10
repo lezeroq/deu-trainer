@@ -30,6 +30,11 @@ test("'I know this' counts a learned word, not an exercise; its undo takes it ba
   assert.deepEqual(days[TODAY], { ms: 5000, ex: 3, ok: 2, new: 0, learned: 1, reviewed: 0 });
   ST.countMarked(days, "2026-03-28", 1);
   assert.equal(days["2026-03-28"]!.learned, 1);
+  // a word never answered is a new word started, too (DESIGN 21); its undo takes both back
+  ST.countMarked(days, TODAY, 1, true);
+  assert.deepEqual(days[TODAY], { ms: 5000, ex: 3, ok: 2, new: 1, learned: 2, reviewed: 0 });
+  ST.countMarked(days, TODAY, -1, true);
+  assert.deepEqual(days[TODAY], { ms: 5000, ex: 3, ok: 2, new: 0, learned: 1, reviewed: 0 });
 });
 
 test("countAnswer records exercises, correct answers, new, learned and reviewed words", () => {

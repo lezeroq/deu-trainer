@@ -8,11 +8,19 @@ import * as ST from "../domain/stats.ts";
 import type { Word, WordState } from "../domain/types.ts";
 import type { Ctx } from "./context.ts";
 
-// The last "I know this" (the word's state before, whether it counted as learned today, the word introduced in its
-// place), "Learn again" (what restoreWord needs) or "Put off for an hour" (the word's state before, its last answers
+// The last "I know this" (the word's state before, whether it counted as learned today and as a new word, the word
+// introduced in its place), "Learn again" (what restoreWord needs) or "Put off for an hour" (the word's state before, its last answers
 // `wr` included, the new words the run introduced right after it: run.ts fills them in).
 export type Undo =
-  | { kind: "known"; id: string; day: string; prev: WordState | null; counted: boolean; added: string | null }
+  | {
+      kind: "known";
+      id: string;
+      day: string;
+      prev: WordState | null;
+      counted: boolean;
+      isNew: boolean;
+      added: string | null;
+    }
   | { kind: "reset"; id: string; saved: { prev: WordState | null; last: boolean } }
   | { kind: "snooze"; id: string; prev: WordState; added: string[] };
 
@@ -24,9 +32,10 @@ const sentence = (w: Word): { sentence?: true } => (X.isSentence(w) ? { sentence
 export function markLearned(c: Ctx, id: string): void {
   const day = c.today();
   const res = E.markLearned(c.S.learn, id, day, c.catalog.trackOf(id), c.engineCtx());
-  if (res.counted) ST.countMarked(c.S.days, day, 1);
+  if (res.counted) ST.countMarked(c.S.days, day, 1, res.isNew);
   c.save("learn", "days");
-  c.state.undo = { kind: "known", id, day, prev: res.prev, counted: res.counted, added: res.added };
+  const { prev, counted, isNew, added } = res;
+  c.state.undo = { kind: "known", id, day, prev, counted, isNew, added };
   const days = c.S.learn.progress[id]!.iv;
   const w = c.catalog.mustWord(id);
   c.toast({ code: "known.toast", word: F.headOf(w), days, undo: "known", ...sentence(w) });
@@ -47,7 +56,7 @@ export function undoKnown(c: Ctx): void {
   const u = c.state.undo;
   if (u?.kind !== "known") return;
   E.undoWord(c.S.learn, u.id, u.prev, u.added ? [u.added] : [], c.state.run?.ex?.id ?? null);
-  if (u.counted) ST.countMarked(c.S.days, u.day, -1);
+  if (u.counted) ST.countMarked(c.S.days, u.day, -1, u.isNew);
   c.save("learn", "days");
   c.state.undo = null;
   c.hideToast();
