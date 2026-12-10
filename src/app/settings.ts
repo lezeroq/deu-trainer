@@ -10,6 +10,7 @@ import type { BuiltinEntry } from "./catalog.ts";
 import { errText } from "./codes.ts";
 import type { Toast } from "./codes.ts";
 import type { Ctx } from "./context.ts";
+import * as M from "./marks.ts";
 import type { Readable } from "./observable.ts";
 import type { PickedFile } from "./ports.ts";
 
@@ -85,8 +86,10 @@ export function createSettings(c: Ctx): SettingsScreen {
   // Backup import (format 2, with the added sets), in app.js's order: the check, the sets stored one by one, then
   // the progress. Nothing changes unless the whole file passes the check; a set that cannot be stored stops the
   // import before the progress is applied (the sets stored before it stay, with their words). A progress that
-  // cannot be written says so instead of "loaded" (DESIGN 21).
+  // cannot be written says so instead of "loaded" (DESIGN 21). Only from Settings (its button); a run the learner
+  // opened while the sets were being stored ends before the progress is taken, and the undo on offer goes.
   async function importBackup(text: string): Promise<void> {
+    if (!shown()) return;
     let obj: unknown;
     try {
       obj = JSON.parse(text);
@@ -125,6 +128,8 @@ export function createSettings(c: Ctx): SettingsScreen {
       }
       note = { code: "set.import.sets", n: sets.length };
     }
+    state.run = null;
+    M.dropUndo(c);
     if (!deps.store.applyBackup(backup)) note = { code: "save.fail" };
     state.welcome = false;
     try {
@@ -138,6 +143,7 @@ export function createSettings(c: Ctx): SettingsScreen {
     }
     catalog.rebuild();
     c.toast(note);
+    c.wake(); // home or the statistics, when the learner went there meanwhile
     hub.changed();
   }
 
@@ -166,6 +172,7 @@ export function createSettings(c: Ctx): SettingsScreen {
     },
     reset() {
       if (state.confirm !== "reset") return; // "yes" is in the question
+      M.dropUndo(c);
       const ok = deps.store.resetProgress();
       state.confirm = null;
       c.toast({ code: ok ? "reset.toast" : "save.fail" });
@@ -177,6 +184,7 @@ export function createSettings(c: Ctx): SettingsScreen {
     }),
     // A file that breaks off while it is read is no backup (DESIGN 21).
     async importFile(file) {
+      if (!shown()) return;
       let text: string;
       try {
         text = await file.text();

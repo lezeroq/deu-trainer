@@ -35,8 +35,8 @@ export interface AppDeps {
 export type Tab = "learn" | "words" | "stats" | "settings" | "sets" | "drills";
 
 // app.js's `ui` and the start's status: `welcome` the first-start window (DESIGN 10.6) is open; `toast` the message
-// shown; `toastUndo` the undo button of the last toast, shown or not (app.js's hideToast keeps the toast's markup, so
-// the keyboard still reaches the button until another toast replaces it); `update` a new version waits (the banner);
+// shown; `toastUndo` the undo button of the toast shown (none once it hides: DESIGN 21); `update` a new version waits
+// (the banner);
 // `server` the server's version when it is another than the app's own (DESIGN 19), else null; `checking` the About
 // button's check, or the banner's taking of a version, runs;
 // `voice` a German voice is there (the speak buttons); `run` the learning run on the screen; `hints` the example

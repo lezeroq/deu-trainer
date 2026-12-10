@@ -102,10 +102,11 @@ test("a toast lasts 2.4 s, one with an action 6 s; a new one replaces it and its
   timers.advance(TOAST_ACTION_MS - TOAST_MS);
   assert.equal(state.toast, null);
   assert.equal(changed, 1);
-  // hideToast takes only the toast's classes away: its markup, and the undo's button in it, stays
-  assert.equal(state.toastUndo, "known");
+  // hidden, the toast has no button: its undo is gone with it (DESIGN 21)
+  assert.equal(state.toastUndo, null);
+  t.toast(action);
   t.hide();
-  assert.equal(state.toastUndo, "known");
+  assert.equal(state.toastUndo, null);
   t.toast(action);
   timers.advance(5000);
   t.toast(plain); // replaces it, and the action's timer with its own

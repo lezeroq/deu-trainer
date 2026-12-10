@@ -82,12 +82,14 @@ test("a drill starts only with enough items of the enabled words (startDrill)", 
 
 test("a right answer: no sheet, the item's record and the day, never learn; the next item after 700 ms (drillAnswer, drillAdvance)", async () => {
   const h = await drills(NOUNS);
-  // "I know this" in learn leaves its undo; a drill's answer does not clear it (drillAnswer)
+  // "I know this" in learn leaves its undo; starting a drill ends it (DESIGN 21)
   h.app.shell.route("#learn");
   h.startOne(NOUNS[0]!, "1", "learn");
   h.app.run.knowNow();
   h.app.shell.route("#drills");
+  assert.equal(h.value(h.app.shell.state).toast?.undo, "known");
   h.app.run.startDrill("articles");
+  assert.equal(h.value(h.app.shell.state).toast, null);
   const learn = structuredClone(h.S.learn);
   const id = ex(h).id;
   const seq = view(h)!.seq;
@@ -104,7 +106,6 @@ test("a right answer: no sheet, the item's record and the day, never learn; the 
   assert.deepEqual(h.S.learn, learn);
   assert.deepEqual(h.writes, ["da1:v2:drills", "da1:v2:days"]);
   assert.deepEqual(h.spoken.slice(spoken), [h.app.debug!.byId(id)!.a[0] + " " + h.app.debug!.byId(id)!.w]);
-  assert.equal(h.value(h.app.shell.state).toast?.undo, "known");
   // the next item after the pause, without saving learn
   h.timers.advance(DRILL_PAUSE - 1);
   assert.equal(view(h)!.seq, seq);

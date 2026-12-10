@@ -316,6 +316,7 @@ test("import: the backup's sets stored with real-time stamps, then its progress;
   );
   // a backup without sets
   const plain = await harness({ db: false });
+  plain.app.shell.route("#settings");
   await plain.app.settings.importBackup(JSON.stringify({ ...backup([]), drills: undefined }));
   assert.deepEqual(toast(plain), { code: "set.import.ok" });
   assert.deepEqual(plain.S.drills, {}, "a backup without drills clears them");
@@ -365,6 +366,7 @@ test("import: the first-start window closes and the enabled sets load (importBac
   const b = backup([]);
   b.settings.sets = { "verben-test": true }; // kurs-herbst: on by default
   b.learn.progress["verben-test:sein"] = word(2);
+  h.app.shell.route("#settings");
   await h.app.settings.importBackup(JSON.stringify(b));
   assert.equal(h.value(h.app.shell.state).welcome, null);
   assert.deepEqual(
@@ -384,6 +386,7 @@ test("import: a built-in set that fails to load is left for later (importBackup)
   const h = await harness({ storage: {}, links: { "data/sets/verben-test.json": { kind: "http", status: 500 } } });
   const b = backup([]);
   b.settings.sets = { "verben-test": true };
+  h.app.shell.route("#settings");
   await h.app.settings.importBackup(JSON.stringify(b));
   await settle();
   assert.deepEqual(toast(h), { code: "set.import.ok" });
