@@ -92,10 +92,16 @@ class SetWords(unittest.TestCase):
         self.assertEqual(out["ex"], [["Ich [[stehe]] früh [[auf]]."]])
 
     def test_adjectives_get_their_endings(self) -> None:
-        words = [full_word(id="w1", answer="klein"), full_word(id="w2", answer="Haus")]
-        forms = word_forms(words, {"w2": ["Haus", "Häuser", 3]}, {"w1"})
+        words = [
+            full_word(id="w1", answer="klein"),
+            full_word(id="w2", answer="Haus"),
+            full_word(id="w3", answer="müde"),
+        ]
+        forms = word_forms(words, {"w2": ["Haus", "Häuser", 3]}, {"w1", "w3"})
         self.assertEqual(forms["w1"], ["kleine", "kleiner", "kleines", "kleinen", "kleinem"])
         self.assertEqual(forms["w2"], ["Haus", "Häuser"])
+        # a stem's final e goes before an ending that starts with e, as the app's lookup does
+        self.assertEqual(forms["w3"], ["müde", "müder", "müdes", "müden", "müdem"])
 
     def test_the_set_of_a_word_is_its_set_field(self) -> None:
         self.assertEqual(set_of(full_word(set="a1-extra")), "a1-extra")
