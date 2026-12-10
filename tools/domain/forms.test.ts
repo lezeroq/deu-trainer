@@ -11,7 +11,20 @@ import * as F from "../../src/domain/forms.ts";
 import * as FSRS from "../../src/domain/fsrs.ts";
 import * as SE from "../../src/domain/sets.ts";
 import type { Learn } from "../../src/domain/types.ts";
-import { ago, between, codes, formsSet, ids, memory, r4, sample, TODAY, word } from "../test-helpers.ts";
+import {
+  ago,
+  between,
+  codes,
+  formsSet,
+  ids,
+  memory,
+  pastSet,
+  r4,
+  sample,
+  sentenceSet,
+  TODAY,
+  word,
+} from "../test-helpers.ts";
 import type { Picked, SetWordJson } from "../test-helpers.ts";
 
 /* ---------------- verbs with forms (DESIGN 11) ---------------- */
@@ -1076,4 +1089,22 @@ test("the lookup: a past card's own forms lead to it first, also where its prese
     { id: "s:ankommen-past", ...ankommenPast() },
   ]);
   assert.deepEqual(F.lookupWord(two, "kam"), ["s:kommen-past", "s:ankommen-past", "s:kommen"]);
+});
+
+test("the path of a word, from the word alone (trackOfWord): the app, the simulator and the tests ask this", () => {
+  const sets = [sample(), formsSet(), pastSet(), sentenceSet()].map((f) => SE.checkSet(f).set!);
+  const of = (setId: string, id: string): E.Track =>
+    F.trackOfWord(sets.find((s) => s.id === setId)!.words.find((w) => w.id === id));
+  const verbs = formsSet().id;
+  const past = pastSet().id;
+  assert.equal(of(sample().id, "wohnung"), "word");
+  assert.equal(of(verbs, "sein"), "forms");
+  assert.equal(of(verbs, "arbeiten"), "formsRegular");
+  assert.equal(of(past, "finden-past"), "past");
+  assert.equal(of(past, "buchstabieren-past"), "pastRegular");
+  assert.equal(of(past, "kommen"), "formsRegular");
+  assert.equal(of(sentenceSet().id, "eilig"), "sentence");
+  assert.equal(F.trackOfWord(null), "word");
+  // a past or sentence card is never a forms word, whatever else it holds
+  assert.equal(F.trackOfWord({ w: "Eilig?", pos: "sentence", conj: formsSet().words[0]!.conj }), "sentence");
 });

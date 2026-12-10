@@ -32,13 +32,11 @@ const view = (h: H): RunView | null => h.value(h.app.run.state);
 const ex = (h: H): Exercise => view(h)!.ex!;
 const sitting = (h: H): SittingExercise => ex(h) as SittingExercise;
 const idOf = (h: H, w: string): string => h.app.debug!.words().find((x) => x.w === w)!.id;
-// app.js's trackOf over the harness's words
+// the domain's path of each of the harness's words, as the app asks it
 const trackOf =
   (h: H) =>
-  (id: string): Track => {
-    const w = h.app.debug!.byId(id);
-    return !F.isFormsWord(w) ? "word" : w.irr.length ? "forms" : "formsRegular";
-  };
+  (id: string): Track =>
+    F.trackOfWord(h.app.debug!.byId(id));
 // The forms choice answered right, slot by slot, to the end of the sitting.
 function allRight(h: H): void {
   for (let x = ex(h); x.screen === "fc" && !view(h)!.fb; x = ex(h)) h.app.run.fchoose(x.options.findIndex((o) => o.ok));

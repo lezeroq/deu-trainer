@@ -146,16 +146,8 @@ export function createCatalog(c: {
   const wordOn = (w: Word): boolean => groupOn(w.set, w.group) && setOn(setById(w.set)!);
   const enabledSets = (): SetEntry[] => cat.sets.filter((x) => x.set && setOn(x));
   const groupOf = (w: Word): SetGroup | undefined => setById(w.set)?.set?.groups.find((g) => g.id === w.group);
-  // The path of a word in the engine: a past card (`pos` "past", DESIGN 16) is "past" when some of its Präteritum
-  // forms are irregular (they get the sittings), "pastRegular" when none is (16.2); a sentence card (`pos`
-  // "sentence", DESIGN 15) is "sentence"; a word with `conj` is "forms" when some of its forms are irregular,
-  // "formsRegular" when none is (DESIGN 11.2); every other word is "word". A sentence or past card has no conj.
-  const trackOf = (id: string): Track => {
-    const w = byId.get(id);
-    if (w && F.isPast(w)) return w.irr.length ? "past" : "pastRegular";
-    if (w && X.isSentence(w)) return "sentence";
-    return !F.isFormsWord(w) ? "word" : w.irr.length ? "forms" : "formsRegular";
-  };
+  // The path of a word in the engine: the domain's rule (forms.trackOfWord); a word that is not loaded is "word".
+  const trackOf = (id: string): Track => F.trackOfWord(byId.get(id));
   // app.js's ruOf: the translation of a word's sentence, or null.
   const translation = (id: string, i: number): string | null => (i >= 0 && cat.translations[id]?.[i]) || null;
 

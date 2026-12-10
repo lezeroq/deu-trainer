@@ -60,6 +60,10 @@ const acc = Object.fromEntries(
 acc["0"] = 1;
 for (const [i, l] of ["fc", "ft", "fs"].entries())
   acc[l] = args["acc-forms"] ? +String(args["acc-forms"]).split(",")[i] : +(args.acc || 0.9);
+// A sentence card's (DESIGN 15.2) and a past card's (16.2) exercises are answered as the word's level they are like:
+// a choice as 1, the word order as 2, the blanks as 3, the first letters as 4, a typed sentence or form as 5a.
+const LIKE = { sc: "1", so: "2", sg: "3", sh: "4", sw: "5a", pc: "1", pp: "1", pt: "5a", pf: "5a" };
+for (const [ex, l] of Object.entries(LIKE)) acc[ex] = acc[l];
 
 // The built word sets, in the learning order the app builds (DESIGN 10.5) from the enabled sets.
 const dir = args.web
@@ -83,15 +87,16 @@ if (args["set-file"]) {
 const rows = SE.orderedWords(sets);
 const order = rows.map((r) => r.uid);
 const goal = new Set(order.filter((id) => SE.splitUid(id).set === enabled[0])); // the first set, e.g. core
-// The path of each word (DESIGN 11.2): a word with conj is "forms" when it has irregular persons (asked in the
-// sittings), else "formsRegular"; slotsOf: the number of persons asked in the sittings (forms.drillSlots: a
-// vowel-change verb only du, or du and er). kindOf: regular / vowel change / other, for the report.
+// The path of each word, as the app gives it (forms.trackOfWord: a verb with conj, a past card, a sentence card or a
+// word); slotsOf: the number of persons asked in the sittings (forms.drillSlots: a vowel-change verb only du, or du
+// and er; a past card its irregular Präteritum persons). kindOf: regular / vowel change / other, for the report.
 const slotsOf = new Map(rows.map((r) => [r.uid, F.drillSlots(r.word).length]));
 const kindOf = new Map(
   rows.map((r) => [r.uid, F.isRegularVerb(r.word) ? "regular" : F.vowelChange(r.word) ? "vowel change" : "other"]),
 );
 const hasForms = new Set(rows.filter((r) => F.isFormsWord(r.word)).map((r) => r.uid));
-const track = (id) => (!hasForms.has(id) ? "word" : slotsOf.get(id) ? "forms" : "formsRegular");
+const tracks = new Map(rows.map((r) => [r.uid, F.trackOfWord(r.word)]));
+const track = (id) => tracks.get(id) ?? "word";
 const formsWords = order.filter((id) => hasForms.has(id));
 
 const rng = E.seeded(SEED);

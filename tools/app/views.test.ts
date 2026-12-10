@@ -26,13 +26,11 @@ const counts = (c: Partial<Counts>): Counts => ({ fresh: 0, learning: 0, learned
 const learned = (due = E.addDays(TODAY, 2)): WordState => word(5, { iv: 3, due, ...memory(ago(3)) });
 const mastered = (): WordState => word(5, { iv: 30, due: E.addDays(TODAY, 20), ...memory(ago(30)) });
 
-// app.js's trackOf over the harness's words
+// the domain's path of each of the harness's words, as the app asks it
 const trackOf =
   (h: H) =>
-  (id: string): Track => {
-    const w = h.app.debug!.byId(id);
-    return !F.isFormsWord(w) ? "word" : w.irr.length ? "forms" : "formsRegular";
-  };
+  (id: string): Track =>
+    F.trackOfWord(h.app.debug!.byId(id));
 const home = (h: H): HomeView => h.value(h.app.home.state);
 const drills = (h: H): DrillsView => h.value(h.app.home.drills);
 const run = (h: H): RunView | null => h.value(h.app.run.state);
