@@ -88,6 +88,17 @@ export const same = (a: string | null | undefined, b: string | null | undefined)
 
 const ARTICLE_PREFIX = /^(der|die|das|den|dem|des)\s+/i;
 
+// A noun typed with an article in front (DESIGN 21, level 5a): `rest` the text without it; `article` the one typed
+// when it is der, die or das (the picker's), else null. A `target` that itself starts with an article keeps its
+// text whole.
+export function splitArticle(typed: string, target: string): { article: Article | null; rest: string } {
+  const lead = typed.trimStart();
+  const m = ARTICLE_PREFIX.exec(lead);
+  if (!m || ARTICLE_PREFIX.test(target) || !lead.slice(m[0].length).trim()) return { article: null, rest: typed };
+  const a = m[1]!.toLowerCase();
+  return { article: (ARTICLES as string[]).includes(a) ? (a as Article) : null, rest: lead.slice(m[0].length) };
+}
+
 // Judges a typed answer.
 //   target  the expected text (the form in the sentence on level 5, the answer on 5a)
 //   word    the word asked for; forms: its known forms (data/forms.json), base form included or not

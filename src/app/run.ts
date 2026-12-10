@@ -406,12 +406,21 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): RunInternal {
   // as 5a) go to submitPast.
   function submitTyped(ex: Of<"5" | "5a">, typed: string): string | null {
     if (PAST_LEVELS[ex.level]) return submitPast(ex, typed);
+    // An article typed in front of the word is the answer's article (DESIGN 21): it is the pick, so the answer is
+    // checked without a tap, and the word is judged without it.
+    let text = typed;
+    if (ex.askArticle) {
+      const split = X.splitArticle(typed, ex.target);
+      if (split.article) ex.article = split.article;
+      if (split.article && ex.note === "ex.pickArticle") ex.note = null;
+      text = split.rest;
+    }
     if (ex.askArticle && !ex.article) {
       ex.note = "ex.pickArticle";
       return typed;
     }
     const { catalog } = c;
-    const v = X.judge(typed, {
+    const v = X.judge(text, {
       target: ex.target,
       word: ex.word,
       forms: catalog.formsOf(ex.word),
@@ -430,18 +439,19 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): RunInternal {
       otherWordRetry(ex);
       return "";
     }
-    const given = (ex.askArticle ? `${ex.article!} ` : "") + typed.trim();
     ex.typed = typed;
-    finishWithArticle(ex, v === "ok", given);
+    finishWithArticle(ex, v === "ok", text.trim());
     return null;
   }
 
-  // An answer of levels 3, 4 and 5a: the word, and the article where one is asked. A wrong article makes it wrong,
-  // unless the word is right and the learner forgives a wrong article (DESIGN 20): then it is right, with a note on
-  // the sheet. `given` is what was answered, the article picked included.
-  function finishWithArticle(ex: Exercise, wordOk: boolean, given: string): void {
+  // An answer of the word's levels 3 and 4 (checkTiles) and 5 and 5a (submitTyped, level 5 asks no article): the
+  // word, and the article where one is asked. A wrong article makes it wrong, unless the word is right and the
+  // learner forgives a wrong article (DESIGN 20): then it is right, with a note on the sheet. The drills never
+  // forgive (20.1). `word` is the word as answered; the given answer is the article picked and that word.
+  function finishWithArticle(ex: Exercise, wordOk: boolean, word: string): void {
     const articleOk = !ex.askArticle || X.articleRight(ex.word, ex.article);
-    const forgiven = wordOk && !articleOk && !!S.settings.forgiveArticle;
+    const forgiven = wordOk && !articleOk && !!S.settings.forgiveArticle && state.run?.mode !== "drill";
+    const given = ex.askArticle && ex.article ? `${ex.article} ${word}` : word;
     finish(wordOk && (articleOk || forgiven), { given, forgiven });
   }
 
@@ -786,11 +796,7 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): RunInternal {
       const slots = tl.chars.map((ch, i) =>
         tl.slots[i] !== null ? ch : tl.used[i] === null ? null : tl.tiles[tl.used[i]!]!.ch,
       );
-      finishWithArticle(
-        ex,
-        X.tilesRight(slots, ex.word.w),
-        (ex.askArticle ? `${ex.article!} ` : "") + X.spelled(slots),
-      );
+      finishWithArticle(ex, X.tilesRight(slots, ex.word.w), X.spelled(slots));
       hub.changed();
     },
     article(a) {

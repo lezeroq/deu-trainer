@@ -12,7 +12,7 @@ import * as SE from "../domain/sets.ts";
 import type { Problem, SetDiff } from "../domain/sets.ts";
 import type { Slot, Title, Word } from "../domain/types.ts";
 import { fmtDay, fmtDuration, getLang, hasKey, t, tn } from "../i18n/i18n.ts";
-import type { Key } from "../i18n/i18n.ts";
+import type { Key, Vars } from "../i18n/i18n.ts";
 
 // A set's or a group's title in the interface language (app.js's titleOf; setTitle passes the id as `fallback`).
 export const titleOf = (title: Title, fallback: string): string => SE.titleText(title, getLang(), fallback);
@@ -77,6 +77,14 @@ export const sheetNoteText = (n: SheetNote): string =>
     : n.code === "fb.article"
       ? t(n.code, { word: n.word })
       : t(n.code);
+
+// A text with German in its placeholder `{name}` (the word of the note `fb.article`): the text before and after it,
+// so ui puts the German in its own element with lang="de".
+export function textAround(key: Key, name: string, vars: Vars = {}): [string, string] {
+  const mark = "\u0000";
+  const [pre = "", post = ""] = t(key, { ...vars, [name]: mark }).split(mark);
+  return [pre, post];
+}
 
 // A person of a sitting, on its chip and before the gap of the slot prompt (app.js's F.SLOT_LABEL): "er/sie/es".
 export const slotLabel = (s: Slot): string => F.SLOT_LABEL[s];

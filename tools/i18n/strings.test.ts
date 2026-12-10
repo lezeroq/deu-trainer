@@ -105,6 +105,15 @@ test("an unknown language falls back to Russian, an unknown key shows as itself"
   setLang("ru");
 });
 
+test("the forgiven article's note: the hint shows after the answer (DESIGN 20)", () => {
+  assert.equal(
+    t("set.forgiveArticle.note"),
+    "Если слово написано верно, а артикль нет, ответ засчитывается, а после ответа появится подсказка с правильным артиклем.",
+  );
+  setLang("en");
+  assert.match(t("set.forgiveArticle.note"), /after the answer/);
+});
+
 test("hasKey knows only the strings' own keys", () => {
   assert.equal(I18N.hasKey("tab.learn"), true);
   assert.equal(I18N.hasKey("toString"), false);

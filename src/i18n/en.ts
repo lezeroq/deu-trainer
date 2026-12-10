@@ -131,7 +131,8 @@ export const EN: Strings = {
   more: "more",
   "set.learning": "Exercises",
   "set.forgiveArticle": "Don't count a wrong article",
-  "set.forgiveArticle.note": "A right word with a wrong article counts as right; the sheet shows the right article.",
+  "set.forgiveArticle.note":
+    "If the word is right and the article is not, the answer counts, and after the answer a hint shows the right article.",
   "set.autoplay": "Pronounce words automatically",
   "set.autoplay.note": "On the card and after each answer.",
   "set.autoplay.none": "This browser has no German voice.",

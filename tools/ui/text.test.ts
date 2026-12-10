@@ -31,6 +31,7 @@ import {
   slotLabel,
   sourceText,
   statusText,
+  textAround,
   titleOf,
   toastText,
   verbTag,
@@ -71,6 +72,13 @@ test("toast texts as app.js writes them (toast)", () => {
     toastText({ code: "known.toast", word: "Kommst Du mit?", days: 1, undo: "known", sentence: true }),
     "“Kommst Du mit?”: learned, back in 1 day",
   );
+});
+
+test("the German of a note in its own element: the text around the placeholder (textAround, fb.article)", () => {
+  assert.deepEqual(textAround("fb.article", "word"), ["Артикль: ", ""]);
+  assert.deepEqual(textAround("known.toast", "word", { days: "1 день" }), ["", ": выучено, вернётся через 1 день"]);
+  setLang("en");
+  assert.deepEqual(textAround("fb.article", "word"), ["Article: ", ""]);
 });
 
 test("a set's title in the interface language, else the fallback (titleOf)", () => {

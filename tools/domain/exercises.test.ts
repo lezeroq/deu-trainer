@@ -39,6 +39,16 @@ test("judge: ok, right word in another form, synonym, wrong, empty", () => {
   assert.equal(X.judge("  ", { target: "Tag", word: tag }), "empty");
 });
 
+test("splitArticle: der, die or das typed in front is the pick, another article is only taken off (DESIGN 21)", () => {
+  assert.deepEqual(X.splitArticle("die Wohnung", "Wohnung"), { article: "die", rest: "Wohnung" });
+  assert.deepEqual(X.splitArticle("  Das  Haus ", "Haus"), { article: "das", rest: "Haus " });
+  assert.deepEqual(X.splitArticle("den Tisch", "Tisch"), { article: null, rest: "Tisch" });
+  assert.deepEqual(X.splitArticle("Wohnung", "Wohnung"), { article: null, rest: "Wohnung" });
+  assert.deepEqual(X.splitArticle("die ", "Wohnung"), { article: null, rest: "die " }, "an article alone");
+  assert.deepEqual(X.splitArticle("die Hard", "Die Hard"), { article: null, rest: "die Hard" }, "the word's own");
+  assert.deepEqual(X.splitArticle("Dieb", "Dieb"), { article: null, rest: "Dieb" });
+});
+
 /* ---------------- exercises ---------------- */
 
 // A word with the fields the exercises read.

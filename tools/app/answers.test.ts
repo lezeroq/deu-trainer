@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { Exercise } from "../../src/app/exercise.ts";
 import type { RunView } from "../../src/app/run.ts";
+import * as D from "../../src/domain/drills.ts";
 import * as X from "../../src/domain/exercises.ts";
 import * as F from "../../src/domain/forms.ts";
 import { formsSet, sample, TODAY, word } from "../test-helpers.ts";
@@ -153,6 +154,58 @@ test("the answer given is the article and the trimmed text (submitTyped)", async
   h.app.run.submitTyped(" wohnung");
   assert.equal(view(h).fb!.correct, true);
   assert.equal(view(h).fb!.given, "wohnung");
+});
+
+test("5a: an article typed in front of the word is the pick, no tap needed, one article given (DESIGN 21)", async () => {
+  const h = await open();
+  // no pick: the typed article is taken, and the picker shows it
+  h.startOne(WOHNUNG, "5a", "learn");
+  assert.equal(h.app.run.submitTyped("die Wohnung"), null);
+  assert.equal(ex(h, "5a").article, "die");
+  assert.deepEqual([view(h).fb!.correct, view(h).fb!.given], [true, "die Wohnung"]);
+  assert.equal(ex(h, "5a").typed, "die Wohnung");
+  // a tapped pick gives way to the typed article
+  h.startOne(WOHNUNG, "5a", "learn");
+  h.app.run.article("der");
+  h.app.run.submitTyped("Das Wohnung");
+  assert.equal(ex(h, "5a").article, "das");
+  assert.deepEqual([view(h).fb!.correct, view(h).fb!.given], [false, "das Wohnung"]);
+  // the note asking for the article goes when the next answer types one
+  h.startOne(WOHNUNG, "5a", "learn");
+  h.app.run.submitTyped("Wohnung");
+  assert.equal(ex(h, "5a").note, "ex.pickArticle");
+  h.app.run.submitTyped("die Wohnung");
+  assert.deepEqual([ex(h, "5a").note, view(h).fb!.correct], [null, true]);
+  // another article (den, dem, des) is no pick: the picker decides, and the given answer has one article
+  h.startOne(WOHNUNG, "5a", "learn");
+  h.app.run.article("die");
+  h.app.run.submitTyped("den Wohnung");
+  assert.deepEqual([view(h).fb!.correct, view(h).fb!.given], [true, "die Wohnung"]);
+  // a noun with two articles: either typed is right
+  h.startOne(SEE, "5a", "learn");
+  h.app.run.submitTyped("der See");
+  assert.deepEqual([view(h).fb!.correct, view(h).fb!.given], [true, "der See"]);
+});
+
+test("a drill never forgives a wrong article (DESIGN 20.1)", async (t) => {
+  const h = await harness({
+    builtins: sets(),
+    storage: { "da1:v2:settings": '{"sets":{"kurs-herbst":true,"verben-test":true},"forgiveArticle":true}' },
+  });
+  // a topic shown by level 5a (no real topic is, so the guard holds for the next one)
+  const topic: D.Topic = {
+    id: "test-5a",
+    items: () => ["a", "b", "c", "d", "e"].map((key) => ({ key, id: WOHNUNG })),
+    exercise: () => "5a",
+  };
+  D.TOPICS.push(topic);
+  t.after(() => void D.TOPICS.splice(D.TOPICS.indexOf(topic), 1));
+  h.app.shell.route("#drills");
+  h.app.run.startDrill(topic.id);
+  h.app.run.article("das");
+  h.app.run.submitTyped("Wohnung");
+  assert.deepEqual([view(h).fb!.correct, view(h).fb!.forgiven], [false, undefined]);
+  assert.equal(Object.values(h.S.drills[topic.id]!)[0]!.w, 1);
 });
 
 test("vowels: a letter fills the selected blank and the selection moves on; a filled blank tapped is cleared and selected; Backspace clears the one before; check judges once (fillVowel, vblank, clearVowel, checkVowels)", async () => {
