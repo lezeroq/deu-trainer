@@ -180,6 +180,12 @@ def load_conj(ids: set[str]) -> dict[str, dict[str, str]]:
     return out
 
 
+def adjective_form(stem: str, ending: str) -> str:
+    """The stem with an ending; a stem's final e is dropped before an ending that starts with e (müde → müder), as
+    the app's lookup does (forms.lookupForms)."""
+    return stem + (ending[1:] if stem.endswith("e") and ending.startswith("e") else ending)
+
+
 def word_forms(words: list[dict[str, Any]], forms: dict[str, Any], adjectives: set[str]) -> dict[str, list[str]]:
     """{ id: [form, ...] }: the content forms, plus the adjective endings of adjectives."""
     out: dict[str, list[str]] = {}
@@ -189,7 +195,7 @@ def word_forms(words: list[dict[str, Any]], forms: dict[str, Any], adjectives: s
         lst = [f for f in base if isinstance(f, str) and f.strip()] if isinstance(base, list) else []
         if wid in adjectives:
             stems = lst or [w["answer"]]
-            lst = lst + [s + e for s in stems[:1] for e in ADJ_ENDINGS]
+            lst = lst + [adjective_form(s, e) for s in stems[:1] for e in ADJ_ENDINGS]
         if lst:
             out[wid] = list(dict.fromkeys(lst))
     return out
