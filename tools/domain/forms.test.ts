@@ -10,7 +10,7 @@ import * as E from "../../src/domain/engine.ts";
 import * as F from "../../src/domain/forms.ts";
 import * as FSRS from "../../src/domain/fsrs.ts";
 import * as SE from "../../src/domain/sets.ts";
-import type { Learn } from "../../src/domain/types.ts";
+import type { Conj, Learn, Slot } from "../../src/domain/types.ts";
 import {
   ago,
   between,
@@ -189,9 +189,19 @@ test("forms choice: the distinct forms and the infinitive, shuffled, at least th
 test("step 7 sentences: slots rotate with right answers, sentences rotate within a slot, a mistake asks the slot again", () => {
   const sein = formsSet().words[0]!;
   const sentences = sein.ex.map((e) => e[0]);
-  const { slots, bySlot } = F.formSentences(sentences, sein.conj, 7);
-  assert.deepEqual([...slots].sort(), [...F.SLOTS].sort(), "every slot has a sentence");
-  assert.ok(!Object.values(bySlot).flat().includes(6), "the infinitive sentence is never asked");
+  // every sentence step 7 may show, by slot (the right answers and mistakes of many answers)
+  const shown = (ex: string[], conj: Conj, seed = 0) => {
+    const by: Partial<Record<Slot, Set<number>>> = {};
+    for (let r = 0; r < 30; r++)
+      for (let m = 0; m < 4; m++) {
+        const p = F.pickFormSentence(ex, conj, { right: r, mistakes: m, seed })!;
+        (by[p.slot] ??= new Set()).add(p.idx);
+      }
+    return by;
+  };
+  const bySlot = shown(sentences, sein.conj, 7);
+  assert.deepEqual(Object.keys(bySlot).sort(), [...F.SLOTS].sort(), "every slot has a sentence");
+  assert.ok(!Object.values(bySlot).some((s) => s.has(6)), "the infinitive sentence is never asked");
   // ten right answers in a row from any start cover every slot
   for (const start of [0, 3, 11]) {
     const seen = new Set<string>();
@@ -211,18 +221,18 @@ test("step 7 sentences: slots rotate with right answers, sentences rotate within
   const first = F.pickFormSentence(sentences, sein.conj, { right: 4, seed: 7 })!;
   const again = F.pickFormSentence(sentences, sein.conj, { right: 4, mistakes: 1, seed: 7 })!;
   assert.equal(again.slot, first.slot);
-  if (bySlot[first.slot]!.length > 1) assert.notEqual(again.idx, first.idx);
+  if (bySlot[first.slot]!.size > 1) assert.notEqual(again.idx, first.idx);
   // never the sentence shown last when there is another
   const avoid = F.pickFormSentence(sentences, sein.conj, { right: 4, seed: 7, avoid: first.idx })!;
   assert.notEqual(avoid.idx, first.idx);
   assert.equal(F.pickFormSentence(["Ich will [[sein]]."], sein.conj), null, "no sentence spells a form");
   // a form two slots share goes to the slot with fewer sentences, so each keeps one
   const auf = formsSet().words[2]!;
-  const s2 = F.formSentences(
+  const s2 = shown(
     auf.ex.map((e) => e[0]),
     auf.conj,
   );
-  assert.deepEqual(Object.fromEntries(Object.entries(s2.bySlot).map(([k, v]) => [k, v.length])), {
+  assert.deepEqual(Object.fromEntries(Object.entries(s2).map(([k, v]) => [k, v.size])), {
     ich: 1,
     du: 1,
     er: 1,
@@ -912,7 +922,8 @@ test("past card path: card, Präteritum and Perfekt choice and typing, the sitti
       `${track}: drops as a verb with forms`,
     );
   assert.equal(E.isFormsTrack("past") && E.isFormsTrack("pastRegular"), true, "a step-7 path");
-  assert.deepEqual([E.isPastTrack("past"), E.isPastTrack("pastRegular"), E.isPastTrack("forms")], [true, true, false]);
+  const exported = (m: object, name: string) => name in m;
+  assert.ok(!exported(E, "isPastTrack") && !exported(F, "formSentences"), "no export that only the tests use");
   // levels as a verb's: 1a and 4a counted under 4
   for (let s = 0; s <= 8; s++) {
     assert.deepEqual(E.levelOf("past", s), E.levelOf("forms", s), `past ${s}`);
