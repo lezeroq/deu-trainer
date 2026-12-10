@@ -4419,10 +4419,18 @@ const helperNames = (names, more) => {
     );
   check(banner, "a new version shows the update banner");
   await shot("update-banner");
-  // the banner may come from the server's version first (DESIGN 19): the service worker's path needs it waiting
+  // the banner may come from the server's version first (DESIGN 19): the service worker's path needs it installing
+  // or waiting; a tap while it installs waits for it (DESIGN 21)
   check(
-    await until(() => page.evaluate(async () => !!(await navigator.serviceWorker.getRegistration())?.waiting), 10000),
-    "the new service worker waits",
+    await until(
+      () =>
+        page.evaluate(async () => {
+          const r = await navigator.serviceWorker.getRegistration();
+          return !!(r?.waiting || r?.installing);
+        }),
+      10000,
+    ),
+    "the new service worker installs or waits",
   );
   const tick = await page.evaluate(() => window.da1.state.learn.tick);
   if (banner)

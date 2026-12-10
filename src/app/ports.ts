@@ -27,12 +27,14 @@ export interface Speech {
 }
 
 // The service worker and the app's own server (DESIGN 10.6, 19): whether a worker is registered, a check for a new
-// one, whether one waits and the reload into it; js/version.js and the page "./" asked of the server past every cache;
-// the full update. None of them rejects.
+// one, whether one waits or installs and the reload into it; js/version.js and the page "./" asked of the server past
+// every cache; the full update. None of them rejects.
 export interface Updates {
   registered(): boolean;
   update(): void;
   waiting(): boolean; // a new service worker is installed and waits
+  // a new service worker installing now: true once it is installed, false when it fails; none installing: false at once
+  installed(): Promise<boolean>;
   apply(): void; // the waiting worker takes over and the page reloads (without one: a plain reload)
   versionFile(): Promise<string | null>; // the text of the server's js/version.js; null on no answer or an error
   reachable(): Promise<boolean>; // the server answers the page "./" with an ok status

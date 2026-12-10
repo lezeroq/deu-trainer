@@ -16,6 +16,8 @@ export const TOAST_ACTION_MS = 6000; // how long a toast with a button shows
 // The browser looks for a new service worker when the page loads; an installed app may stay open for days, so the
 // app also asks when it comes back to the foreground, at most once per UPDATE_EVERY of real time.
 export const UPDATE_EVERY = 3_600_000;
+// How long taking a new version waits for a service worker that is still installing (DESIGN 21).
+export const INSTALL_WAIT_MS = 30_000;
 
 const TABS: readonly Tab[] = ["learn", "words", "stats", "settings", "sets", "drills"];
 
@@ -83,9 +85,10 @@ export type ServerVersion = "newer" | "same" | "unknown";
 
 // The version asked of the server (DESIGN 19). `ask` reads the server's js/version.js: another version shows the
 // banner and About's "<own> → <server>"; the same takes that back (the banner stays while a service worker waits);
-// unknown changes nothing. `take` takes the new version: a waiting service worker takes over, else, when the server
-// answers, the full update (the app's caches and its service worker go, the page reloads from the network); without
-// an answer a toast says so and nothing changes. It says whether the page is reloading.
+// unknown changes nothing. `take` takes the new version: a waiting service worker takes over, also one that is still
+// installing and installs within INSTALL_WAIT_MS; else, when the server answers, the full update (the app's caches
+// and its service worker go, the page reloads from the network); without an answer a toast says so and nothing
+// changes. It says whether the page is reloading.
 export interface VersionCheck {
   ask(): Promise<ServerVersion>;
   take(): Promise<boolean>;
@@ -93,7 +96,19 @@ export interface VersionCheck {
 
 export function createVersionCheck(c: Ctx): VersionCheck {
   const { state, hub } = c;
-  const { updates } = c.deps;
+  const { updates, timers } = c.deps;
+  // A worker installing now, waited for up to INSTALL_WAIT_MS: whether it is installed in time.
+  const installed = (): Promise<boolean> =>
+    new Promise((resolve) => {
+      const cancel = timers.after(INSTALL_WAIT_MS, () => resolve(false));
+      void updates
+        .installed()
+        .catch(() => false)
+        .then((ok) => {
+          cancel();
+          resolve(ok);
+        });
+    });
   return {
     async ask() {
       const text = await updates.versionFile().catch(() => null);
@@ -111,7 +126,7 @@ export function createVersionCheck(c: Ctx): VersionCheck {
       return v === c.deps.version ? "same" : "newer";
     },
     async take() {
-      if (updates.waiting()) {
+      if (updates.waiting() || (await installed())) {
         updates.apply();
         return true;
       }

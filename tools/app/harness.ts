@@ -48,12 +48,14 @@ export interface H {
   clock: { shifted: number; real: number }; // deps.clock and deps.realClock read these at every call
   timers: { advance(ms: number): void }; // runs the timers due within `ms`, in time order
   // the service worker's and the full update's calls ("update", "apply", "reachable", "reinstall"); `registered`
-  // and `waiting` what the port says; `server` the server: the text of its js/version.js (null: no answer), how
+  // and `waiting` what the port says; `installing` what `installed()` answers (null: no worker installs, false at
+  // once); `server` the server: the text of its js/version.js (null: no answer), how
   // often it was asked, and `hold`, which (while set) the answer waits for; `up` whether it answers the page "./"
   updates: {
     calls: string[];
     registered: boolean;
     waiting: boolean;
+    installing: Promise<boolean> | null;
     server: { text: string | null; asked: number; hold: Promise<void> | null; up: boolean };
   };
   voices(on: boolean): void; // the browser's voices change: a German one is there or not (voiceschanged)
@@ -182,6 +184,7 @@ export async function harness(o: HarnessOptions = {}): Promise<H> {
     calls: [],
     registered: false,
     waiting: false,
+    installing: null,
     server: { text: o.server ?? null, asked: 0, hold: null, up: true },
   };
 
@@ -203,6 +206,7 @@ export async function harness(o: HarnessOptions = {}): Promise<H> {
       registered: () => updates.registered,
       update: () => void updates.calls.push("update"),
       waiting: () => updates.waiting,
+      installed: () => updates.installing ?? Promise.resolve(false),
       apply: () => void updates.calls.push("apply"),
       async versionFile() {
         const { server } = updates;
