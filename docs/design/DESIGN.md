@@ -813,7 +813,7 @@ The three fields come together. A learned word (`iv >= 1`) always has them. A wo
    - **Right at the first answer:** `review(state, today − lr, right)`. Then the word rests: `iv`, `due`, `lr = today`.
    - **Wrong at the first answer:** `review(state, today − lr, wrong)` once, `lr = today` and `clean = false`. The word stays in the queue (the "wrong" gap) until an answer is right. Then it rests `interval(S)` days. Further wrong answers of that waking do not change `S` and `D`.
    - **The drop rule** of 6.2 stays: after 2 wrong answers (3 for a verb) the word goes one step down with `iv = 0` and is learned again through the steps, both 5 and 5a. The word keeps `st` and `df`. The relearning is part of the same waking and changes nothing until the word completes the review stage again. It then rests `interval(S)` days and counts as a later review, not as a newly learned word. The engine reports that as `"later"`, and a newly learned word as `"first"`.
-3. **"Уже знаю":** `first("easy")`, `lr = today`, and the rest as for any word.
+3. **"Уже знаю":** a word without `st` gets `first("easy")`; a word that has `st` is graded as a right review, `review(state, today − lr, easy)`, so the mark never shortens a learned word's rest (21). Then `lr = today` and the rest as for any word.
 4. **RANDOM:** a right answer changes nothing. A wrong one is a wrong review (`review(state, today − lr, wrong)`, `lr = today`) and sends the word back to its review stage as in 6.4.
 5. **Late and early reviews** need no rule of their own, because the days since `lr` enter the formula. A review on the day of `lr` (a RANDOM mistake on the day of a review, say) uses the long-term formulas with `t = 0`. A wrong one still cuts `S`, and a right one leaves it.
 
@@ -1408,3 +1408,40 @@ word is right." The switch "Спрашивать артикль" goes away: the 
   `tools/data/backup.test.ts` (the old key loaded, imported and dropped; the new one stored and checked);
   `tools/e2e.mjs`: the switch on Settings and one forgiven 5a answer (`settings-forgive-article`,
   `level5a-forgiven`, `dark-forgiven`).
+
+## 21. Fixes after the code reviews of 2026-12-10
+
+Owner's request of 2026-12-10: fix every finding of three code reviews (bugs, robustness, structure). Most fixes only
+make the code do what this document already says. These change or settle behaviour:
+
+- **"Уже знаю" keeps a learned word's memory** (14.3 item 3). A word with `st` is graded as an "easy" right review
+  instead of starting again from `first("easy")`, so a mastered word stays mastered and rests longer, never
+  shorter. A word marked before its first answer counts as a new word on the day of the mark, not on the day of its
+  first review.
+- **Two open copies of the app.** When another tab or window saves progress (a `storage` event for a `da1:v2:` key),
+  this copy takes the stored parts instead of overwriting them later. An open run there ends and goes home with the
+  toast "Прогресс изменился в другом окне" / "Progress changed in another window". A copy that changed nothing does
+  not write when it goes to the background.
+- **A save that fails** (storage full or blocked) shows the toast "Не удалось сохранить прогресс" / "Could not save
+  progress", once per visit. An import whose save fails says so instead of "imported".
+- **The added sets that cannot be read at start** show the toast "Не удалось прочитать добавленные наборы" / "Could
+  not read the added sets", and the app does not offer the preset "Add" block in that visit. A dropped IndexedDB
+  connection is opened again.
+- **Level 5a and a typed article.** An article typed in front of the word (`die Straße`) is the answer's article: it
+  is taken as the pick (the picker shows it), so the answer can be checked without tapping a button, and the given
+  answer holds one article. Without a typed article the picker decides, as before.
+- **Level 2 of a word without letters** ("100", "24/7") is asked with level 3's tiles.
+- **The update banner during an install.** Tapped while the new service worker is still installing, it waits for it
+  (up to 30 seconds) and then takes the normal update; only a worker that never arrives leads to the full update
+  (19). `registration.update()` runs at most once an hour, as 10.6 says.
+- **Sets.** "Delete with its progress" also drops the set's drill records. Delete is refused while that set's
+  Resync runs. A sentence mark must hold a word: `[[]]` and stray `[[` or `]]` fail the set check. A word id may
+  hold `|` (drill keys are split at the last `|`). A set link whose `Content-Length` is above 5 MB is refused before
+  the download, and a download or a backup file that breaks off shows the network or "not a backup" message.
+- **The first-start window** keeps its "default set off" out of the stored settings, so a setting changed under the
+  window does not end the first start (10.6).
+- **Stored parts that are not objects** (`null`, a number) are read as empty, like missing ones, instead of
+  stopping the app.
+- **The build** fails when a built-in set does not pass the app's check. Adjective endings drop the stem's final
+  `e` (`müde` → `müder`, not `müdeer`).
+
