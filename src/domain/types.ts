@@ -15,7 +15,7 @@ export type Lang = (typeof LANG_IDS)[number];
 // A colour theme: THEMES of checkBackup.
 export type Theme = "system" | "light" | "dark";
 
-// An article: ARTICLES of checkSet (the `a` of a word).
+// An article: `exercises.ARTICLES`, the `a` of a word.
 export type Article = "der" | "die" | "das";
 
 // A person of the present tense: forms SLOTS, the keys checkSet lets a `conj` have.

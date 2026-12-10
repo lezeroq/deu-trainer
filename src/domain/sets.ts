@@ -4,7 +4,7 @@
 //
 // A problem found in a file is { code, ...details }; the app and tools/check_sets.mjs turn it into text with
 // the "setErr.<code>" strings of src/i18n/, so this module holds no interface text.
-import { same } from "./exercises.ts";
+import { ARTICLES, same } from "./exercises.ts";
 import {
   exampleSlots,
   isAux,
@@ -100,7 +100,6 @@ export const MAX_PROBLEMS = 20; // a broken file reports this many problems, the
 export const ID_RE = /^[a-z0-9][a-z0-9-]{0,39}$/;
 export const DEFAULT_GROUP = "main";
 export const DEFAULT_ORDER = 100;
-export const ARTICLES: Article[] = ["der", "die", "das"];
 
 const SET_KEYS = ["format", "id", "title", "groups", "words"];
 const GROUP_KEYS = ["id", "title", "order"];
