@@ -19,6 +19,9 @@ export const RU = {
   "kpi.time": "время",
   "kpi.exercises": "упражнений",
   "kpi.learnedToday": "выучено слов",
+  // the header pills of home (DESIGN 22.5): short units
+  "kpi.exercises.short": "упр.",
+  "kpi.learnedToday.short": "выучено",
   "home.queue": "Очередь",
   "q.new": "Новые",
   "q.learning": "Учу сейчас",
@@ -27,6 +30,8 @@ export const RU = {
   "q.learned": "Выучено",
   "q.mastered": "Освоено",
   "q.levels": "По уровням",
+  // the label under the first of the levels on home (DESIGN 22.4): "ур. 0"
+  "home.lv": "ур.",
   "home.learn": "Учить",
   "home.learn.sub": "{active} в очереди · {fresh} новых",
   "home.random": "RANDOM",
