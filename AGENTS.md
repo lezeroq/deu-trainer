@@ -30,7 +30,7 @@ The lead reviews every result before it goes live and sends it back to the same 
 | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | `src/domain/engine.ts`                                  | Learning rules (DESIGN 6, 11.2, 14–17): word state, the paths (`TRACKS`), sittings, next exercise, RANDOM. Pure  |
 | `src/domain/fsrs.ts`                                    | The review schedule's memory model (DESIGN 14.1): a port of the FSRS 6 formulas of py-fsrs (MIT). Pure           |
-| `src/domain/exercises.ts`                               | Building exercises (choice, vowels, tiles, gap, `art`, sentence cards) and judging answers, the spelling check   |
+| `src/domain/exercises.ts`                               | Building exercises (choice, vowels, tiles, gap, `art`, sentence cards); judging answers and marks; spelling      |
 | `src/domain/types.ts`                                   | Types of the stored data (`learn`, `days`, `settings`, `drills`), of a checked set file and of a word            |
 | `src/domain/forms.ts`                                   | Verbs with forms (DESIGN 11) and past cards (16): tables, regular patterns, step-7 sentences, word lookup. Pure  |
 | `src/domain/drills.ts`                                  | Drills by topic (DESIGN 12): the topic registry, items of a topic, what is asked next, the record update. Pure   |
@@ -53,7 +53,9 @@ The lead reviews every result before it goes live and sends it back to the same 
 | `src/app/observable.ts`, `codes.ts`                     | Stores over one change signal (every command ends with `changed()`); the codes the app returns (i18n keys)       |
 | `src/app/catalog.ts`                                    | The loaded sets and words: order, lookups, sentences and translations, past and present cards, switching a set   |
 | `src/app/shell.ts`, `time.ts`                           | Tabs and routing, toast, first-start window, update banner and check; time tracking                              |
-| `src/app/run.ts`, `exercise.ts`, `feedback.ts`          | The run (learn, RANDOM, drill, try) and its answers; building exercises; the badge and the sheet                 |
+| `src/app/run.ts`, `flow.ts`                             | The run (learn, RANDOM, drill, try): its view and commands; its inner steps (start, next, record an answer, end) |
+| `src/app/answers.ts`, `inputs.ts`                       | The answering commands over the domain's judging; an answer edited before "check", `checkable`, the marks        |
+| `src/app/exercise.ts`, `feedback.ts`                    | Building an exercise (a switch over every exercise id); the badge and the sheet                                  |
 | `src/app/marks.ts`                                      | "I know this", "Learn again" and "Put off for an hour" (DESIGN 17) with their undo                               |
 | `src/app/home.ts`, `statistics.ts`                      | Home, the done screen and the Drills screen; the statistics, as views                                            |
 | `src/app/words.ts`, `peek.ts`                           | The word list and card, the swipe's action; the card of a word tapped in an example                              |
@@ -63,7 +65,7 @@ The lead reviews every result before it goes live and sends it back to the same 
 | `src/ui/text.ts`, `layout.ts`, `icons.ts`               | Text from the app's codes and values; classes from what an exercise shows; the icons as data                     |
 | `src/ui/screens/`, `exercises/`, `parts/`               | One component per screen, per exercise type, per piece shared by screens (badge, sheet, example, forms…)         |
 | `src/ui/exercises/Sentence*.svelte`                     | A sentence card's levels 1–5 (DESIGN 15.2): Choice, Order, Blanks, Typing (`sh` with the first letters, `sw`)    |
-| `src/ui/actions/`                                       | The keyboard map, the swipe, the search's debounce, focus, the viewport, the page's moves, the export            |
+| `src/ui/actions/`                                       | The keyboard map, the swipe, the search's debounce, focus, the typed fields, the viewport, the page, the export  |
 | `src/styles/tokens.css`, `base.css`                     | Colours, radii, text sizes and gaps as custom properties; the page and the pieces several components share       |
 | `src/main.ts`, `src/version.d.ts`, `src/styles.d.ts`    | Composes data, platform, app and ui for `index.html`; `window.da1` with `?debug`; `js/version.js` at run time    |
 | `index.html`                                            | The page, Vite's input: loads `src/main.ts`; links the manifest and the icons outside Vite (`vite-ignore`)       |
@@ -174,9 +176,9 @@ make format     # black, isort, eslint --fix, prettier
 - Drills (DESIGN 12): a topic is one entry of `TOPICS` in `src/domain/drills.ts` (`id`, `items(words, progress)`,
   `exercise(item)`) plus its name `drill.<id>` (`drillKey(id)`) in `src/i18n/`; no other code names a topic id.
   Topics: `articles` (learned nouns with an article, exercise `art`) and `forms` (every slot of a learned verb with
-  `conj`, and every Präteritum slot of a learned past card, `ft`). The drill run (mode `"drill"` in `src/app/run.ts`) builds
+  `conj`, and every Präteritum slot of a learned past card, `ft`). The drill run (mode `"drill"`, `src/app/flow.ts`) builds
   whatever exercise `exercise(item)` names with `buildExercise(id, ex, item)`, and its answers go through
-  `finish()` / `sitAnswer()` to `drillAnswer()`: the item's record (`drills`, a fourth stored part, optional in the
+  `flow.record` / `flow.recordSlot` to `drillAnswer()`: the item's record (`drills`, a fourth stored part, optional in the
   backup) and the day's statistics, never `learn` (no tick, no `n`/`w`, no queue).
 - Put off for an hour (DESIGN 17): a word with `sn > now` is out of the queue. Count active, young or review-stage
   words only through `engine.isActive(e, now)` with the clock (the context's `now`), never by `due === null` alone. A
@@ -184,10 +186,10 @@ make format     # black, isort, eslint --fix, prettier
   never with the level-0 card, and nothing of the schedule reads them.
 - The translation stays on (DESIGN 18): `settings.tr` (optional) is changed only by the bulb of a sentence a word is
   put into (`run.gapHint` on level 5, `run.formsHint` on step 7); `run.hint` (the card, the sheet) never touches it.
-  A new exercise opens its sentence's translation in `build` (`src/app/run.ts`), for every mode.
+  A new exercise opens its sentence's translation in `build` (`src/app/flow.ts`), for every mode.
 - The article (DESIGN 20): levels 3, 4 and 5a always ask it (`exercises.asksArticle`, no setting).
-  `settings.forgiveArticle` (optional) makes a right word with a wrong article right (`finishWithArticle` in
-  `src/app/run.ts`, which adds the picked article to the given word) with the warning note `fb.article` on the
+  `settings.forgiveArticle` (optional) makes a right word with a wrong article right (`exercises.answerWithArticle`,
+  applied in `src/app/answers.ts`, which adds the picked article to the given word) with the warning note `fb.article` on the
   sheet; the article exercise `art` and the drills never forgive. On 5a `der`, `die` or `das` typed in front of the
   word is the pick (`exercises.splitArticle`, DESIGN 21). The old setting `articles` is the one exception to "no
   backward compatibility" below: `checkBackup` still accepts it (true or false) and the store drops it at the start
@@ -203,12 +205,22 @@ make format     # black, isort, eslint --fix, prettier
   `df`, `lr`: a learned word always has them). A drill answer never touches `st`, `df` or `lr`.
 - The article exercise (DESIGN 13, exercise id `art`, `exercises.hasArticleExercise`) is no level: its badge is
   "Артикль" (in a drill the topic's name), and its answer never reaches `engine.ts` or `learn`. It runs through
-  the normal exercise screen: `buildExercise(id, "art")` builds it, `finish()` takes the answer. It is the
+  the normal exercise screen: `buildExercise(id, "art")` builds it, `flow.record` takes the answer. It is the
   exercise of the drills' `articles` topic. `startOne(id, ex, mode)` in `src/app/run.ts` opens one
   exercise of one word; mode `"try"` (?debug, the word page of a noun) stores and counts nothing and goes back.
 - Engine, exercises, drills and stats stay pure (no DOM, storage or clock); randomness comes in as `rng`. When
   you change a learning rule, change its unit test, run `make simulate` against the targets of DESIGN 9 and 14.7
   and note any deviation in `docs/design/IMPLEMENTATION.md`.
+- Judging an answer is a domain rule with its unit test (`exercises.judgeTyped`, `answerWithArticle`, `emptyGap`,
+  `checkBlanks`, `tileMarks`, `orderMarks`; `forms.judgeSlot`, `judgeGaps`); `src/app/answers.ts` only applies the
+  result to the exercise (a note, one more try, the answer). ui draws what the app judged: the view's `marks` (the
+  green and red places of an answered exercise) and `checkable` ("check" can be pressed), never a judgment of its own.
+- The run's inner steps (`flow.ts`: `begin`, `advanceRun`, `record`, `recordSlot`, `nextSlot`, `goOn`, `endRun`) have
+  no guard and no name of a `Run` command; a command checks that its button or key is there, then calls them.
+- A new exercise or screen fails the type check until each list has it: `buildExercise`'s switch and the sheet's
+  `rightAnswer` (`unreachable`), `Exercise.svelte`'s `SCREENS` and `BARS`, `actions/focus.ts`'s `TYPED`, and its
+  `level.<id>` string. A new path is a `TRACKS` entry: its steps, exercises, `review` and `reviewEx` (the exercise of
+  its last step; null only for a word's 5 and 5a); the engine branches on those, never on a path's name.
 - No texts that explain the interface (legends, how-to hints, notes on what a screen does): the owner does not
   want them. Facts about a word or a set are fine.
 - Interface text lives only in `src/i18n/`, for every language in `LANGS`; the type check holds every language to
