@@ -1593,3 +1593,144 @@ Batch 4 (structure). Nothing the learner sees and nothing stored changes:
   lessons set (`--set-file sets/artsiom-a1-lessons.json`). The browser test passes; against batch 3's run, 234 of its
   243 screenshots are byte for byte the same, and the rest differ only in the build's version line, a toast caught at
   another moment of its fade, or a few anti-aliased pixels.
+
+## 22. The redesign: A5 light, T2 Чернила dark
+
+Owner's request of 2026-12-10: "suggest me a new design… a bit more modern". The owner did not want the generic
+look of "every second app", nor the plain look of an old Windows form: flat, no noise, pastel colours and "some nice
+forms". They picked the shapes and the light palette of mockup A5 and, for the dark theme, palette T2 "Чернила".
+Later rules from the owner: **red-ish means an error and only an error; right answers and helpful highlights are
+green-ish**; a count that needs attention (due reviews) is peach, not red.
+
+The mockups are in `docs/design/redesign/` (home, exercise, verb card; `-light` is A5, `-dark` is T2). Their numbers
+and words are made up; where a mockup shows something the app does not have, it is not built (see "Not in the
+mockups").
+
+**Text over pictures.** Where this section and a mockup disagree, this section is right; the mockups show the look,
+not the rules. Everything the card mockups show besides the made-up numbers exists in the app today (the "Уже знаю"
+note, the vowel change of a verb such as `a → ä`, the highlighted word in examples) and is kept.
+
+### 22.1 What changes and what does not
+
+- **Only the look changes**: colours, the font, shapes, spacing and the layout of the parts on each screen. Behaviour,
+  texts (`src/i18n/`), data, storage, the learning rules and every `data-act` / `data-*` hook stay exactly as they
+  are. The browser test's clicks keep working without a change to its steps; only its expectations about looks
+  (class names, colours) may change.
+- **Every screen** of the app gets the new look, in one release, light and dark: home, the exercise screen with all
+  its exercise types and the feedback sheet, the word list and word card, the past and sentence cards, Statistics,
+  Settings, Sets, Drills, the end-of-session screen, the welcome dialog, the peek sheet, toasts and the update banner.
+  Screens without a mockup take the same language: the builder extends it, the owner reviews by using the app.
+- **The theme setting** (system, light, dark) works as before; only the two palettes change.
+- **Section 7's line "Colours, cards and the tab bar follow `lebenindeutschland/app`"** no longer holds: this app has
+  its own look now. `lebenindeutschland` is not changed. The rest of section 7's design rules hold: phone first,
+  360–430 px (and nothing breaks at 320 px), tap targets at least 48 px, the German word big, tiles wrap, no external
+  fonts or requests.
+
+### 22.2 Colours
+
+The tokens in `src/styles/tokens.css` keep their role; the values change and a few are added. Every text colour has
+at least 4.5:1 contrast on the background it sits on (3:1 for text of 18.66 px bold and more, icons and bar
+segments); the browser test's accessibility audit must pass in both themes.
+
+| Role                                   | Light (A5)                        | Dark (T2)                          |
+| -------------------------------------- | --------------------------------- | ---------------------------------- |
+| page background                        | `#FBF4EC` cream                   | `#12161F` navy black               |
+| surface (cards, fields, bars)          | `#FFFFFF`                         | `#1D2330`                          |
+| surface 2 (tracks, dashed rules, chips)| `#F3E2D6`                         | `#2E3647`                          |
+| ink / muted text                       | `#3A2620` / `#7A625A`             | `#EEF1F8` / `#A3ADC2`              |
+| header band (wave)                     | `#F0A387` peach, ink text         | `#34406A` indigo, ink text         |
+| header chip / back pill                | `#FBE2D6` / `#FBF4EC`             | `#232C4D`                          |
+| peach (round buttons, tab bubble, bars)| `#F0A387`, ink icon               | `#F0A387`, `#12161F` icon          |
+| accent = primary action, sage          | `#3E765F`, white text             | `#7CC4A2`, `#0D2218` text          |
+| right / helpful highlight (`ok`)       | `#3E765F` on `#E3F1EA`            | `#86CDA9` on `#203A31`             |
+| error (`bad`)                          | `#B83A2E` on `#FBE4E0`            | `#F28B82` on `#3A1F24`             |
+| warning / info chip (`warn`)           | `#7A4A00` on `#FDEBD3`            | `#F2D08A` on `#3F3620`             |
+| due count                              | pill `#F0A387`, ink text          | pill `#F0A387`, `#12161F` text     |
+| level 0, 1, 2, 3, 4, 5                 | `#F7D3C4` `#F8E0B6` `#EAE3C2` `#CFE4D5` `#CBDAE8` `#DDD4EC`, ink text | `#5E3B44` `#5A4A30` `#4B4C38` `#2E4B40` `#2E4569` `#463E6B`, ink text |
+
+- **Contrast wins over a hex value.** If a value of the table fails the rule for text where it is used, the builder
+  moves it by the smallest step that passes and notes it in 22.7. Text on the header band is ink (light) or the
+  header's ink (dark), never muted. Peach bars and dots (progress, frequency, status) are supplementary: each sits next
+  to text that says the same (the count, "учу, ур. 2"), so they need no 3:1; empty dots take a step darker than
+  surface 2 (the builder's) so that filled and empty differ in lightness, not only in hue.
+- **Levels** use their colour wherever a level is shown: the arches on home, the level tab of an exercise, the level
+  badge. A level with a letter takes its number's colour (1a as 1, 4a as 4, 5a as 5). The article exercise and the
+  drills, which are no level, take surface 2.
+- **Status dots** (word list, word card): filled dots peach, empty dots surface 2.
+- **Statistics' ramps** (the heat map `--g0…g4`, the stack bar's new / learning / learned / mastered): one hue
+  family per chart, light to dark, from the palette: sage for the heat map and "mastered", butter `#F8E0B6`-like for
+  "learning", surface 2 for "new". Exact steps are the builder's, checked for contrast against the surface.
+- **Red is for errors only**: a wrong answer, a wrong letter, the error toast. "Учить заново" on a swipe and in the
+  card stays the danger colour (it undoes progress). The due count, the vowel change of a verb (green, the `ok`
+  colour) and every other highlight are not red.
+- `index.html`'s `theme-color` metas and the manifest's colours take the new page backgrounds (`#FBF4EC`,
+  `#12161F`); the app icon does not change.
+
+### 22.3 Font
+
+Nunito (SIL Open Font License), weights 500–800, one variable `woff2` with the Latin, Latin-extended and Cyrillic
+subsets, shipped with the app in `public/` and cached by the service worker like every other file, so the app stays
+offline and makes no outside request. Its licence goes into About's licences. The current system stack stays as the
+fallback. Text weights: 800 for titles, the German word and numbers, 700 for labels and buttons, 600 for body text.
+
+### 22.4 Shapes
+
+All flat: no gradients, no borders except the dashed row rules and outlined buttons, one soft shadow only under
+floating parts (tab bar, sheet). Radii are large: cards 26–30 px, pills and fields fully round.
+
+- **The header scrolls with the page.** The band is part of each screen's content and scrolls away with it; the shell's
+  sticky top bar goes. The screen title keeps the class `tb-title` the browser test reads.
+- **Wave header.** The tab screens (Учить, Слова, Статистика, Настройки) and Sets and Drills have a header band in
+  the header colour: the screen's title (32 px, 800) and, on home, today's numbers as pills (time, exercises, learned
+  today). The band ends in the wave of the mockup.
+- **Sub-screen header** (word card, past and sentence cards): the same band with a back pill ("Слова"), the word big,
+  the gloss, and chips for what the card already says (part of speech, set). The speak button is a big round sage
+  disc (the accent) on the band's right edge, as in the card mockups.
+- **Folder card.** A card whose title is a tab attached to its top edge, left or right (the mockups alternate them),
+  and whose corner under the tab is square. Cards with a title use it (queue, levels, forms table, facts, examples,
+  sets, statistics sections, settings groups); cards without one are plain rounded surfaces.
+- **The main action** on home: the sage "Учить" pill with its subline and a round peach play disc overlapping its
+  right end, cut out of the page with a ring of the page colour. When the day is done the done card takes its place
+  as today.
+- **Secondary actions** (RANDOM, drills, "Уже знаю"): full-width pills, surface or outlined sage, with their icon.
+- **The levels** on home: the queue's counts per level as arches (pill-topped bars whose height follows the count,
+  the count inside), labelled "ур. 0 … 5" under them.
+- **Rows** inside cards are split by a 2 px dashed rule in surface 2; label left, value right (numbers 800).
+- **Tab bar.** A floating pill bar, 16 px from the sides and bottom (plus the safe area), surface colour with the
+  soft shadow. The active tab's icon sits in a peach disc that rises above the bar with a ring of the bar's colour;
+  its label stays under it. It hides when it hides today (during a run).
+- **Exercise screen.** Top row: a round close button, a progress track (peach fill on surface 2), the count pill.
+  The prompt is a folder card whose tab is the level ("Уровень 5a · …", in the level's colour) and whose top edge
+  carries a band of that colour; a soft blob of surface 2 in its corner is decoration only. Answer fields are round
+  white pills (surface) with big 800 text; choice buttons, letter tiles, vowel buttons and the article picker are
+  round surface pills, the picked one filled sage. Right and wrong marks use `ok` and `bad` fills, never colour
+  alone (the existing icons and texts stay).
+- **Feedback sheet.** A surface sheet rising from the bottom with the soft shadow, whose verdict ("Верно!",
+  "Неверно", …) is a tab on its top-left edge with the round check or cross icon; inside, the answer big, the gloss,
+  the example in a page-coloured box with the word highlighted in `ok`, the info chip, and the sage "Дальше" pill.
+- **Word list rows, stats, settings** take the same parts: surface cards with dashed rows, round chips for filters,
+  pill fields for search, switch rows with a sage switch. The swipe buttons keep their colours (green "Уже знаю",
+  danger "Учить заново") in the new shades.
+
+### 22.5 Not in the mockups
+
+- **Texts.** Every existing text stays as it is (the back pill says "Назад" as today). Where a new layout part needs
+  a label that does not exist (the "ур. 0 … 5" under the arches, short units for the header pills), a new key is
+  added in Russian and English, as short as possible, and `strings.test.ts` passes. Card titles use the existing
+  texts (the levels card: "Учу сейчас", `q.learning`, with the count).
+- **No new features.** The mockups' streak chip ("6 дней") and "A1 · 120 из 938" pill are not built; the header
+  pills show only what home shows today. Per-set progress stays in the set cards.
+- **Nothing the app shows today is dropped** to match a mockup: every number, button and note keeps a place.
+- **No new animations**; existing ones (sheet, toast, swipe) keep their timing and respect reduced motion as today.
+
+### 22.6 How it is checked
+
+- `make check` and the browser test (`make e2e`) pass; its screenshots (`build/e2e/`, light and dark) are the review
+  set: the lead looks through them all before the release. Each batch of work is checked the same way.
+- `make upgrade` passes (`index.html`, `public/` and the service worker's file list change).
+- One release: the work stays on a branch until every screen is done, then goes to `main` and is deployed. The owner
+  reviews on the phone; changes after that are new rounds.
+
+### 22.7 As built
+
+(Filled in by the work: token values moved for contrast, the builder's choices, anything that turned out otherwise.)
