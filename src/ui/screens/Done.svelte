@@ -70,20 +70,31 @@
   </div>{/if}
 
 <style>
+  /* the day done: a plain card with the round ok mark and the title big; the ways on as full-width pills */
   .summary-card {
     display: flex;
     flex-direction: column;
     align-items: center;
     text-align: center;
     gap: var(--gap-l);
-    padding: 24px 16px;
+    padding: 28px 20px 24px;
+    border-radius: 30px;
+  }
+  .summary-card h2 {
+    margin: 0;
+    font: 800 28px/1.2 var(--round);
   }
   .summary-card .done-mark {
-    width: 56px;
-    height: 56px;
+    width: 64px;
+    height: 64px;
   }
   .summary-card .done-mark :global(svg) {
-    width: 32px;
-    height: 32px;
+    width: 34px;
+    height: 34px;
+    stroke-width: 2.8;
+  }
+  .stack > .btn:not(.big) {
+    min-height: 56px;
+    font: 800 var(--text-l) / 1.2 var(--round);
   }
 </style>

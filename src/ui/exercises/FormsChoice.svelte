@@ -33,10 +33,12 @@
   }
 </script>
 
-{#if view.ex?.screen === "fc"}<p class="ex-title">{t("ex.forms.choose")}</p>
-  <p class="gloss{glossClass(view.ex.word.ru)}">{view.ex.word.ru}</p>
-  <SitBar {view} />
-  <SlotPrompt {view} />
+{#if view.ex?.screen === "fc"}<div class="prompt">
+    <p class="ex-title">{t("ex.forms.choose")}</p>
+    <p class="gloss{glossClass(view.ex.word.ru)}">{view.ex.word.ru}</p>
+    <SitBar {view} />
+    <SlotPrompt {view} />
+  </div>
   <div class="choices fchoices">
     {#each view.ex.options as o, i (i)}<button
         type="button"
@@ -58,8 +60,8 @@
   }
   .fchoices .choice {
     min-height: 58px;
+    padding: 10px 14px;
     font-size: 21px;
-    text-align: center;
   }
   .fchoices .choice.len-l {
     font-size: var(--text-l);

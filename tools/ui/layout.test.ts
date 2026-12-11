@@ -14,9 +14,13 @@ test("a long word gets a smaller type: len-l from 13 characters, len-xl from 19 
   assert.equal(lenClass("x".repeat(19)), " len-xl");
 });
 
-test("a long gloss from 35 characters, small letter boxes from 13 (prompt, charBoxes)", () => {
-  assert.equal(glossClass("x".repeat(34)), "");
+test("a long gloss from 35 characters, a word of it from 15, small letter boxes from 13 (prompt, charBoxes)", () => {
+  assert.equal(glossClass("xxxxxx ".repeat(4) + "x".repeat(6)), "");
   assert.equal(glossClass("x".repeat(35)), " long");
+  assert.equal(glossClass("x ".repeat(17) + "x"), " long");
+  assert.equal(glossClass("x".repeat(14)), "");
+  assert.equal(glossClass("достопримечательность"), " long-word");
+  assert.equal(glossClass("красивая достопримечательность"), " long-word");
   assert.equal(boxesClass([..."x".repeat(12)]), "");
   assert.equal(boxesClass([..."Sehenswürdigkeit"]), " small");
 });

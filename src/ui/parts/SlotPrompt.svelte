@@ -29,24 +29,37 @@
 <style>
   .fprompt {
     margin: 0;
-    font: 700 26px/1.3 var(--round);
+    font: 800 26px/1.3 var(--round);
     overflow-wrap: anywhere;
   }
   .fprompt .gap {
     display: inline-block;
     min-width: 3.5em;
     border-bottom: 3px solid var(--accent);
-    color: var(--accent);
+    color: var(--ok);
     line-height: 1.1;
     text-align: center;
   }
   .fprompt .finf {
     font-size: var(--text-l);
-    font-weight: 600;
+    font-weight: 700;
     color: var(--muted);
   }
+  /* a drill's right answer: the ok fill and a check after the form */
   .fprompt .gap.ok {
+    padding: 0 8px;
+    border-radius: 10px 10px 0 0;
     border-bottom-color: var(--ok);
-    color: var(--ok);
+    background: var(--ok-soft);
+  }
+  .fprompt .gap.ok::after {
+    content: "";
+    display: inline-block;
+    width: 0.7em;
+    height: 0.7em;
+    margin-left: 4px;
+    background: currentColor;
+    -webkit-mask: var(--ic-ok) center / contain no-repeat;
+    mask: var(--ic-ok) center / contain no-repeat;
   }
 </style>

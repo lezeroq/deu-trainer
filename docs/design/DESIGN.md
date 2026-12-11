@@ -1807,3 +1807,39 @@ floating parts (tab bar, sheet). Radii are large: cards 26–30 px, pills and fi
   coloured top edge, 26 px corners, the soft shadow, dashed rules between words. **Toast** and **update banner**:
   rounder, the banner with the soft shadow and no border. The toast stays ink: no toast is red, as no code is marked an
   error.
+
+**Batch B: the run (the exercise screen, every exercise type, the feedback sheet, the done screen).**
+
+- **Top row**: a 48 px surface disc with the cross, the day's track (10 px, peach on surface 2) and one count pill
+  "12 упр. · 3 выучено" from home's short units; `run.progress`, the full line, is read out instead (`.vh`).
+- **The prompt** is `.prompt` (`base.css`): a folder card, its square corner under the tab, a 6 px band and the tab in
+  `--lvc`, which `Exercise.svelte` sets from the badge (`--lv<n>` of the level's number; surface 2 for the article
+  exercise and a drill). The badge (`.ex-badges .badge.lv`, as the browser test reads it) is the tab; "Уже знаю" stays
+  at the row's right end as a small surface pill with the sage check, so a long level name beside it wraps to two
+  lines in the tab rather than being cut. The mockup's 5a tab is sage; by 22.2 it takes level 5's colour. The blob is
+  a circle of surface 2 mixed 55 % into the surface, lighter than surface 2 as in the mockup. Each exercise puts its
+  title, gloss or sentence in the card; the persons of a sitting and "du ___ (sein)" too (the typed form's moved there
+  from its form); a verb's sentence and a sentence card's blanks keep their fields inside the card.
+- **Type**: titles 13 px 800 capitals; the gloss 800 `min(30px, 8vw)`; a gloss with a word of 15 letters or more
+  gets `min(24px, 6.4vw)` (`layout.glossClass` " long-word": "достопримечательность" broke inside the word at 30 px);
+  a long gloss 22 px as before. The card of level 0 writes its word in 800.
+- **Answers** are flat (no shadow, no border): choices, articles, keys, tiles and the order's words are surface pills
+  or rounded keys in 800; the picked article sage; empty letter boxes and word slots a dashed outline, filled ones
+  surface; the typed field a 60 px pill, its focus a sage ring; "Не знаю" / "Проверить" and the bottom bar's buttons
+  56 px pills on the page colour (the bar lost its blur and rule).
+- **Marks**: right `ok` on `ok-soft`, wrong `bad` on `bad-soft`, each with a shape: a check or a cross after the text
+  of a choice, an article, a person's chip, a drill's typed form and its gap (`--ic-ok`, `--ic-bad`: inline SVG masks
+  in `base.css`, no request); a wrong letter is struck through; a word in the wrong place has a cross; right boxes
+  and words only the fill (the sheet says the verdict). Highlights are green: a filled gap, the example's word.
+- **Notes** (`.fb-note`) are the info chip everywhere: warn on warn-soft, under an answer, on the sheet, on the done
+  screen.
+- **Sheet**: `.sheet.fbsheet` no longer scrolls itself (its verdict tab stands out above it); its body does, with
+  "Дальше" (and "Отложить на час") sticky at the bottom as before. The verdict tab is a surface tab on the top-left
+  with a round `ok-soft`/`bad-soft` disc holding the check or cross; the sheet's top-right corner is round, the soft
+  shadow a drop shadow over tab and sheet. The comparison and the example sit in page-coloured boxes; "Правильно"
+  is `ok`, "Ваш ответ" struck through in `bad`; the word 28 px 800. The shared parts (`WordHead`, `Example`,
+  `FormsTable`, `PresentOf`) are not changed; the sheet restyles them from outside, so the word card's batch keeps them.
+- **Done**: a plain card (no title to make a tab of) with a 64 px `ok-soft` disc, the title 28 px; the ways on are
+  full-width 56 px pills.
+- **Contrast**: no token moved; the audit passes in both themes. 320 px: nothing sticks out with "Sehenswürdigkeit",
+  "Auf Wiederhören" and "siebenundzwanzigst" at every step, before and after the sheet.

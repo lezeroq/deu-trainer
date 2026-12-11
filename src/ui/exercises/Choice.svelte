@@ -31,13 +31,15 @@
   }
 </script>
 
-{#if view.ex?.screen === "1"}{#if PAST_LEVELS[view.ex.level]}<p class="ex-title">{t("ex.forms.choose")}</p>
-    <p class="gloss past-q" lang="de">{pastPrompt(view.ex.word, PAST_LEVELS[view.ex.level]!)}</p>{:else}<p
-      class="ex-title"
-    >
-      {t("ex.choose")}
-    </p>
-    <p class="gloss{glossClass(view.ex.word.ru)}">{view.ex.word.ru}</p>{/if}
+{#if view.ex?.screen === "1"}<div class="prompt">
+    {#if PAST_LEVELS[view.ex.level]}<p class="ex-title">{t("ex.forms.choose")}</p>
+      <p class="gloss past-q" lang="de">{pastPrompt(view.ex.word, PAST_LEVELS[view.ex.level]!)}</p>{:else}<p
+        class="ex-title"
+      >
+        {t("ex.choose")}
+      </p>
+      <p class="gloss{glossClass(view.ex.word.ru)}">{view.ex.word.ru}</p>{/if}
+  </div>
   <div class="choices">
     {#each view.ex.options as o, i (i)}<button
         type="button"

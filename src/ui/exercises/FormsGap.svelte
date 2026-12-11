@@ -66,19 +66,22 @@
 {#snippet gap(mark: string, i: number)}{#if view.fb}<span class="gap">{mark}</span>{:else}{@render field(
       i,
     )}{/if}{/snippet}
-{#if view.ex?.screen === "fs"}<p class="ex-title">
-    {t(view.ex.targets.length > 1 ? "ex.forms.gap2" : "ex.forms.gap")}
-  </p>
-  <form bind:this={form} class="typed" data-form="gaps" autocomplete="off" {onsubmit}>
-    {#if view.ex.sentence}<Example
-        wordId={view.ex.word.id}
-        sentence={view.ex.sentence}
-        cls="sentence fsent"
-        hints={view.hints}
-        {knows}
-        {gap}
-        forms={{ inf: view.ex.infOpen, infinitive: infinitiveOf(view.ex.word) }}
-      />{:else}<SlotPrompt {view} />{@render field(0)}{/if}
+{#if view.ex?.screen === "fs"}<form bind:this={form} class="typed" data-form="gaps" autocomplete="off" {onsubmit}>
+    <div class="prompt">
+      <p class="ex-title">
+        {t(view.ex.targets.length > 1 ? "ex.forms.gap2" : "ex.forms.gap")}
+      </p>
+      {#if view.ex.sentence}<Example
+          wordId={view.ex.word.id}
+          sentence={view.ex.sentence}
+          cls="sentence fsent"
+          hints={view.hints}
+          {knows}
+          {gap}
+          forms={{ inf: view.ex.infOpen, infinitive: infinitiveOf(view.ex.word) }}
+        />{:else}<SlotPrompt {view} />{/if}
+    </div>
+    {#if !view.ex.sentence}{@render field(0)}{/if}
     {#if view.ex.note}<p class="fb-note warn" role="status">{noteText(view.ex.note)}</p>{/if}
     <div class="row-btns typed-btns">
       <button type="button" class="btn" data-act="dont-know" disabled={!!view.fb} onclick={dontKnow}>

@@ -30,49 +30,51 @@
   };
 </script>
 
-{#if view.sheet && view.ex}<div class="sheet {view.sheet.tone}" role="dialog" aria-live="polite">
+{#if view.sheet && view.ex}<div class="sheet fbsheet {view.sheet.tone}" role="dialog" aria-live="polite">
     <p class="fb {view.sheet.tone}">
-      {#if view.sheet.tone === "good"}<Icon name="check" />{:else}<Icon name="cross" />{/if}<b>
+      <span class="fb-ic">
+        {#if view.sheet.tone === "good"}<Icon name="check" />{:else}<Icon name="cross" />{/if}
+      </span><b>
         {sheetHeadText(view.sheet.head)}
       </b>
     </p>
-    {#if view.sheet.compare}<dl class="compare">
-        <dt>{t("fb.yours")}</dt>
-        <dd class="yours" lang={view.sheet.compare.lang}>{view.sheet.compare.given}</dd>
-        <dt>{t("fb.correct")}</dt>
-        <dd lang={view.sheet.compare.lang}>{view.sheet.compare.right}</dd>
-      </dl>{/if}
-    <WordHead word={view.ex.word} big={false} voice={$shell.voice} marks={view.sheet.typos?.words} />
-    {#if view.sheet.typos}<p class="typed-as">
-        <span>{t("fb.yours")}</span>
-        <span lang="de">{view.sheet.typos.given}</span>
-      </p>{/if}
-    <p class="gloss small">{view.ex.word.ru}</p>
-    <PresentOf word={view.ex.word} />
-    {#if view.sheet.table?.kind === "slot"}<FormsTable
-        word={view.ex.word}
-        need={view.sheet.table.need}
-        perf={view.sheet.table.perf}
-      />{:else if view.sheet.table?.kind === "results"}<FormsTable
-        word={view.ex.word}
-        results={view.sheet.table.results}
-      />{/if}
-    {#if view.sheet.sentence}<Example
-        wordId={view.ex.word.id}
-        sentence={view.sheet.sentence}
-        cls="example"
-        hints={view.hints}
-        {knows}
-      />{/if}
-    {#each view.sheet.notes as n, i (i)}<p class="fb-note" class:warn={n.code === "fb.article"}>
-        {#if n.code === "fb.article"}{@const [pre, post] = textAround(n.code, "word")}{pre}<span lang="de">
-            {n.word}
-          </span>{post}{:else}{sheetNoteText(n)}{/if}
-      </p>{/each}
-    {#if view.canSnooze}<div class="fb-btns">
-        <button type="button" class="btn" data-act="snooze" onclick={() => app.run.snooze()}>{t("snooze")}</button>
-        {@render nextButton()}
-      </div>{:else}{@render nextButton()}{/if}
+    <div class="fb-body">
+      {#if view.sheet.compare}<dl class="compare">
+          <dt>{t("fb.yours")}</dt>
+          <dd class="yours" lang={view.sheet.compare.lang}>{view.sheet.compare.given}</dd>
+          <dt>{t("fb.correct")}</dt>
+          <dd class="right" lang={view.sheet.compare.lang}>{view.sheet.compare.right}</dd>
+        </dl>{/if}
+      <div class="fb-word">
+        <WordHead word={view.ex.word} big={false} voice={$shell.voice} marks={view.sheet.typos?.words} />
+        {#if view.sheet.typos}<p class="typed-as">
+            <span>{t("fb.yours")}</span>
+            <span lang="de">{view.sheet.typos.given}</span>
+          </p>{/if}
+        <p class="gloss small">{view.ex.word.ru}</p>
+        <PresentOf word={view.ex.word} />
+      </div>
+      {#if view.sheet.table?.kind === "slot"}<FormsTable
+          word={view.ex.word}
+          need={view.sheet.table.need}
+          perf={view.sheet.table.perf}
+        />{:else if view.sheet.table?.kind === "results"}<FormsTable
+          word={view.ex.word}
+          results={view.sheet.table.results}
+        />{/if}
+      {#if view.sheet.sentence}<div class="fb-ex">
+          <Example wordId={view.ex.word.id} sentence={view.sheet.sentence} cls="example" hints={view.hints} {knows} />
+        </div>{/if}
+      {#each view.sheet.notes as n, i (i)}<p class="fb-note" class:warn={n.code === "fb.article"}>
+          {#if n.code === "fb.article"}{@const [pre, post] = textAround(n.code, "word")}{pre}<span lang="de">
+              {n.word}
+            </span>{post}{:else}{sheetNoteText(n)}{/if}
+        </p>{/each}
+      {#if view.canSnooze}<div class="fb-btns">
+          <button type="button" class="btn" data-act="snooze" onclick={() => app.run.snooze()}>{t("snooze")}</button>
+          {@render nextButton()}
+        </div>{:else}{@render nextButton()}{/if}
+    </div>
   </div>{/if}
 
 {#snippet nextButton()}<button
@@ -86,18 +88,130 @@
   </button>{/snippet}
 
 <style>
+  /* DESIGN 22.4: a surface sheet with the soft shadow, its verdict a folder tab on its top-left edge with the round
+     check or cross. The sheet itself does not scroll (the tab stands out of it); its body does */
+  .sheet.fbsheet {
+    --sheet-shadow: rgb(120 70 50 / 14%);
+    overflow: visible;
+    max-height: none;
+    padding: 0;
+    gap: 0;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    filter: drop-shadow(0 -6px 18px var(--sheet-shadow));
+  }
+  :global(:root[data-theme="dark"]) .sheet.fbsheet {
+    --sheet-shadow: rgb(0 0 0 / 45%);
+  }
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme="light"])) .sheet.fbsheet {
+      --sheet-shadow: rgb(0 0 0 / 45%);
+    }
+  }
+  .fb {
+    position: absolute;
+    left: var(--gutter-l);
+    bottom: calc(100% - 1px);
+    display: flex;
+    gap: var(--gap-m);
+    align-items: center;
+    max-width: calc(100% - 2 * var(--gutter-l));
+    min-height: 44px;
+    margin: 0;
+    padding: 6px 18px 4px 12px;
+    border-radius: 20px 20px 0 0;
+    background: var(--surface);
+    font: 800 var(--text-l) / 1.2 var(--round);
+  }
+  .fb-ic {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+  }
+  .fb-ic :global(svg) {
+    width: 16px;
+    height: 16px;
+    stroke-width: 3.2;
+  }
+  .fb.good {
+    color: var(--ok);
+  }
+  .fb.good .fb-ic {
+    background: var(--ok-soft);
+  }
+  .fb.bad {
+    color: var(--bad);
+  }
+  .fb.bad .fb-ic {
+    background: var(--bad-soft);
+  }
+  .fb-body {
+    --btn-bg: var(--surface-2);
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap-xl);
+    max-height: calc(82vh - 44px);
+    max-height: calc(82dvh - 44px);
+    overflow-y: auto;
+    padding: 16px var(--gutter-r) calc(env(safe-area-inset-bottom) + 16px) var(--gutter-l);
+    background: var(--surface);
+    border-radius: 0 32px 0 0;
+  }
+  /* the word big, its gloss under it */
+  .fb-word {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .fb-word :global(.whead .wde) {
+    font-size: 28px;
+    font-weight: 800;
+  }
+  .fb-word :global(.whead .wde.len-l) {
+    font-size: 24px;
+  }
+  .fb-word :global(.whead .wde.len-xl) {
+    font-size: 21px;
+  }
+  .fb-word .gloss.small {
+    font-size: var(--text-m);
+  }
+  /* the sentence in a page-coloured box, the word in it green */
+  .fb-ex {
+    padding: 12px 16px;
+    border-radius: 20px;
+    background: var(--bg);
+  }
+  .fb-ex :global(.example) {
+    font-size: var(--text-body);
+  }
+  .fb-ex :global(.example b) {
+    color: var(--ok);
+  }
   /* a tall sheet scrolls inside; "next" (with "put off" beside it) stays at its bottom */
-  .sheet > #fb-next,
+  .fb-body > #fb-next,
   .fb-btns {
     position: sticky;
     bottom: 0;
     flex: none;
+    margin-top: 4px;
     box-shadow: 0 0 0 6px var(--surface);
   }
   .fb-btns {
     display: flex;
     gap: var(--gap-m);
     background: var(--surface);
+  }
+  #fb-next,
+  .fb-btns > .btn {
+    min-height: 58px;
+    font: 800 var(--text-l) / 1.2 var(--round);
   }
   /* "put off" as wide as its words (it wraps only on a narrow screen), "next" takes the rest */
   .fb-btns > .btn {
@@ -107,35 +221,15 @@
     flex: 1 1 0;
     min-width: 0;
   }
-  .sheet.bad {
-    border-top-color: var(--bad);
-  }
-  .fb {
-    display: flex;
-    gap: var(--gap-m);
-    align-items: center;
-    margin: 0;
-    font: 700 21px/1.2 var(--round);
-  }
-  .fb :global(svg) {
-    width: 26px;
-    height: 26px;
-    stroke-width: 2.6;
-  }
-  .fb.good {
-    color: var(--ok);
-  }
-  .fb.bad {
-    color: var(--bad);
-  }
   .compare {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
-    gap: 2px 12px;
+    align-items: baseline;
+    gap: 4px 14px;
     margin: 0;
-    padding: 10px 12px;
-    border-radius: var(--radius-s);
-    background: var(--surface-2);
+    padding: 12px 16px;
+    border-radius: 20px;
+    background: var(--bg);
     font-size: var(--text-m);
   }
   .compare dt {
@@ -143,23 +237,26 @@
   }
   .compare dd {
     margin: 0;
-    font-weight: 700;
+    font: 800 var(--text-l) / 1.3 var(--round);
     overflow-wrap: anywhere;
+  }
+  .compare dd.yours {
+    color: var(--bad);
+    text-decoration: line-through;
+    text-decoration-thickness: 2px;
+  }
+  .compare dd.right {
+    color: var(--ok);
   }
   .typed-as {
     display: flex;
     flex-wrap: wrap;
     gap: 0 var(--gap-m);
-    margin: -4px 0 0;
+    margin: 0;
     font-size: var(--text-m);
     overflow-wrap: anywhere;
   }
   .typed-as span:first-child {
     color: var(--muted);
-  }
-  .compare dd.yours {
-    color: var(--bad);
-    text-decoration: line-through;
-    text-decoration-thickness: 1.5px;
   }
 </style>

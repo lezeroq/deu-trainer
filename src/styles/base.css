@@ -518,31 +518,60 @@ h3 {
   stroke-width: 2.4;
 }
 
-/* ---------- the exercises: their titles and glosses, the choices, the letter boxes and keys, the articles, the
-   typed answer and its notes, an example sentence with its light bulb, the sheets ---------- */
+/* ---------- the exercises (DESIGN 22.4): the prompt card, its title and gloss, the choices, the letter boxes and
+   keys, the articles, the typed answer and its notes, an example sentence with its light bulb, the sheets. Flat: the
+   answers are round surface pills, the picked one sage; a right mark is the ok fill, a wrong one the bad fill, each
+   with its shape (a check or a cross, a wrong letter struck through), never colour alone ---------- */
+:root {
+  /* the check and the cross of a mark, drawn in the mark's colour (a mask) */
+  --ic-ok: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+  --ic-bad: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3.2' stroke-linecap='round'%3E%3Cpath d='M7 7l10 10M17 7 7 17'/%3E%3C/svg%3E");
+}
+/* The prompt: a folder card whose tab (the badge, Exercise.svelte) and top band take the level's colour (--lvc), with
+   a soft blob of surface 2 in its corner (decoration only) */
+.prompt {
+  --btn-bg: var(--surface-2);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-s);
+  min-width: 0;
+  padding: 16px 20px 20px;
+  background:
+    radial-gradient(circle 72px at calc(100% - 34px) calc(100% - 14px), var(--blob) 98%, transparent 100%),
+    var(--surface);
+  border-top: 6px solid var(--lvc, var(--surface-2));
+  border-radius: 0 30px 30px 30px;
+  --blob: color-mix(in srgb, var(--surface-2) 55%, var(--surface));
+}
 .ex-title {
   margin: 0;
-  font-size: var(--text-s);
-  font-weight: 600;
+  font: 800 13px/1.3 var(--round);
   color: var(--muted);
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
 }
 .gloss {
   margin: 0;
-  font: 700 26px/1.25 var(--round);
+  font: 800 min(30px, 8vw) / 1.18 var(--round);
+  letter-spacing: -0.01em;
   overflow-wrap: anywhere;
 }
 .gloss.long {
-  font-size: 21px;
+  font-size: 22px;
+}
+/* a word of 15 letters or more stays whole on a line down to 320 px */
+.gloss.long-word {
+  font-size: min(24px, 6.4vw);
 }
 /* what a past card's levels 1–4 ask: the infinitive and the tense (DESIGN 16.2) */
 .gloss.past-q {
-  font-size: 23px;
+  font-size: 25px;
 }
 .gloss.small {
   font-size: var(--text-body);
   font-weight: 600;
+  letter-spacing: 0;
   color: var(--muted);
 }
 .wcard {
@@ -554,19 +583,42 @@ h3 {
   font-size: 21px;
   color: var(--muted);
 }
+/* the card of level 0: the word in 800 */
+.prompt .whead .wde {
+  font-weight: 800;
+}
 .sentence .gap {
   display: inline-block;
   min-width: 4.5em;
   border-bottom: 3px solid var(--accent);
-  color: var(--accent);
+  color: var(--ok);
+  font-weight: 800;
   line-height: 1.1;
   text-align: center;
 }
 /* a sentence card's German sentence (DESIGN 15): large, wrapping between words, a long word anywhere */
 .sent-de {
   margin: 0;
-  font: 700 23px/1.35 var(--round);
+  font: 800 23px/1.35 var(--round);
   overflow-wrap: anywhere;
+}
+/* a mark's shape after its text: a check on a right answer, a cross on a wrong one */
+.is-correct::after,
+.is-wrong::after,
+.art.ok::after,
+.art.bad::after {
+  content: "";
+  flex: none;
+  width: 20px;
+  height: 20px;
+  background: currentColor;
+  -webkit-mask: var(--ic-ok) center / contain no-repeat;
+  mask: var(--ic-ok) center / contain no-repeat;
+}
+.is-wrong::after,
+.art.bad::after {
+  -webkit-mask-image: var(--ic-bad);
+  mask-image: var(--ic-bad);
 }
 .choices {
   display: flex;
@@ -574,15 +626,19 @@ h3 {
   gap: var(--gap-l);
 }
 .choice {
-  min-height: 64px;
-  padding: 12px 16px;
-  border-radius: var(--radius-m);
-  border: 1.5px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--gap-m);
+  min-height: 60px;
+  padding: 12px 22px;
+  border-radius: 30px;
+  border: 0;
   background: var(--surface);
-  font: 700 23px/1.2 var(--round);
-  text-align: left;
+  color: var(--ink);
+  font: 800 22px/1.2 var(--round);
+  text-align: center;
   overflow-wrap: anywhere;
-  box-shadow: var(--shadow);
 }
 .choice.len-l {
   font-size: 20px;
@@ -594,18 +650,19 @@ h3 {
   background: var(--surface-2);
 }
 .is-correct {
-  border-color: var(--ok);
   background: var(--ok-soft);
+  color: var(--ok);
 }
 .is-wrong {
-  border-color: var(--bad);
   background: var(--bad-soft);
+  color: var(--bad);
 }
 .dim {
   opacity: 0.5;
 }
 
-/* letter boxes: vowels (level 2) and tile slots (levels 3–4); phrases wrap at spaces, long words anywhere */
+/* letter boxes: vowels (level 2) and tile slots (levels 3–4); phrases wrap at spaces, long words anywhere. An empty
+   box is a dashed outline, a filled one a surface box; a wrong letter is struck through */
 .boxes {
   --cell: 34px;
   display: flex;
@@ -628,8 +685,8 @@ h3 {
   height: calc(var(--cell) * 1.3);
   display: grid;
   place-items: center;
-  border-radius: 8px;
-  font: 700 calc(var(--cell) * 0.72) / 1 var(--round);
+  border-radius: 10px;
+  font: 800 calc(var(--cell) * 0.72) / 1 var(--round);
   background: none;
   border: 0;
   padding: 0;
@@ -637,18 +694,22 @@ h3 {
 }
 .cell.blank,
 .cell.slot {
-  background: var(--surface);
-  border: 1.5px dashed var(--muted);
+  background: transparent;
+  border: 2px dashed var(--muted);
+}
+.cell.ok,
+.cell.bad {
+  border: 0;
 }
 .cell.ok {
-  border: 1.5px solid var(--ok);
   background: var(--ok-soft);
   color: var(--ok);
 }
 .cell.bad {
-  border: 1.5px solid var(--bad);
   background: var(--bad-soft);
   color: var(--bad);
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
 }
 .cell:disabled {
   opacity: 1;
@@ -661,11 +722,11 @@ h3 {
 .key {
   min-height: 52px;
   min-width: 0;
-  border-radius: var(--radius-s);
-  border: 1px solid var(--line);
+  border-radius: 20px;
+  border: 0;
   background: var(--surface);
-  font: 700 24px/1 var(--round);
-  box-shadow: var(--shadow);
+  color: var(--ink);
+  font: 800 24px/1 var(--round);
   padding: 0;
 }
 .key:active:not(:disabled) {
@@ -677,27 +738,30 @@ h3 {
 .articles {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--gap-m);
+  gap: var(--gap-l);
 }
 .art {
-  min-height: 48px;
-  border-radius: var(--radius-s);
-  border: 1.5px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--gap-s);
+  min-height: 52px;
+  padding: 0 10px;
+  border-radius: var(--radius-pill);
+  border: 0;
   background: var(--surface);
-  font: 700 19px/1 var(--round);
+  color: var(--ink);
+  font: 800 19px/1 var(--round);
 }
 .art.on {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
 }
 .art.ok {
-  border-color: var(--ok);
   background: var(--ok-soft);
   color: var(--ok);
 }
 .art.bad {
-  border-color: var(--bad);
   background: var(--bad-soft);
   color: var(--bad);
 }
@@ -706,14 +770,16 @@ h3 {
   flex-direction: column;
   gap: var(--gap-l);
 }
+/* the typed answer: a round surface pill with the answer big */
 .answer {
   width: 100%;
-  min-height: 56px;
-  padding: 10px 14px;
-  border-radius: var(--radius-m);
-  border: 2px solid var(--line);
+  min-height: 60px;
+  padding: 10px 22px;
+  border-radius: 30px;
+  border: 2px solid transparent;
   background: var(--surface);
-  font: 600 24px/1.2 var(--round);
+  color: var(--ink);
+  font: 800 24px/1.2 var(--round);
   -webkit-appearance: none;
   appearance: none;
 }
@@ -723,18 +789,20 @@ h3 {
 }
 .typed-btns .btn {
   flex: 1;
+  min-height: 56px;
+  font: 800 var(--text-l) / 1.2 var(--round);
 }
+/* a note under an answer, on the sheet or the done screen: the info chip */
 .fb-note {
   margin: 0;
-  padding: 10px 12px;
-  border-radius: var(--radius-s);
-  background: var(--surface-2);
-  font-size: var(--text-m);
-}
-.fb-note.warn {
+  padding: 9px 16px;
+  border-radius: var(--radius-tab);
   background: var(--warn-soft);
   color: var(--warn);
-  font-weight: 600;
+  font: 700 var(--text-s) / 1.4 var(--round);
+}
+.fb-note.warn {
+  font-weight: 800;
 }
 
 /* example sentence with a light-bulb hint: the 48 px button overlaps the padding, not the sentence */

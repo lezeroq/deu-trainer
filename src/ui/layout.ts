@@ -4,8 +4,10 @@
 // A word, an option or a noun: " len-l" from 13 characters, " len-xl" from 19.
 export const lenClass = (s: string): string => (s.length > 18 ? " len-xl" : s.length > 12 ? " len-l" : "");
 
-// The gloss under an exercise's title: " long" from 35 characters.
-export const glossClass = (ru: string): string => (ru.length > 34 ? " long" : "");
+// The gloss under an exercise's title: " long" from 35 characters, else " long-word" with a word of 15 or more (it
+// would break inside the word at the big type).
+export const glossClass = (ru: string): string =>
+  ru.length > 34 ? " long" : ru.split(/\s+/).some((w) => w.length > 14) ? " long-word" : "";
 
 // The letter boxes of a word: " small" from 13 characters.
 export const boxesClass = (chars: readonly string[]): string => (chars.length > 12 ? " small" : "");

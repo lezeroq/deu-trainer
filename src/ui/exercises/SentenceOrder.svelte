@@ -62,8 +62,10 @@
     >
       {placed(view.ex.order, i)}
     </button>{/if}{/snippet}
-{#if view.ex?.screen === "so"}<p class="ex-title">{t("ex.sentence.order")}</p>
-  <p class="gloss{glossClass(view.ex.word.ru)}">{view.ex.word.ru}</p>
+{#if view.ex?.screen === "so"}<div class="prompt">
+    <p class="ex-title">{t("ex.sentence.order")}</p>
+    <p class="gloss{glossClass(view.ex.word.ru)}">{view.ex.word.ru}</p>
+  </div>
   <div class="line" lang="de">
     {#each view.ex.order.used as k, i (i)}{#if i < view.ex.order.used.length - 1}{@render slotButton(k, i)}{:else}<span
           class="last"
@@ -108,19 +110,22 @@
     justify-content: center;
   }
   .word {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--gap-s);
     min-width: 52px;
     max-width: 100%;
-    min-height: 46px;
-    padding: 6px 12px;
-    border-radius: var(--radius-s);
-    font: 700 21px/1.2 var(--round);
+    min-height: 48px;
+    padding: 6px 16px;
+    border-radius: 24px;
+    font: 800 21px/1.2 var(--round);
     color: var(--ink);
     overflow-wrap: anywhere;
   }
   .tile {
-    border: 1px solid var(--line);
+    border: 0;
     background: var(--surface);
-    box-shadow: var(--shadow);
   }
   .tile:active:not(:disabled) {
     background: var(--accent-soft);
@@ -129,29 +134,37 @@
     visibility: hidden;
   }
   .slot {
-    border: 1.5px dashed var(--muted);
-    background: var(--surface);
+    border: 2px dashed var(--muted);
+    background: transparent;
   }
   .slot:disabled {
     opacity: 1;
     cursor: default;
   }
   .slot.filled {
-    border-style: solid;
-    border-color: var(--line);
-    box-shadow: var(--shadow);
+    border-color: transparent;
+    background: var(--surface);
   }
   .slot.ok {
-    border-color: var(--ok);
     background: var(--ok-soft);
     color: var(--ok);
   }
+  /* a word in the wrong place: the bad fill and a cross after it */
   .slot.bad {
-    border-color: var(--bad);
+    padding-right: 12px;
     background: var(--bad-soft);
     color: var(--bad);
   }
+  .slot.bad::after {
+    content: "";
+    flex: none;
+    width: 16px;
+    height: 16px;
+    background: currentColor;
+    -webkit-mask: var(--ic-bad) center / contain no-repeat;
+    mask: var(--ic-bad) center / contain no-repeat;
+  }
   .end {
-    font: 700 24px/46px var(--round);
+    font: 800 24px/48px var(--round);
   }
 </style>
