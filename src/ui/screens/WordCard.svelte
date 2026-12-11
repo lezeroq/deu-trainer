@@ -16,7 +16,7 @@
   import FormsTable, { tableOf } from "../parts/FormsTable.svelte";
   import FreqBar from "../parts/FreqBar.svelte";
   import PresentOf from "../parts/PresentOf.svelte";
-  import Icon from "../parts/Icon.svelte";
+  import ScreenHeader from "../parts/ScreenHeader.svelte";
   import WordHead from "../parts/WordHead.svelte";
   import { headParts, posText, statusText, titleOf } from "../text.ts";
 
@@ -47,11 +47,7 @@
   }
 </script>
 
-<div class="subhead">
-  <button type="button" class="back" data-act="close-word" onclick={() => closeWord(app)}>
-    <Icon name="left" /><span>{t("back")}</span>
-  </button>
-</div>
+<ScreenHeader title={t("tab.words")} back={{ act: "close-word", go: () => closeWord(app) }} />
 <section class="card wcard">
   <WordHead word={card.word} big reg voice={$shell.voice} />
   <p class="gloss">{card.word.ru}</p>

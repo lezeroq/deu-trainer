@@ -1,6 +1,7 @@
 <script lang="ts">
   // The tab bar: four tabs, the one shown marked as the page (Sets under Settings, Drills under Learn); empty while a
-  // run fills the screen or the app has not started.
+  // run fills the screen or the app has not started. A floating pill (DESIGN 22.4): the page's tab has its icon in a
+  // peach disc that rises above the bar, ringed with the bar's colour.
   import type { Tab } from "../../app/context.ts";
   import { dropFocus } from "../actions/focus.ts";
   import { goTab } from "../actions/nav.ts";
@@ -31,53 +32,85 @@
           dropFocus(); // the tab bar is drawn anew
         }}
       >
-        <Icon name={k} /><span>{t(`tab.${k}`)}</span>
+        <span class="ti"><Icon name={k} /></span><span class="tl">{t(`tab.${k}`)}</span>
       </button>{/each}{/if}
 </nav>
 
 <style>
   .tabbar {
     position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    left: var(--gutter-l);
+    right: var(--gutter-r);
+    bottom: calc(env(safe-area-inset-bottom) + 16px);
     z-index: 20;
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-    background: color-mix(in srgb, var(--bg) 88%, transparent);
-    -webkit-backdrop-filter: saturate(180%) blur(18px);
-    backdrop-filter: saturate(180%) blur(18px);
-    border-top: 0.5px solid var(--line);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    height: 64px;
+    border-radius: 32px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
   }
   .tabbar:empty {
     display: none;
   }
   .tabbar button {
-    height: var(--tabbar);
+    position: relative;
+    height: 64px;
     min-width: 0;
+    padding: 0 2px 10px;
     border: 0;
+    border-radius: 32px;
     background: none;
     color: var(--muted);
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-end;
     gap: 2px;
-    font-size: 10.5px;
-    font-weight: 600;
+    font: 700 11px/1.3 var(--round);
   }
-  .tabbar button span {
+  .tl {
     max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .tabbar button :global(svg) {
-    width: 26px;
-    height: 26px;
+  .ti {
+    display: grid;
+    place-items: center;
+  }
+  .ti :global(svg) {
+    width: 22px;
+    height: 22px;
+    stroke-width: 2;
   }
   .tabbar button[aria-current="page"] {
-    color: var(--accent);
+    color: var(--ink);
+    font-weight: 800;
+  }
+  .tabbar button[aria-current="page"] .ti {
+    position: absolute;
+    top: -26px;
+    left: 50%;
+    width: 64px;
+    height: 64px;
+    margin-left: -32px;
+    border-radius: 50%;
+    border: 6px solid var(--surface);
+    background: var(--peach);
+    color: var(--peach-ink);
+  }
+  .tabbar button[aria-current="page"] .ti :global(svg) {
+    width: 24px;
+    height: 24px;
+    stroke-width: 2.2;
+  }
+  @media (min-width: 560px) {
+    .tabbar {
+      left: 50%;
+      right: auto;
+      width: 480px;
+      margin-left: -240px;
+    }
   }
 </style>

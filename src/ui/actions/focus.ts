@@ -34,10 +34,10 @@ export function focusAnswer(view: RunView | null, root: ParentNode): void {
 }
 
 // After a command that draws the screen anew (a redraw), at each call site where a control stays on the screen: the
-// button, switch or field in the bars or the view that has the focus lets go of it. A clicked button would otherwise
+// button, switch or field in the tab bar or the view that has the focus lets go of it. A clicked button would otherwise
 // keep it, and Enter or Space would press it again where the keyboard map (actions/keys.ts) acts only on a key outside
 // a button. The toast, the update banner, the first-start window and the peek's sheet are not part of the redraw.
 export function dropFocus(): void {
   const el = document.activeElement;
-  if (el instanceof HTMLElement && el.closest("#topbar, #view, #tabbar")) el.blur();
+  if (el instanceof HTMLElement && el.closest("#view, #tabbar")) el.blur();
 }

@@ -10,6 +10,7 @@
   import { dropFocus } from "../actions/focus.ts";
   import { useUi } from "../context.ts";
   import { fmtDay, fmtDuration, t } from "../i18n.svelte.ts";
+  import ScreenHeader from "../parts/ScreenHeader.svelte";
   import StackBar from "../parts/StackBar.svelte";
   import { accuracyText, calendarNoteText, levelBarText, titleOf } from "../text.ts";
 
@@ -45,6 +46,7 @@
   const maxLv = $derived(Math.max(1, ...v.steps));
 </script>
 
+<ScreenHeader title={t("tab.stats")} />
 <section class="group">
   <h2>{t("stats.today")}</h2>
   <div class="kpis inset five">

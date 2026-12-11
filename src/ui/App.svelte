@@ -1,6 +1,7 @@
 <script lang="ts">
-  // The shell: the top bar with the tab's title, #view with the screen of the state, the tab bar, the toast, the update
-  // banner, the first-start window in #modal and #peek. main.ts mounts it into <body>, before index.html's <noscript>.
+  // The shell: #view with the screen of the state (each screen draws its own header, DESIGN 22.4), the tab bar, the
+  // toast, the update banner, the first-start window in #modal and #peek. main.ts mounts it into <body>, before
+  // index.html's <noscript>.
   import { onDestroy, onMount } from "svelte";
   import type { App } from "../app/app.ts";
   import type { ShellView } from "../app/shell.ts";
@@ -54,9 +55,6 @@
 
   const ready = $derived($shell.status === "ready");
   const bars = $derived(ready && !$shell.focus);
-  const title = $derived(
-    $shell.tab === "sets" ? t("sets.title") : $shell.tab === "drills" ? t("drills.title") : t(`tab.${$shell.tab}`),
-  );
   const welcome = $derived($shell.welcome && !$shell.focus ? $shell.welcome : null);
 
   // A run fills the screen: no bars, the view's own spacing.
@@ -127,9 +125,6 @@
 </script>
 
 <div class="app">
-  <header class="topbar" id="topbar">
-    {#if bars}<h1 class="tb-title">{title}</h1>{/if}
-  </header>
   <main id="view" class="view">
     {#if $shell.status === "loading"}<p class="loading">{t("loading")}</p>{:else if $shell.status === "failed"}<p
         class="empty"
@@ -157,37 +152,15 @@
     display: flex;
     flex-direction: column;
   }
-  .topbar {
-    position: sticky;
-    top: 0;
-    z-index: 20;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--gap-xl);
-    padding: calc(env(safe-area-inset-top) + 10px) var(--gutter-r) 10px var(--gutter-l);
-    background: color-mix(in srgb, var(--bg) 86%, transparent);
-    -webkit-backdrop-filter: saturate(180%) blur(18px);
-    backdrop-filter: saturate(180%) blur(18px);
-    border-bottom: 0.5px solid var(--line);
-  }
-  .topbar:empty {
-    display: none;
-  }
-  .tb-title {
-    margin: 0;
-    font: 700 28px/1.1 var(--round);
-    letter-spacing: -0.01em;
-  }
   .view {
     flex: 1;
     width: 100%;
     max-width: 680px;
     margin: 0 auto;
-    padding: 16px var(--gutter-r) calc(var(--tabbar) + env(safe-area-inset-bottom) + 28px) var(--gutter-l);
+    padding: 0 var(--gutter-r) calc(var(--tabbar) + env(safe-area-inset-bottom) + 16px) var(--gutter-l);
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: var(--gap-2xl);
     min-width: 0;
   }
   .view > :global(*) {
@@ -202,11 +175,6 @@
     padding-top: calc(env(safe-area-inset-top) + 8px);
     padding-bottom: calc(env(safe-area-inset-bottom) + 110px);
     gap: var(--gap-xl);
-  }
-  @media (min-width: 700px) {
-    .tb-title {
-      font-size: 30px;
-    }
   }
   .modal {
     position: fixed;
