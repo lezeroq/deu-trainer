@@ -4,9 +4,9 @@
   // right answer the layer over the screen whose tap goes on at once; the done screen when nothing is left. An
   // exercise is drawn anew when its `seq` changes, and in a sitting when the person asked changes (Decision 9): a new
   // one gets empty fields. The parts the run changes in place are read through the view (Decision 4).
-  import type { Order, Tiles, Vowels } from "../../app/exercise.ts";
   import type { RunView } from "../../app/run.ts";
   import { untrack } from "svelte";
+  import type { Component } from "svelte";
   import { DAY_GOAL } from "../../app/home.ts";
   import { dropFocus, focusAnswer } from "../actions/focus.ts";
   import { useUi } from "../context.ts";
@@ -54,10 +54,53 @@
   // the day's exercises on the meter, in per cent of the day's goal. The day's line is drawn anew when the count
   // changes, as app.js draws the whole screen anew: the meter's width transition never runs, as there
   const pct = (ex: number): number => Math.min(100, Math.round((ex / DAY_GOAL) * 100));
-  // "check" waits for a letter (level 2), for every slot (levels 3 and 4), for every word (a sentence's level 2)
-  const anyFilled = (v: Vowels): boolean => v.filled.some((x) => x != null);
-  const full = (tl: Tiles): boolean => tl.used.every((x, i) => x !== null || tl.slots[i] !== null);
-  const placedAll = (o: Order): boolean => !o.used.includes(null);
+  type Screen = NonNullable<RunView["ex"]>["screen"];
+  // The component of each screen: a new screen fails the type check until it has one.
+  const SCREENS: Record<Screen, Component<{ view: RunView }>> = {
+    "0": Card,
+    "1": Choice,
+    "2": VowelsExercise,
+    "3": TilesExercise,
+    "4": TilesExercise,
+    "5": Gap,
+    "5a": Recall,
+    fc: FormsChoice,
+    ft: FormsTyping,
+    fs: FormsGap,
+    art: ArticleExercise,
+    sc: SentenceChoice,
+    so: SentenceOrder,
+    sg: SentenceBlanks,
+    sh: SentenceTyping,
+    sw: SentenceTyping,
+  };
+  // The bar under each screen until it is answered: the card's "next"; "don't know"; a sitting's "don't know", or
+  // "next" while the right form is shown; "don't know" and "check", which waits for the view's `checkable` (level 2,
+  // levels 3 and 4, a sentence's word order); none where the exercise's own form has its buttons.
+  type Bar = "card" | "dontKnow" | "sitting" | "vowels" | "tiles" | "order" | null;
+  const BARS: Record<Screen, Bar> = {
+    "0": "card",
+    "1": "dontKnow",
+    "2": "vowels",
+    "3": "tiles",
+    "4": "tiles",
+    "5": null,
+    "5a": null,
+    fc: "sitting",
+    ft: null,
+    fs: null,
+    art: "dontKnow",
+    sc: "dontKnow",
+    so: "order",
+    sg: null,
+    sh: null,
+    sw: null,
+  };
+  const CHECKS: Record<"vowels" | "tiles" | "order", { act: string; cmd: () => void }> = {
+    vowels: { act: "check-vowels", cmd: () => app.run.checkVowels() },
+    tiles: { act: "check-tiles", cmd: () => app.run.checkTiles() },
+    order: { act: "check-order", cmd: () => app.run.checkOrder() },
+  };
   // "don't know" and "check": with the answer app.js draws the screen anew, which leaves the focus on nothing (the
   // button turns off too), so Enter goes on from the sheet; "check" without the article only shows a toast and
   // keeps it. In a sitting "don't know" gives way to "next".
@@ -102,7 +145,9 @@
       </div>
     </div>
     <p class="run-meta">{t("run.progress", { ex: $r.day.ex, learned: $r.day.learned })}</p>{/key}
-  {#if $r.done}<Done view={$r} />{:else if $r.ex}{#key drawn($r)}<div class="ex-badges">
+  {#if $r.done}<Done view={$r} />{:else if $r.ex}{#key drawn($r)}{@const Screen = SCREENS[$r.ex.screen]}{@const bar =
+        BARS[$r.ex.screen]}
+      <div class="ex-badges">
         {#if $r.badge}<LevelBadge badge={$r.badge} />{/if}{#if $r.canKnow}<button
             type="button"
             class="know-btn"
@@ -118,52 +163,16 @@
         data-screen={$r.ex.screen}
         data-id={$r.ex.id}
       >
-        {#if $r.ex.screen === "0"}<Card view={$r} />{:else if $r.ex.screen === "1"}<Choice
-            view={$r}
-          />{:else if $r.ex.screen === "2"}<VowelsExercise
-            view={$r}
-          />{:else if $r.ex.screen === "3" || $r.ex.screen === "4"}<TilesExercise
-            view={$r}
-          />{:else if $r.ex.screen === "5"}<Gap view={$r} />{:else if $r.ex.screen === "5a"}<Recall
-            view={$r}
-          />{:else if $r.ex.screen === "fc"}<FormsChoice view={$r} />{:else if $r.ex.screen === "ft"}<FormsTyping
-            view={$r}
-          />{:else if $r.ex.screen === "fs"}<FormsGap view={$r} />{:else if $r.ex.screen === "art"}<ArticleExercise
-            view={$r}
-          />{:else if $r.ex.screen === "sc"}<SentenceChoice view={$r} />{:else if $r.ex.screen === "so"}<SentenceOrder
-            view={$r}
-          />{:else if $r.ex.screen === "sg"}<SentenceBlanks
-            view={$r}
-          />{:else if $r.ex.screen === "sh" || $r.ex.screen === "sw"}<SentenceTyping view={$r} />{/if}
+        <Screen view={$r} />
       </div>
-      {#if !$r.fb}{#if $r.ex.screen === "0"}<div class="actionbar">
+      {#if !$r.fb}{#if bar === "card"}<div class="actionbar">
             <button type="button" class="btn primary" data-act="card-next" onclick={() => app.run.cardNext()}>
               {t("next")}
             </button>
-          </div>{:else if $r.ex.screen === "1"}<div class="actionbar">
+          </div>{:else if bar === "dontKnow"}<div class="actionbar">
             {@render dontKnow()}
-          </div>{:else if $r.ex.screen === "2"}<div class="actionbar">
-            {@render dontKnow()}<button
-              type="button"
-              class="btn primary"
-              data-act="check-vowels"
-              disabled={!anyFilled($r.ex.vowels)}
-              onclick={() => answer(() => app.run.checkVowels())}
-            >
-              {t("check")}
-            </button>
-          </div>{:else if $r.ex.screen === "3" || $r.ex.screen === "4"}<div class="actionbar">
-            {@render dontKnow()}<button
-              type="button"
-              class="btn primary"
-              data-act="check-tiles"
-              disabled={!full($r.ex.tiles)}
-              onclick={() => answer(() => app.run.checkTiles())}
-            >
-              {t("check")}
-            </button>
-          </div>{:else if $r.ex.screen === "fc"}<div class="actionbar">
-            {#if $r.ex.sit.shown}<button
+          </div>{:else if bar === "sitting"}<div class="actionbar">
+            {#if "sit" in $r.ex && $r.ex.sit.shown}<button
                 type="button"
                 class="btn primary"
                 data-act="sit-next"
@@ -171,15 +180,13 @@
               >
                 {t("next")}
               </button>{:else}{@render dontKnow()}{/if}
-          </div>{:else if $r.ex.screen === "art" || $r.ex.screen === "sc"}<div class="actionbar">
-            {@render dontKnow()}
-          </div>{:else if $r.ex.screen === "so"}<div class="actionbar">
+          </div>{:else if bar}<div class="actionbar">
             {@render dontKnow()}<button
               type="button"
               class="btn primary"
-              data-act="check-order"
-              disabled={!placedAll($r.ex.order)}
-              onclick={() => answer(() => app.run.checkOrder())}
+              data-act={CHECKS[bar].act}
+              disabled={!$r.checkable}
+              onclick={() => answer(CHECKS[bar].cmd)}
             >
               {t("check")}
             </button>

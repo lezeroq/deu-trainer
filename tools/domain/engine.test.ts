@@ -927,6 +927,23 @@ test("sentence: steps 0–5, one exercise each (card, choice, order, blanks, hin
   assert.equal(E.isFormsTrack("sentence"), false);
 });
 
+test("every path names the exercise of its last step: a form in a sentence, the whole sentence, or a word's 5 and 5a", () => {
+  const last = Object.fromEntries(Object.entries(E.TRACKS).map(([k, T]) => [k, T.reviewEx]));
+  assert.deepEqual(last, {
+    word: null,
+    forms: "fs",
+    formsRegular: "fs",
+    sentence: "sw",
+    past: "fs",
+    pastRegular: "fs",
+  });
+  const tracks = Object.keys(E.TRACKS) as E.Track[];
+  assert.deepEqual(
+    tracks.filter((t) => E.isFormsTrack(t)),
+    ["forms", "formsRegular", "past", "pastRegular"],
+  );
+});
+
 test("sentence: its level is its step, 0–5 in the six buckets", () => {
   for (const s of [0, 1, 2, 3, 4, 5]) assert.deepEqual(E.levelOf("sentence", s), { label: String(s), bucket: s });
   assert.deepEqual(E.levelOf("sentence", 7), { label: "5", bucket: 5 }, "beyond the last step: the last level");

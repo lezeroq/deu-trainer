@@ -27,6 +27,7 @@ export interface TrackDef {
   steps: number[];
   ex: (s: number) => ExerciseId;
   review: number;
+  reviewEx: ExerciseId | null;
   sittings: number[];
   drop: (s: number) => number;
 }
@@ -97,7 +98,8 @@ const SENTENCE_EX: readonly ExerciseId[] = ["0", "sc", "so", "sg", "sh"];
 
 // The paths of a word (DESIGN 6 and 11.2). `steps`: the steps in order (a word goes up and down along them);
 // `ex(s)`: the exercise of a step before the last; `review`: the last step (where a word is learned and where
-// reviews happen); `sittings`: steps that ask the irregular forms of a verb in one sitting (answerSlot /
+// reviews happen); `reviewEx`: the one exercise of the last step, also in RANDOM (null: a word's two, 5 and 5a, whose
+// bits `p` holds); `sittings`: steps that ask the irregular forms of a verb in one sitting (answerSlot /
 // endSitting); `drop(s)`: wrong answers at a step that move the word one step down.
 //   word          a word without forms: steps 0–5 (5 = exercises 5 and 5a)
 //   forms         a verb with irregular forms: steps 0–7
@@ -113,6 +115,7 @@ export const TRACKS: Record<Track, TrackDef> = {
     steps: [0, 1, 2, 3, 4, 5],
     ex: (s) => String(s) as ExerciseId,
     review: REVIEW,
+    reviewEx: null,
     sittings: [],
     drop: () => DROP_AFTER,
   },
@@ -120,6 +123,7 @@ export const TRACKS: Record<Track, TrackDef> = {
     steps: [0, 1, 2, 3, 4, 5, 6, 7],
     ex: (s) => FORMS_EX[s]!,
     review: FORMS_REVIEW,
+    reviewEx: "fs",
     sittings: [5, 6],
     drop: formsDrop,
   },
@@ -127,6 +131,7 @@ export const TRACKS: Record<Track, TrackDef> = {
     steps: [0, 1, 2, 3, 4, 7],
     ex: (s) => FORMS_EX[s]!,
     review: FORMS_REVIEW,
+    reviewEx: "fs",
     sittings: [],
     drop: formsDrop,
   },
@@ -134,6 +139,7 @@ export const TRACKS: Record<Track, TrackDef> = {
     steps: [0, 1, 2, 3, 4, 5],
     ex: (s) => SENTENCE_EX[s]!,
     review: REVIEW,
+    reviewEx: SENTENCE_REVIEW,
     sittings: [],
     drop: () => DROP_AFTER,
   },
@@ -141,6 +147,7 @@ export const TRACKS: Record<Track, TrackDef> = {
     steps: [0, 1, 2, 3, 4, 5, 6, 7],
     ex: (s) => PAST_EX[s]!,
     review: FORMS_REVIEW,
+    reviewEx: "fs",
     sittings: [5, 6],
     drop: formsDrop,
   },
@@ -148,6 +155,7 @@ export const TRACKS: Record<Track, TrackDef> = {
     steps: [0, 1, 2, 3, 4, 7],
     ex: (s) => PAST_EX[s]!,
     review: FORMS_REVIEW,
+    reviewEx: "fs",
     sittings: [],
     drop: formsDrop,
   },
@@ -155,8 +163,7 @@ export const TRACKS: Record<Track, TrackDef> = {
 const trackOf = (ctx: Pick<EngineCtx, "track"> | null | undefined, id: string): Track =>
   ctx && typeof ctx.track === "function" && TRACKS[ctx.track(id)] ? ctx.track(id) : "word";
 // A path with step 7 (a form in a sentence): a verb with forms, or a past card.
-export const isFormsTrack = (track: Track): boolean =>
-  track === "forms" || track === "formsRegular" || track === "past" || track === "pastRegular";
+export const isFormsTrack = (track: Track): boolean => (TRACKS[track] || TRACKS.word).reviewEx === "fs";
 export const reviewOf = (track: Track): number => (TRACKS[track] || TRACKS.word).review;
 // The step after `s` on a path, and the one before (not below the first).
 export function stepUp(track: Track, s: number): number {
@@ -198,7 +205,7 @@ export function fit(e: WordState, track: Track = "word"): WordState {
   const T = TRACKS[track] || TRACKS.word;
   if (e.s > T.review) Object.assign(e, { s: T.review, p: 0, f: 0 });
   if (!T.steps.includes(e.s)) Object.assign(e, { s: Math.max(...T.steps.filter((x) => x < e.s)), f: 0 });
-  if (track !== "word" || e.p > (BIT_GAP | BIT_RECALL)) e.p = 0;
+  if (T.reviewEx || e.p > (BIT_GAP | BIT_RECALL)) e.p = 0;
   return e;
 }
 
@@ -365,8 +372,7 @@ export function introduce(st: Learn, order: readonly string[]): string[] {
 // A sentence card: the exercise of its step, "sw" (the whole sentence typed) at step 5, reviews included.
 export function exerciseFor(e: WordState, rng: Rng, track: Track = "word"): ExerciseId {
   const T = TRACKS[track] || TRACKS.word;
-  if (isFormsTrack(track)) return e.s < T.review ? T.ex(e.s) : "fs";
-  if (track === "sentence") return e.s < T.review ? T.ex(e.s) : SENTENCE_REVIEW;
+  if (T.reviewEx) return e.s < T.review ? T.ex(e.s) : T.reviewEx;
   if (e.s < REVIEW) return String(e.s) as ExerciseId;
   const gapDone = (e.p & BIT_GAP) !== 0,
     recallDone = (e.p & BIT_RECALL) !== 0;
@@ -486,10 +492,10 @@ export function answer(
         out.entered = true;
       }
     } else {
-      // one right answer completes the last step of a forms word or a sentence card (DESIGN 11.2, 15.2); a word
-      // needs 5 and 5a the first time, either of them in a review
-      if (tr === "word") e.p |= ex === "5a" ? BIT_RECALL : BIT_GAP;
-      const done = tr !== "word" || (e.iv >= 1 ? e.p !== 0 : e.p === (BIT_GAP | BIT_RECALL));
+      // one right answer completes a last step of one exercise (a forms word, a sentence card: DESIGN 11.2, 15.2); a
+      // word needs 5 and 5a the first time, either of them in a review
+      if (!T.reviewEx) e.p |= ex === "5a" ? BIT_RECALL : BIT_GAP;
+      const done = !!T.reviewEx || (e.iv >= 1 ? e.p !== 0 : e.p === (BIT_GAP | BIT_RECALL));
       if (done) {
         out.completed = e.iv === 0 && !hasMemory(e) ? "first" : "later";
         if (!hasMemory(e)) learnFirst(e, today);
@@ -606,7 +612,7 @@ export function randomNext(
   const id = pool[Math.floor(rng() * pool.length)]!;
   const ex = rng() < 0.5 ? "5" : "5a";
   const tr = trackOf({ track }, id);
-  return { id, ex: isFormsTrack(tr) ? "fs" : tr === "sentence" ? SENTENCE_REVIEW : ex };
+  return { id, ex: TRACKS[tr].reviewEx ?? ex };
 }
 
 // A correct answer changes nothing in the schedule; a wrong one is a wrong review of the model (DESIGN 14.3) and
