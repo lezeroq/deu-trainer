@@ -1,5 +1,5 @@
 <script lang="ts">
-  // A line icon (app.js's ICON): 24×24, drawn with the text colour, hidden from assistive technology.
+  // A line icon: 24×24, drawn with the text colour, hidden from assistive technology.
   import { ICONS } from "../icons.ts";
   import type { IconName } from "../icons.ts";
 

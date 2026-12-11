@@ -1,6 +1,5 @@
-// The backup leaves the device (app.js's export action): shared as a file where the browser can share files (the
-// share sheet on a phone; closing it ends the export), else downloaded through a link to an object URL, which goes
-// after 1500 ms.
+// The backup leaves the device: shared as a file where the browser can share files (the share sheet on a phone; closing
+// it ends the export), else downloaded through a link to an object URL, which goes after 1500 ms.
 export async function saveExport(file: { name: string; json: string }): Promise<void> {
   const { name, json } = file;
   const blob = new Blob([json], { type: "application/json" });

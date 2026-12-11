@@ -1,6 +1,6 @@
 <script lang="ts">
-  // Level 5a (app.js's viewExercise, "5a"): the gloss, the article where it is asked, the word typed from memory. A
-  // past card's levels 3 and 4 (pt, pf) ask "kommen → Präteritum" with the past translation as a hint (DESIGN 16.2).
+  // Level 5a: the gloss, the article where it is asked, the word typed from memory. A past card's levels 3 and 4 (pt,
+  // pf) ask "kommen → Präteritum" with the past translation as a hint (DESIGN 16.2).
   import { PAST_LEVELS } from "../../app/exercise.ts";
   import type { RunView } from "../../app/run.ts";
   import { useUi } from "../context.ts";

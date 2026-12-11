@@ -1,7 +1,6 @@
 <script lang="ts">
-  // The article exercise (app.js's viewExercise, "art", DESIGN 13): "___ Tisch", the gloss, der / die / das; a tap
-  // is the answer. Once answered the right article(s) fill the gap, their buttons turn green, a wrong pick red, the
-  // others dim.
+  // The article exercise: "___ Tisch", the gloss, der / die / das; a tap is the answer. Once answered the right
+  // article(s) fill the gap, their buttons turn green, a wrong pick red, the others dim.
   import type { RunView } from "../../app/run.ts";
   import type { Article } from "../../domain/types.ts";
   import { dropFocus } from "../actions/focus.ts";
@@ -21,7 +20,7 @@
     if (!v.fb || ex?.screen !== "art" || !ex.art) return "";
     return ex.art.right.includes(a) ? " ok" : ex.article === a ? " bad" : " dim";
   };
-  // A tap: app.js draws the screen anew, which leaves the focus on nothing, so Enter goes on from the answer (the
+  // A tap: the screen is drawn anew, which lets go of the focus, so Enter goes on from the answer (the
   // keyboard map acts only on a key outside a button); a locked button does nothing and keeps it.
   function pick(a: Article): void {
     if (view.ex?.screen !== "art") return;

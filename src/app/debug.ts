@@ -1,6 +1,5 @@
-// ?debug: the `da1` helpers with app.js's names, arguments and results (Decision 16 of the phase-4 plan). main.ts
-// sets `window.da1` to them on index.html?debug, so the browser test reads the app through app.js's helper
-// names.
+// ?debug: the `da1` helpers (Decision 16 of the phase-4 plan). main.ts sets `window.da1` to them on index.html?debug,
+// so the browser test reads and sets the app's state through them.
 import type { Stored } from "../data/store.ts";
 import * as E from "../domain/engine.ts";
 import * as X from "../domain/exercises.ts";
@@ -15,7 +14,7 @@ import type { RunInternal } from "./run.ts";
 import type { UpdateCheck } from "./shell.ts";
 import { cardShown } from "./words.ts";
 
-// A set as `da1.sets()` lists it; `problems` is undefined for a built-in set (app.js's entry has none).
+// A set as `da1.sets()` lists it; `problems` is undefined for a built-in set.
 export interface DebugSet {
   id: string;
   builtin: boolean;
@@ -60,8 +59,8 @@ export function createDebug(
   run: Pick<RunInternal, "startOne">,
 ): DebugApi {
   const { catalog, S, state, hub } = c;
-  // app.js renders after setLevel and again only without a run: the run's screen stays as it is (what changed is
-  // written all the same)
+  // A helper draws the screen again only without a run: the run's screen stays as it is (what changed is written all
+  // the same)
   const drawn = (): void => {
     if (!state.run) hub.changed();
     else c.flush();
@@ -106,7 +105,7 @@ export function createDebug(
     // The word comes next, its state otherwise as it is (mistakes, right answers): a sitting or level 5 again. The
     // word shown last is forgotten, so the rule "never the word just shown" does not hold it back.
     again(id) {
-      const e = S.learn.progress[id]!; // a word with progress (app.js's TypeError otherwise)
+      const e = S.learn.progress[id]!; // a word with progress
       e.at = Math.min(0, ...Object.values(S.learn.progress).map((x) => x.at)) - 1;
       S.learn.last = null;
       c.save("learn");
@@ -131,7 +130,7 @@ export function createDebug(
       c.save("learn");
       hub.changed();
     },
-    // app.js's setTranslations: the screen draws again only while a sentence is on it (ui keeps what was typed).
+    // The translations replaced: the screen draws again only while a sentence is on it (ui keeps what was typed).
     setTranslations(data) {
       catalog.translations = data;
       if (!(state.run?.ex || (state.tab === "words" && state.wordId))) return;

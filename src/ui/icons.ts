@@ -1,4 +1,4 @@
-// app.js's ICONS as data: the shapes of each 24×24 line icon, drawn by parts/Icon.svelte.
+// The icons as data: the shapes of each 24×24 line icon, drawn by parts/Icon.svelte.
 export type IconName =
   | "learn"
   | "words"

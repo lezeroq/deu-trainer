@@ -1,7 +1,7 @@
 <script lang="ts">
-  // Level 2 (app.js's viewExercise, "2", and charBoxes): the word's letters in boxes with its vowels blanked, and the
-  // vowel keys. Nothing is judged before "check": filled blanks look alike; after it right, wrong and shown. The
-  // blanks are the run's, filled in place (Decision 4): every read goes through the view.
+  // Level 2: the word's letters in boxes with its vowels blanked, and the vowel keys. Nothing is judged before "check":
+  // filled blanks look alike; after it right, wrong and shown. The blanks are the run's, filled in place (Decision 4):
+  // every read goes through the view.
   import type { Vowels } from "../../app/exercise.ts";
   import type { RunView } from "../../app/run.ts";
   import { dropFocus } from "../actions/focus.ts";
@@ -24,7 +24,7 @@
     const mark = view.marks[bi]; // the app's marks of the answer (run.marks)
     return mark === true ? " ok" : mark === false ? " bad" : " shown";
   };
-  // A key or a blank tapped: app.js draws the screen anew, which leaves the focus on nothing, so Enter checks and
+  // A key or a blank tapped: the screen is drawn anew, which lets go of the focus, so Enter checks and
   // the letter keys fill (the keyboard map acts on Enter only outside a button). A key with no blank to fill does
   // nothing there (no new view) and keeps it; the keys and blanks are off once answered.
   function vowel(c: string): void {

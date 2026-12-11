@@ -1,7 +1,6 @@
-// "I know this" and "Learn again", each with an undo in its toast (app.js's markWordLearned, relearnWord and the
-// undo-known and undo-reset actions), and "Put off for an hour" (DESIGN 17) with its undo. The undo is offered until
-// the next answer (flow.ts clears it) or until something else changes the progress (dropUndo). None of these
-// notifies: the command that calls them ends with changed().
+// "I know this" and "Learn again", each with an undo in its toast, and "Put off for an hour" (DESIGN 17) with its undo.
+// The undo is offered until the next answer (flow.ts clears it) or until something else changes the progress
+// (dropUndo). None of these notifies: the command that calls them ends with changed().
 import * as E from "../domain/engine.ts";
 import * as X from "../domain/exercises.ts";
 import * as F from "../domain/forms.ts";
@@ -10,8 +9,8 @@ import type { Word, WordState } from "../domain/types.ts";
 import type { Ctx } from "./context.ts";
 
 // The last "I know this" (the word's state before, whether it counted as learned today and as a new word, the word
-// introduced in its place), "Learn again" (what restoreWord needs) or "Put off for an hour" (the word's state before, its last answers
-// `wr` included, the new words the run introduced right after it: run.ts fills them in).
+// introduced in its place), "Learn again" (what restoreWord needs) or "Put off for an hour" (the word's state before,
+// its last answers `wr` included, the new words the run introduced right after it: run.ts fills them in).
 export type Undo =
   | {
       kind: "known";

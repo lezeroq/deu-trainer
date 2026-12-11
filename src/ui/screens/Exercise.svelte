@@ -1,9 +1,9 @@
 <script lang="ts">
-  // The run's screen (app.js's viewExercise, runTop and badge): the day's line with the close button and the meter,
-  // the badge with "I know this", the exercise of view.ex.screen with its bar, the feedback sheet, or after a drill's
-  // right answer the layer over the screen whose tap goes on at once; the done screen when nothing is left. An
-  // exercise is drawn anew when its `seq` changes, and in a sitting when the person asked changes (Decision 9): a new
-  // one gets empty fields. The parts the run changes in place are read through the view (Decision 4).
+  // The run's screen: the day's line with the close button and the meter, the badge with "I know this", the exercise of
+  // view.ex.screen with its bar, the feedback sheet, or after a drill's right answer the layer over the screen whose
+  // tap goes on at once; the done screen when nothing is left. An exercise is drawn anew when its `seq` changes, and in
+  // a sitting when the person asked changes (Decision 9): a new one gets empty fields. The parts the run changes in
+  // place are read through the view (Decision 4).
   import type { RunView } from "../../app/run.ts";
   import { untrack } from "svelte";
   import type { Component } from "svelte";
@@ -33,9 +33,9 @@
   const { app } = useUi();
   const r = app.run.state;
 
-  // The answer field keeps the keyboard up where app.js draws the screen anew (its render ends with focusAnswer): a
-  // new exercise or person, an answer, a sitting's right form shown, a note, a retry, an article picked. Not after a
-  // light bulb (app.js opens a translation or the verb's hint without a render: the focus stays where it is).
+  // The answer field keeps the keyboard up whenever the exercise is drawn anew: a new exercise or person, an answer, a
+  // sitting's right form shown, a note, a retry, an article picked. Not after a light bulb (a translation or the
+  // verb's hint opens without a redraw: the focus stays where it is).
   const focusAt = (v: RunView | null): string => {
     const ex = v?.ex;
     if (!v || !ex) return "";
@@ -52,7 +52,7 @@
   });
 
   // the day's exercises on the meter, in per cent of the day's goal. The day's line is drawn anew when the count
-  // changes, as app.js draws the whole screen anew: the meter's width transition never runs, as there
+  // changes, so the meter's width transition never runs: the meter is drawn at its new width
   const pct = (ex: number): number => Math.min(100, Math.round((ex / DAY_GOAL) * 100));
   type Screen = NonNullable<RunView["ex"]>["screen"];
   // The component of each screen: a new screen fails the type check until it has one.
@@ -101,7 +101,7 @@
     tiles: { act: "check-tiles", cmd: () => app.run.checkTiles() },
     order: { act: "check-order", cmd: () => app.run.checkOrder() },
   };
-  // "don't know" and "check": with the answer app.js draws the screen anew, which leaves the focus on nothing (the
+  // "don't know" and "check": with the answer the screen is drawn anew, which lets go of the focus (the
   // button turns off too), so Enter goes on from the sheet; "check" without the article only shows a toast and
   // keeps it. In a sitting "don't know" gives way to "next".
   function answer(cmd: () => void): void {

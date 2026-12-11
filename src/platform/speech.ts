@@ -1,6 +1,6 @@
-// The browser's speech synthesis as the app's Speech (src/app/ports.ts): the German voice, found as app.js's
-// findVoice finds it when this is made and again whenever the list of voices changes, before the app's listeners
-// hear of it; `speak` as app.js speaks. Without speechSynthesis there is no voice and no listener.
+// The browser's speech synthesis as the app's Speech (src/app/ports.ts): the German voice, found when this is made and
+// again whenever the list of voices changes, before the app's listeners hear of it; `speak` says a text with it.
+// Without speechSynthesis there is no voice and no listener.
 import type { Speech } from "../app/ports.ts";
 
 export function browserSpeech(): Speech {

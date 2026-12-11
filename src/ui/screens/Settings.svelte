@@ -1,9 +1,8 @@
 <script lang="ts">
-  // Settings (app.js's viewSettings with its set-*, ask-reset, confirm-cancel, reset-do, export, import and debug-*
-  // actions): the sets that are on with the way to Sets, the exercise switches and the review target, the language
-  // and the theme, the data (export, import, reset with its question), with ?debug the clock and test helpers, and
-  // About with the version and the button that asks the server for a newer one (DESIGN 19). A language or theme
-  // picked shows at once: App applies both from the shell's view.
+  // Settings: the sets that are on with the way to Sets, the exercise switches and the review target, the language and
+  // the theme, the data (export, import, reset with its question), with ?debug the clock and test helpers, and About
+  // with the version and the button that asks the server for a newer one (DESIGN 19). A language or theme picked shows
+  // at once: App applies both from the shell's view.
   import { LANG_IDS } from "../../domain/types.ts";
   import type { Theme } from "../../domain/types.ts";
   import { LANGS } from "../../i18n/i18n.ts";
@@ -24,17 +23,16 @@
 
   let importField: HTMLInputElement | undefined = $state();
 
-  // A segment button, the reset question and the debug buttons: app.js draws the screen anew, which leaves the
-  // focus on nothing (Enter would ask again, or move the clock another day). Export and the switches keep it, as
-  // app.js does not draw after them.
+  // A segment button, the reset question and the debug buttons: the screen is drawn anew, which lets go of the focus
+  // (Enter would ask again, or move the clock another day). Export and the switches keep it: no redraw follows them.
   function act(cmd: () => void): void {
     cmd();
     dropFocus();
   }
 
-  // The file picked for an import (app.js's change on #import-file): the field is emptied, so the same file can be
-  // picked again. A backup taken in draws from the top, as app.js's importBackup renders with toTop; a refused one
-  // (only a toast) leaves the page where it is.
+  // The file picked for an import: the field is emptied, so the same file can be picked again. A backup taken in draws
+  // from the top; a refused one (only a toast) leaves the page where it
+  // is.
   async function importFile(field: HTMLInputElement): Promise<void> {
     const file = field.files?.[0];
     if (!file) return;

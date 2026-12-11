@@ -1,6 +1,6 @@
 <script lang="ts">
-  // The forms typing, a verb's level 4a (app.js's viewExercise, "ft"): the gloss, the persons of the sitting (none in
-  // a drill, which asks one), and the typed form of the person asked (AnswerField, `data-form="slot"`).
+  // The forms typing, a verb's level 4a: the gloss, the persons of the sitting (none in a drill, which asks one), and
+  // the typed form of the person asked (AnswerField, `data-form="slot"`).
   import type { RunView } from "../../app/run.ts";
   import { useUi } from "../context.ts";
   import { t } from "../i18n.svelte.ts";

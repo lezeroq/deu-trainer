@@ -86,7 +86,7 @@ export interface Store {
   resetProgress(): boolean;
 }
 
-// The store over `kv`: reads the four parts now (as the old app's start did). A part that is
+// The store over `kv`: reads the four parts now. A part that is
 // missing, unreadable, not JSON or not an object gets its default; saving never throws (storage full or blocked).
 export function createStore(kv: KeyValue): Store {
   function read(key: string): unknown {

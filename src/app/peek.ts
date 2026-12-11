@@ -1,6 +1,6 @@
-// The card of a word tapped in an example (DESIGN 11.4; app.js's tapWord, tap, peekWordHTML, renderPeek and
-// closePeek): the words of the loaded sets with that written form, the sentence's own word first, words of the
-// enabled sets before the others. ui draws the sheet and its focus, and closes it on Escape.
+// The card of a word tapped in an example (DESIGN 11.4): the words of the loaded sets with that written form, the
+// sentence's own word first, words of the enabled sets before the others. ui draws the sheet and its focus, and closes
+// it on Escape.
 import * as F from "../domain/forms.ts";
 import type { Title, Word } from "../domain/types.ts";
 import type { Ctx } from "./context.ts";
@@ -9,7 +9,7 @@ import type { Readable } from "./observable.ts";
 export const PEEK_MAX = 6; // words shown in the sheet
 
 // Where the token stands: at the `start` of a sentence, `mark` the asked word of an exercise, `own` the word the
-// sentence belongs to (app.js's data-s, data-m and data-own).
+// sentence belongs to.
 export interface At {
   start: boolean;
   mark: boolean;

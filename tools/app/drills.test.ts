@@ -1,6 +1,6 @@
 // Drill runs (src/app/run.ts, feedback.ts): a topic started from the Drills screen, its answers in the item's record
 // and the day's statistics but never in learn, the pause after a right answer, the sheet after a wrong one, the badge.
-// Each test names the app.js function it mirrors in brackets; the expected values come from those functions and
+// The brackets after a test's name tag what it covers; the expected values come from
 // DESIGN 12.
 // Usage: node --import ./tools/ts-register.mjs --test tools/app/drills.test.ts   (or `make test`)
 import assert from "node:assert/strict";

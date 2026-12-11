@@ -1,6 +1,6 @@
 <script lang="ts">
-  // The done screen of a run (app.js's viewDone, under the run's day line): nothing is left for today; RANDOM, the
-  // drills, the next set that is off, the Sets screen and home.
+  // The done screen of a run: nothing is left for today; RANDOM, the drills, the next set that is off, the Sets screen
+  // and home.
   import type { RunView } from "../../app/run.ts";
   import { goTab, showTab } from "../actions/nav.ts";
   import { useUi } from "../context.ts";

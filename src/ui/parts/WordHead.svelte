@@ -1,9 +1,9 @@
 <script lang="ts">
-  // The headline of a word (app.js's wordHead): the word with its article and its speak button, the plural, the
-  // feminine form. `big` on the card; `reg` adds a regular or vowel-change verb's quiet marker (card, word page,
-  // word sheet), no part of what is spoken or typed. `marks`: a sentence card's words typed with a typo, marked
-  // (the feedback sheet, DESIGN 15.3; indexes of exercises.sentenceWords). A past card's head is its Präteritum and
-  // its Perfekt of er (DESIGN 16.4), each kept whole on a line: "kam ·" "ist gekommen".
+  // The headline of a word: the word with its article and its speak button, the plural, the feminine form. `big` on the
+  // card; `reg` adds a regular or vowel-change verb's quiet marker (card, word page, word sheet), no part of what is
+  // spoken or typed. `marks`: a sentence card's words typed with a typo, marked (the feedback sheet, DESIGN 15.3;
+  // indexes of exercises.sentenceWords). A past card's head is its Präteritum and its Perfekt of er (DESIGN 16.4), each
+  // kept whole on a line: "kam ·" "ist gekommen".
   import * as X from "../../domain/exercises.ts";
   import * as F from "../../domain/forms.ts";
   import type { Word } from "../../domain/types.ts";

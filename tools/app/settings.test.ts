@@ -1,5 +1,5 @@
-// Settings, reset, export and import (src/app/settings.ts). Each test names the app.js function it mirrors in
-// brackets; the expected values come from those functions and DESIGN 10 (the Settings screen, the backup).
+// Settings, reset, export and import (src/app/settings.ts). The brackets after a test's name tag what it covers; the
+// expected values come from DESIGN 10 (the Settings screen, the backup).
 // Usage: node --import ./tools/ts-register.mjs --test tools/app/settings.test.ts   (or `make test`)
 import assert from "node:assert/strict";
 import test from "node:test";

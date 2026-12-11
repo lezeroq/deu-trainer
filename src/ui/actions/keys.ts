@@ -1,6 +1,6 @@
-// The keyboard map (Decision 10 of the phase-5 plan): app.js's keydown listener as data. App turns a keydown into
-// a KeyPress, asks keyCommand what it does over the run's view, prevents the browser's own action where app.js
-// does, and applies the command. Enter goes on from the feedback sheet, the card and a sitting's shown form; 1/2
+// The keyboard map (Decision 10 of the phase-5 plan) as data. App turns a keydown into a KeyPress, asks keyCommand
+// what it does over the run's view, prevents the browser's own action where the key is the app's, and applies the
+// command. Enter goes on from the feedback sheet, the card and a sitting's shown form; 1/2
 // pick an option of the choice (1–3 of a sentence card's choice, 1–9 a form, 1–3 der/die/das); level 2 takes its
 // vowels, Backspace and Enter; a sentence card's level 2 takes Enter once every tile is placed; Escape closes the
 // card of a tapped word, and nothing else works while it is open.
@@ -36,7 +36,7 @@ export type KeyCommand =
 type Result = { cmd: KeyCommand; prevent: boolean } | null;
 
 const act = (cmd: KeyCommand): Result => ({ cmd, prevent: true });
-// a key that taps a button of the screen (app.js's $(…)?.click()): no preventDefault; none there, nothing
+// a key that taps a button of the screen: no preventDefault; none there, nothing
 const tap = (cmd: KeyCommand | null): Result => (cmd ? { cmd, prevent: false } : null);
 // an option's button for the digit `key` of `n` options
 const option = (key: string, n: number): number | null => {
@@ -44,7 +44,7 @@ const option = (key: string, n: number): number | null => {
   return i < n ? i : null;
 };
 
-// app.js's branches in its order.
+// The keys in this order: the first that matches acts.
 export function keyCommand(k: KeyPress, view: RunView | null, peekOpen: boolean): Result {
   if (k.key === "Escape" && peekOpen) return { cmd: { kind: "peekClose" }, prevent: false };
   if (!view || k.meta || k.ctrl || k.alt || peekOpen) return null;
@@ -85,7 +85,7 @@ export function keyCommand(k: KeyPress, view: RunView | null, peekOpen: boolean)
   return null;
 }
 
-// The command of a key, as the button or app.js's function it stands for.
+// The command of a key, as the button it stands for.
 export function applyKey(cmd: KeyCommand, run: Run, peek: Peek): void {
   switch (cmd.kind) {
     case "peekClose":

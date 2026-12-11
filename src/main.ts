@@ -46,7 +46,7 @@ const booted = app.boot(location.hash);
 const anchor = document.querySelector("body > noscript") ?? undefined;
 mount(App, { target: document.body, anchor, props: { app, version: VERSION } });
 
-// As app.js's boot: once the app has started, ask to keep the storage and register the service worker, whose
+// Once the app has started, ask to keep the storage and register the service worker, whose
 // waiting version shows the update banner.
 void booted.then(() => {
   if (get(app.shell.state).status !== "ready") return;

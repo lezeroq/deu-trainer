@@ -1,6 +1,5 @@
-// The ?debug helpers (src/app/debug.ts, Decision 16 of the phase-4 plan): `da1` with app.js's names, arguments and
-// results, and the debug buttons of the word card. Each test names the app.js function it mirrors in brackets; the
-// expected values come from app.js's debugApi and its debug-* actions.
+// The ?debug helpers (src/app/debug.ts, Decision 16 of the phase-4 plan): `da1`, and the debug buttons of the word
+// card. The brackets after a test's name tag what it covers.
 // Usage: node --import ./tools/ts-register.mjs --test tools/app/debug.test.ts   (or `make test`)
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -86,7 +85,7 @@ test("setLevel and again put a word where the browser test needs it (setLevel, a
   h.app.run.start("learn");
   assert.equal(da1.current()!.id, MIETEN);
 
-  // without a run they draw again (app.js's render); during one they don't (the run's screen stays as it is)
+  // without a run they draw again; during one they don't (the run's screen stays as it is)
   assert.equal(
     notified(h.app.run.state, () => da1.setLevel(WOHNUNG, 2)),
     0,
@@ -138,7 +137,7 @@ test("fakeHistory: 181 days before today from seed 7 (fakeHistory)", async () =>
   const today = E.addDays(TODAY, 2);
   h.S.days[today] = { ms: 1, ex: 1, ok: 1, new: 0, learned: 0, reviewed: 0 };
   h.S.days[E.addDays(TODAY, -300)] = { ms: 2, ex: 2, ok: 2, new: 0, learned: 0, reviewed: 0 };
-  // app.js's loop
+  // the helper's loop, done here with the same seed
   const want = { ...h.S.days };
   const rng = E.seeded(7);
   for (let i = 1; i < 182; i++) {

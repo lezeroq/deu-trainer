@@ -1,7 +1,6 @@
-// The exercise of a run and its building (app.js's buildExercise, prepSlot and buildFormGap). An exercise is a union
-// on `screen` over a common base, with app.js's field names; the run changes it in place as the learner answers.
-// The rng is drawn exactly where and in the order app.js draws Math.random (Decision 8 of the phase-4 plan), so the
-// run diff can compare exercises built from the same draws.
+// The exercise of a run and its building. An exercise is a union on `screen` over a common base; the run changes it in
+// place as the learner answers. The random draws of each exercise are taken in a fixed order, so the same seed builds
+// the same exercise (the browser test's screenshots rely on it).
 import type { DrillItem } from "../domain/drills.ts";
 import * as X from "../domain/exercises.ts";
 import type { ExerciseId, SentencePart, Verdict } from "../domain/exercises.ts";
@@ -89,8 +88,8 @@ export type Exercise = ExerciseBase &
 // A sitting's exercise: the forms choice or the forms typing.
 export type SittingExercise = Extract<Exercise, { screen: "fc" | "ft" }>;
 
-// The forms of a forms word: only a forms word is asked fc, ft or fs (app.js reads `word.conj` as it is); a past
-// card's are its Präteritum (DESIGN 16.2).
+// The forms of a forms word: only a forms word is asked fc, ft or fs, so its `conj` is there; a past card's are its
+// Präteritum (DESIGN 16.2).
 const conjOf = (word: Word): Conj => (F.isPast(word) ? word.pret! : word.conj!);
 // A past card's level and the tense it asks (DESIGN 16.2): pc and pt the Präteritum, pp and pf the Perfekt.
 export const PAST_LEVELS: Partial<Record<ExerciseId, F.Tense>> = { pc: "pret", pt: "pret", pp: "perf", pf: "perf" };

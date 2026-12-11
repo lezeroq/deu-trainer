@@ -100,7 +100,7 @@ export interface BackupSet {
   source: SetSource;
 }
 
-// An IndexedDB record of an added set (store "sets", key path id, as storeSet in app.js writes it): times in ms.
+// An IndexedDB record of an added set (store "sets", key path id): times in ms.
 export interface AddedSet extends BackupSet {
   added: number;
   updated: number;
@@ -171,7 +171,7 @@ export interface SetFile {
   words: SetWord[];
 }
 
-// A stem-vowel change of du and er (forms vowelChange): what app.js keeps in a word's `vc`.
+// A stem-vowel change of du and er (forms vowelChange), a word's `vc`.
 export interface VowelChange {
   pattern: string;
   from: string;
@@ -188,7 +188,7 @@ export interface PresentOf {
   ru: string;
 }
 
-// A word as the app holds it (rebuild() in app.js, from orderedWords): what the exercises, drills and the
+// A word as the app holds it (the catalog's rebuild, from orderedWords): what the exercises, drills and the
 // lookup read. Its example sentences are not here: they stay in the set (SetWord.ex).
 export interface Word {
   id: string; // the progress key "<set id>:<word id>"

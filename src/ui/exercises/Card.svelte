@@ -1,7 +1,7 @@
 <script lang="ts">
-  // Level 0 (app.js's viewExercise, "0"): the word's card with its plural, its gloss, its table of forms and its
-  // first marked sentence. A past card (DESIGN 16.2): its head line, its gloss, its infinitive with the present
-  // card's gloss, its Präteritum table and one sentence of each tense.
+  // Level 0: the word's card with its plural, its gloss, its table of forms and its first marked sentence. A past card
+  // (DESIGN 16.2): its head line, its gloss, its infinitive with the present card's gloss, its Präteritum table and one
+  // sentence of each tense.
   import type { At } from "../../app/peek.ts";
   import type { RunView } from "../../app/run.ts";
   import { useUi } from "../context.ts";

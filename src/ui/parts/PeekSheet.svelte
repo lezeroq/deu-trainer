@@ -1,8 +1,7 @@
 <script lang="ts">
-  // The card of a word tapped in an example (app.js's renderPeek and peekWordHTML, DESIGN 11.4): over a backdrop,
-  // the token tapped, its first word with its gloss, table of forms, set and group, then the other words with that
-  // form. It takes the focus when it opens; when it closes, the answer field gets it back (Decision 9). The backdrop
-  // and the close button close it, Escape too (the keyboard map).
+  // The card of a word tapped in an example: over a backdrop, the token tapped, its first word with its gloss, table of
+  // forms, set and group, then the other words with that form. It takes the focus when it opens; when it closes, the
+  // answer field gets it back (Decision 9). The backdrop and the close button close it, Escape too (the keyboard map).
   import { onMount } from "svelte";
   import { get } from "svelte/store";
   import type { PeekView } from "../../app/peek.ts";

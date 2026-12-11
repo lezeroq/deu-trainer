@@ -1,9 +1,9 @@
 <script lang="ts">
-  // The word list (app.js's viewWords and renderWordList, DESIGN 7): the search field, the filters, the words found
-  // with their dots and frequency, "more"; or the card of the word opened. The search reaches the list 150 ms after
-  // the last key (Decision 12): a click anywhere, a change of the address bar, a swipe's action and leaving the screen
-  // send a search still waiting first, so every other command acts on the list of what was typed. A row swipes
-  // (Decision 11): its buttons are drawn here for the rows the action names.
+  // The word list: the search field, the filters, the words found with their dots and frequency, "more"; or the card of
+  // the word opened. The search reaches the list 150 ms after the last key (Decision 12): a click anywhere, a change of
+  // the address bar, a swipe's action and leaving the screen send a search still waiting first, so every other command
+  // acts on the list of what was typed. A row swipes (Decision 11): its buttons are drawn here for the rows the action
+  // names.
   import type { Action } from "svelte/action";
   import { onDestroy, onMount } from "svelte";
   import { SvelteMap } from "svelte/reactivity";
@@ -27,7 +27,7 @@
   const s = app.words.state;
   const FILTERS: readonly Filter[] = ["all", "new", "learning", "learned"];
 
-  // The search typed reaches the list when its time is up: app.js's renderWordList then drew the rows anew, closed
+  // The search typed reaches the list when its time is up: the rows are then drawn anew, closed
   // (`typed` counts these for the swipe). Sent early, before a command or a route, it is the command's draw.
   let typed = $state(0);
   let early = false;
@@ -96,7 +96,7 @@
           aria-pressed={$s.filter === k}
           onclick={() => {
             app.words.filter(k);
-            dropFocus(); // app.js drew the screen anew
+            dropFocus(); // the screen is drawn anew
           }}
         >
           {t(`words.${k}`)}
@@ -151,7 +151,7 @@
           data-act="words-more"
           onclick={() => {
             app.words.more();
-            dropFocus(); // app.js drew the list anew
+            dropFocus(); // the list is drawn anew
           }}
         >
           {t("words.more")}

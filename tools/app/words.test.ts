@@ -1,6 +1,6 @@
 // The word list, the word's card and the swipe's action (src/app/words.ts), the card of a word tapped in an example
-// (src/app/peek.ts), and "Learn again" with its undo (marks.ts). Each test names the app.js function it mirrors in
-// brackets; the expected values come from those functions and DESIGN (7 "Слова" and "Swiping a word", 11.4).
+// (src/app/peek.ts), and "Learn again" with its undo (marks.ts). The brackets after a test's name tag what it covers;
+// the expected values come from DESIGN (7 "Слова" and "Swiping a word", 11.4).
 // Usage: node --import ./tools/ts-register.mjs --test tools/app/words.test.ts   (or `make test`)
 import assert from "node:assert/strict";
 import test from "node:test";

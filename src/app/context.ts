@@ -1,5 +1,5 @@
 // What every module of the app gets (Decision 3 of the phase-4 plan): the ports and data objects the app runs over
-// (AppDeps), the state app.js keeps in `ui` (AppState, the same field names), and the context (Ctx) that carries
+// (AppDeps), the state of the screens (AppState), and the context (Ctx) that carries
 // both with the stored progress, the catalog and the change signal.
 import type { AddedSets } from "../data/addedSets.ts";
 import type { SetFiles } from "../data/setFiles.ts";
@@ -34,22 +34,21 @@ export interface AppDeps {
 
 export type Tab = "learn" | "words" | "stats" | "settings" | "sets" | "drills";
 
-// app.js's `ui` and the start's status: `welcome` the first-start window (DESIGN 10.6) is open; `toast` the message
-// shown; `toastUndo` the undo button of the toast shown (none once it hides: DESIGN 21); `update` a new version waits
-// (the banner);
-// `server` the server's version when it is another than the app's own (DESIGN 19), else null; `checking` the About
-// button's check, or the banner's taking of a version, runs;
-// `voice` a German voice is there (the speak buttons); `run` the learning run on the screen; `hints` the example
-// sentences whose translation is open ("<id>:<index>"), closed with every exercise; `undo` the last "I know this",
-// "Learn again" or "Put off for an hour", until the next answer; `lastSentence` word id -> the index of the gap
-// sentence shown last; `lastBlanks` sentence card id -> the words blanked last time at its level 3 (in memory only:
-// other words next time); `calSel` the day picked in the statistics' calendar (it stays picked across routes); `wordId`
-// the word whose card is open on Words (it stays open across routes); `words` the list's filter, search and length;
-// `peek` the card of a word tapped in an example: the token and the words it can be; `confirm` the question open on
-// Settings ("reset": reset the progress?), closed by routing; `sets` the Sets screen: the message after an add, an
-// update or a delete (gone on another tab), the question open (closed by routing), the address typed, whether a link
-// is being fetched and for which set (`syncing`: a Resync's set, whose Delete waits), and whether the added sets could
-// not be read at the start (`unread`: no preset is offered in this visit).
+// The state of the screens and the start's status: `welcome` the first-start window (DESIGN 10.6) is open; `toast` the
+// message shown; `toastUndo` the undo button of the toast shown (none once it hides: DESIGN 21); `update` a new version
+// waits (the banner); `server` the server's version when it is another than the app's own (DESIGN 19), else null;
+// `checking` the About button's check, or the banner's taking of a version, runs; `voice` a German voice is there (the
+// speak buttons); `run` the learning run on the screen; `hints` the example sentences whose translation is open
+// ("<id>:<index>"), closed with every exercise; `undo` the last "I know this", "Learn again" or "Put off for an hour",
+// until the next answer; `lastSentence` word id -> the index of the gap sentence shown last; `lastBlanks` sentence card
+// id -> the words blanked last time at its level 3 (in memory only: other words next time); `calSel` the day picked in
+// the statistics' calendar (it stays picked across routes); `wordId` the word whose card is open on Words (it stays
+// open across routes); `words` the list's filter, search and length; `peek` the card of a word tapped in an example:
+// the token and the words it can be; `confirm` the question open on Settings ("reset": reset the progress?), closed by
+// routing; `sets` the Sets screen: the message after an add, an update or a delete (gone on another tab), the question
+// open (closed by routing), the address typed, whether a link is being fetched and for which set (`syncing`: a Resync's
+// set, whose Delete waits), and whether the added sets could not be read at the start (`unread`: no preset is offered
+// in this visit).
 export interface AppState {
   status: "loading" | "failed" | "ready";
   tab: Tab;

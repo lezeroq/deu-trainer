@@ -1,7 +1,6 @@
-// Home, the done screen and the Drills screen (app.js's viewHome, viewDone, viewDrills, drillsButton and runTop),
-// as data: today's numbers, the queue, what can be started, the open drill topics, the enabled sets with their
-// counts. The views only read: the due words wake in the hub's `before` (Decision 9 of the phase-4 plan), which
-// runs whenever home is drawn again. run.ts asks `homeOffers` and `doneOf` before it starts a run (Decision 10).
+// Home, the done screen and the Drills screen, as data: today's numbers, the queue, what can be started, the open drill
+// topics, the enabled sets with their counts. The views only read: the due words wake in the commands that show home
+// (DESIGN 21.1). run.ts asks `homeOffers` and `doneOf` before it starts a run (Decision 10).
 import * as D from "../domain/drills.ts";
 import * as E from "../domain/engine.ts";
 import type { QueueSummary } from "../domain/engine.ts";

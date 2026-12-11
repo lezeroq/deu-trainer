@@ -1,7 +1,7 @@
-// The statistics screen (app.js's viewStats and the `cal` action), as data: today's numbers with the accuracy, the
-// enabled sets by state, the streaks, the total time, the calendar of CAL_WEEKS weeks with its month and weekday
-// labels as days (ui formats them), the day picked in the calendar, and the active words by level. The view only
-// reads: the due words wake in the hub's `before` (Decision 9 of the phase-4 plan).
+// The statistics screen, as data: today's numbers with the accuracy, the enabled sets by state, the streaks, the total
+// time, the calendar of CAL_WEEKS weeks with its month and weekday labels as days (ui formats them), the day picked in
+// the calendar, and the active words by level. The view only reads: the due words wake in the commands that show the
+// statistics (DESIGN 21.1).
 import * as E from "../domain/engine.ts";
 import * as ST from "../domain/stats.ts";
 import type { CalendarWeek } from "../domain/stats.ts";

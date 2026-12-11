@@ -1,6 +1,6 @@
 <script lang="ts">
-  // The persons of a sitting as a row of chips (app.js's sitBar): answered right or wrong, the one asked now, the
-  // ones to come. The answers grow in place (`ex.sit.results`), so each chip reads them through the view.
+  // The persons of a sitting as a row of chips: answered right or wrong, the one asked now, the ones to come. The
+  // answers grow in place (`ex.sit.results`), so each chip reads them through the view.
   import type { RunView } from "../../app/run.ts";
   import { t } from "../i18n.svelte.ts";
   import { slotLabel } from "../text.ts";

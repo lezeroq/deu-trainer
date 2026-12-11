@@ -1,10 +1,9 @@
 <script lang="ts">
-  // The Sets screen (app.js's viewSets, setBlock, presetBlocks and setsMsgHTML, DESIGN 10.6, with the set-*,
-  // preset-add and sets-cancel actions and the set-link form): back to Settings; the message after an add, an
-  // update or a delete, or the question before a replace; one card per set with its switch, its groups by order with
-  // theirs, the problems of its file, and its file's address or its buttons (Resync or Update from a file, Delete
-  // with its question); the preset sets not on the device; adding from a file or a link. The link field is the
-  // learner's own (Decision 9): it shows the view's link when the screen is drawn and after a link is loaded.
+  // The Sets screen: back to Settings; the message after an add, an update or a delete, or the question before a
+  // replace; one card per set with its switch, its groups by order with theirs, the problems of its file, and its
+  // file's address or its buttons (Resync or Update from a file, Delete with its question); the preset sets not on the
+  // device; adding from a file or a link. The link field is the learner's own (Decision 9): it shows the view's link
+  // when the screen is drawn and after a link is loaded.
   import type { Action } from "svelte/action";
   import { onDestroy } from "svelte";
   import { dropFocus } from "../actions/focus.ts";
@@ -20,7 +19,7 @@
 
   let fileField: HTMLInputElement | undefined = $state();
   let linkField: HTMLInputElement | undefined = $state();
-  // the set a file is picked for (app.js's ui.sets.updateId): null adds a set
+  // the set a file is picked for: null adds a set
   let updateId: string | null = null;
   let shown = true;
   onDestroy(() => (shown = false));
@@ -30,10 +29,9 @@
     node.value = link;
   };
 
-  // After a command of this screen (app.js's renderSets): the screen is drawn anew, so nothing on it keeps the focus
-  // (a switch or a button pressed again with Space or Enter would act again); the page goes to its top while a
-  // message or a question shows, so it is in view, else it stays where it is. Nothing moves once the learner has
-  // left the screen.
+  // After a command of this screen: the screen is drawn anew, so nothing on it keeps the focus (a switch or a button
+  // pressed again with Space or Enter would act again); the page goes to its top while a message or a question shows,
+  // so it is in view, else it stays where it is. Nothing moves once the learner has left the screen.
   function settle(): void {
     if (!shown) return;
     dropFocus();
@@ -42,7 +40,7 @@
     if (v.msg || v.replace || asked) toTop();
   }
 
-  // A Resync or a preset's add: app.js drew the screen when the load started (the button busy) and when it ended.
+  // A Resync or a preset's add: the screen is drawn anew when the load starts (the button busy) and when it ends.
   async function load(started: Promise<void>): Promise<void> {
     dropFocus();
     await started;
@@ -54,7 +52,7 @@
     fileField?.click();
   }
 
-  // The file chosen (app.js's change on #set-file): the field is emptied, so the same file can be picked again.
+  // The file chosen: the field is emptied, so the same file can be picked again.
   async function readFile(field: HTMLInputElement): Promise<void> {
     const file = field.files?.[0];
     if (!file) return;
@@ -64,8 +62,8 @@
   }
 
   // The set-link form: the text in the field is loaded; the field then shows the view's link (empty after a set
-  // was added from it). The form lets go of the focus at once, so the keyboard closes, as app.js's redraw of the
-  // screen when the load started did.
+  // was added from it). The form lets go of the focus at once, so the keyboard closes, as with the redraw when
+  // the load starts.
   async function addLink(e: SubmitEvent & { currentTarget: HTMLFormElement }): Promise<void> {
     e.preventDefault();
     const field = linkField;
@@ -170,7 +168,7 @@
           disabled={b.actions.syncing}
           onclick={() => {
             app.sets.askDelete(b.id);
-            dropFocus(); // app.js drew the screen anew
+            dropFocus(); // the screen is drawn anew
           }}
         >
           {t("sets.delete")}
@@ -375,7 +373,7 @@
     background: var(--warn-soft);
     color: var(--warn);
   }
-  /* the address a set comes from; global, so app.css's .card p (margin: 0) still wins on a built-in set's card, as a
+  /* the address a set comes from; global, so base.css's .card p (margin: 0) still wins on a built-in set's card, as a
      scoped selector would outweigh it */
   :global(.set-src) {
     display: block;

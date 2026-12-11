@@ -1,7 +1,7 @@
 <script lang="ts">
-  // The forms choice, a verb's level 1a (app.js's viewExercise, "fc"): the gloss, the persons of the sitting, the
-  // person asked with its gap, the forms to choose from. A wrong pick shows the right one until "next" (the bar's
-  // sit-next); a right one moves on to the next person.
+  // The forms choice, a verb's level 1a: the gloss, the persons of the sitting, the person asked with its gap, the
+  // forms to choose from. A wrong pick shows the right one until "next" (the bar's sit-next); a right one moves on to
+  // the next person.
   import type { RunView } from "../../app/run.ts";
   import { dropFocus } from "../actions/focus.ts";
   import { useUi } from "../context.ts";
@@ -23,7 +23,7 @@
     if (ex?.screen !== "fc" || !ex.sit.shown) return "";
     return ex.options[i]!.ok ? " is-correct" : ex.picked === i ? " is-wrong" : " dim";
   };
-  // A pick: app.js draws the screen anew, which leaves the focus on nothing, so Enter goes on from the answer (the
+  // A pick: the screen is drawn anew, which lets go of the focus, so Enter goes on from the answer (the
   // keyboard map acts only on a key outside a button); a locked option does nothing and keeps it.
   function pick(i: number): void {
     if (view.ex?.screen !== "fc") return;

@@ -1,6 +1,6 @@
-// The catalog of sets and words (src/app/catalog.ts): what app.js keeps in SETS, WORDS, BY_ID, IDX, EXAMPLES,
-// EXAMPLES_RU, ORDER, ENABLED and LOOKUP, and the functions over them. Each test names the app.js function it
-// mirrors in brackets; the expected values come from those functions and DESIGN 10.
+// The catalog of sets and words (src/app/catalog.ts): the loaded sets, their words, the order, the sentences and their
+// translations, the enabled words and the lookup, and the functions over them. The brackets after a test's name tag
+// what it covers; the expected values come from DESIGN 10.
 // Usage: node --import ./tools/ts-register.mjs --test tools/app/catalog.test.ts   (or `make test`)
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -100,7 +100,7 @@ const builtinOf = (cat: Catalog, id: string): BuiltinEntry => cat.setById(id) as
 
 // A word that is no past card: its past fields (DESIGN 16.1) all null.
 const PLAIN = { of: null, pret: null, aux: null, pp: null, wrong: null };
-// A word as app.js's rebuild() makes it, keys in its order.
+// A word as the catalog's rebuild makes it, keys in its order.
 function appWord(uid: string, set: SetFile, x: SetWord): Word {
   const w = Object.assign(
     { id: uid, wid: x.id, set: set.id, group: x.group, w: x.w, a: x.a, pl: x.pl, fem: x.fem, ru: x.ru },
@@ -346,7 +346,7 @@ test("a built-in set loads once when asked twice at once, and again after a fail
   assert.equal(cat.allLoaded, true);
 });
 
-test("an id app.js trusts throws, a guarded lookup gives undefined (mustWord, word)", async () => {
+test("an id that must be there throws, a guarded lookup gives undefined (mustWord, word)", async () => {
   const { cat } = await make();
   assert.throws(() => cat.mustWord("kurs-herbst:nichts"), { message: "unknown word kurs-herbst:nichts" });
   assert.throws(() => cat.mustIndex("kurs-herbst:nichts"), { message: "unknown word kurs-herbst:nichts" });

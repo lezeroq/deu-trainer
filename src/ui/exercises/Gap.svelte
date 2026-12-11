@@ -1,6 +1,6 @@
 <script lang="ts">
-  // Level 5 (app.js's viewExercise, "5"): a sentence with the word missing, the gloss as a hint, the typed answer.
-  // Once answered the gap shows the word. Its bulb is the switch of the translation (DESIGN 18).
+  // Level 5: a sentence with the word missing, the gloss as a hint, the typed answer. Once answered the gap shows the
+  // word. Its bulb is the switch of the translation (DESIGN 18).
   import type { At } from "../../app/peek.ts";
   import type { RunView } from "../../app/run.ts";
   import { useUi } from "../context.ts";

@@ -1,9 +1,9 @@
 <script lang="ts">
-  // The word's card in Words (app.js's viewWordCard, DESIGN 7): back to the list, the word with its gloss and table
-  // of forms, its status, set, group and frequency, "I know this" and "Learn again", every example with its speak
-  // button and light bulb (a sentence card has none, DESIGN 15.2), and with ?debug the level buttons and a noun's
-  // article exercise to try. A past card's infinitive opens its present card's page, a present card's line
-  // "Прошедшее: kam · ist gekommen" its past card's (DESIGN 16.4).
+  // The word's card in Words: back to the list, the word with its gloss and table of forms, its status, set, group and
+  // frequency, "I know this" and "Learn again", every example with its speak button and light bulb (a sentence card has
+  // none, DESIGN 15.2), and with ?debug the level buttons and a noun's article exercise to try. A past card's
+  // infinitive opens its present card's page, a present card's line "Прошедшее: kam · ist gekommen" its past card's
+  // (DESIGN 16.4).
   import type { At } from "../../app/peek.ts";
   import type { WordCard as CardView } from "../../app/words.ts";
   import * as X from "../../domain/exercises.ts";
@@ -33,8 +33,8 @@
     void card;
     return app.peek.knows(word, at);
   };
-  // "I know this", "Learn again" and a level button: app.js draws the screen anew, which leaves the focus on
-  // nothing, so Enter does not mark the word again
+  // "I know this", "Learn again" and a level button: the screen is drawn anew, which lets go of the focus, so Enter
+  // does not mark the word again
   function act(cmd: () => void): void {
     cmd();
     dropFocus();

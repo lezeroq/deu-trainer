@@ -1,4 +1,4 @@
-// Classes of the exercise screens made from what they show (src/ui/layout.ts): app.js's lenClass, the gloss's
+// Classes of the exercise screens made from what they show (src/ui/layout.ts): a long word's class, the gloss's
 // "long", the letter boxes' "small", and the letter boxes grouped by words (charBoxes).
 // Usage: node --import ./tools/ts-register.mjs --test tools/ui/layout.test.ts   (or `make test`)
 import assert from "node:assert/strict";

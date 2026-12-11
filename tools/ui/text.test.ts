@@ -1,5 +1,5 @@
-// Text made from the app's codes and values (src/ui/text.ts, Decision 6 of the phase-5 plan): each helper writes
-// the string app.js writes at the same call site, in Russian, and in English after a change of language.
+// Text made from the app's codes and values (src/ui/text.ts, Decision 6 of the phase-5 plan): each helper's string,
+// in Russian, and in English after a change of language.
 // Usage: node --import ./tools/ts-register.mjs --test tools/ui/text.test.ts   (or `make test`)
 import assert from "node:assert/strict";
 import test, { afterEach } from "node:test";
@@ -40,7 +40,7 @@ import {
 // a test that switches the language leaves Russian for the next, also when it fails
 afterEach(() => setLang("ru"));
 
-test("toast texts as app.js writes them (toast)", () => {
+test("toast texts (toast)", () => {
   assert.equal(
     toastText({ code: "known.toast", word: "der Tag", days: 3, undo: "known" }),
     "der Tag: выучено, вернётся через 3 дня",
@@ -110,7 +110,7 @@ test("a drill topic's words and the items answered wrong (viewDrills)", () => {
   assert.equal(drillTopicText({ words: 5, missed: 1 }), `5 words · ${t("drills.missed", { n: 1 })}`);
 });
 
-test("the badge, the notes and the sheet as app.js writes them (badge, feedbackHTML)", () => {
+test("the badge, the notes and the sheet (badge, sheet)", () => {
   assert.equal(badgeText({ kind: "level", random: false, n: "5a", name: "5a" }), "Уровень 5a · Вспомнить");
   assert.equal(badgeText({ kind: "level", random: false, n: "0", name: "0" }), "Уровень 0 · Карточка");
   // a forms word's level of its step under the name of its exercise
@@ -147,8 +147,8 @@ test("the badge, the notes and the sheet as app.js writes them (badge, feedbackH
   assert.equal(noteText("ex.empty"), t("ex.empty"));
 });
 
-test("the sitting's sheet and the slot prompt as app.js writes them (sittingFeedbackHTML, slotPrompt)", async () => {
-  // the heads and notes sittingFeedbackHTML writes
+test("the sitting's sheet and the slot prompt (sheet, slotPrompt)", async () => {
+  // the heads and notes of a sitting's sheet
   assert.equal(sheetHeadText("sit.right"), "Все формы верно!");
   assert.equal(sheetHeadText("sit.wrong"), "Не все формы верно");
   assert.equal(sheetHeadText("fb.wrong"), "Неверно"); // the third mistake of the step
@@ -210,7 +210,7 @@ test("the marker of a regular or a vowel-change verb after its infinitive (wordH
   assert.equal(verbTag(word("arbeiten")), t("forms.reg"));
 });
 
-test("a word's status as app.js writes it (statusText)", () => {
+test("a word's status (statusText)", () => {
   assert.equal(statusText({ kind: "new" }), "новое");
   assert.equal(statusText({ kind: "resting", mastered: true, due: "2026-12-24" }), "освоено · отдыхает до 24 декабря");
   assert.equal(statusText({ kind: "resting", mastered: false, due: "2027-01-03" }), "выучено · отдыхает до 3 января");

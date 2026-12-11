@@ -1,7 +1,6 @@
-// The Settings screen (app.js's viewSettings and the set-*, ask-reset, confirm-cancel, reset-do and export actions)
-// and the import of a backup (importBackup). The stored settings are shown as they are: the store checked each one
-// when it read them (data/store.ts), so they are what their type says. The export and the stamps of the sets a backup brings use real time;
-// the export's name uses the day of the ?debug-shiftable clock (Decision 5).
+// The Settings screen and the import of a backup (importBackup). The stored settings are shown as they are: the store
+// checked each one when it read them (data/store.ts), so they are what their type says. The export and the stamps of
+// the sets a backup brings use real time; the export's name uses the day of the ?debug-shiftable clock (Decision 5).
 import { readBackup } from "../data/backup.ts";
 import * as E from "../domain/engine.ts";
 import * as SE from "../domain/sets.ts";
@@ -14,11 +13,10 @@ import * as M from "./marks.ts";
 import type { Readable } from "./observable.ts";
 import type { PickedFile } from "./ports.ts";
 
-// `setsOn` every set that is on, loaded or not; `forgiveArticle` the switch of DESIGN 20 (absent: off); `autoplay`
-// the switch as shown: on only with a German voice (`voice`, without which it is disabled); `retention` the target
-// chosen, else engine TARGET; `targets` the ones offered; `confirmReset` the question before a reset is open; `debug`
-// the day shift and today (?debug only): the section's buttons are app.debug's shiftDays(1), restAll() and
-// fakeHistory() (app.js's debug-day, debug-rest and debug-history call da1's).
+// `setsOn` every set that is on, loaded or not; `forgiveArticle` the switch of DESIGN 20 (absent: off); `autoplay` the
+// switch as shown: on only with a German voice (`voice`, without which it is disabled); `retention` the target chosen,
+// else engine TARGET; `targets` the ones offered; `confirmReset` the question before a reset is open; `debug` the day
+// shift and today (?debug only): the section's buttons are app.debug's shiftDays(1), restAll() and fakeHistory().
 export interface SettingsView {
   setsOn: { id: string; title: Title }[];
   forgiveArticle: boolean;
@@ -70,7 +68,7 @@ export function createSettings(c: Ctx): SettingsScreen {
     };
   });
 
-  // Stores the settings at once and draws again (app.js's set-* actions and the switches' change handler).
+  // Stores the settings at once and draws again.
   function store(change: () => void): void {
     if (!shown()) return;
     change();
@@ -83,7 +81,7 @@ export function createSettings(c: Ctx): SettingsScreen {
     hub.changed();
   };
 
-  // Backup import (format 2, with the added sets), in app.js's order: the check, the sets stored one by one, then
+  // Backup import (format 2, with the added sets), in this order: the check, the sets stored one by one, then
   // the progress. Nothing changes unless the whole file passes the check; a set that cannot be stored stops the
   // import before the progress is applied (the sets stored before it stay, with their words). A progress that
   // cannot be written says so instead of "loaded" (DESIGN 21). Only from Settings (its button); a run the learner

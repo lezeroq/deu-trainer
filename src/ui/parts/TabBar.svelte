@@ -1,6 +1,6 @@
 <script lang="ts">
-  // The tab bar (app.js's tabbarHTML): four tabs, the one shown marked as the page (Sets under Settings, Drills
-  // under Learn); empty while a run fills the screen or the app has not started.
+  // The tab bar: four tabs, the one shown marked as the page (Sets under Settings, Drills under Learn); empty while a
+  // run fills the screen or the app has not started.
   import type { Tab } from "../../app/context.ts";
   import { dropFocus } from "../actions/focus.ts";
   import { goTab } from "../actions/nav.ts";
@@ -28,7 +28,7 @@
         aria-current={current(k) ? "page" : undefined}
         onclick={() => {
           goTab(app, k);
-          dropFocus(); // app.js drew the tab bar anew
+          dropFocus(); // the tab bar is drawn anew
         }}
       >
         <Icon name={k} /><span>{t(`tab.${k}`)}</span>

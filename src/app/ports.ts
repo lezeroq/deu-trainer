@@ -18,7 +18,7 @@ export interface Timers {
   after(ms: number, fn: () => void): () => void;
 }
 
-// Speaking German: the German voice of the browser, found as app.js's findVoice finds it; without one `speak` does
+// Speaking German: the German voice of the browser, found by the platform; without one `speak` does
 // nothing. `onVoicesChanged`: the browser's list of voices changed (voiceschanged).
 export interface Speech {
   hasVoice(): boolean;

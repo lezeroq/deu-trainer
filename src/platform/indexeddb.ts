@@ -49,8 +49,7 @@ export function indexedDbStore<T>(spec: DbSpec): RecordStore<T> {
     return opened;
   }
 
-  // `fn` always returns a request; the guard on it is kept from the old app. A connection that cannot start a
-  // transaction any more (closed) is dropped and opened again, once.
+  // A connection that cannot start a transaction any more (closed) is dropped and opened again, once.
   async function tx<R>(mode: IDBTransactionMode, fn: (st: IDBObjectStore) => IDBRequest<R>, again = true): Promise<R> {
     const opened = openDb();
     const db = await opened;
@@ -64,7 +63,7 @@ export function indexedDbStore<T>(spec: DbSpec): RecordStore<T> {
     }
     return new Promise((resolve, reject) => {
       const req = fn(t.objectStore(spec.store));
-      t.oncomplete = () => resolve(req ? req.result : (undefined as R));
+      t.oncomplete = () => resolve(req.result);
       t.onerror = () => reject(t.error || new Error("IndexedDB error"));
       t.onabort = () => reject(t.error || new Error("IndexedDB transaction aborted"));
     });

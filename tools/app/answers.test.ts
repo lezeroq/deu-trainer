@@ -1,7 +1,6 @@
 // The answers of every exercise (src/app/run.ts): the choice, the vowels, the letters, the typed word and the
 // gap, the article exercise, the forms choice and typing, a verb's gaps and its bulb, with the notes and the one
-// free retry. Each test names the app.js function it mirrors in brackets; the expected values come from those
-// functions and DESIGN.
+// free retry. The brackets after a test's name tag what it covers; the expected values come from DESIGN.
 // Usage: node --import ./tools/ts-register.mjs --test tools/app/answers.test.ts   (or `make test`)
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -609,7 +608,7 @@ test("the verb's bulb: the translation, then the infinitive, then the translatio
   assert.equal(JSON.stringify(h.S.settings), settings, "no translation: the switch stays as it was");
 });
 
-test("buttons app.js disables do nothing: a used tile, check with nothing filled or a slot empty, a choice after the answer (click handler)", async () => {
+test("disabled buttons do nothing: a used tile, check with nothing filled or a slot empty, a choice after the answer (click handler)", async () => {
   const h = await open();
   const same = (fn: () => void): void => {
     const before = snapshot(h);

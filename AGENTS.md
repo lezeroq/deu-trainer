@@ -59,7 +59,7 @@ The lead reviews every result before it goes live and sends it back to the same 
 | `src/app/words.ts`, `peek.ts`                           | The word list and card, the swipe's action; the card of a word tapped in an example                              |
 | `src/app/settings.ts`, `sets.ts`, `debug.ts`            | Settings, export and import; the Sets screen; `?debug`'s `da1` helpers and the card's debug buttons              |
 | `src/ui/App.svelte`, `context.ts`, `i18n.svelte.ts`     | The shell: bars, view, toast, banner, modal, peek, document listeners; the app as context; the live language     |
-| `src/ui/drawn.svelte.ts`                                | A screen's view as `app.js` drew it: Home and Statistics take a new view only where `app.js` drew them again     |
+| `src/ui/drawn.svelte.ts`                                | A screen drawn at set moments: Home and Statistics take a new view after a tap, a key or the foreground          |
 | `src/ui/text.ts`, `layout.ts`, `icons.ts`               | Text from the app's codes and values; classes from what an exercise shows; the icons as data                     |
 | `src/ui/screens/`, `exercises/`, `parts/`               | One component per screen, per exercise type, per piece shared by screens (badge, sheet, example, forms…)         |
 | `src/ui/exercises/Sentence*.svelte`                     | A sentence card's levels 1–5 (DESIGN 15.2): Choice, Order, Blanks, Typing (`sh` with the first letters, `sw`)    |
@@ -260,5 +260,6 @@ make format     # black, isort, eslint --fix, prettier
 - Run `make upgrade WEB=<dir>` before a merge that changes `index.html`, `public/`, `tools/sw.template.js`,
   `vite.config.ts`, `tools/build_app.py`, `package.json` or `package-lock.json` (a dependency change can change the
   build): it updates the installed app phones run (`main`) to the build.
-- `app.js` in a comment means the old interface, before the switch to Svelte (`main` at `3c79001`), the
-  reference that the screens were written against.
+- No comment or test name cites the old interface (`app.js`, before the switch to Svelte, `main` at `3c79001`): say
+  what the code does in its own terms, or name the DESIGN section. A behaviour first copied from it (Home and the
+  statistics drawn at set moments, `src/ui/drawn.svelte.ts`; the order of random draws) is described as what it is.

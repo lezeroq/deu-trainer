@@ -1,6 +1,6 @@
 // The Sets screen (src/app/sets.ts): the view, switching sets and groups, adding a set from a file or a link (the
-// preset lessons link too), resync, delete, what changed and the problems of a bad file. Each test names the
-// app.js function it mirrors in brackets; the expected values come from those functions and DESIGN 10 (word sets).
+// preset lessons link too), resync, delete, what changed and the problems of a bad file. The brackets after a test's
+// name tag what it covers; the expected values come from DESIGN 10 (word sets).
 // Usage: node --import ./tools/ts-register.mjs --test tools/app/sets.test.ts   (or `make test`)
 import assert from "node:assert/strict";
 import test from "node:test";

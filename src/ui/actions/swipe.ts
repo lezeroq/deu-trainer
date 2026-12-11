@@ -1,8 +1,7 @@
-// The swipe of a row of the word list as geometry (Decision 11 of the phase-5 plan; DESIGN 7, IMPLEMENTATION
-// "Swiping a word in the word list"; app.js's pointermove, swipeEnd and swipeTo): swipe left shows "Уже знаю" at the
-// right edge, swipe right (a word with progress only) "Учить заново" at the left. Past SWIPE_BTN the row stays open
-// (stage one); past half its width the button fills it and letting go acts (stage two). swipeRows.ts follows the
-// pointer and draws it.
+// The swipe of a row of the word list as geometry (Decision 11 of the phase-5 plan; DESIGN 7, IMPLEMENTATION "Swiping a
+// word in the word list"): swipe left shows "Уже знаю" at the right edge, swipe right (a word with progress only)
+// "Учить заново" at the left. Past SWIPE_BTN the row stays open (stage one); past half its width the button fills it
+// and letting go acts (stage two). swipeRows.ts follows the pointer and draws it.
 
 export const SWIPE_BTN = 96; // width of the button of an open row
 export const SWIPE_START = 10; // sideways move before a swipe starts

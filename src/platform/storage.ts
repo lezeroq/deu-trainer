@@ -11,7 +11,7 @@ export function browserKeyValue(): KeyValue {
   };
 }
 
-// Asks the browser to keep the app's storage under storage pressure, as app.js's boot does; a refusal changes
+// Asks the browser to keep the app's storage under storage pressure, once the app has started; a refusal changes
 // nothing.
 export function persistStorage(): void {
   if (navigator.storage && "persist" in navigator.storage) navigator.storage.persist().catch(() => {});

@@ -1,8 +1,8 @@
 <script lang="ts">
-  // The statistics screen (app.js's viewStats and the `cal` action): today's numbers with the accuracy, the enabled
-  // sets by state, the streaks and the total time, the calendar of the last weeks with the day picked in it, the
-  // active words by level. The calendar shows its right end (this week) where app.js drew the screen without a
-  // picked day; a picked day keeps its scroll, as the squares stay in place.
+  // The statistics screen: today's numbers with the accuracy, the enabled sets by state, the streaks and the total
+  // time, the calendar of the last weeks with the day picked in it, the active words by level. The calendar shows its
+  // right end (this week) whenever the screen is drawn without a picked day; a picked day keeps its scroll, as the
+  // squares stay in place.
   import { untrack } from "svelte";
   import type { StatsView } from "../../app/statistics.ts";
   import type { DayStats } from "../../domain/types.ts";
@@ -17,7 +17,7 @@
   const s = app.stats.state;
   const shell = app.shell.state;
 
-  // The screen as app.js drew it (drawn.svelte.ts): also when the voice came or went. The time grows with every tap
+  // The screen drawn at set moments (drawn.svelte.ts): also when the voice comes or goes. The time grows with every tap
   // without a draw (today's square too, on its first tap; a day picked shows its time), so it is left out of the
   // content. The calendar goes to its end at each draw, unless a day is picked.
   const quietDay = (d: DayStats | null): DayStats | null =>
@@ -88,7 +88,7 @@
                 aria-current={x.today ? "date" : undefined}
                 onclick={() => {
                   app.stats.select(x.day);
-                  dropFocus(); // app.js drew the screen anew, at the same scroll
+                  dropFocus(); // the screen is drawn anew, at the same scroll
                 }}
               ></button>{:else}<span class="sq none"></span>{/if}{/each}{/each}
       </div>

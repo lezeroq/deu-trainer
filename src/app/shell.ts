@@ -1,7 +1,6 @@
-// The shell: tabs and routing (app.js's route and A.go), the toast, the first-start window (DESIGN 10.6), the
-// start's status, the update banner with the version asked of the server (DESIGN 19) and the voice with its speak
-// buttons. ui draws the view and keeps the address bar: it calls `route(location.hash)` on hashchange, and `route`
-// may be called again for the same tab.
+// The shell: tabs and routing, the toast, the first-start window (DESIGN 10.6), the start's status, the update banner
+// with the version asked of the server (DESIGN 19) and the voice with its speak buttons. ui draws the view and keeps
+// the address bar: it calls `route(location.hash)` on hashchange, and `route` may be called again for the same tab.
 import type { BuiltinEntry } from "./catalog.ts";
 import { dropUndo } from "./marks.ts";
 import type { Toast } from "./codes.ts";
@@ -49,7 +48,7 @@ export interface Shell {
   checkUpdate(): Promise<void>; // the About button: asks the server, then takes a newer version or says why not
 }
 
-// app.js's checkForUpdate and its counter (`da1.updateChecks`): the counted check asks the service worker when one
+// The update check and its counter (`da1.updateChecks`): the counted check asks the service worker when one
 // is registered and an hour of real time has passed since the last one, or since the app was made.
 export interface UpdateCheck {
   check(): void;
@@ -140,7 +139,7 @@ export function createVersionCheck(c: Ctx): VersionCheck {
   };
 }
 
-// app.js's toast and hideToast over the state: a new toast replaces the one shown, its timer and its button; the
+// The toast over the state: a new toast replaces the one shown, its timer and its button; the
 // timer's end hides it and notifies. Hidden, a toast has no button: its undo is gone with it (DESIGN 21).
 export function createToaster(c: { state: AppState; timers: Timers; changed(): void }): {
   toast(t: Toast): void;
@@ -220,7 +219,7 @@ export function createShell(c: Ctx, time: TimeTracker, updateCheck: UpdateCheck,
       if (tab === "words" && state.tab === "words") state.wordId = null;
       route(tab);
     },
-    // The window shows only outside a run (app.js's render: ui.welcome && !ui.run); its buttons with it (Decision 10).
+    // The window shows only outside a run; its buttons with it (Decision 10).
     async welcomeOn() {
       if (!state.welcome || state.run) return;
       state.welcome = false;
@@ -237,7 +236,7 @@ export function createShell(c: Ctx, time: TimeTracker, updateCheck: UpdateCheck,
       catalog.computeOrder();
       hub.changed();
     },
-    // app.js's speak action: the voice says it, nothing without one (the port); nothing is drawn again.
+    // A speak button: the voice says it, nothing without one (the port); nothing is drawn again.
     speak(text) {
       c.deps.speech.speak(text);
     },

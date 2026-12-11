@@ -1,14 +1,13 @@
 <script lang="ts">
-  // An example sentence (app.js's sentenceHTML, tapWord, hintParts and sentenceBlock): the marked word in bold, every
-  // word tappable (DESIGN 11.4), and where there is a translation the light bulb that shows it. `gap(mark, i)` draws
-  // the i-th mark instead (an exercise before its answer). A tappable word is a span with the role of a button, so
-  // lines still break between a word and its punctuation; one that matches no word of the loaded sets looks plain.
-  // `forms`: a verb's sentence with its two-stage bulb instead (formsHintBlock, DESIGN 11.2 and 18): the translation,
-  // then the infinitive, then the bulb opens and closes the translation; without a translation the first tap shows
-  // the infinitive and the bulb is used up. `inf`: the infinitive is shown (`ex.infOpen`); the translation is open
-  // as every sentence's, in `hints`. `switch`: level 5's sentence, whose bulb is the switch `tr` too (DESIGN 18).
-  // `row`: a sentence of the word's card (viewWordCard): the sentence, its speak button (with a voice) and its bulb in
-  // one row, the translation under it.
+  // An example sentence: the marked word in bold, every word tappable (DESIGN 11.4), and where there is a translation
+  // the light bulb that shows it. `gap(mark, i)` draws the i-th mark instead (an exercise before its answer). A
+  // tappable word is a span with the role of a button, so lines still break between a word and its punctuation; one
+  // that matches no word of the loaded sets looks plain. `forms`: a verb's sentence with its two-stage bulb instead
+  // (formsHintBlock, DESIGN 11.2 and 18): the translation, then the infinitive, then the bulb opens and closes the
+  // translation; without a translation the first tap shows the infinitive and the bulb is used up. `inf`: the
+  // infinitive is shown (`ex.infOpen`); the translation is open as every sentence's, in `hints`. `switch`: level 5's
+  // sentence, whose bulb is the switch `tr` too (DESIGN 18). `row`: a sentence of the word's card (viewWordCard): the
+  // sentence, its speak button (with a voice) and its bulb in one row, the translation under it.
   import type { Snippet } from "svelte";
   import { hintKey } from "../../app/catalog.ts";
   import type { Sentence } from "../../app/catalog.ts";

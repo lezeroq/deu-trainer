@@ -1,8 +1,7 @@
-// The swipe of the word list's rows (Decision 11 of the phase-5 plan; app.js's swipe listeners, swipeTo, snapShut,
-// closeSwipe and swipeAct): a Svelte action on ul.wrows that follows the pointer and draws the row's offset and its
-// buttons from swipe.ts. The buttons are Words' markup, drawn for the rows `buttons()` names; a tap on one, or a
-// full swipe, calls `act`. A row is known by its .wrow's data-id; rows have touch-action: pan-y, so the browser
-// keeps scrolling the list.
+// The swipe of the word list's rows (Decision 11 of the phase-5 plan): a Svelte action on ul.wrows that follows the
+// pointer and draws the row's offset and its buttons from swipe.ts. The buttons are Words' markup, drawn for the rows
+// `buttons()` names; a tap on one, or a full swipe, calls `act`. A row is known by its .wrow's data-id; rows have
+// touch-action: pan-y, so the browser keeps scrolling the list.
 import { flushSync } from "svelte";
 import type { ActionReturn } from "svelte/action";
 import { SWIPE_ANIM, SWIPE_QUIET, buttonState, swipeEnd, swipeOffset, swipeStart } from "./swipe.ts";
@@ -42,8 +41,8 @@ export function swipeRows(node: HTMLElement, params: SwipeParams): ActionReturn<
     timers.add(timer);
   };
   // The action of a full swipe, waiting for the row to slide out: it is done at once when anything else happens
-  // first (a tap, a click, the address bar, the list going), as app.js's timer acts whatever the screen. Not before
-  // the toast's undo: app.js's timer acted after it, so the undo takes back the toast's own word, not the swipe's.
+  // first (a tap, a click, the address bar, the list going): the action is done whatever the screen. Not before the
+  // toast's undo: that acts first, so the undo takes back the toast's own word, not the swipe's.
   let pending: { timer: ReturnType<typeof setTimeout>; done: () => void } | null = null;
   const onToast = (t: EventTarget | null): boolean => t instanceof Element && !!t.closest("#toast");
   const flushAct = (): void => {
@@ -113,7 +112,7 @@ export function swipeRows(node: HTMLElement, params: SwipeParams): ActionReturn<
   }
 
   // The action of a row's button; a full swipe first slides the row out of view. The row is then closed as the
-  // list draws it (app.js draws the list anew), or leaves the list.
+  // list draws it anew, or leaves the list.
   function act(li: HTMLElement, side: "know" | "reset", full: boolean): void {
     if (!li.isConnected) return;
     const id = idOf(li);
@@ -206,7 +205,7 @@ export function swipeRows(node: HTMLElement, params: SwipeParams): ActionReturn<
   }
 
   // The click that ends a swipe, or the tap that closes an open row, does not open the word. Any other click closes
-  // an open row at once, as app.js draws the list anew after every command: one that a tap did not start (a key,
+  // an open row at once, as the list is drawn anew after every command: one that a tap did not start (a key,
   // Enter on a tab); a tap has already closed it on pointerdown.
   function clicked(e: MouseEvent): void {
     if (!onToast(e.target)) flushAct();
@@ -231,8 +230,8 @@ export function swipeRows(node: HTMLElement, params: SwipeParams): ActionReturn<
     act(li, b.classList.contains("know") ? "know" : "reset", false);
   }
 
-  // The list drawn anew without a tap, by a search typed (app.js's renderWordList: no pointer followed, no row
-  // open): the open row, and a row being swiped, are closed at once, without their buttons.
+  // The list drawn anew without a tap, by a search typed: the open row, and a row being swiped, are closed at once,
+  // without their buttons.
   function redrawn(): void {
     for (const li of [open?.li, ptr?.on ? ptr.li : null]) {
       if (!li) continue;
