@@ -8,7 +8,7 @@
   // A drill's right answer stays in place, green.
   import { untrack } from "svelte";
   import type { RunView } from "../../app/run.ts";
-  import { dropFocus } from "../actions/focus.ts";
+  import { keepTyped, showAnswered } from "../actions/fields.ts";
   import { useUi } from "../context.ts";
   import { t } from "../i18n.svelte.ts";
   import { noteText } from "../text.ts";
@@ -27,11 +27,7 @@
   // screen anew with the text kept and the focus in the field, also when the note was already there.
   function onsubmit(e: SubmitEvent): void {
     e.preventDefault();
-    if (!field) return;
-    const keep = submit(field.value);
-    if (keep === null) return;
-    field.value = keep;
-    field.focus();
+    if (field) keepTyped(field, submit(field.value));
   }
   // a drill's typed form: a right answer stays in place (green), a wrong one under the sheet (red)
   const drilled = (v: RunView): boolean => v.mode === "drill" && !!v.fb;
@@ -48,13 +44,14 @@
   };
   // a string from the view (not a part changed in place): the field is written when it changes
   const drawn = $derived(drawnText(view));
-  $effect(() => {
-    if (!field || drawn === null) return;
-    field.value = drawn;
-    // with the sheet app.js draws the screen anew, which leaves the field and its buttons without the focus (the
-    // keyboard goes down; Enter goes on from the sheet, as the keyboard map acts only on a key outside a button)
-    if (untrack(() => !!view.fb && !view.fb.quiet)) dropFocus();
-  });
+  // with the sheet the field and its buttons let go of the focus (a drill's right answer keeps it)
+  $effect(() =>
+    showAnswered(
+      field,
+      drawn,
+      untrack(() => !!view.fb && !view.fb.quiet),
+    ),
+  );
 </script>
 
 {#snippet dontKnow()}<button

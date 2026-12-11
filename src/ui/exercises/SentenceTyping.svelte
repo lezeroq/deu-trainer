@@ -5,6 +5,7 @@
   // an empty field; a note keeps the text; once answered it shows what was typed.
   import { untrack } from "svelte";
   import type { RunView } from "../../app/run.ts";
+  import { keepTyped, showAnswered } from "../actions/fields.ts";
   import { dropFocus } from "../actions/focus.ts";
   import { useUi } from "../context.ts";
   import { t } from "../i18n.svelte.ts";
@@ -20,11 +21,7 @@
   let field: HTMLTextAreaElement | undefined = $state();
 
   function submit(): void {
-    if (!field) return;
-    const keep = app.run.submitSentence(field.value);
-    if (keep === null) return;
-    field.value = keep;
-    field.focus();
+    if (field) keepTyped(field, app.run.submitSentence(field.value));
   }
   function onsubmit(e: SubmitEvent): void {
     e.preventDefault();
@@ -41,12 +38,14 @@
   const drawn = $derived(
     view.fb && (view.ex?.screen === "sh" || view.ex?.screen === "sw") ? (view.ex.typed ?? "") : null,
   );
-  $effect(() => {
-    if (!field || drawn === null) return;
-    field.value = drawn;
-    // with the sheet the field lets go of the focus (the keyboard goes down; Enter goes on from the sheet)
-    if (untrack(() => !!view.fb)) dropFocus();
-  });
+  // with the sheet the field lets go of the focus
+  $effect(() =>
+    showAnswered(
+      field,
+      drawn,
+      untrack(() => !!view.fb),
+    ),
+  );
   function dontKnow(): void {
     app.run.dontKnow();
     dropFocus();

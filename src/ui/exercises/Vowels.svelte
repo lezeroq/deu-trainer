@@ -4,7 +4,6 @@
   // blanks are the run's, filled in place (Decision 4): every read goes through the view.
   import type { Vowels } from "../../app/exercise.ts";
   import type { RunView } from "../../app/run.ts";
-  import * as X from "../../domain/exercises.ts";
   import { dropFocus } from "../actions/focus.ts";
   import { useUi } from "../context.ts";
   import { t } from "../i18n.svelte.ts";
@@ -20,9 +19,9 @@
   // (a {@const} in the markup) is the blank's number, a plain number of the exercise as built.
   const shown = (v: Vowels, i: number, answered: boolean): string =>
     v.filled[v.blanks.indexOf(i)] ?? (answered ? v.chars[i]! : "");
-  const blankClass = (v: Vowels, bi: number, answered: boolean): string => {
-    if (!answered) return `${v.filled[bi] ? " filled" : ""}${bi === v.sel ? " cur" : ""}`;
-    const mark = X.judgeBlanks(v.filled, v.need).marks[bi];
+  const blankClass = (view: RunView, v: Vowels, bi: number): string => {
+    if (!view.marks) return `${v.filled[bi] ? " filled" : ""}${bi === v.sel ? " cur" : ""}`;
+    const mark = view.marks[bi]; // the app's marks of the answer (run.marks)
     return mark === true ? " ok" : mark === false ? " bad" : " shown";
   };
   // A key or a blank tapped: app.js draws the screen anew, which leaves the focus on nothing, so Enter checks and
@@ -47,7 +46,7 @@
               {view.ex.vowels.chars[i]}
             </span>{:else}<button
               type="button"
-              class="cell blank{blankClass(view.ex.vowels, bi, !!view.fb)}"
+              class="cell blank{blankClass(view, view.ex.vowels, bi)}"
               data-act="vblank"
               data-b={bi}
               disabled={!!view.fb}

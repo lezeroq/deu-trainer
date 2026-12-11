@@ -60,7 +60,7 @@ export function keyCommand(k: KeyPress, view: RunView | null, peekOpen: boolean)
     return null;
   }
   // a sentence card's level 2: Enter checks once every tile is placed (from a button: the button's own click)
-  if (k.key === "Enter" && ex?.screen === "so" && !fb && k.target === "other" && !ex.order.used.includes(null))
+  if (k.key === "Enter" && ex?.screen === "so" && !fb && k.target === "other" && view.checkable)
     return act({ kind: "checkOrder" });
   if (/^[1-9]$/.test(k.key) && ex?.screen === "fc" && !fb && k.target !== "input") {
     // the options lock while the right form is shown (aria-disabled: the click does nothing)

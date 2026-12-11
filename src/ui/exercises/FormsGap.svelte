@@ -6,10 +6,12 @@
   // (not after a retry); no redraw writes them, so a note, the bulb or a set loaded keep the text and the caret.
   import type { At } from "../../app/peek.ts";
   import type { RunView } from "../../app/run.ts";
+  import { submitGaps } from "../actions/fields.ts";
   import { dropFocus } from "../actions/focus.ts";
   import { useUi } from "../context.ts";
   import { t } from "../i18n.svelte.ts";
   import Example from "../parts/Example.svelte";
+  import GapField from "../parts/GapField.svelte";
   import SlotPrompt from "../parts/SlotPrompt.svelte";
   import { gapLabel, infinitiveOf, noteText } from "../text.ts";
 
@@ -34,22 +36,15 @@
   const inSentence = (v: RunView): boolean => v.ex?.screen === "fs" && v.ex.sentence !== null;
   // once answered, a field shows what was typed (a verb without a sentence keeps its field)
   const answered = (v: RunView, i: number): string => (v.ex?.screen === "fs" ? (v.ex.typedGaps?.[i] ?? "") : "");
-  // a gap grows with what is typed into it (growGap): its first width tells nothing about the answer
-  const grown = (text: string | undefined): string | undefined =>
-    text && text.length > 4 ? `calc(${text.length + 1.5}ch + 8px)` : undefined;
 
   function onsubmit(e: SubmitEvent): void {
     e.preventDefault();
-    const fields = form ? [...form.querySelectorAll<HTMLInputElement>(".gap-in")] : [];
-    const typed = fields.map((f) => f.value);
-    values = typed;
-    const out = app.run.submitGaps(typed, fields.indexOf(document.activeElement as HTMLInputElement));
-    if (!out) return;
-    if (!out.keep) values = typed.map(() => "");
-    // with the sheet the gaps let go of the focus, as AnswerField's field does; a drill's right answer (quiet) keeps
-    // it, as the next exercise follows in a moment
-    if (!view.fb) fields[out.focus]?.focus();
-    else if (!view.fb.quiet) dropFocus();
+    submitGaps(
+      form,
+      (typed, from) => app.run.submitGaps(typed, from),
+      () => view,
+      (typed) => (values = typed),
+    );
   }
   // "don't know": app.js draws the screen with the answer, which leaves the focus on nothing
   function dontKnow(): void {
@@ -58,22 +53,15 @@
   }
 </script>
 
-{#snippet field(i: number)}<input
-    class="gap-in{inSentence(view) ? '' : ' answer'}"
-    id={inSentence(view) ? undefined : "answer"}
-    data-i={i}
-    type="text"
-    lang="de"
+{#snippet field(i: number)}<GapField
+    {i}
+    last={i === gapsOf(view) - 1}
     value={view.fb ? answered(view, i) : (values[i] ?? "")}
-    aria-label={gapLabel(i, gapsOf(view))}
-    autocapitalize="off"
-    autocomplete="off"
-    autocorrect="off"
-    spellcheck="false"
-    enterkeyhint={i === gapsOf(view) - 1 ? "done" : "next"}
+    label={gapLabel(i, gapsOf(view))}
+    wide={!inSentence(view)}
+    lang="de"
     disabled={!!view.fb}
-    style:width={inSentence(view) ? grown(values[i]) : undefined}
-    oninput={(e) => (values[i] = e.currentTarget.value)}
+    oninput={(text) => (values[i] = text)}
   />{/snippet}
 {#snippet gap(mark: string, i: number)}{#if view.fb}<span class="gap">{mark}</span>{:else}{@render field(
       i,
@@ -98,34 +86,3 @@
       </button><button type="submit" class="btn primary" disabled={!!view.fb}>{t("check")}</button>
     </div>
   </form>{/if}
-
-<style>
-  .gap-in {
-    width: 4.6em;
-    max-width: 100%;
-    margin: 0 2px;
-    padding: 0 4px;
-    border: 0;
-    border-bottom: 3px solid var(--accent);
-    border-radius: 6px 6px 0 0;
-    background: var(--accent-soft);
-    color: var(--ink);
-    font: inherit;
-    line-height: 1.3;
-    text-align: center;
-    -webkit-appearance: none;
-    appearance: none;
-  }
-  .gap-in:focus {
-    outline: 2px solid var(--accent);
-    outline-offset: 1px;
-  }
-  .gap-in.answer {
-    width: 100%;
-    margin: 0;
-    border: 2px solid var(--line);
-    border-radius: var(--radius-m);
-    background: var(--surface);
-    text-align: left;
-  }
-</style>

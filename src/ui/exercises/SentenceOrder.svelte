@@ -6,7 +6,6 @@
   import { tick } from "svelte";
   import type { Order } from "../../app/exercise.ts";
   import type { RunView } from "../../app/run.ts";
-  import * as X from "../../domain/exercises.ts";
   import { dropFocus } from "../actions/focus.ts";
   import { useUi } from "../context.ts";
   import { t } from "../i18n.svelte.ts";
@@ -23,11 +22,11 @@
     const k = o.used[i];
     return k == null ? "" : o.tiles[k]!;
   };
-  // slot `i`'s state: filled, and once answered right or wrong (equal words may stand in either place)
+  // slot `i`'s state: filled, and once answered right or wrong (the app's marks of the answer, run.marks)
   const slotClass = (v: RunView, o: Order, i: number): string => {
     if (o.used[i] === null) return "";
-    if (!v.fb || !v.ex) return " filled";
-    return X.same(placed(o, i), X.sentenceWords(v.ex.word.w)[i]) ? " filled ok" : " filled bad";
+    if (!v.marks) return " filled";
+    return v.marks[i] ? " filled ok" : " filled bad";
   };
   // A tile placed: the focus goes on to the next tile not placed yet, or to "Проверить" once every tile is placed,
   // so the keyboard goes on from there (Enter checks). A filled slot tapped: the screen is drawn anew, which leaves
