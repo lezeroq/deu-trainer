@@ -343,6 +343,43 @@ function rightTiles(h: H): void {
   }
 }
 
+test("the view's checkable and marks: check waits for a letter or every slot; once answered each place right or wrong, as judged", async () => {
+  const h = await open();
+  // level 2: a letter in makes it checkable; the marks by blank, null for one left empty
+  h.startOne(LONG, "2", "learn");
+  const v = ex(h, "2").vowels;
+  assert.deepEqual([view(h).checkable, view(h).marks], [false, null]);
+  const wrong = v.options.find((c) => c !== v.need[1])!;
+  h.app.run.vblank(1);
+  h.app.run.vowel(wrong);
+  h.app.run.vowel(v.need[2]!);
+  assert.deepEqual([view(h).checkable, view(h).marks], [true, null], "no marks before the answer");
+  h.app.run.checkVowels();
+  assert.deepEqual(view(h).marks, [null, false, true, null]);
+  assert.deepEqual(view(h).marks, X.judgeBlanks(v.filled, v.need).marks);
+
+  // levels 3 and 4: every slot filled makes it checkable; the marks by character, null for a fixed one
+  h.startOne(SEE, "3", "learn");
+  assert.equal(view(h).checkable, false);
+  rightTiles(h);
+  assert.equal(view(h).checkable, true);
+  h.app.run.article("die");
+  h.app.run.checkTiles();
+  assert.deepEqual([view(h).fb!.correct, view(h).marks], [true, [true, true, true]]);
+  h.startOne(WOHNUNG, "3", "learn");
+  const tl = ex(h, "3").tiles;
+  h.app.run.tile(tl.tiles.find((k) => X.same(k.ch, "W"))!.id);
+  h.app.run.dontKnow(); // the empty slots are wrong
+  assert.deepEqual(view(h).marks, [true, false, false, false, false, false, false]);
+  assert.equal(view(h).checkable, false);
+
+  // other exercises have no rule and no marks
+  h.startOne(WOHNUNG, "5a", "learn");
+  assert.deepEqual([view(h).checkable, view(h).marks], [true, null]);
+  h.app.run.dontKnow();
+  assert.equal(view(h).marks, null);
+});
+
 test("a wrong article forgiven (DESIGN 20): the word right counts as right, with the article on the sheet (submitTyped, check-tiles)", async () => {
   const h = await harness({
     builtins: sets(),

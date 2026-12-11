@@ -1056,6 +1056,47 @@ test("past card forms: every Präteritum spelling, the Perfekt, the participle; 
   assert.equal(F.judgeForm("hießest", F.pretVariants(heissenPast(), "du"), []), "ok", "both du spellings");
 });
 
+test("judging a typed form: a sitting's slot, step 7's gaps, a past card's du either way", () => {
+  const kommen = { w: "kommen", pos: "verb", conj: conjOf("komme", "kommst", "kommt", "kommen", "kommt") };
+  const forms = ["komme", "kommst", "kommt", "kommen"];
+  const slot = (typed: string, target: string) => F.judgeSlot(typed, { word: kommen, slot: "du", target, forms });
+  assert.equal(slot("Kommst", "kommst"), "ok");
+  assert.equal(slot("kommt", "kommst"), "form", "another form of the verb");
+  assert.equal(slot("gehst", "kommst"), "wrong");
+  assert.equal(slot(" ", "kommst"), "empty");
+  const hiess = { ...heissenPast(), pos: "past" };
+  const pastForms = F.pastWordForms(hiess);
+  assert.deepEqual(F.slotSpellings(hiess, "du", "hießest"), ["hießest", "hießt"]);
+  assert.deepEqual(F.slotSpellings(kommen, "du", "kommst"), ["kommst"]);
+  assert.equal(F.judgeSlot("hiesst", { word: hiess, slot: "du", target: "hießest", forms: pastForms }), "ok");
+  assert.equal(F.judgeSlot("hießen", { word: hiess, slot: "du", target: "hießest", forms: pastForms }), "form");
+  // the gaps: each against its form; together in either spelling of a Präteritum
+  const gaps = (values: string[], q: Partial<Parameters<typeof F.judgeGaps>[1]> = {}) =>
+    F.judgeGaps(values, { word: kommen, slot: "du", targets: ["kommst"], target: "kommst", pret: false, forms, ...q });
+  assert.deepEqual(gaps(["kommst"]), { ok: true, ofThisVerb: true, wrongForm: false });
+  assert.deepEqual(gaps(["kommt"]), { ok: false, ofThisVerb: true, wrongForm: true });
+  assert.deepEqual(gaps(["gehst"]), { ok: false, ofThisVerb: false, wrongForm: false });
+  const pair = { targets: ["kommst", "an"], target: "kommst … an", forms: ["kommst", "an", "kommt"] };
+  assert.deepEqual(gaps(["kommst", "an"], pair), { ok: true, ofThisVerb: true, wrongForm: false });
+  assert.deepEqual(gaps(["kommt", "an"], pair), { ok: false, ofThisVerb: true, wrongForm: true });
+  const pret = { word: hiess, targets: ["hießest"], target: "hießest", forms: pastForms };
+  assert.equal(gaps(["hießt"], { ...pret, pret: true }).ok, true, "the other spelling of du");
+  assert.equal(gaps(["hießt"], { ...pret, pret: false }).ok, false, "a Perfekt sentence reads no Präteritum");
+});
+
+test("the card's sentence: a past card's of the tense asked, another word's first marked one, none for its Perfekt", () => {
+  const ex = ["Er kam gestern.", "Wir [[sind]] mit dem Zug [[gekommen]].", "Er [[kam]] gestern spät nach Hause."];
+  assert.equal(F.cardSentenceIndex(ex, kommenPast(), "pret"), 2);
+  assert.equal(F.cardSentenceIndex(ex, kommenPast(), "perf"), 1);
+  assert.equal(F.cardSentenceIndex(ex, kommenPast(), null), 1, "no tense: the first marked one");
+  const tag = { w: "Tag", pos: "noun" };
+  assert.equal(F.cardSentenceIndex(["Ein Tag.", "Der [[Tag]] ist lang."], tag, "pret"), 1);
+  assert.equal(F.cardSentenceIndex(["Ein Tag."], tag, null), 0, "else the first one");
+  assert.equal(F.cardSentenceIndex(["Ein Tag."], tag, "perf"), -1);
+  assert.equal(F.cardSentenceIndex(undefined, tag, null), -1);
+  assert.equal(F.cardSentenceIndex(undefined, kommenPast(), "pret"), -1);
+});
+
 test("past card: the card's sentences, one of each tense; the lookup finds its Präteritum and participle", () => {
   const ex = [
     "Er kam gestern.",

@@ -1,0 +1,306 @@
+// The run's flow (learn, RANDOM, a drill, a one-off exercise): a run starts, the next exercise is built, an answer
+// is recorded (the engine, the day's statistics, a drill's record) and opens the sheet, a sitting goes from slot to
+// slot, the run ends. These are the run's inner steps, with no guard of their own: the commands of run.ts,
+// answers.ts and inputs.ts check that their button or key is there (on the screen, not under the peek) before they
+// call one, and end with the change signal.
+import * as D from "../domain/drills.ts";
+import type { DrillItem } from "../domain/drills.ts";
+import * as E from "../domain/engine.ts";
+import type { ExerciseId } from "../domain/exercises.ts";
+import * as F from "../domain/forms.ts";
+import * as ST from "../domain/stats.ts";
+import { hintKey } from "./catalog.ts";
+import type { Ctx } from "./context.ts";
+import { buildExercise, prepSlot } from "./exercise.ts";
+import type { Exercise, SittingExercise } from "./exercise.ts";
+import * as M from "./marks.ts";
+import type { Feedback, Mode, RunState } from "./run.ts";
+
+export const DRILL_PAUSE = 700; // a drill moves on by itself this long after a right answer (DESIGN 12.5)
+
+// What an answer gave besides right or wrong (Feedback): what was given, "don't know", another form of the verb, a
+// sentence card's words typed with a typo, a wrong article forgiven.
+export type Given = Partial<Pick<Feedback, "unknown" | "wrongForm" | "typos" | "forgiven">> & {
+  given?: string | null;
+};
+
+// The exercise of one screen (or several): Of<"5" | "5a">.
+export type Of<S extends Exercise["screen"]> = Extract<Exercise, { screen: S }>;
+
+export const isSitting = (ex: Exercise): ex is SittingExercise => ex.screen === "fc" || ex.screen === "ft";
+
+// The sentence a word is put into (level 5, step 7), if the exercise has one.
+const gapSentence = (ex: Exercise): Of<"5" | "fs">["sentence"] => ("sentence" in ex ? ex.sentence : null);
+
+// what is spoken of a word: with its article, a past card's two forms (DESIGN 16.4)
+export const spoken = (ex: Exercise): string => F.headOf(ex.word, ", ");
+
+export interface Flow {
+  seq: () => number; // exercises built so far: ui draws a new exercise when it grows
+  begin: (mode: Mode) => void; // a run of learn or RANDOM starts with its first exercise
+  beginDrill: (topicId: string) => boolean; // a drill starts, when its topic has enough items
+  beginOne: (id: string, level: ExerciseId, mode: Mode) => void; // one exercise of one word
+  advanceRun: () => string[]; // the next exercise; the words introduced
+  record: (correct: boolean, given?: Given) => void; // the answer of the exercise on the screen
+  recordSlot: (correct: boolean, given?: string | null) => void; // the answer of a sitting's slot
+  nextSlot: () => void; // the next slot of a sitting, or its end
+  goOn: () => void; // on from the sheet (or a drill's pause): the next exercise, with the change signal
+  endRun: () => void; // the run ends and home shows again, with the change signal
+  autoPlay: () => void; // the level-0 card is spoken when it shows (the setting)
+  asked: <S extends Exercise["screen"]>(...screens: S[]) => Of<S> | null;
+  canKnow: (r: RunState) => boolean;
+  canSnooze: (r: RunState) => boolean;
+  setTr: (on: boolean) => void;
+}
+
+export function createFlow(c: Ctx): Flow {
+  const { state, S, hub, deps } = c;
+  let seq = 0; // exercises built
+  let drillTimer = (): void => {}; // cancels the pause after a drill's right answer
+
+  // A new exercise. One that puts a word into a sentence (level 5, step 7) opens with the sentence's translation
+  // while the switch `tr` is on (DESIGN 18); the open translations were closed before (advanceRun, beginOne).
+  const build = (id: string, level: ExerciseId, item: DrillItem | null = null): Exercise => {
+    seq++;
+    const ex = buildExercise(c, id, level, item);
+    const s = gapSentence(ex);
+    if (S.settings.tr && s?.ru) state.hints.add(hintKey(ex.id, s.idx));
+    return ex;
+  };
+  // A judged answer of the learning run into the card's stored last answers `wr` (DESIGN 17), saved with the answer.
+  // The level-0 card is no question and leaves them; RANDOM, a drill and a one-off exercise never get here.
+  const tally = (r: RunState, ex: Exercise, correct: boolean): void => {
+    const e = S.learn.progress[ex.id];
+    if (r.mode === "learn" && ex.level !== "0" && e) E.noteAnswer(e, !correct);
+  };
+  // An answer ends the undo on offer (DESIGN 17), with its toast; a drill's answer leaves it.
+  const endUndo = (): void => {
+    if (!state.undo) return;
+    state.undo = null;
+    c.hideToast();
+  };
+
+  function autoPlay(): void {
+    const ex = state.run?.ex;
+    if (S.settings.autoplay && ex && ex.screen === "0") deps.speech.speak(spoken(ex));
+  }
+
+  // A run starts: the undo on offer goes (DESIGN 21), as with every run (beginDrill, beginOne).
+  function begin(mode: Mode): void {
+    M.dropUndo(c);
+    state.run = { mode, ex: null, fb: null, done: false, relearned: 0 };
+    advanceRun();
+  }
+
+  // The next exercise of the run; learn is saved before it shows (the engine introduces and wakes words). Returns
+  // the words introduced.
+  function advanceRun(): string[] {
+    const r = state.run!;
+    r.fb = null;
+    state.hints = new Set();
+    if (r.mode === "drill") {
+      drillAdvance(r);
+      return [];
+    }
+    const ctx = c.engineCtx();
+    const pick = r.mode === "random" ? E.randomNext(S.learn, ctx) : E.next(S.learn, ctx);
+    c.save("learn");
+    const introduced = "introduced" in pick ? pick.introduced : [];
+    if (pick.done) {
+      r.ex = null;
+      r.done = true;
+      return introduced;
+    }
+    r.done = false;
+    r.ex = build(pick.id, pick.ex);
+    return introduced;
+  }
+
+  // Records the answer of the current exercise and opens the feedback sheet (level 0 in learn: goes straight on).
+  function record(correct: boolean, extra: Given = {}): void {
+    const r = state.run!,
+      ex = r.ex;
+    if (!ex || r.fb) return;
+    if (r.mode === "drill") return drillAnswer(correct, extra);
+    endUndo();
+    const ctx = c.engineCtx();
+    let res: Feedback["res"];
+    if (r.mode === "try") {
+      res = {}; // a one-off run: nothing in learn or the day's statistics
+    } else if (r.mode === "random") {
+      res = E.randomAnswer(S.learn, ex.id, correct, ctx);
+      if (res.relearn) r.relearned++;
+      ST.countAnswer(S.days, c.today(), correct, {});
+    } else {
+      const out = E.answer(S.learn, ex.id, ex.level, correct, ctx);
+      ST.countAnswer(S.days, c.today(), correct, out);
+      tally(r, ex, correct);
+      res = out;
+    }
+    if (r.mode !== "try") c.save("learn", "days");
+    if (ex.level === "0" && r.mode === "learn") {
+      advanceRun();
+      autoPlay();
+      return;
+    }
+    r.fb = { correct, res, given: extra.given ?? null, unknown: !!extra.unknown, wrongForm: !!extra.wrongForm };
+    if (correct && extra.typos?.length) r.fb.typos = extra.typos;
+    if (correct && extra.forgiven) r.fb.forgiven = true;
+    if (S.settings.autoplay) deps.speech.speak(spoken(ex));
+  }
+
+  // One answered question of a sitting: it counts as an exercise at once. Right: the next slot; wrong: the right
+  // form is shown until "next"; the third mistake of the step ends the sitting (one step back).
+  function recordSlot(correct: boolean, given: string | null = null): void {
+    const r = state.run!,
+      ex = r.ex;
+    if (!ex || !isSitting(ex) || r.fb || ex.sit.shown) return;
+    if (r.mode === "drill")
+      return drillAnswer(correct, {
+        given,
+        unknown: given === null,
+        wrongForm: ex.screen === "ft" && ex.verdict === "form",
+      });
+    endUndo();
+    const res = E.answerSlot(S.learn, ex.id, correct, c.engineCtx());
+    ST.countAnswer(S.days, c.today(), correct, res);
+    tally(r, ex, correct);
+    c.save("learn", "days");
+    ex.sit.results.push({ slot: ex.slot, ok: correct, given });
+    if (res.dropped) {
+      r.fb = { correct: false, res, given: null, unknown: false, wrongForm: false, sitting: true };
+      return;
+    }
+    if (correct) return nextSlot();
+    ex.sit.shown = true;
+  }
+
+  // The next question, or the end of the sitting: all right passes the step, otherwise it is asked again later.
+  function nextSlot(): void {
+    const r = state.run!,
+      ex = r.ex;
+    if (!ex || !isSitting(ex) || r.fb) return;
+    const sit = ex.sit;
+    sit.i += 1;
+    sit.shown = false;
+    if (sit.i < sit.slots.length) return prepSlot(ex, deps.rng);
+    const allRight = sit.results.every((x) => x.ok);
+    const res = E.endSitting(S.learn, ex.id, allRight, c.engineCtx());
+    c.save("learn");
+    r.fb = { correct: allRight, res, given: null, unknown: false, wrongForm: false, sitting: true };
+    if (S.settings.autoplay) deps.speech.speak(ex.word.w);
+  }
+
+  /* ---------------- drills (DESIGN 12) ---------------- */
+
+  // A topic of the Drills screen with enough items of the enabled words; false when it has too few.
+  function beginDrill(topicId: string): boolean {
+    const topic = D.topicById(topicId);
+    const items = topic ? topic.items(c.catalog.enabledWords, S.learn.progress) : [];
+    if (!topic || items.length < D.DRILL_MIN) return false;
+    M.dropUndo(c);
+    state.run = {
+      mode: "drill",
+      ex: null,
+      fb: null,
+      done: false,
+      relearned: 0,
+      drill: { topic, items, run: D.newRun() },
+    };
+    advanceRun();
+    return true;
+  }
+
+  // The next item (12.2), shown by the exercise its topic names, built as in learning; none left ends the run.
+  function drillAdvance(r: RunState): void {
+    drillTimer();
+    const d = r.drill!;
+    d.item = D.nextItem(d.items, S.drills[d.topic.id] || {}, d.run, deps.rng);
+    r.ex = d.item ? build(d.item.id, d.topic.exercise(d.item), d.item) : null;
+    if (!r.ex) state.run = null;
+  }
+
+  // An answer in a drill (12.3): the item's record and the day's statistics as in RANDOM; the learning state stays
+  // as it is, and so does the undo. Right: confirmed in place (no sheet), the next exercise after DRILL_PAUSE or on
+  // a tap; wrong: the feedback sheet, which waits for "next".
+  function drillAnswer(correct: boolean, extra: Given): void {
+    const r = state.run!,
+      ex = r.ex!,
+      d = r.drill!,
+      item = d.item!;
+    D.record(S.drills, d.topic.id, item.key, correct, c.today());
+    D.noteAnswer(d.run, item, correct, deps.rng);
+    ST.countAnswer(S.days, c.today(), correct, {});
+    c.save("drills", "days");
+    r.fb = {
+      correct,
+      res: {},
+      quiet: correct,
+      given: extra.given ?? null,
+      unknown: !!extra.unknown,
+      wrongForm: !!extra.wrongForm,
+    };
+    if (S.settings.autoplay) deps.speech.speak(isSitting(ex) ? ex.target : spoken(ex));
+    if (correct)
+      drillTimer = deps.timers.after(DRILL_PAUSE, () => {
+        if (state.run === r && r.fb?.quiet) goOn();
+      });
+  }
+
+  // One exercise of one word, outside the learning flow (mode "try": nothing stored or counted).
+  function beginOne(id: string, level: ExerciseId, mode: Mode): void {
+    M.dropUndo(c);
+    state.run = { mode, ex: null, fb: null, done: false, relearned: 0 };
+    state.hints = new Set();
+    state.run.ex = build(id, level);
+  }
+
+  // The sheet's "next", a tap during a drill's pause, or the pause's end.
+  function goOn(): void {
+    const r = state.run;
+    if (!r?.fb) return; // "next" is on the sheet, or a drill's right answer
+    if (r.mode === "try") return endRun(); // a one-off run ends after its one exercise
+    advanceRun();
+    autoPlay();
+    hub.changed();
+  }
+
+  function endRun(): void {
+    if (!state.run) return; // the button is only on a run's screens
+    state.run = null;
+    c.wake(); // home shows again
+    hub.changed();
+  }
+
+  // The exercise on the screen when it is one of `screens` and not answered yet (its inputs lock with the sheet),
+  // and not under the peek's backdrop.
+  function asked<S extends Exercise["screen"]>(...screens: S[]): Of<S> | null {
+    const r = state.run,
+      ex = r?.ex;
+    return ex && !r.fb && !state.peek && (screens as string[]).includes(ex.screen) ? (ex as Of<S>) : null;
+  }
+
+  return {
+    seq: () => seq,
+    begin,
+    beginDrill,
+    beginOne,
+    advanceRun,
+    record,
+    recordSlot,
+    nextSlot,
+    goOn,
+    endRun,
+    autoPlay,
+    asked,
+    // the article exercise has no "I know this", nor has a drill (badge)
+    canKnow: (r) => !!r.ex && !r.fb && r.mode !== "drill" && r.ex.screen !== "art",
+    // the sheet after a wrong answer in learn, the card with SNOOZE_AFTER or more wrong of its last answers (DESIGN 17)
+    canSnooze: (r) => r.mode === "learn" && !!r.ex && !!r.fb && !r.fb.correct && E.mayPutOff(S.learn.progress[r.ex.id]),
+    // The switch `tr` (DESIGN 18), stored with the settings at once.
+    setTr(on) {
+      S.settings.tr = on;
+      c.save("settings");
+    },
+  };
+}

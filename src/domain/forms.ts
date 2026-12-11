@@ -4,7 +4,7 @@
 // Pure: no DOM, no storage; randomness comes from the `rng` passed in.
 import { seeded } from "./engine.ts";
 import type { Track } from "./engine.ts";
-import { isSentence, norm, parseSentence, same, shuffle, withArticle } from "./exercises.ts";
+import { cardSentence, isSentence, judge, norm, parseSentence, same, shuffle, withArticle } from "./exercises.ts";
 import type { SentencePart, Verdict, WordShape } from "./exercises.ts";
 import type { Aux, Conj, PastWrong, Rng, Slot, VowelChange } from "./types.ts";
 
@@ -468,6 +468,56 @@ export function judgeForm(
   if (!norm(typed)) return "empty";
   if (right.some((r) => same(typed, r))) return "ok";
   return forms.some((f) => same(typed, f)) ? "form" : "wrong";
+}
+
+// A word whose typed forms are judged: a verb with forms or a past card (`pos` read by judge and isPast).
+type Judged = PastShape & { pos: string };
+
+// The right spellings of a slot's form: a past card's Präteritum either way where it has two (hießest, hießt; DESIGN
+// 16.3), any other form as it is.
+export const slotSpellings = (word: PastShape, slot: Slot, target: string): string[] =>
+  isPast(word) ? pretVariants(word, slot) : [target];
+
+// A typed form of a sitting (DESIGN 11.2, 16.2), `target` the slot's form, `forms` the verb's forms: a past card's by
+// judgeForm (either spelling of its slot), a verb's by judge. Another form of the verb is "form".
+export function judgeSlot(
+  typed: string,
+  q: { word: Judged; slot: Slot; target: string; forms: readonly string[] },
+): Verdict {
+  return isPast(q.word)
+    ? judgeForm(typed, slotSpellings(q.word, q.slot, q.target), q.forms)
+    : judge(typed, { target: q.target, word: q.word, forms: q.forms });
+}
+
+// The gaps of step 7's sentence typed (DESIGN 11.2, 16.2; two for a separable verb or a Perfekt), each against its
+// form. A Präteritum (`pret`) is also right in either spelling of its slot with the gaps read together. `ofThisVerb`:
+// a gap holds this verb's form (right or another); `wrongForm`: a wrong answer with another form of the verb.
+export function judgeGaps(
+  values: readonly string[],
+  q: { word: Judged; slot: Slot; targets: readonly string[]; target: string; pret: boolean; forms: readonly string[] },
+): { ok: boolean; ofThisVerb: boolean; wrongForm: boolean } {
+  const verdicts = values.map((v, i) => judge(v, { target: q.targets[i]!, word: q.word, forms: q.forms }));
+  const ok =
+    verdicts.every((v) => v === "ok") ||
+    (q.pret && slotSpellings(q.word, q.slot, q.target).some((f) => same(values.join(" "), f)));
+  return {
+    ok,
+    ofThisVerb: verdicts.some((v) => v === "ok" || v === "form"),
+    wrongForm: !ok && verdicts.some((v) => v === "form"),
+  };
+}
+
+// The sentence a card shows, as an index of `sentences` (-1: none). A past card's first sentence of `tense` (DESIGN
+// 16.2); any other word's card sentence (exercises.cardSentence) with no tense or the Präteritum, none for the Perfekt.
+export function cardSentenceIndex(
+  sentences: readonly string[] | null | undefined,
+  word: PastShape | null | undefined,
+  tense: Tense | null,
+): number {
+  if (tense && word && isPast(word)) return pastCardSentences(sentences, word)[tense];
+  if (tense === "perf") return -1;
+  const text = cardSentence(sentences);
+  return text ? sentences!.indexOf(text) : -1;
 }
 
 // The first Präteritum and the first Perfekt sentence of a past card (DESIGN 16.2: its card shows one of each), as

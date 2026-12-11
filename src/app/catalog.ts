@@ -83,6 +83,7 @@ export interface Catalog {
   trackOf(id: string): Track;
   pastOf(id: string): Word | undefined; // the past card of a present card (DESIGN 16.4)
   translation(id: string, idx: number): string | null;
+  sentence(id: string, idx: number): Sentence | null; // a word's sentence by its index, with its translation
   countWords(words: readonly Word[]): Counts;
   setCounts(entry: SetEntry): Counts;
   nextDisabledSet(): { set: SetEntry; n: number } | null;
@@ -150,6 +151,11 @@ export function createCatalog(c: {
   const trackOf = (id: string): Track => F.trackOfWord(byId.get(id));
   // app.js's ruOf: the translation of a word's sentence, or null.
   const translation = (id: string, i: number): string | null => (i >= 0 && cat.translations[id]?.[i]) || null;
+  // a word's sentence `i` as a view carries it; null for -1 or a sentence it does not have
+  const sentence = (id: string, i: number): Sentence | null => {
+    const text = i >= 0 ? cat.examples[id]?.[i] : undefined;
+    return text ? { text, idx: i, ru: translation(id, i) } : null;
+  };
 
   // Rebuilds the word tables from the loaded sets (after a set was loaded, added, updated or deleted).
   function rebuild(): void {
@@ -362,6 +368,7 @@ export function createCatalog(c: {
     trackOf,
     pastOf: (id) => pastBy.get(id),
     translation,
+    sentence,
     countWords,
     setCounts,
     nextDisabledSet,
