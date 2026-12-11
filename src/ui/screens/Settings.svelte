@@ -197,6 +197,16 @@
 </section>
 
 <style>
+  /* rows of a group (the switches, the review target) split by dashed rules */
+  .group > :global(.switch-row + .switch-row),
+  .group > :global(.switch-row + .label) {
+    margin-top: 0;
+    padding-top: 12px;
+    border-top: 2px dashed var(--dash);
+  }
+  .group > :global(.switch-row b) {
+    font-weight: 700;
+  }
   /* ---------- word sets (Settings → Sets) ---------- */
   .set-summary {
     margin: 0;

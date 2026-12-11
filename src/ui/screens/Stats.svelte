@@ -105,7 +105,7 @@
   <h2>{t("stats.levels")}</h2>
   <div class="bars">
     {#each v.steps as n, i (i)}<div class="bar">
-        <b>{n}</b><span class="col"><i style:height={`${((n / maxLv) * 100).toFixed(1)}%`}></i></span><em>
+        <b>{n}</b><span class="col"><i class="l{i}" style:height={`${((n / maxLv) * 100).toFixed(1)}%`}></i></span><em>
           {levelBarText(i)}
         </em>
       </div>{/each}
@@ -168,7 +168,7 @@
   .sq {
     width: 15px;
     height: 15px;
-    border-radius: 3px;
+    border-radius: 4px;
     border: 0;
     padding: 0;
     background: var(--g0);
@@ -227,26 +227,45 @@
     gap: var(--gap-xs);
   }
   .bar b {
-    font: 700 14px/1 var(--round);
+    font: 800 15px/1 var(--round);
     font-variant-numeric: tabular-nums;
   }
+  /* a level's words: a column of the level's colour (DESIGN 22.2) on a surface-2 track, its top round */
   .bar .col {
     width: 100%;
-    height: 90px;
+    height: 96px;
     display: flex;
     align-items: flex-end;
-    border-radius: 6px;
+    border-radius: 999px 999px 12px 12px;
     background: var(--surface-2);
     overflow: hidden;
   }
   .bar .col i {
     display: block;
     width: 100%;
-    background: var(--learned);
-    min-height: 2px;
+    min-height: 4px;
+    border-radius: 999px 999px 12px 12px;
+  }
+  .bar .l0 {
+    background: var(--lv0);
+  }
+  .bar .l1 {
+    background: var(--lv1);
+  }
+  .bar .l2 {
+    background: var(--lv2);
+  }
+  .bar .l3 {
+    background: var(--lv3);
+  }
+  .bar .l4 {
+    background: var(--lv4);
+  }
+  .bar .l5 {
+    background: var(--lv5);
   }
   .bar em {
-    font: 600 11.5px/1 var(--mono);
+    font: 700 12px/1 var(--round);
     font-style: normal;
     color: var(--muted);
   }
