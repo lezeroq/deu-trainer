@@ -1,6 +1,6 @@
 <script lang="ts">
-  // A word's frequency as a bar: the built-in sets have a frequency, an added set may not, and then there is no bar.
-  // `wide` on the word's card.
+  // A word's frequency as a bar, peach on surface 2: the built-in sets have a frequency, an added set may not, and then
+  // there is no bar. `wide` on the word's card.
   import { t } from "../i18n.svelte.ts";
 
   interface Props {
@@ -19,19 +19,19 @@
   .freq {
     display: block;
     width: 52px;
-    height: 4px;
+    height: 6px;
     border-radius: var(--radius-pill);
     background: var(--surface-2);
     overflow: hidden;
   }
   .freq.wide {
     width: 100%;
-    max-width: 200px;
-    margin-top: 8px;
+    height: 10px;
   }
   .freq i {
     display: block;
     height: 100%;
-    background: var(--accent);
+    border-radius: var(--radius-pill);
+    background: var(--peach);
   }
 </style>

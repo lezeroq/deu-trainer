@@ -3,7 +3,8 @@
   // card; `reg` adds a regular or vowel-change verb's quiet marker (card, word page, word sheet), no part of what is
   // spoken or typed. `marks`: a sentence card's words typed with a typo, marked (the feedback sheet, DESIGN 15.3;
   // indexes of exercises.sentenceWords). A past card's head is its Präteritum and its Perfekt of er (DESIGN 16.4), each
-  // kept whole on a line: "kam ·" "ist gekommen".
+  // kept whole on a line: "kam ·" "ist gekommen". `heading`: the word is the page's title (h1.tb-title), on the word
+  // page's header band.
   import * as X from "../../domain/exercises.ts";
   import * as F from "../../domain/forms.ts";
   import type { Word } from "../../domain/types.ts";
@@ -18,16 +19,21 @@
     reg?: boolean;
     voice: boolean;
     marks?: readonly number[] | null;
+    heading?: boolean;
   }
 
-  let { word, big = true, reg = false, voice, marks = null }: Props = $props();
+  let { word, big = true, reg = false, voice, marks = null, heading = false }: Props = $props();
   // the marker after a regular or vowel-change verb, with `reg`
   const tag = (w: Word): string => (reg ? verbTag(w) : "");
 </script>
 
 <div class="whead{big ? ' big' : ''}">
   <div class="wline">
-    <span class="wde{lenClass(F.headOf(word))}" lang="de">
+    <svelte:element
+      this={heading ? "h1" : "span"}
+      class="wde{lenClass(F.headOf(word))}{heading ? ' tb-title' : ''}"
+      lang="de"
+    >
       {#if F.isPast(word)}{#each headParts(F.pastHead(word)) as p, k (k)}{k ? " " : ""}<span class="wpart">
             {p}
           </span>{/each}{:else if marks}{#each X.sentenceParts(word.w) as p, k (k)}{k
@@ -37,7 +43,7 @@
             </mark>{:else}{p.word}{/if}{p.post}{/each}{:else}{X.withArticle(word)}{tag(word)
           ? " "
           : ""}{#if tag(word)}<span class="wreg">{tag(word)}</span>{/if}{/if}
-    </span>{#if voice}<SpeakButton text={F.headOf(word, ", ")} />{/if}
+    </svelte:element>{#if voice}<SpeakButton text={F.headOf(word, ", ")} />{/if}
   </div>
   {#if X.pluralText(word)}<p class="wpl" lang="de">{t("plural")} {X.pluralText(word)}</p>{/if}
   {#if word.fem}<p class="wpl" lang="de">{word.fem}</p>{/if}
@@ -59,7 +65,7 @@
   .wde {
     flex: 1;
     min-width: 0;
-    font: 700 24px/1.15 var(--round);
+    font: 800 24px/1.15 var(--round);
     overflow-wrap: anywhere;
   }
   .whead.big .wde {

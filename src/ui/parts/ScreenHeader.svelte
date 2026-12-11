@@ -12,24 +12,26 @@
   // wave header (the tab screens, Sets, Drills): the title (h1.tb-title), and under it what `children` draws (home's
   // pills of today). With `back`, a back pill above the title. The sub-screen header (`sub`, a word's page): the back
   // pill, the title big (the word, `lang` "de"), the `gloss`, the `chips`, and with `speak` the round speak disc on the
-  // band's right edge.
+  // band's right edge. `head` draws the title and what goes under it instead of `title` and `gloss` (the word's page:
+  // the word with its article and marker, its plural, its gloss).
   import type { Snippet } from "svelte";
   import { t } from "../i18n.svelte.ts";
   import Icon from "./Icon.svelte";
   import SpeakButton from "./SpeakButton.svelte";
 
   interface Props {
-    title: string;
+    title?: string;
     lang?: string;
     sub?: boolean;
     back?: Back;
     gloss?: string;
     speak?: string | null;
+    head?: Snippet;
     chips?: Snippet;
     children?: Snippet;
   }
 
-  let { title, lang, sub = false, back, gloss, speak = null, chips, children }: Props = $props();
+  let { title = "", lang, sub = false, back, gloss, speak = null, head, chips, children }: Props = $props();
 </script>
 
 <header class="screen-head" class:sub class:backed={!!back} class:spoken={sub && !!speak}>
@@ -38,8 +40,8 @@
         <span class="back-pill"><Icon name="left" /><span>{t("back")}</span></span>
       </button>{/if}
     <div class="sh-title">
-      <h1 class="tb-title" {lang}>{title}</h1>
-      {#if gloss}<p class="sh-gloss">{gloss}</p>{/if}
+      {#if head}{@render head()}{:else}<h1 class="tb-title" {lang}>{title}</h1>
+        {#if gloss}<p class="sh-gloss">{gloss}</p>{/if}{/if}
     </div>
     {#if chips}<div class="sh-chips">{@render chips()}</div>{/if}
     {#if children}{@render children()}{/if}
