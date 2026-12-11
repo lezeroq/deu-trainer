@@ -18,16 +18,18 @@
   const { app } = useUi();
 </script>
 
-{#if view.ex?.screen === "5a"}{#if PAST_LEVELS[view.ex.level]}<p class="ex-title">{t("ex.forms.type")}</p>
-    <p class="gloss past-q" lang="de">{pastPrompt(view.ex.word, PAST_LEVELS[view.ex.level]!)}</p>
-    <p class="hint">{t("ex.hint", { gloss: view.ex.word.ru })}</p>{:else}<p class="ex-title">{t("ex.recall")}</p>
-    <p class="gloss{glossClass(view.ex.word.ru)}">{view.ex.word.ru}</p>{/if}
+{#if view.ex?.screen === "5a"}<div class="prompt">
+    {#if PAST_LEVELS[view.ex.level]}<p class="ex-title">{t("ex.forms.type")}</p>
+      <p class="gloss past-q" lang="de">{pastPrompt(view.ex.word, PAST_LEVELS[view.ex.level]!)}</p>
+      <p class="hint">{t("ex.hint", { gloss: view.ex.word.ru })}</p>{:else}<p class="ex-title">{t("ex.recall")}</p>
+      <p class="gloss{glossClass(view.ex.word.ru)}">{view.ex.word.ru}</p>{/if}
+  </div>
   <ArticlePicker {view} />
   <AnswerField {view} submit={(text) => app.run.submitTyped(text)} />{/if}
 
 <style>
   .hint {
-    margin: -6px 0 0;
+    margin: 0;
     color: var(--muted);
     font-size: 15.5px;
   }

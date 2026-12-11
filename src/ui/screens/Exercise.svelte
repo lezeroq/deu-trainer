@@ -1,9 +1,10 @@
 <script lang="ts">
-  // The run's screen: the day's line with the close button and the meter, the badge with "I know this", the exercise of
-  // view.ex.screen with its bar, the feedback sheet, or after a drill's right answer the layer over the screen whose
-  // tap goes on at once; the done screen when nothing is left. An exercise is drawn anew when its `seq` changes, and in
+  // The run's screen: the top row with the close button, the meter and the day's count, the badge as the prompt card's
+  // tab with "I know this", the exercise of view.ex.screen with its bar, the feedback sheet, or after a drill's right
+  // answer the layer over the screen whose tap goes on at once; the done screen when nothing is left. An exercise is drawn anew when its `seq` changes, and in
   // a sitting when the person asked changes (Decision 9): a new one gets empty fields. The parts the run changes in
   // place are read through the view (Decision 4).
+  import type { Badge } from "../../app/feedback.ts";
   import type { RunView } from "../../app/run.ts";
   import { untrack } from "svelte";
   import type { Component } from "svelte";
@@ -108,6 +109,10 @@
     cmd();
     if ($r?.fb) dropFocus();
   }
+  // the colour of the prompt's tab and band (DESIGN 22.2): a level's, a lettered level its number's; the article
+  // exercise and a drill, which are no level, surface 2
+  const levelColour = (b: Badge | null): string =>
+    b?.kind === "level" ? `var(--lv${b.n.charAt(0)})` : "var(--surface-2)";
   // what draws the exercise anew: a new exercise, or the next person of a sitting (`sit.i` changes in place)
   const drawn = (v: RunView): string => {
     const ex = v.ex;
@@ -127,7 +132,7 @@
 {#if $r}{#key $r.day.ex}<div class="focus-top">
       <button
         type="button"
-        class="icon-btn"
+        class="icon-btn close-disc"
         data-act="close-run"
         aria-label={t("close")}
         onclick={() => app.run.close()}
@@ -143,22 +148,27 @@
       >
         <span style="width:{pct($r.day.ex)}%"></span>
       </div>
-    </div>
-    <p class="run-meta">{t("run.progress", { ex: $r.day.ex, learned: $r.day.learned })}</p>{/key}
+      <p class="run-meta">
+        <span aria-hidden="true">
+          {$r.day.ex}&nbsp;{t("kpi.exercises.short")} · {$r.day.learned}&nbsp;{t("kpi.learnedToday.short")}
+        </span><span class="vh">{t("run.progress", { ex: $r.day.ex, learned: $r.day.learned })}</span>
+      </p>
+    </div>{/key}
   {#if $r.done}<Done view={$r} />{:else if $r.ex}{#key drawn($r)}{@const Screen = SCREENS[$r.ex.screen]}{@const bar =
         BARS[$r.ex.screen]}
-      <div class="ex-badges">
+      <div class="ex-badges" style:--lvc={levelColour($r.badge)}>
         {#if $r.badge}<LevelBadge badge={$r.badge} />{/if}{#if $r.canKnow}<button
             type="button"
             class="know-btn"
             data-act="know-now"
             onclick={() => app.run.knowNow()}
           >
-            <Icon name="check" /><span>{t("ex.know")}</span>
+            <span><Icon name="check" />{t("ex.know")}</span>
           </button>{/if}
       </div>
       <div
         class="exercise{$r.fb ? ' answered' : ''}"
+        style:--lvc={levelColour($r.badge)}
         data-level={$r.ex.level}
         data-screen={$r.ex.screen}
         data-id={$r.ex.id}
@@ -199,15 +209,20 @@
         ></div>{/if}{/key}{/if}{/if}
 
 <style>
+  /* the top row (DESIGN 22.4): the round close button, the day's track (peach on surface 2), the count pill */
   .focus-top {
     display: flex;
     align-items: center;
     gap: var(--gap-xl);
-    min-height: 44px;
+    min-height: 48px;
+  }
+  .close-disc {
+    background: var(--surface);
   }
   .meter {
     flex: 1;
-    height: 6px;
+    min-width: 40px;
+    height: 10px;
     border-radius: var(--radius-pill);
     background: var(--surface-2);
     overflow: hidden;
@@ -215,46 +230,72 @@
   .meter span {
     display: block;
     height: 100%;
-    background: var(--learned);
+    background: var(--peach);
     border-radius: inherit;
     transition: width 0.3s ease;
   }
   .run-meta {
-    margin: -8px 0 0 56px;
-    font-size: var(--text-xs);
-    color: var(--muted);
+    flex: none;
+    margin: 0;
+    padding: 6px 12px;
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+    font: 800 13px/1.2 var(--round);
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
+  /* the badge is the prompt's folder tab, in the level's colour (--lvc), standing on the card below; "I know this"
+     sits at the row's right end */
   .ex-badges {
     display: flex;
-    gap: var(--gap-s);
-    flex-wrap: wrap;
-    align-items: center;
-    min-height: 44px;
-    margin: -6px 0 -8px;
+    gap: var(--gap-m);
+    align-items: flex-end;
+    min-height: 48px;
+    margin-bottom: calc(-1 * var(--gap-xl));
+  }
+  .ex-badges :global(.badge.lv) {
+    flex: 0 1 auto;
+    min-width: 0;
+    min-height: 34px;
+    padding: 7px 16px;
+    border-radius: var(--radius-tab) var(--radius-tab) 0 0;
+    background: var(--lvc);
+    color: var(--ink);
+    font: 800 14px/20px var(--round);
+    letter-spacing: 0;
+    white-space: normal;
   }
   .know-btn {
+    flex: none;
     margin-left: auto;
-    display: inline-flex;
+    align-self: flex-start;
+    display: flex;
     align-items: center;
-    gap: var(--gap-xs);
-    min-height: 44px;
-    padding: 0 4px 0 10px;
+    min-height: 48px;
+    padding: 0;
     border: 0;
     background: none;
     color: var(--accent);
-    font-weight: 600;
-    font-size: var(--text-m);
+    font: 800 var(--text-s) / 1.2 var(--round);
+  }
+  .know-btn > span {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--gap-xs);
+    min-height: 36px;
+    padding: 0 14px 0 10px;
+    border-radius: var(--radius-pill);
+    background: var(--surface);
   }
   .know-btn :global(svg) {
     width: 18px;
     height: 18px;
-    stroke-width: 2.4;
+    stroke-width: 2.6;
   }
   .exercise {
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: var(--gap-xl);
     min-width: 0;
   }
   .exercise.answered {
@@ -269,15 +310,14 @@
     display: flex;
     gap: var(--gap-m);
     justify-content: center;
-    padding: 10px var(--gutter-r) calc(env(safe-area-inset-bottom) + 10px) var(--gutter-l);
-    background: color-mix(in srgb, var(--bg) 90%, transparent);
-    -webkit-backdrop-filter: blur(18px);
-    backdrop-filter: blur(18px);
-    border-top: 0.5px solid var(--line);
+    padding: 10px var(--gutter-r) calc(env(safe-area-inset-bottom) + 14px) var(--gutter-l);
+    background: var(--bg);
   }
   .actionbar .btn {
     flex: 1;
     max-width: 340px;
+    min-height: 56px;
+    font: 800 var(--text-l) / 1.2 var(--round);
   }
   .drill-tap {
     position: fixed;

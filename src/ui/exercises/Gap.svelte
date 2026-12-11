@@ -26,23 +26,25 @@
 {#snippet gap(mark: string)}<span class="gap">
     {#if view.fb}{mark}{:else}&nbsp;{/if}
   </span>{/snippet}
-{#if view.ex?.screen === "5"}<p class="ex-title">{t("ex.gap")}</p>
-  <Example
-    wordId={view.ex.word.id}
-    sentence={view.ex.sentence}
-    cls="sentence"
-    hints={view.hints}
-    {knows}
-    {gap}
-    switch
-  />
-  <p class="hint">{t("ex.hint", { gloss: view.ex.word.ru })}</p>
+{#if view.ex?.screen === "5"}<div class="prompt">
+    <p class="ex-title">{t("ex.gap")}</p>
+    <Example
+      wordId={view.ex.word.id}
+      sentence={view.ex.sentence}
+      cls="sentence"
+      hints={view.hints}
+      {knows}
+      {gap}
+      switch
+    />
+    <p class="hint">{t("ex.hint", { gloss: view.ex.word.ru })}</p>
+  </div>
   <ArticlePicker {view} />
   <AnswerField {view} submit={(text) => app.run.submitTyped(text)} />{/if}
 
 <style>
   .hint {
-    margin: -6px 0 0;
+    margin: 0;
     color: var(--muted);
     font-size: 15.5px;
   }

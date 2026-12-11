@@ -24,22 +24,25 @@
   </ol>{/if}
 
 <style>
-  /* sittings: the persons asked, one chip each */
+  /* sittings: the persons asked, one round chip each; an answered one has its mark's fill and shape */
   .sitbar {
     list-style: none;
     display: flex;
     flex-wrap: wrap;
     gap: var(--gap-s);
-    margin: -4px 0 0;
+    margin: 2px 0;
     padding: 0;
   }
   .chip {
-    padding: 3px 10px;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 4px 12px;
     border-radius: var(--radius-pill);
-    border: 1.5px solid transparent;
+    border: 2px solid transparent;
     background: var(--surface-2);
     color: var(--muted);
-    font: 600 13.5px/1.3 var(--round);
+    font: 800 13.5px/1.3 var(--round);
   }
   .chip.cur {
     border-color: var(--accent);
@@ -53,5 +56,18 @@
   .chip.bad {
     background: var(--bad-soft);
     color: var(--bad);
+  }
+  .chip.ok::after,
+  .chip.bad::after {
+    content: "";
+    width: 13px;
+    height: 13px;
+    background: currentColor;
+    -webkit-mask: var(--ic-ok) center / contain no-repeat;
+    mask: var(--ic-ok) center / contain no-repeat;
+  }
+  .chip.bad::after {
+    -webkit-mask-image: var(--ic-bad);
+    mask-image: var(--ic-bad);
   }
 </style>

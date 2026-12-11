@@ -44,24 +44,26 @@
   }
 </script>
 
-{#if view.ex?.screen === "sg"}<p class="ex-title">
-    {t(view.ex.blanks.length > 1 ? "ex.sentence.blanks" : "ex.sentence.blank")}
-  </p>
-  <p class="gloss{glossClass(view.ex.word.ru)}">{view.ex.word.ru}</p>
-  <form bind:this={form} class="typed" data-form="blanks" autocomplete="off" {onsubmit}>
-    <p class="sentence sent-de" lang="de">
-      {#each parts as p, k (k)}{k ? " " : ""}{p.pre}{#if blankOf(view, p.i) < 0}{p.word}{:else if view.fb}<span
-            class="gap"
-          >
-            {p.word}
-          </span>{:else}<GapField
-            i={blankOf(view, p.i)}
-            last={blankOf(view, p.i) === count(view) - 1}
-            value={values[blankOf(view, p.i)] ?? ""}
-            label={t("ex.forms.gapInput", { n: blankOf(view, p.i) + 1 })}
-            oninput={(text) => (values[blankOf(view, p.i)] = text)}
-          />{/if}{p.post}{/each}
-    </p>
+{#if view.ex?.screen === "sg"}<form bind:this={form} class="typed" data-form="blanks" autocomplete="off" {onsubmit}>
+    <div class="prompt">
+      <p class="ex-title">
+        {t(view.ex.blanks.length > 1 ? "ex.sentence.blanks" : "ex.sentence.blank")}
+      </p>
+      <p class="gloss{glossClass(view.ex.word.ru)}">{view.ex.word.ru}</p>
+      <p class="sentence sent-de" lang="de">
+        {#each parts as p, k (k)}{k ? " " : ""}{p.pre}{#if blankOf(view, p.i) < 0}{p.word}{:else if view.fb}<span
+              class="gap"
+            >
+              {p.word}
+            </span>{:else}<GapField
+              i={blankOf(view, p.i)}
+              last={blankOf(view, p.i) === count(view) - 1}
+              value={values[blankOf(view, p.i)] ?? ""}
+              label={t("ex.forms.gapInput", { n: blankOf(view, p.i) + 1 })}
+              oninput={(text) => (values[blankOf(view, p.i)] = text)}
+            />{/if}{p.post}{/each}
+      </p>
+    </div>
     {#if view.ex.note}<p class="fb-note warn" role="status">{noteText(view.ex.note)}</p>{/if}
     <div class="row-btns typed-btns">
       <button type="button" class="btn" data-act="dont-know" disabled={!!view.fb} onclick={dontKnow}>

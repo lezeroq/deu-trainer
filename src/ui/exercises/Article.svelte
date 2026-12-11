@@ -30,13 +30,15 @@
   }
 </script>
 
-{#if view.ex?.screen === "art" && view.ex.art}<p class="art-word{lenClass(view.ex.art.noun)}" lang="de">
-    <span class="gap">
-      {#if view.fb}{view.ex.art.right.join("/")}{:else}&nbsp;{/if}
-    </span>
-    <span class="art-noun">{view.ex.art.noun}</span>
-  </p>
-  <p class="gloss{glossClass(view.ex.word.ru)}">{view.ex.word.ru}</p>
+{#if view.ex?.screen === "art" && view.ex.art}<div class="prompt">
+    <p class="art-word{lenClass(view.ex.art.noun)}" lang="de">
+      <span class="gap">
+        {#if view.fb}{view.ex.art.right.join("/")}{:else}&nbsp;{/if}
+      </span>
+      <span class="art-noun">{view.ex.art.noun}</span>
+    </p>
+    <p class="gloss{glossClass(view.ex.word.ru)}">{view.ex.word.ru}</p>
+  </div>
   <div class="articles art-pick" role="group" aria-label={t("ex.article")}>
     {#each view.ex.art.options as o (o)}<button
         type="button"
@@ -53,8 +55,8 @@
 
 <style>
   .art-word {
-    margin: 8px 0 0;
-    font: 700 36px/1.2 var(--round);
+    margin: 0;
+    font: 800 38px/1.2 var(--round);
     letter-spacing: -0.01em;
     overflow-wrap: anywhere;
   }
@@ -68,19 +70,20 @@
     display: inline-block;
     min-width: 2.6em;
     border-bottom: 3px solid var(--accent);
-    color: var(--accent);
+    color: var(--ok);
     line-height: 1.1;
     text-align: center;
   }
-  .art-pick {
-    gap: var(--gap-l);
-    margin-top: 6px;
+  /* the German noun is the big word; its gloss under it quieter */
+  .art-word + .gloss {
+    font-size: 21px;
+    font-weight: 700;
+    color: var(--muted);
   }
   .art-pick .art {
-    min-height: 72px;
-    border-radius: var(--radius-m);
+    min-height: 64px;
+    border-radius: 32px;
     font-size: 24px;
-    box-shadow: var(--shadow);
   }
   .art-pick .art:active {
     background: var(--surface-2);
