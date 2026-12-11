@@ -1,8 +1,11 @@
-// The colour at the top of the screen (DESIGN 22.7): while a screen's header band is at the top of the screen, the page
-// behind the app (html, what the phone shows when the page is pulled down past its top) and the theme colour (the
-// installed app's status bar) take the header colour; otherwise (the run, which has no band, the band scrolled away,
-// the end of a page pulled up) the page colour. The body paints the page colour itself (base.css), so nothing else
-// changes. The colours are the theme's tokens as the page computes them, so the theme setting counts too.
+// The colour at the top of the screen (DESIGN 22.7). The installed app on iOS takes its status-bar colour from the
+// theme colour present at launch (index.html's theme-color metas, the manifest's theme_color) and ignores later
+// changes, so those are the header colour, light and dark; the run's screens, which have no band, show it above the
+// page too. Other browsers follow changes, and this keeps them in step: while a screen's header band is at the top of
+// the screen, the page behind the app (html, what a pull past the top would show) and the theme colour take the header
+// colour, the same as the static metas; otherwise (the run, the band scrolled away, the end of a page pulled up) the
+// page colour. The body paints the page colour itself (base.css), so nothing else changes. The colours are the theme's
+// tokens as the page computes them, so the theme setting counts too.
 
 const BAND = "#view .screen-head > .band";
 
