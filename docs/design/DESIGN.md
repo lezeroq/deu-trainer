@@ -1843,3 +1843,29 @@ floating parts (tab bar, sheet). Radii are large: cards 26–30 px, pills and fi
   full-width 56 px pills.
 - **Contrast**: no token moved; the audit passes in both themes. 320 px: nothing sticks out with "Sehenswürdigkeit",
   "Auf Wiederhören" and "siebenundzwanzigst" at every step, before and after the sheet.
+
+**Fixes after the first use** (the owner's comments of 2026-12-11, on the phone):
+
+- **The band under the status bar.** No CSS left a gap: the band already starts at the top of the page with its content
+  padded by the safe area. What showed the page colour was what is behind the page: the theme colour (the installed
+  app's status bar) and the html background (what a pull past the top shows) were the page colour. Now, while a band
+  is at the top of the screen, both take the header colour (`html.band-top`, `src/ui/actions/topColour.ts`, after every
+  change, scroll, resize and change of the system's scheme, from the theme's computed tokens); otherwise (the run, the
+  band scrolled away, the end of a page pulled up) the page colour. The body paints the page colour itself. The status
+  bar style stays `default`: `black-translucent` writes the status bar white, unreadable on the light peach band.
+- **"Show more"** of Words is the list card's last row (`.wmore`, after a dashed rule), no longer a pill under it;
+  `data-act="words-more"` as before.
+- **The tab bar** sits lower: `--tabbar-bottom` is `max(8px, safe area − 20px)` (with the iPhone's 34 px: 14 px, just
+  above the home indicator; was 16 px + the safe area). `--tabbar` (the bar's room: that, 64 px and the raised disc's
+  26 px) keeps the view's bottom padding and the toast in step.
+- **Folder tabs** are one shape with their card: every tab (`.folder`, `.group`, the forms table's, the prompt's level
+  tab, the sheet's verdict) is drawn by one rule of `base.css` with a 12 px fillet (an inverse radius) where its free
+  side meets the card's top edge, 1 px down into the card. A `.group`'s corner under its tab was round: `.group`'s own
+  `border-radius` came after the folder's square corner; the square corner now comes after it.
+- **The verdict tab** of the sheet has no round icon any more (it looked like a close button and did nothing); the
+  verdict word keeps its `ok` or `bad` colour.
+- **The speak buttons**: every one (the word page's disc, an example's, the card's, the sheet's) is wired as before
+  the redesign and reaches the voice in the browser test (a stand-in voice; each button tapped at its centre, so a
+  part drawn over it would fail). On the phone nothing in the page stops a tap; the speech port now cancels only what
+  is being said and resumes a paused queue, as iOS can lose an utterance after a `cancel()` with nothing to cancel or
+  keep the queue paused after the background. The phone's silent switch mutes speech synthesis on iOS.
