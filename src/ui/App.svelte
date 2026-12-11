@@ -1,7 +1,6 @@
 <script lang="ts">
-  // The shell (app.js's render, route and the document listeners; Decisions 2, 5 and 9 of the phase-5 plan): the
-  // top bar with the tab's title, #view with the screen of the state, the tab bar, the toast, the update banner,
-  // the first-start window in #modal and #peek. main.ts mounts it into <body>, before index.html's <noscript>.
+  // The shell: the top bar with the tab's title, #view with the screen of the state, the tab bar, the toast, the update
+  // banner, the first-start window in #modal and #peek. main.ts mounts it into <body>, before index.html's <noscript>.
   import { onDestroy, onMount } from "svelte";
   import type { App } from "../app/app.ts";
   import type { ShellView } from "../app/shell.ts";
@@ -37,8 +36,8 @@
   const { app } = ui;
   provideUi(ui);
 
-  // The language, the page's title and the theme (app.js's applyLang and applyTheme), before any view computes:
-  // the shell's view is subscribed first, and the hub calls its subscribers first at every change.
+  // The language, the page's title and the theme, before any view computes: the shell's view is subscribed first, and
+  // the hub calls its subscribers first at every change.
   const offDocument = app.shell.state.subscribe((v: ShellView) => {
     setLanguage(v.lang);
     document.documentElement.lang = String(v.lang);
@@ -65,7 +64,7 @@
     document.body.classList.toggle("focus", $shell.focus);
   });
 
-  // The page goes to its top when another screen, exercise or the done screen shows (app.js's render(true)).
+  // The page goes to its top when another screen, exercise or the done screen shows.
   const screen = $derived(`${$shell.tab} ${$shell.focus} ${$run?.seq ?? ""} ${$run?.done ?? ""}`);
   $effect(() => {
     if (screen) scrollTo(0, 0);
@@ -80,7 +79,7 @@
         : el.matches("input, textarea")
           ? "input"
           : "other";
-  // app.js's keydown listener through the keyboard map
+  // a key through the keyboard map
   function keydown(e: KeyboardEvent): void {
     const press = { key: e.key, meta: e.metaKey, ctrl: e.ctrlKey, alt: e.altKey, target: targetOf(e.target) };
     const hit = keyCommand(press, $run, $peek !== null);
@@ -88,7 +87,7 @@
     if (hit.prevent) e.preventDefault();
     const before = $run;
     applyKey(hit.cmd, app.run, app.peek);
-    // app.js drew the screen anew after each of these (a key that tapped a button: its click), unless the command
+    // the screen is drawn anew after each of these (a key that tapped a button: its click), unless the command
     // did nothing (a letter with no blank left); closing the peek redraws only the peek
     if (hit.cmd.kind !== "peekClose" && $run !== before) dropFocus();
   }
@@ -98,7 +97,7 @@
     const visibility = (): void => {
       const visible = document.visibilityState === "visible";
       app.shell.visibility(visible);
-      if (visible && !$run) dropFocus(); // app.js drew the screen again, outside a run
+      if (visible && !$run) dropFocus(); // the screen is drawn again, outside a run
     };
     const routed = (): void => {
       app.shell.route(location.hash);

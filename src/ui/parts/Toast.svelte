@@ -1,7 +1,7 @@
 <script lang="ts">
-  // The toast (app.js's toast and hideToast): a short message at the bottom; one with an undo has its button and
-  // takes taps while it shows. Hidden, it keeps the last message as it fades out, but no button: the undo has gone
-  // with it, and nothing hidden stays in the tab order (DESIGN 21).
+  // The toast: a short message at the bottom; one with an undo has its button and takes taps while it shows. Hidden, it
+  // keeps the last message as it fades out, but no button: the undo has gone with it, and nothing hidden stays in the
+  // tab order (DESIGN 21).
   import type { Toast } from "../../app/codes.ts";
   import { useUi } from "../context.ts";
   import { t } from "../i18n.svelte.ts";

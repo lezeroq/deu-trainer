@@ -1,8 +1,7 @@
 <script lang="ts">
-  // A question before something that cannot be undone or that replaces something (app.js's confirmBox, and the
-  // questions of Sets): the text, then its answers in a row (`row-btns`) or one under another (`stack`). Each answer
-  // is a button with its class after `btn` (`danger`, `danger-outline`, `primary`, none), its data-act and any
-  // other data-* hook.
+  // A question before something that cannot be undone or that replaces something: the text, then its answers in a row
+  // (`row-btns`) or one under another (`stack`). Each answer is a button with its class after `btn` (`danger`,
+  // `danger-outline`, `primary`, none), its data-act and any other data-* hook.
   interface Answer {
     label: string;
     look?: "danger" | "danger-outline" | "primary";

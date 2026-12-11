@@ -2,9 +2,9 @@
   import * as F from "../../domain/forms.ts";
   import type { Slot, Word } from "../../domain/types.ts";
 
-  // The table on the card, the word page and the word sheet (app.js's tableOf): verbs with an irregular form only;
-  // a vowel-change verb shows its tag instead, one that also deviates (nimmst, lädt) its du and er rows. A past card
-  // always shows its Präteritum (DESIGN 16.2).
+  // The table on the card, the word page and the word sheet: verbs with an irregular form only; a vowel-change verb
+  // shows its tag instead, one that also deviates (nimmst, lädt) its du and er rows. A past card always shows its
+  // Präteritum (DESIGN 16.2).
   export function tableOf(w: Word): { only: readonly Slot[] | null } | null {
     if (F.isPast(w)) return { only: null };
     if (!F.isFormsWord(w) || !w.irr.length) return null;
@@ -14,11 +14,11 @@
 </script>
 
 <script lang="ts">
-  // The forms of a verb by person (app.js's formsTableHTML and partsHTML, DESIGN 11.3): endings quiet, what is
-  // irregular in the accent colour, where the regular form has more letters a struck-through mark above the join.
-  // `results`: a sitting's answers by slot, in a third column; `need`: the slot a sentence asked for, its row marked;
-  // `only`: the rows shown. A past card's table (DESIGN 16.3) is its Präteritum, then a row "Perfekt" with the
-  // Perfekt of er, marked instead of a slot's row when `perf` (a Perfekt sentence was asked).
+  // The forms of a verb by person: endings quiet, what is irregular in the accent colour, where the regular form has
+  // more letters a struck-through mark above the join. `results`: a sitting's answers by slot, in a third column;
+  // `need`: the slot a sentence asked for, its row marked; `only`: the rows shown. A past card's table (DESIGN 16.3) is
+  // its Präteritum, then a row "Perfekt" with the Perfekt of er, marked instead of a slot's row when `perf` (a Perfekt
+  // sentence was asked).
   import { t } from "../i18n.svelte.ts";
   import Icon from "./Icon.svelte";
 
@@ -77,7 +77,7 @@
     gap: var(--gap-xs);
     min-width: 0;
   }
-  /* global, so app.css's .card p (margin: 0) still wins on a card, as a scoped selector would outweigh it */
+  /* global, so base.css's .card p (margin: 0) still wins on a card, as a scoped selector would outweigh it */
   :global(.forms-h) {
     margin: 4px 0 0;
     font-size: var(--text-xs);

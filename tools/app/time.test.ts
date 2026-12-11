@@ -1,6 +1,6 @@
-// Time tracking (src/app/time.ts) and the return to the foreground (src/app/shell.ts's visibility): the active time
-// of the day, the saves on hiding the page, the service worker's update check and the update banner. Each test names
-// the app.js function it mirrors in brackets; the expected values come from those functions and DESIGN.
+// Time tracking (src/app/time.ts) and the return to the foreground (src/app/shell.ts's visibility): the active time of
+// the day, the saves on hiding the page, the service worker's update check and the update banner. The brackets after a
+// test's name tag what it covers; the expected values come from DESIGN.
 // Usage: node --import ./tools/ts-register.mjs --test tools/app/time.test.ts   (or `make test`)
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -120,7 +120,7 @@ test("back in the foreground the views are notified unless a run is open (visibi
   h.app.shell.route("#words");
   h.app.shell.visibility(true);
   assert.equal(seen.count(), 3);
-  // a run is open: nothing is drawn again (app.js: `if (!ui.run) render()`), so nothing wakes either
+  // a run is open: nothing is drawn again, so nothing wakes either
   h.app.shell.route("#learn");
   h.app.run.start("learn");
   const n = seen.count();

@@ -1,7 +1,8 @@
-// The app over data and the ports (Decision 3 of the phase-4 plan): createApp builds the context every module gets
-// and the modules; `boot` is app.js's boot without the browser's part (theme, language, navigator.storage.persist,
-// the service worker, which main.ts and ui do). It routes to the address it is given where app.js's boot routes, so
-// the first change signal comes on the tab the page opened on (Decision 9: only home and the statistics wake).
+// The app over data and the ports (Decision 3 of the phase-4 plan): createApp builds the context every module gets and
+// the modules; `boot` loads the progress and the sets, without the browser's part (theme, language,
+// navigator.storage.persist, the service worker, which main.ts and ui do). It routes to the address it is given once
+// the sets it needs are there, so the first change signal comes on the tab the page opened on (Decision 9: only home
+// and the statistics wake).
 import * as E from "../domain/engine.ts";
 import * as SE from "../domain/sets.ts";
 import { createCatalog, fileTitle } from "./catalog.ts";

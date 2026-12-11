@@ -6,7 +6,7 @@ import type { Key, PluralKey, Vars } from "../i18n/i18n.ts";
 
 let lang = $state.raw<unknown>(I.getLang());
 
-// The stored setting as it is (app.js's applyLang): an unknown language is Russian.
+// The stored setting as it is: an unknown language is Russian.
 export function setLanguage(l: unknown): void {
   I.setLang(l as string);
   lang = I.getLang();

@@ -1,7 +1,6 @@
-// The word list ("Слова", DESIGN 7) and the word's card (app.js's renderWordList, wordMatches, viewWordCard,
-// dotsHTML, statusText), the card's "I know this" and "Learn again" with their undo, and the swipe's action
-// (swipeAct). The swipe's pointer handling and animation, the search's 150 ms debounce and the list's scroll
-// position stay in ui (Decision 7 of the phase-4 plan).
+// The word list ("Слова", DESIGN 7) and the word's card, the card's "I know this" and "Learn again" with their undo,
+// and the swipe's action (swipeAct). The swipe's pointer handling and animation, the search's 150 ms debounce and the
+// list's scroll position stay in ui (Decision 7 of the phase-4 plan).
 import * as E from "../domain/engine.ts";
 import type { Track } from "../domain/engine.ts";
 import * as X from "../domain/exercises.ts";

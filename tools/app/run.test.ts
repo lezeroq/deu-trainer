@@ -1,7 +1,6 @@
 // The learning run (src/app/run.ts, exercise.ts, feedback.ts, marks.ts): learn, RANDOM and a one-off exercise,
 // the answers that count, the sittings of a forms word, "I know this" with its undo, the badge and the feedback
-// sheet. Each test names the app.js function it mirrors in brackets; the expected values come from those functions
-// and DESIGN.
+// sheet. The brackets after a test's name tag what it covers; the expected values come from DESIGN.
 // Usage: node --import ./tools/ts-register.mjs --test tools/app/run.test.ts   (or `make test`)
 import assert from "node:assert/strict";
 import test from "node:test";

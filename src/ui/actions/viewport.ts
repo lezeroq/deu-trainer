@@ -1,5 +1,5 @@
-// The on-screen keyboard must not hide what is typed into (Decision 9 of the phase-5 plan, app.js's
-// keepFieldVisible): when it opens (the visual viewport shrinks) or a field gets the focus, the field is scrolled up
+// The on-screen keyboard must not hide what is typed into (Decision 9 of the phase-5 plan):
+// when it opens (the visual viewport shrinks) or a field gets the focus, the field is scrolled up
 // just into the visible part, so as much as possible of the sentence and the prompt above it stays in view.
 
 function keepFieldVisible(): void {
@@ -10,7 +10,7 @@ function keepFieldVisible(): void {
   if (over > 0) window.scrollBy(0, over);
 }
 
-// Installs the two listeners as app.js does; returns their removal.
+// Installs the two listeners; returns their removal.
 export function watchViewport(): () => void {
   const vv = window.visualViewport;
   const resized = (): void => void setTimeout(keepFieldVisible, 50);

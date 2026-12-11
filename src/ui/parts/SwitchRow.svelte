@@ -1,6 +1,6 @@
 <script lang="ts">
-  // A switch with its label and an optional note under it (app.js's switchRow): the whole row toggles it. `rest`
-  // carries the hooks a caller adds to the field (data-set, data-group on Sets).
+  // A switch with its label and an optional note under it: the whole row toggles it. `rest` carries the hooks a caller
+  // adds to the field (data-set, data-group on Sets).
   interface Props {
     id: string;
     label: string;

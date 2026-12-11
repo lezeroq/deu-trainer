@@ -1,6 +1,6 @@
 // Home, the done screen, the Drills screen and the statistics (src/app/home.ts, statistics.ts, run.ts): what each
-// screen shows and the commands of the done screen. Each test names the app.js function it mirrors in brackets; the
-// expected values come from those functions and DESIGN.
+// screen shows and the commands of the done screen. The brackets after a test's name tag what it covers; the expected
+// values come from DESIGN.
 // Usage: node --import ./tools/ts-register.mjs --test tools/app/views.test.ts   (or `make test`)
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -290,7 +290,7 @@ test("statistics: today with accuracy, totals by enabled set, streaks, total tim
     1,
   ); // the woken verb
 
-  // a picked day: its numbers, or none; it stays picked across routes (app.js's ui.calSel)
+  // a picked day: its numbers, or none; it stays picked across routes
   h.app.stats.select("2026-03-20");
   assert.deepEqual(stats(h).selected, { day: "2026-03-20", stats: day({ ms: 5_000, ex: 1, ok: 1, reviewed: 1 }) });
   h.app.stats.select("2026-03-19");

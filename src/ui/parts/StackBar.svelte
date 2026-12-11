@@ -1,6 +1,6 @@
 <script lang="ts">
-  // A set's words as one bar (app.js's stackBar): mastered, learned and learning as parts of the whole, the new
-  // ones as the rest; with `legend`, the numbers under it.
+  // A set's words as one bar: mastered, learned and learning as parts of the whole, the new ones as the rest; with
+  // `legend`, the numbers under it.
   import type { Counts } from "../../app/catalog.ts";
   import { t } from "../i18n.svelte.ts";
 

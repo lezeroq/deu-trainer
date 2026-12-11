@@ -1,6 +1,6 @@
 <script lang="ts">
-  // "du ___ (sein)" (app.js's slotPrompt): the person asked, the gap, the infinitive. The forms choice fills the gap
-  // once the right form is shown, a drill after any answer; a drill's right answer turns it green.
+  // "du ___ (sein)": the person asked, the gap, the infinitive. The forms choice fills the gap once the right form is
+  // shown, a drill after any answer; a drill's right answer turns it green.
   import type { RunView } from "../../app/run.ts";
   import { infinitiveText, slotLabel } from "../text.ts";
 

@@ -4,7 +4,7 @@ import { tick } from "svelte";
 import type { App } from "../../app/app.ts";
 import type { Tab } from "../../app/context.ts";
 
-// After the DOM update, the page at its top (app.js's render(true)).
+// After the DOM update, the page at its top.
 export function toTop(): void {
   void tick().then(() => scrollTo(0, 0));
 }
@@ -15,14 +15,14 @@ export function showTab(tab: Tab): void {
   toTop();
 }
 
-// A tab's button (app.js's go): the shell routes at once and the address bar follows.
+// A tab's button: the shell routes at once and the address bar follows.
 export function goTab(app: App, tab: Tab): void {
   app.shell.go(tab);
   showTab(tab);
 }
 
-// The word list's scroll position while a word's card is open (app.js's ui.words.scroll): the list is drawn anew
-// when the card closes, also after a tried exercise or another tab.
+// The word list's scroll position while a word's card is open: the list is drawn anew when the card closes, also after
+// a tried exercise or another tab.
 let listY = 0;
 
 // A row of the word list (open-word): the list's place is kept, the card shows from its top.

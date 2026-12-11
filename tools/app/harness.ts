@@ -59,7 +59,7 @@ export interface H {
     server: { text: string | null; asked: number; hold: Promise<void> | null; up: boolean };
   };
   voices(on: boolean): void; // the browser's voices change: a German one is there or not (voiceschanged)
-  // app.js's startOne: one exercise of one word, "try" (the debug button's one-off run) unless told; ui has no such
+  // One exercise of one word, "try" (the debug button's one-off run) unless told; ui has no such
   // command (app.run is a Run), so the tests open an exercise at a level through the run's internal startOne
   startOne: RunInternal["startOne"];
   // A store's value now; it throws when the store did not push it: a command changed it without the change signal.

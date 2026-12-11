@@ -1,11 +1,11 @@
 <script lang="ts">
-  // The typed answer (app.js's forms with `#answer`): levels 5 and 5a (`data-form="typed"`: the field, the note,
-  // "don't know" and "check"), and a sitting's typed form (`data-form="slot"`: the person asked, the field, the right
-  // form after a wrong answer, then "next"). The field is not drawn from the view (Decision 9): the exercise is keyed
-  // on `seq` and a sitting's person, so a new one gets an empty field; `submit`'s result writes it (what it keeps
-  // after a note, "" for a retry); once answered, or once a sitting shows the right form, it is written once with
-  // what app.js draws then (what was typed, or nothing after "don't know"). So a redraw keeps the text and the caret.
-  // A drill's right answer stays in place, green.
+  // The typed answer: levels 5 and 5a (`data-form="typed"`: the field, the note, "don't know" and "check"), and a
+  // sitting's typed form (`data-form="slot"`: the person asked, the field, the right form after a wrong answer, then
+  // "next"). The field is not drawn from the view (Decision 9): the exercise is keyed on `seq` and a sitting's person,
+  // so a new one gets an empty field; `submit`'s result writes it (what it keeps after a note, "" for a retry); once
+  // answered, or once a sitting shows the right form, it is written once with what it shows then (what was typed,
+  // or nothing after "don't know"). So a redraw keeps the text and the caret. A drill's right answer stays in place,
+  // green.
   import { untrack } from "svelte";
   import type { RunView } from "../../app/run.ts";
   import { keepTyped, showAnswered } from "../actions/fields.ts";
@@ -23,8 +23,8 @@
   const { app } = useUi();
   let field: HTMLInputElement | undefined = $state();
 
-  // An answer that leaves the question open (a note, a retry) keeps the field and the keyboard: app.js draws the
-  // screen anew with the text kept and the focus in the field, also when the note was already there.
+  // An answer that leaves the question open (a note, a retry) keeps the field and the keyboard: the
+  // text stays and the focus is in the field, also when the note was already there.
   function onsubmit(e: SubmitEvent): void {
     e.preventDefault();
     if (field) keepTyped(field, submit(field.value));
@@ -34,7 +34,7 @@
   // the sitting's field once answered: the right form shown, or a drill's answer
   const locked = (v: RunView): boolean => (v.ex?.screen === "ft" && v.ex.sit.shown) || drilled(v);
   const slotClass = (v: RunView): string => (drilled(v) && v.fb?.correct ? " ok" : locked(v) ? " bad" : "");
-  // What app.js draws in the field once the answer is in (null while it is asked): levels 5 and 5a what was typed
+  // What the field shows once the answer is in (null while it is asked): levels 5 and 5a what was typed
   // after the answer; a sitting what was typed while it is locked, otherwise nothing (a third mistake ends it).
   const drawnText = (v: RunView): string | null => {
     const ex = v.ex;

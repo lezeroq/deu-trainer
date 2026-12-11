@@ -1,5 +1,5 @@
-// The service worker (sw.js next to the page) and the app's own server as the app's Updates (src/app/ports.ts), as
-// app.js's registerSW, checkForUpdate and update-reload do it, and the version asked of the server (DESIGN 19).
+// The service worker (sw.js next to the page) and the app's own server as the app's Updates (src/app/ports.ts): the
+// registration, the check, the reload to a new version, and the version asked of the server (DESIGN 19).
 // `register` registers the worker once the app has started; `onReady` hears of a new version waiting: one found
 // waiting at registration while a controller exists, or one installed later while a controller exists.
 import type { Updates } from "../app/ports.ts";

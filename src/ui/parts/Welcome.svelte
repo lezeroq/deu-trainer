@@ -1,6 +1,5 @@
 <script lang="ts">
-  // The window of the first start (app.js's welcomeHTML, DESIGN 10.6): the default sets with their size, one
-  // button that switches them on, a close button.
+  // The window of the first start: the default sets with their size, one button that switches them on, a close button.
   import type { Title } from "../../domain/types.ts";
   import { toTop } from "../actions/nav.ts";
   import { useUi } from "../context.ts";
@@ -25,7 +24,7 @@
   }
 </script>
 
-<!-- app.js's markup: the window is a section with the role of a dialog -->
+<!-- the window is a section with the role of a dialog -->
 <!-- svelte-ignore a11y_no_noninteractive_element_to_interactive_role -->
 <section class="card welcome" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
   <button type="button" class="icon-btn welcome-x" data-act="welcome-close" aria-label={t("close")} onclick={close}>

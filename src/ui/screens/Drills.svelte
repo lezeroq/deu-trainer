@@ -1,6 +1,6 @@
 <script lang="ts">
-  // The Drills screen (app.js's viewDrills, DESIGN 12.5): back to home, then one large button per topic with its
-  // name, the words it covers and the items last answered wrong; a topic with too few items is disabled.
+  // The Drills screen: back to home, then one large button per topic with its name, the words it covers and the items
+  // last answered wrong; a topic with too few items is disabled.
   import { goTab } from "../actions/nav.ts";
   import { useUi } from "../context.ts";
   import { t } from "../i18n.svelte.ts";

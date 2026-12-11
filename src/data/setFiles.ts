@@ -1,6 +1,6 @@
 // The set files the app fetches: the index of the built-in sets and each built-in file from data/sets/ (written by
 // tools/build_app.py), checked as an added set is, and a set link the learner adds or resyncs. A failed link
-// comes back as a code; the Sets screen's text for it is app.js's.
+// comes back as a code, which the Sets screen shows as its text.
 import { checkSet, MAX_BYTES } from "../domain/sets.ts";
 import type { SetFile, Title } from "../domain/types.ts";
 import type { Fetch } from "./ports.ts";

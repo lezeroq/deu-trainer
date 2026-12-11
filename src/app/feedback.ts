@@ -1,5 +1,5 @@
-// What the badge over an exercise and the feedback sheet after an answer show (app.js's badge, feedbackHTML and
-// sittingFeedbackHTML), as data: ui draws the word, its table of forms and the sentence from it.
+// What the badge over an exercise and the feedback sheet after an answer show, as data: ui draws the word, its table of
+// forms and the sentence from it.
 import * as E from "../domain/engine.ts";
 import * as X from "../domain/exercises.ts";
 import * as F from "../domain/forms.ts";
@@ -37,7 +37,7 @@ export interface Sheet {
   notes: SheetNote[];
 }
 
-// app.js's badge: null without an exercise (the done screen).
+// The badge: null without an exercise (the done screen).
 export function badgeOf(c: Pick<Ctx, "catalog">, run: RunState): Badge | null {
   const ex = run.ex;
   if (!ex) return null;
@@ -54,7 +54,7 @@ export function badgeOf(c: Pick<Ctx, "catalog">, run: RunState): Badge | null {
   return { kind: "level", random, n, name: lv };
 }
 
-// app.js's feedbackHTML and sittingFeedbackHTML: null without an answer, and for a drill's right answer (`quiet`,
+// The sheet: null without an answer, and for a drill's right answer (`quiet`,
 // confirmed in place).
 export function sheetOf(c: Pick<Ctx, "S" | "catalog">, run: RunState): Sheet | null {
   const { ex, fb } = run;

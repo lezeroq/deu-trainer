@@ -72,13 +72,12 @@ export const CODES = [
 
 export type Code = (typeof CODES)[number];
 
-// A short message at the bottom of the screen (app.js's toast). One with a button (app.js's `action`) names what
-// it undoes in `undo` and stays longer (shell.ts): "I know this", "Learn again" and "Put off for an hour"
-// (marks.ts). `word` is the word with its article, `days` the rest the word got (ui counts it with tn("days", …)),
-// `sentence` a sentence card's text (ui quotes it). "ex.pickArticle": the letters
-// were checked before an article was picked. "peek.none": `word` is the token tapped. "level.badge" (?debug): the word
-// `id` was put at the level `label` (app.js's toast "<id> → <level.badge>"). "set.import.sets": `n` the
-// sets the backup brought; "sets.saveFail": `why` the browser's error text (errText).
+// A short message at the bottom of the screen. One with a button names what it undoes in `undo` and stays longer
+// (shell.ts): "I know this", "Learn again" and "Put off for an hour" (marks.ts). `word` is the word with its article,
+// `days` the rest the word got (ui counts it with tn("days", …)), `sentence` a sentence card's text (ui quotes it).
+// "ex.pickArticle": the letters were checked before an article was picked. "peek.none": `word` is the token tapped.
+// "level.badge" (?debug): the word `id` was put at the level `label`. "set.import.sets": `n` the sets the backup
+// brought; "sets.saveFail": `why` the browser's error text (errText).
 export type Toast =
   | {
       code: Extract<
@@ -105,7 +104,7 @@ export type Toast =
   | { code: Extract<Code, "peek.none">; word: string; undo?: undefined }
   | { code: Extract<Code, "level.badge">; id: string; label: string; undo?: undefined };
 
-// The note under an exercise (app.js's `ex.note`): what the learner is asked to fix before the answer counts.
+// The note under an exercise: what the learner is asked to fix before the answer counts.
 export type NoteCode = Extract<
   Code,
   | "ex.pickArticle"
@@ -143,12 +142,11 @@ export type SheetNote =
       >;
     };
 
-// The message of the Sets screen after an add, an update or a delete (app.js's setsMessage). "sets.bad": the file's
-// problems (`problems`, shown with the "setErr.<code>" strings) or, for a file that cannot be read, the browser's
-// error text (`errors`, errText); "sets.otherId": the file holds set `id`, the set updated is `want`;
-// "sets.saveFail" and "sets.fetchFail": `why` the browser's error text or "HTTP <status>" (Decision 6); a set is
-// named by its id and title; "sets.added" counts its words and groups; "sets.updated" carries what changed, which ui
-// writes with changesText.
+// The message of the Sets screen after an add, an update or a delete. "sets.bad": the file's problems (`problems`,
+// shown with the "setErr.<code>" strings) or, for a file that cannot be read, the browser's error text (`errors`,
+// errText); "sets.otherId": the file holds set `id`, the set updated is `want`; "sets.saveFail" and "sets.fetchFail":
+// `why` the browser's error text or "HTTP <status>" (Decision 6); a set is named by its id and title; "sets.added"
+// counts its words and groups; "sets.updated" carries what changed, which ui writes with changesText.
 export type SetsMessage =
   | { ok: false; code: Extract<Code, "sets.bad">; problems: Problem[]; errors: string[] }
   | { ok: false; code: Extract<Code, "sets.otherId">; id: string; want: string }
@@ -166,8 +164,8 @@ export type SetsMessage =
 export type SetsConfirm =
   { kind: "replace"; set: SetFile; file: unknown; source: SetSource } | { kind: "delete"; id: string };
 
-// The browser's error text of a failure (Decision 6, app.js's errText): its message, else the value itself, else "?".
+// The browser's error text of a failure (Decision 6): its message, else the value itself, else "?".
 export const errText = (e: unknown): string =>
-  // whatever was thrown prints as String prints it, an object without a message as [object Object], as on main
+  // whatever was thrown prints as String prints it, an object without a message as [object Object]
   // eslint-disable-next-line @typescript-eslint/no-base-to-string
   String((e as { message?: unknown } | null | undefined)?.message || e || "?");

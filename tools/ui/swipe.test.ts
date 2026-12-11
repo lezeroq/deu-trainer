@@ -1,6 +1,5 @@
-// The swipe's geometry (src/ui/actions/swipe.ts, Decision 11 of the phase-5 plan): app.js's pointermove, swipeEnd
-// and swipeTo as pure functions (DESIGN 7, IMPLEMENTATION "Swiping a word in the word list"). Each test is named
-// after the place in app.js.
+// The swipe's geometry (src/ui/actions/swipe.ts, Decision 11 of the phase-5 plan): the move, the end
+// and the slide of a swipe as pure functions (DESIGN 7, IMPLEMENTATION "Swiping a word in the word list").
 // Usage: node --import ./tools/ts-register.mjs --test tools/ui/swipe.test.ts   (or `make test`)
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -15,7 +14,7 @@ import {
   swipeStart,
 } from "../../src/ui/actions/swipe.ts";
 
-test("the swipe's numbers (app.js)", () => {
+test("the swipe's numbers", () => {
   assert.deepEqual([SWIPE_BTN, SWIPE_START, SWIPE_ANIM, SWIPE_QUIET], [96, 10, 200, 700]);
 });
 

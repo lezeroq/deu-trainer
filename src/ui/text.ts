@@ -1,5 +1,5 @@
-// Text made from the app's codes and values (Decision 6 of the phase-5 plan): each helper writes the string app.js
-// writes at the same call site, through src/i18n/ (no Svelte, so the Node tests import it). Markup calls them with
+// Text made from the app's codes and values (Decision 6 of the phase-5 plan): each helper writes one string,
+// through src/i18n/ (no Svelte, so the Node tests import it). Markup calls them with
 // view values, so they run again at every change, after the shell has set the language (i18n.svelte.ts).
 import type { Counts } from "../app/catalog.ts";
 import type { NoteCode, SetsMessage, SheetHead, SheetNote, Toast } from "../app/codes.ts";
@@ -14,13 +14,13 @@ import type { Slot, Title, Word } from "../domain/types.ts";
 import { drillKey, fmtDay, fmtDuration, getLang, hasKey, t, tn } from "../i18n/i18n.ts";
 import type { Key, Vars } from "../i18n/i18n.ts";
 
-// A set's or a group's title in the interface language (app.js's titleOf; setTitle passes the id as `fallback`).
+// A set's or a group's title in the interface language.
 export const titleOf = (title: Title, fallback: string): string => SE.titleText(title, getLang(), fallback);
 
 // A sentence card's text in a toast, in the language's quotes ("«Ich habe es eilig.»: выучено…"); a word as it is.
 const quoted = (word: string, sentence: boolean | undefined): string => (sentence ? t("quoted", { text: word }) : word);
 
-// The toast's message (app.js's toast(msg) at each call site): "I know this" counts the word's rest in days; the
+// The toast's message: "I know this" counts the word's rest in days; the
 // ?debug level buttons write "<id> → Уровень <label>".
 export function toastText(m: Toast): string {
   switch (m.code) {
@@ -41,7 +41,7 @@ export function toastText(m: Toast): string {
   }
 }
 
-// A set's learned words on home: learned and mastered of all (app.js's learnedOf).
+// A set's learned words on home: learned and mastered of all.
 export const learnedOf = (c: Counts): string => t("home.setLearned", { n: c.learned + c.mastered, total: c.total });
 
 // A drill topic's name ("drill.<topic id>"); as t, the key itself when there is none.
@@ -50,15 +50,15 @@ export function drillName(id: string): string {
   return hasKey(key) ? t(key) : key;
 }
 
-// A topic's line on the Drills screen (app.js's viewDrills): the words it covers, and the items last answered wrong.
+// A topic's line on the Drills screen: the words it covers, and the items last answered wrong.
 export const drillTopicText = (s: { words: number; missed: number }): string =>
   [tn("words", s.words)].concat(s.missed ? [t("drills.missed", { n: s.missed })] : []).join(" · ");
 
-// The note under an exercise (app.js's ex.note, written with t where it was set).
+// The note under an exercise.
 export const noteText = (n: NoteCode): string => t(n);
 
-// The badge over an exercise (app.js's badge): a drill's topic, the article exercise, RANDOM with the level, or the
-// level with the name of its exercise.
+// The badge over an exercise: a drill's topic, the article exercise, RANDOM with the level, or the level with the name
+// of its exercise.
 export function badgeText(b: Badge): string {
   if (b.kind === "drill") return drillName(b.topic);
   if (b.kind === "art") return t("level.art");
@@ -86,7 +86,7 @@ export function textAround(key: Key, name: string, vars: Vars = {}): [string, st
   return [pre, post];
 }
 
-// A person of a sitting, on its chip and before the gap of the slot prompt (app.js's F.SLOT_LABEL): "er/sie/es".
+// A person of a sitting, on its chip and before the gap of the slot prompt: "er/sie/es".
 export const slotLabel = (s: Slot): string => F.SLOT_LABEL[s];
 
 // The infinitive of a verb: a past card's is its present card's (DESIGN 16.1), any other word's its own.
@@ -124,15 +124,15 @@ export function formsBulb(
   return { pressed: tr, used: false, label: t(tr && !inf ? "hint.verb" : "hint.label") };
 }
 
-// The quiet marker after a verb's infinitive where no table of forms says it (app.js's wordHead with `reg`): a
-// regular verb "(прав.)", a vowel-change verb its pattern, any other word nothing.
+// The quiet marker after a verb's infinitive where no table of forms says it: a regular verb "(прав.)", a vowel-change
+// verb its pattern, any other word nothing.
 export function verbTag(w: Word): string {
   if (F.isFormsWord(w) && !w.irr.length) return t("forms.reg");
   return w.vc ? t("forms.vowel", { pattern: w.vc.pattern }) : "";
 }
 
-// A word's state on its card (app.js's statusText): new; resting until its day, mastered or learned; at a level,
-// "learned" first when it was learned and is back at its review stage.
+// A word's state on its card: new; resting until its day, mastered or learned; at a level, "learned" first when it was
+// learned and is back at its review stage.
 export function statusText(s: Status): string {
   if (s.kind === "new") return t("status.new");
   if (s.kind === "resting")
@@ -141,7 +141,7 @@ export function statusText(s: Status): string {
   return s.learned ? `${t("status.learned")} · ${level}` : level;
 }
 
-// Today's accuracy on the statistics (app.js's viewStats): the right answers in percent, "–" without an exercise.
+// Today's accuracy on the statistics: the right answers in percent, "–" without an exercise.
 export const accuracyText = (acc: number | null): string => (acc === null ? "–" : `${acc}%`);
 
 // The note under the calendar (viewStats): the picked day's numbers, "no practice" for a day without any, or the
@@ -158,13 +158,13 @@ export function calendarNoteText(sel: StatsView["selected"]): string {
 // The label under a level's bar on the statistics (viewStats): the level, the last bar "5/5a".
 export const levelBarText = (i: number): string => (i === 5 ? "5/5a" : String(i));
 
-// A part of speech by its name ("pos.<pos>"), else as the set file writes it (app.js's posText).
+// A part of speech by its name ("pos.<pos>"), else as the set file writes it.
 export function posText(pos: string): string {
   const key = `pos.${pos}`;
   return hasKey(key) ? t(key) : pos;
 }
 
-// Where a set comes from (app.js's sourceText): built in, a link's host, a file's name.
+// Where a set comes from: built in, a link's host, a file's name.
 export function sourceText(s: Source): string {
   if (s.kind === "builtin") return t("sets.builtin");
   return s.kind === "link" ? t("sets.fromLink", { host: s.host }) : t("sets.fromFile", { name: s.name });
@@ -178,10 +178,10 @@ export function setLineText(line: SetBlock["line"]): string {
   return `${tn("words", line.count)} · ${t("sets.waiting")}`;
 }
 
-// A problem of a set file ("setErr.<code>" with the problem's details, app.js's problemText).
+// A problem of a set file ("setErr.<code>" with the problem's details).
 export const problemText = (p: Problem): string => t(`setErr.${p.code}` as Key, p);
 
-// What an update changed ("+100 слов, 1 новая группа"); null when nothing did (app.js's changesText).
+// What an update changed ("+100 слов, 1 новая группа"); null when nothing did.
 export function changesText(d: SetDiff): string | null {
   if (d.same) return null;
   const parts: string[] = [];
@@ -194,8 +194,8 @@ export function changesText(d: SetDiff): string | null {
   return parts.join(", ");
 }
 
-// The message on Sets after an add, an update or a delete (app.js's setsMessage at each call site): its text and,
-// for a file that did not load, its problems or the browser's error.
+// The message on Sets after an add, an update or a delete: its text and, for a file that did not load, its problems or
+// the browser's error.
 export function setsMessageText(m: SetsMessage): { text: string; list: string[] } {
   const only = (text: string): { text: string; list: string[] } => ({ text, list: [] });
   switch (m.code) {

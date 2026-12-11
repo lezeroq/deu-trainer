@@ -1,6 +1,6 @@
-// The start of the app (src/app/app.ts, createApp's boot): the sets from the index and IndexedDB, the first start,
-// the built-in sets loading now and 300 ms later, a failed start, the voice. Each test names the app.js function it
-// mirrors in brackets; the expected values come from those functions and DESIGN 10.
+// The start of the app (src/app/app.ts, createApp's boot): the sets from the index and IndexedDB, the first start, the
+// built-in sets loading now and 300 ms later, a failed start, the voice. The brackets after a test's name tag what it
+// covers; the expected values come from DESIGN 10.
 // Usage: node --import ./tools/ts-register.mjs --test tools/app/boot.test.ts   (or `make test`)
 import assert from "node:assert/strict";
 import test from "node:test";

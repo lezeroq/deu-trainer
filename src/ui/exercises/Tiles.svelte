@@ -1,8 +1,7 @@
 <script lang="ts">
-  // Levels 3 and 4 (app.js's viewExercise, "3" and "4", and charBoxes): the word's slots, the article where it is
-  // asked, and the letter tiles (level 4 with wrong ones); a tile goes into the first empty slot, a filled slot
-  // tapped gives its tile back. The tiles placed are the run's, changed in place (Decision 4): every read goes
-  // through the view.
+  // Levels 3 and 4: the word's slots, the article where it is asked, and the letter tiles (level 4 with wrong ones); a
+  // tile goes into the first empty slot, a filled slot tapped gives its tile back. The tiles placed are the run's,
+  // changed in place (Decision 4): every read goes through the view.
   import type { Tiles } from "../../app/exercise.ts";
   import type { RunView } from "../../app/run.ts";
   import { dropFocus } from "../actions/focus.ts";
@@ -27,7 +26,7 @@
     (tl.used[i] === null ? "" : " filled") + (view.marks ? (view.marks[i] ? " ok" : " bad") : "");
   // the number of slot `i` among the word's slots (an empty slot's name)
   const slotNumber = (tl: Tiles, i: number): number => tl.slots.slice(0, i).filter((s) => s === null).length + 1;
-  // A tile or a filled slot tapped: app.js draws the screen anew, which leaves the focus on nothing (the button
+  // A tile or a filled slot tapped: the screen is drawn anew, which lets go of the focus (the button
   // turns off too). A tile with every slot full does nothing there (no new view) and keeps it.
   function place(id: number): void {
     const before = view;

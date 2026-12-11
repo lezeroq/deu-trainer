@@ -1,6 +1,5 @@
-// Time tracking (app.js's interacted and the hidden part of its visibilitychange): the active time of the day on
-// the ?debug-shiftable clock. ui calls `interacted` on pointerdown, keydown and input; the shell calls `hidden` when
-// the page is hidden.
+// Time tracking: the active time of the day on the ?debug-shiftable clock. ui calls `interacted` on pointerdown,
+// keydown and input; the shell calls `hidden` when the page is hidden.
 import * as ST from "../domain/stats.ts";
 import type { Ctx } from "./context.ts";
 

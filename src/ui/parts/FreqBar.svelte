@@ -1,6 +1,6 @@
 <script lang="ts">
-  // A word's frequency as a bar (app.js's freqBar): the built-in sets have a frequency, an added set may not, and
-  // then there is no bar. `wide` on the word's card.
+  // A word's frequency as a bar: the built-in sets have a frequency, an added set may not, and then there is no bar.
+  // `wide` on the word's card.
   import { t } from "../i18n.svelte.ts";
 
   interface Props {

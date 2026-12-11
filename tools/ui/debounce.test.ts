@@ -1,4 +1,4 @@
-// The search's debounce (src/ui/actions/debounce.ts, Decision 12 of the phase-5 plan): app.js's searchTimer, with
+// The search's debounce (src/ui/actions/debounce.ts, Decision 12 of the phase-5 plan): the search's timer, with
 // a flush that Words calls before any other command, so a search still waiting is sent first.
 // Usage: node --import ./tools/ts-register.mjs --test tools/ui/debounce.test.ts   (or `make test`)
 import assert from "node:assert/strict";

@@ -1,6 +1,6 @@
 <script lang="ts">
-  // The badge over an exercise (app.js's badge): a drill's topic and RANDOM stand out; the level and its name, or
-  // the article exercise, are quiet.
+  // The badge over an exercise: a drill's topic and RANDOM stand out; the level and its name, or the article exercise,
+  // are quiet.
   import type { Badge } from "../../app/feedback.ts";
   import { badgeText } from "../text.ts";
 

@@ -1,8 +1,7 @@
-// The catalog of sets and words: what app.js keeps in SETS, WORDS, BY_ID, IDX, EXAMPLES, EXAMPLES_RU, ORDER,
-// ENABLED, LOOKUP and SAME_GLOSS, and the functions over them, each with the body of app.js's function of the same
-// name. The fields change in place on the catalog object (`da1.setTranslations` replaces `translations`), so every
-// function reads them from it. The list of sets is the catalog's own: it changes only through setList, putAdded and
-// remove, which rebuild the words.
+// The catalog of sets and words: the loaded sets, their words in learning order, the lookups by id, the sentences and
+// their translations, the enabled words and the tapped-word lookup, and the functions over them. The fields change in
+// place on the catalog object (`da1.setTranslations` replaces `translations`), so every function reads them from it.
+// The list of sets is the catalog's own: it changes only through setList, putAdded and remove, which rebuild the words.
 import type { SetFiles } from "../data/setFiles.ts";
 import type { Stored } from "../data/store.ts";
 import * as E from "../domain/engine.ts";
@@ -103,7 +102,7 @@ export interface Catalog {
   switchGroup(key: string, on: boolean): void;
 }
 
-// The title of an added set's file as app.js's boot reads it (`rec.file?.title`): a text or texts by language as it
+// The title of an added set's file (`rec.file?.title`): a text or texts by language as it
 // is, anything else undefined (shown as the set's id either way).
 export function fileTitle(file: unknown): Title | undefined {
   const title = (file as { title?: unknown } | null | undefined)?.title;
@@ -125,7 +124,7 @@ export function createCatalog(c: {
   const idx = new Map<string, number>();
   const sameGloss = new Map<string, Word[]>(); // gloss -> words
 
-  // The words app.js looks up without a check: an id from the engine, the order or a drill item.
+  // A word looked up where it must be there: an id from the engine, the order or a drill item.
   function mustWord(id: string): Word {
     const w = byId.get(id);
     if (!w) throw new Error(`unknown word ${id}`);
@@ -149,7 +148,7 @@ export function createCatalog(c: {
   const groupOf = (w: Word): SetGroup | undefined => setById(w.set)?.set?.groups.find((g) => g.id === w.group);
   // The path of a word in the engine: the domain's rule (forms.trackOfWord); a word that is not loaded is "word".
   const trackOf = (id: string): Track => F.trackOfWord(byId.get(id));
-  // app.js's ruOf: the translation of a word's sentence, or null.
+  // The translation of a word's sentence, or null.
   const translation = (id: string, i: number): string | null => (i >= 0 && cat.translations[id]?.[i]) || null;
   // a word's sentence `i` as a view carries it; null for -1 or a sentence it does not have
   const sentence = (id: string, i: number): Sentence | null => {
@@ -173,7 +172,7 @@ export function createCatalog(c: {
       const card = X.isSentence(x);
       const past = F.isPast(x) && !!x.pret;
       const plain = card || past;
-      // app.js's keys in app.js's order (da1.byId shows the word as JSON), then a past card's
+      // the keys in a fixed order (da1.byId shows the word as JSON), then a past card's
       const w: Word = {
         id: uid,
         wid: x.id,

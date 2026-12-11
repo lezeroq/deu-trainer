@@ -1,6 +1,5 @@
-// The Sets screen (DESIGN 10.6): app.js's viewSets, setBlock and presetBlocks as a view, and its commands: the set
-// and group switches, adding a set from a file or a link (the preset links too), resync, delete and the questions
-// (receiveSet, storeSet, fetchSet, readSetFile, deleteSet and the set-*, preset-add and sets-cancel actions). Every
+// The Sets screen (DESIGN 10.6) as a view, and its commands: the set and group switches, adding a set from a file or
+// a link (the preset links too), resync, delete and the questions. Every
 // message is a code with its values (codes.ts); the browser's error text stays as it is (Decision 6). The stamps of
 // a stored set use real time (Decision 5). Nothing changes unless a file passes the check and is stored.
 import * as SE from "../domain/sets.ts";
@@ -14,8 +13,8 @@ import * as M from "./marks.ts";
 import type { Readable } from "./observable.ts";
 import type { PickedFile } from "./ports.ts";
 
-// Where a set comes from (app.js's sourceText): built in, a link (its host, or its last two parts on the app's own
-// site, linkLabel), or a file (its name, "?" without one).
+// Where a set comes from: built in, a link (its host, or its last two parts on the app's own site, linkLabel), or a
+// file (its name, "?" without one).
 export type Source = { kind: "builtin" } | { kind: "link"; host: string } | { kind: "file"; name: string };
 
 // A set on the screen (setBlock). `on` its switch, `disabled` the switch is off-limits (a file with problems);
@@ -82,7 +81,7 @@ const TOO_BIG: SetsMessage = {
   problems: [{ code: "tooBig", mb: SE.MAX_BYTES / 1024 / 1024 }],
   errors: [],
 };
-// The source of an added set's record as stored (app.js reads it with `?.`).
+// The source of an added set's record as stored, if it has one.
 const sourceOfRecord = (e: AddedEntry): SetSource | undefined => e.rec?.source;
 
 export function createSets(c: Ctx): SetsScreen {
@@ -166,7 +165,7 @@ export function createSets(c: Ctx): SetsScreen {
     };
   });
 
-  // app.js's setsMessage: the message, and any question closed.
+  // The screen's message, and any question closed.
   function message(m: SetsMessage): void {
     ui.msg = m;
     ui.confirm = null;
@@ -304,7 +303,7 @@ export function createSets(c: Ctx): SetsScreen {
       if (ui.msg?.ok) ui.link = "";
       hub.changed();
     },
-    // The file input's change (no button to check: the file arrives after the picker closes, as in app.js).
+    // The file input's change (no button to check: the file arrives after the picker closes).
     async readFile(file, expect) {
       ui.msg = null;
       try {

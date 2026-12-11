@@ -1,6 +1,6 @@
 <script lang="ts">
-  // der / die / das where an exercise asks the article too (app.js's articlePicker, levels 3, 4 and 5a): the one
-  // picked is on; once answered the right one turns green and a wrong pick red.
+  // der / die / das where an exercise asks the article too: the one picked is on; once answered the right one turns
+  // green and a wrong pick red.
   import type { RunView } from "../../app/run.ts";
   import * as X from "../../domain/exercises.ts";
   import type { Article } from "../../domain/types.ts";
@@ -22,7 +22,7 @@
     else if (v.fb && ex.article === a) cls += " bad";
     return cls;
   };
-  // A pick draws the screen anew in app.js: with a typed answer the field gets the focus back with its text (also
+  // A pick draws the screen anew: with a typed answer the field gets the focus back with its text (also
   // when the same article is picked again), with the letters (levels 3 and 4) the focus is left on nothing.
   function pick(a: Article): void {
     const open = !view.fb;

@@ -627,7 +627,7 @@ await shot("level2-vowels");
 await noOverflow("level 2 long word");
 const vs = ex.vowels;
 // fill every blank, the first one wrong: nothing is judged while filling. Real taps (a tapped button gets the
-// focus): the keys and blanks keep none, as app.js drew the screen anew, so the keyboard goes on from them
+// focus): the keys and blanks keep none, as the screen is drawn anew, so the keyboard goes on from them
 const tap = async (sel) => {
   await page.click(sel);
   await sleep(60);
@@ -644,7 +644,7 @@ check(
   "every blank filled, in order",
 );
 await shot("level2-filled");
-// a letter key tapped with no blank left does nothing, and app.js drew nothing: the key keeps the focus
+// a letter key tapped with no blank left does nothing and draws nothing: the key keeps the focus
 await tap(`[data-act="vowel"][data-c="${vs.options[0]}"]`);
 check(
   (await page.evaluate((c) => document.activeElement?.matches(`[data-act="vowel"][data-c="${c}"]`), vs.options[0])) &&
@@ -734,7 +734,7 @@ check(ex.tiles.slots[3] === " ", "the space is fixed");
 await shot("level4-letters");
 await noOverflow("level 4 phrase");
 await place([..."AufWiederhröen"], ex);
-// a free tile tapped with every slot full does nothing, and app.js drew nothing: the tile keeps the focus
+// a free tile tapped with every slot full does nothing and draws nothing: the tile keeps the focus
 const freeTile = (exo, ch) => {
   const used = new Set(exo.tiles.used.filter((x) => x !== null));
   return exo.tiles.tiles.find((t) => !used.has(t.id) && (ch === undefined || t.ch === ch));
@@ -1342,7 +1342,7 @@ check(
   sehensKnown.iv >= 2 && sehensKnown.iv <= 4 && sehensKnown.st === 8.2956,
   "I know this on the word card does the same",
 );
-// the tapped button keeps no focus (app.js drew the card anew): Enter does not mark the word again with a new
+// the tapped button keeps no focus (the card is drawn anew): Enter does not mark the word again with a new
 // rest, which would also leave the toast's undo with the first mark
 await page.keyboard.press("Enter");
 await sleep(100);
@@ -1481,8 +1481,8 @@ await click('[data-act="close-word"]');
     "swipe: undo makes the word new again, back in the list",
   );
   check((await scrollY()) === y0, "swipe: undo keeps the scroll position");
-  // the toast's undo clicked as a full swipe's row slides out (200 ms, with motion): app.js's timer acts after the
-  // click, so the undo takes back the word of the toast clicked (the swipe before), and then the swipe acts. Which
+  // the toast's undo clicked as a full swipe's row slides out (200 ms, with motion): the swipe's action waits for
+  // the click, so the undo takes back the word of the toast clicked (the swipe before), and then the swipe acts. Which
   // toast showed at the click is read as the click starts (a slow machine may let the swipe act first, even between
   // the mouse's press and its click).
   {
@@ -1576,7 +1576,7 @@ await click('[data-act="close-word"]');
   await page.evaluate(() => window.scrollBy(0, 120));
   await until(async () => (await offset(other)) === "");
   check((await offset(other)) === "", "swipe: a scroll of the list closes the open row");
-  // a search typed (no tap) draws the list anew, as app.js's renderWordList: an open row is closed, also when the
+  // a search typed (no tap) draws the list anew: an open row is closed, also when the
   // search takes it out of the list and back. At the top of the list, so the search moves no scroll (a scroll
   // closes an open row anyway)
   {
@@ -1740,7 +1740,7 @@ await click('[data-act="close-word"]');
     check(JSON.stringify(await progressOf(learned)) === learnedBefore, `swipe: … ${how}: its undo puts it back`);
     await page.waitForSelector(row(learned));
   }
-  // the new page's own path (app.js has no such send, its timer acts after 200 ms whatever happens): the press of a tap
+  // the press of a tap
   // elsewhere sends the waiting action at once, before the finger lifts or any click comes. Read in the page as the
   // press starts (window, capturing) and once the page's listeners have had it (window, bubbling); again when the
   // swipe's timer came first (a slow machine).
@@ -1812,11 +1812,10 @@ await click('[data-act="close-word"]');
     localStorage.setItem("da1:v2:learn", JSON.stringify(learn));
   }, madeNew);
 
-  // A full swipe deep in the list (all words, scrolled well down): app.js drew the list anew, and the rows above
-  // the viewport, never drawn since, took the placeholder height of `content-visibility` instead of the height
-  // Chrome had remembered, so what was in view moved down; the new page keeps the rows (the owner accepted it), and
-  // the run checks that: the row in the middle of the view before the swipe's action is the one after it, where it
-  // was.
+  // A full swipe deep in the list (all words, scrolled well down): the list keeps its rows, so what is in view does not
+  // move (drawing the list anew would give the rows above the viewport the placeholder height of `content-visibility`
+  // and move it down). The run checks that: the row in the middle of the view before the swipe's action is the one
+  // after it, where it was.
   {
     await setFilter("all");
     await setSearch("");
@@ -2044,7 +2043,7 @@ check((await page.$$(".cal .sq:not(.none)")).length > 170, "calendar shows 26 we
 check((await page.$$(".cal .sq.today")).length === 1, "today is outlined");
 await shot("stats");
 await noOverflow("statistics");
-// The calendar shows its end where app.js drew the screen: a toast that goes draws nothing, so the learner's
+// The calendar shows its end whenever the screen is drawn: a toast that goes draws nothing, so the learner's
 // scroll stays; back in the foreground the screen is drawn and the calendar shows its end again.
 {
   const calLeft = () => page.$eval("#cal-scroll", (el) => el.scrollLeft);
@@ -2066,7 +2065,7 @@ await noOverflow("statistics");
     );
   check(atEnd, "back in the foreground the calendar shows its end again");
 }
-// The time on Home and on the statistics is read when the screen is drawn (app.js's viewHome, viewStats): time spent
+// The time on Home and on the statistics is read when the screen is drawn (drawn.svelte.ts): time spent
 // since (a tap on a heading, which draws nothing) shows only at the next draw, not when a toast goes. A page whose
 // clock moves: a word marked known raises a toast for 6 s, the screen is drawn from its tab with the day's time at 0,
 // then the time is put just short of a minute, so the tap's half second goes over it. Again with the next word, at
@@ -2118,7 +2117,7 @@ await (await page.$("#cal-sel")).evaluate((e) => e.scrollIntoView({ block: "cent
 await shot("stats-day");
 await (await page.$(".bars")).evaluate((e) => e.scrollIntoView({ block: "center" }));
 await shot("stats-levels");
-// a picked day keeps the calendar's scroll (app.js's cal): the squares stay under the finger; then the day picked
+// a picked day keeps the calendar's scroll: the squares stay under the finger; then the day picked
 // above again, so the later shots show it as before
 {
   const calLeft = () => page.$eval("#cal-scroll", (el) => el.scrollLeft);
@@ -2131,7 +2130,7 @@ await shot("stats-levels");
   await pick(-10);
   await sleep(100);
   check((await calLeft()) === left, "… also at the next pick");
-  // a day tapped lets go of the focus (app.js drew the screen anew): Enter does not tap it again
+  // a day tapped lets go of the focus (the screen is drawn anew): Enter does not tap it again
   await tap('.cal [data-act="cal"].sel');
   const picked = await text("#cal-sel");
   check(await noFocus(), "a tapped day of the calendar keeps no focus");
@@ -2173,7 +2172,7 @@ await click('[data-act="set-retention"][data-v="0.9"]');
 check((await page.evaluate(() => window.da1.state.settings.retention)) === 0.9, "target 90 % stored");
 check((await targetOn()) === "false false true", "… and shown");
 await shot("settings-target", true);
-// a tapped segment lets go of the focus (app.js drew the screen anew)
+// a tapped segment lets go of the focus (the screen is drawn anew)
 await tap('[data-act="set-retention"][data-v="0.95"]');
 check(
   (await noFocus()) && (await page.evaluate(() => window.da1.state.settings.retention)) === 0.95,
@@ -2285,7 +2284,7 @@ check(
   await page.$eval("#set-link", (el, v) => el.selectionStart === 4 && el.value === v, typedLink),
   "typing in the middle of the link keeps the caret",
 );
-// a change of the app that app.js drew nothing for (a toast going): the field keeps what was typed and its caret
+// a change of the app that draws nothing on this screen (a toast going): the field keeps what was typed and its caret
 const linkShown = await whileToast(async () => {
   await click('[data-act="go"][data-tab="sets"]');
   await page.focus("#set-link");
@@ -2369,8 +2368,8 @@ check(
 );
 
 // delete a set, keeping its progress. A real tap on its Delete, scrolled into view below the message of the replace:
-// app.js drew the screen anew at the same scroll, so what was below the message moved up by its height; the tapped
-// command lets go of the focus (app.js drew the screen anew), so Enter does not press it again (which would close
+// the screen is drawn anew at the same scroll, so what was below the message moves up by its height; the tapped
+// command lets go of the focus, so Enter does not press it again (which would close
 // the question)
 await page.evaluate(() => window.da1.setLevel("e2e-cross:haus", 1));
 {
@@ -3604,8 +3603,8 @@ check(
   (await text(".tabbar")).includes(STR.en["tab.learn"]) && (await page.evaluate(() => window.e2eSamePage === true)),
   "the language changes at once",
 );
-// the foreign file's toast goes first: on the new page a toast still showing follows the language, in app.js it keeps
-// its first one (docs/design/IMPLEMENTATION.md, "The screens")
+// the foreign file's toast goes first: a toast still showing follows the language (docs/design/IMPLEMENTATION.md,
+// "The screens")
 await toastGone();
 await shot("settings-en", true);
 check((await text(".tabbar")).includes("Learn"), "English interface");

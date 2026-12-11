@@ -1,9 +1,9 @@
 <script lang="ts">
-  // The form in a sentence, a verb's level 5 (app.js's viewExercise, "fs"): the sentence with a field in each gap
-  // (two for a separable verb) and the verb's two-stage bulb; a verb without such a sentence gets the person asked
-  // and one field. Once answered the gaps show the form. The gaps keep what was typed in local state (Decision 9):
-  // `submitGaps` gets them with the gap that has the focus and says where the focus goes and whether they stay
-  // (not after a retry); no redraw writes them, so a note, the bulb or a set loaded keep the text and the caret.
+  // The form in a sentence, a verb's level 5: the sentence with a field in each gap (two for a separable verb) and the
+  // verb's two-stage bulb; a verb without such a sentence gets the person asked and one field. Once answered the gaps
+  // show the form. The gaps keep what was typed in local state (Decision 9): `submitGaps` gets them with the gap that
+  // has the focus and says where the focus goes and whether they stay (not after a retry); no redraw writes them, so a
+  // note, the bulb or a set loaded keep the text and the caret.
   import type { At } from "../../app/peek.ts";
   import type { RunView } from "../../app/run.ts";
   import { submitGaps } from "../actions/fields.ts";
@@ -46,7 +46,7 @@
       (typed) => (values = typed),
     );
   }
-  // "don't know": app.js draws the screen with the answer, which leaves the focus on nothing
+  // "don't know": the screen is drawn with the answer, which lets go of the focus
   function dontKnow(): void {
     app.run.dontKnow();
     dropFocus();

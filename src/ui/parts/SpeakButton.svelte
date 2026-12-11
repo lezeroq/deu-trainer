@@ -1,6 +1,5 @@
 <script lang="ts">
-  // A speak button (app.js's speakBtn): the German voice says `text`. The parent draws it only when there is a voice
-  // (ShellView.voice).
+  // A speak button: the German voice says `text`. The parent draws it only when there is a voice (ShellView.voice).
   import { useUi } from "../context.ts";
   import { t } from "../i18n.svelte.ts";
   import Icon from "./Icon.svelte";

@@ -1,6 +1,6 @@
-// The shell (src/app/shell.ts): tabs and routing, the toast, the first-start window, and the due words woken when
-// home or the statistics show (Decision 9). Each test names the app.js function it mirrors in brackets; the expected
-// values come from those functions and DESIGN.
+// The shell (src/app/shell.ts): tabs and routing, the toast, the first-start window, and the due words woken when home
+// or the statistics show (Decision 9). The brackets after a test's name tag what it covers; the expected values come
+// from DESIGN.
 // Usage: node --import ./tools/ts-register.mjs --test tools/app/shell.test.ts   (or `make test`)
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -168,7 +168,7 @@ test("welcome: without the window, or during a run, its buttons do nothing (Deci
   const chosen = await harness();
   await same(chosen, () => chosen.app.shell.welcomeOn());
   await same(chosen, () => chosen.app.shell.welcomeClose());
-  // open, under a run (the debug button's try on a word of a set still off): app.js draws no window
+  // open, under a run (the debug button's try on a word of a set still off): no window is drawn
   const h = await harness({ storage: {} });
   h.timers.advance(300);
   await settle();
@@ -190,7 +190,7 @@ test("speak: a word heading's or an example sentence's button speaks its text, n
   h.app.shell.speak("die Wohnung");
   h.app.shell.speak("Ich suche eine Wohnung.");
   assert.deepEqual(h.spoken, ["die Wohnung", "Ich suche eine Wohnung."]);
-  assert.equal(seen.length, 1); // app.js's speak draws nothing
+  assert.equal(seen.length, 1); // speaking draws nothing
   assert.equal(JSON.stringify([h.S, h.writes]), before);
   stop();
   const mute = await harness({ voice: false });

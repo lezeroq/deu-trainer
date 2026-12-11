@@ -1,9 +1,9 @@
 <script lang="ts">
-  // The feedback sheet after an answer (app.js's feedbackHTML and sittingFeedbackHTML) from the view's Sheet: right
-  // or wrong, what was given against the right answer, the word (a sentence card answered right with typos: its words
-  // with a typo marked and what was typed under it), its table of forms, its sentence, the notes, and "next", which
-  // stays at the bottom of a tall sheet; after a wrong answer in learn that makes three wrong of the card's last seven,
-  // "Put off for an hour" beside it (DESIGN 17). A past card: its head line, its gloss and its infinitive (DESIGN 16.4).
+  // The feedback sheet after an answer from the view's Sheet: right or wrong, what was given against the right answer,
+  // the word (a sentence card answered right with typos: its words with a typo marked and what was typed under it), its
+  // table of forms, its sentence, the notes, and "next", which stays at the bottom of a tall sheet; after a wrong
+  // answer in learn that makes three wrong of the card's last seven, "Put off for an hour" beside it (DESIGN 17). A
+  // past card: its head line, its gloss and its infinitive (DESIGN 16.4).
   import type { At } from "../../app/peek.ts";
   import type { RunView } from "../../app/run.ts";
   import { useUi } from "../context.ts";

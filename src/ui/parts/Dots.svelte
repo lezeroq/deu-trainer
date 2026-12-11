@@ -1,6 +1,6 @@
 <script lang="ts">
-  // Six dots, one per level (app.js's dotsHTML): filled up to the main level the word is at, all of them in the
-  // learned colour once it is learned. A row of the word list and the word's card.
+  // Six dots, one per level: filled up to the main level the word is at, all of them in the learned colour once it is
+  // learned. A row of the word list and the word's card.
   import type { Dots } from "../../app/words.ts";
   import { LEVEL_BUCKETS } from "../../domain/engine.ts";
 
