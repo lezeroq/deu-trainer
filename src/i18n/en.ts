@@ -10,6 +10,9 @@ export const EN: Strings = {
   "kpi.time": "time",
   "kpi.exercises": "exercises",
   "kpi.learnedToday": "words learned",
+  // the header pills of home (DESIGN 22.5): short units
+  "kpi.exercises.short": "ex.",
+  "kpi.learnedToday.short": "learned",
   "home.queue": "Queue",
   "q.new": "New",
   "q.learning": "Learning now",
@@ -18,6 +21,8 @@ export const EN: Strings = {
   "q.learned": "Learned",
   "q.mastered": "Mastered",
   "q.levels": "By level",
+  // the label under the first of the levels on home (DESIGN 22.4): "lv. 0"
+  "home.lv": "lv.",
   "home.learn": "Learn",
   "home.learn.sub": "{active} in the queue · {fresh} new",
   "home.random": "RANDOM",
