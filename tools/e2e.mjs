@@ -284,6 +284,17 @@ process.on("unhandledRejection", async (e) => {
   console.log(problems.join("\n"));
   process.exit(1);
 });
+// The colour at the top (DESIGN 22.7): html's class and overscroll, the theme-color metas, and the header colour.
+const topColour = () =>
+  page.evaluate(() => {
+    const root = document.documentElement;
+    return {
+      bandTop: root.classList.contains("band-top"),
+      overscroll: getComputedStyle(root).overscrollBehaviorY,
+      metas: [...document.querySelectorAll('meta[name="theme-color"]')].map((m) => m.content),
+      want: getComputedStyle(root).getPropertyValue("--header").trim(),
+    };
+  });
 const current = () => page.evaluate(() => JSON.parse(JSON.stringify(window.da1.current())));
 // The feedback sheet goes within 5 s (false when it stays). No button or field keeps the focus (Enter acts on it).
 const sheetGone = () =>
@@ -428,6 +439,13 @@ await page.waitForFunction(() => navigator.serviceWorker.controller, { timeout: 
 await sleep(500);
 check(await page.evaluate(() => globalThis.firstLoad === true), "first visit does not reload when the SW takes over");
 await shot("home-new");
+{
+  const t = await topColour();
+  check(
+    t.bandTop && t.overscroll === "none" && t.metas.every((c) => c === t.want),
+    `home: the band on top, the theme colour the header's, no pull (${JSON.stringify(t)})`,
+  );
+}
 check(
   (await text('[data-act="start"][data-mode="learn"] small')).includes(String(defaultSet.count)),
   `${defaultSet.count} new words`,
@@ -475,6 +493,11 @@ check(ex.level === "0" && ex.id === firstWords[0].id, "first exercise is the car
 await levelIs("0");
 await cardBarOnlyNext("card");
 await shot("level0-card");
+{
+  const bg = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--bg").trim());
+  const t = await topColour();
+  check(!t.bandTop && t.metas.every((c) => c === bg), `the run has no band: the theme colour the page's (${t.metas})`);
+}
 check(!!(await page.$(".wcard .hint-btn")), "light bulb next to the card's sentence");
 check(!(await trShown(".wcard")), "the translation is hidden until asked for");
 await click(".wcard .hint-btn");

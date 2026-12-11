@@ -127,3 +127,25 @@ test("the radius, text and gap tokens stand where their value was written", () =
       }
   assert.deepEqual(literal, [], "a literal where a token stands for it");
 });
+
+test("the static theme colour is the header colour, light and dark (DESIGN 22.7)", () => {
+  // iOS's installed app keeps the theme colour it starts with; topColour.ts writes the same value while a band is on top
+  const tokens = parse(read("src/styles/tokens.css"));
+  const header = (at: string, selector: string): string | undefined =>
+    tokens
+      .find((b) => b.at === at && b.selector === selector)
+      ?.decls.find((d) => d.startsWith("--header: "))
+      ?.slice("--header: ".length);
+  const light = header("", ":root");
+  const dark = header("@media (prefers-color-scheme: dark)", ':root:not([data-theme="light"])');
+  assert.ok(light && dark, "tokens.css defines --header for light and dark");
+  assert.equal(header("", ':root[data-theme="dark"]'), dark, "the forced dark theme has the same header colour");
+  const metas: Record<string, string> = {};
+  for (const m of read("index.html").matchAll(
+    /<meta name="theme-color" content="([^"]+)" media="\(prefers-color-scheme: (\w+)\)"/g,
+  ))
+    metas[m[2]!] = m[1]!;
+  assert.deepEqual(metas, { light, dark }, "index.html's theme-color metas");
+  const manifest = JSON.parse(read("public/manifest.webmanifest")) as Record<string, string>;
+  assert.equal(manifest.theme_color, light, "the manifest's theme_color");
+});

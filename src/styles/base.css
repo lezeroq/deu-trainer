@@ -11,12 +11,14 @@
   display: none !important;
 }
 /* The page behind the app is the header's colour while a header band is at the top of the screen (html.band-top,
-   actions/topColour.ts): pulled down past its top, the page shows the band's colour, not a strip of the page's. The
-   body paints the page colour. */
+   actions/topColour.ts), so a pull past the top shows the band's colour, not a strip of the page's. The pull itself
+   is off: iOS bounces the root scroller, so html, not only the body, has no overscroll. The body paints the page
+   colour. */
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   background: var(--bg);
+  overscroll-behavior-y: none;
 }
 html.band-top {
   background-color: var(--header);

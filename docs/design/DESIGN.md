@@ -1853,6 +1853,10 @@ floating parts (tab bar, sheet). Radii are large: cards 26–30 px, pills and fi
   change, scroll, resize and change of the system's scheme, from the theme's computed tokens); otherwise (the run, the
   band scrolled away, the end of a page pulled up) the page colour. The body paints the page colour itself. The status
   bar style stays `default`: `black-translucent` writes the status bar white, unreadable on the light peach band.
+- **The status bar on the phone** stayed the page colour, and a pull still bounced: the installed app on iOS keeps
+  the theme colour it starts with and ignores the script's, and it bounces the root scroller. The static theme colour
+  (index.html's metas, the manifest's `theme_color`) is now the header colour, light and dark, so the run's screens show
+  it above the page too; `html` has `overscroll-behavior-y: none` as well as the body.
 - **"Show more"** of Words is the list card's last row (`.wmore`, after a dashed rule), no longer a pill under it;
   `data-act="words-more"` as before.
 - **The tab bar** sits lower: `--tabbar-bottom` is `max(8px, safe area − 20px)` (with the iPhone's 34 px: 14 px, just
