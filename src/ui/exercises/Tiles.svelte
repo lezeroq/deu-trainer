@@ -5,7 +5,6 @@
   // through the view.
   import type { Tiles } from "../../app/exercise.ts";
   import type { RunView } from "../../app/run.ts";
-  import * as X from "../../domain/exercises.ts";
   import { dropFocus } from "../actions/focus.ts";
   import { useUi } from "../context.ts";
   import { t } from "../i18n.svelte.ts";
@@ -23,9 +22,9 @@
     const id = tl.used[i];
     return id == null ? "" : tl.tiles[id]!.ch;
   };
-  // slot `i`'s state: filled, and once answered right or wrong
-  const slotClass = (tl: Tiles, i: number, answered: boolean): string =>
-    (tl.used[i] === null ? "" : " filled") + (answered ? (X.same(placed(tl, i), tl.chars[i]!) ? " ok" : " bad") : "");
+  // slot `i`'s state: filled, and once answered right or wrong (the app's marks of the answer, run.marks)
+  const slotClass = (view: RunView, tl: Tiles, i: number): string =>
+    (tl.used[i] === null ? "" : " filled") + (view.marks ? (view.marks[i] ? " ok" : " bad") : "");
   // the number of slot `i` among the word's slots (an empty slot's name)
   const slotNumber = (tl: Tiles, i: number): number => tl.slots.slice(0, i).filter((s) => s === null).length + 1;
   // A tile or a filled slot tapped: app.js draws the screen anew, which leaves the focus on nothing (the button
@@ -50,7 +49,7 @@
               {view.ex.tiles.chars[i] === " " ? "" : view.ex.tiles.chars[i]}
             </span>{:else}<button
               type="button"
-              class="cell slot{slotClass(view.ex.tiles, i, !!view.fb)}"
+              class="cell slot{slotClass(view, view.ex.tiles, i)}"
               data-act="slot"
               data-i={i}
               disabled={view.ex.tiles.used[i] === null || !!view.fb}
