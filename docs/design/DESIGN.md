@@ -1734,3 +1734,44 @@ floating parts (tab bar, sheet). Radii are large: cards 26–30 px, pills and fi
 ### 22.7 As built
 
 (Filled in by the work: token values moved for contrast, the builder's choices, anything that turned out otherwise.)
+
+**Batch A: the tokens, the font, the shell and home.**
+
+- **Tokens** (`src/styles/tokens.css`): every old name keeps its role with the values of 22.2. New: `--header`,
+  `--header-ink`, `--header-chip`, `--back-pill`, `--peach`, `--peach-ink` (text and icons on peach), `--due-ink`,
+  `--dash` (dashed rules, empty dots, the off switch: light `#E8CEBF`, dark `#3A4357`), `--lv0` … `--lv5`, and the
+  sizes `--radius-card` (26 px), `--radius-tab` (18 px), `--gap-2xl` (16 px). `--line` (the borders other screens still
+  draw) is light `#ECD9CC`, dark surface 2. `--shadow` is now the one soft shadow of floating parts.
+- **Contrast**: light muted `#7A625A` → **`#795F57`**: on surface 2 (badges, chips) it had 4.48:1, now 4.64:1 (on the
+  page 5.3, on white 5.8). Every other text pair of the table passes as given: ink on the band 7.0 (dark 8.9), white on
+  sage 5.3, `#E3F1EA` on sage 4.55 (the learn pill's line, `--accent-soft`), `ok`/`bad`/`warn` on their soft fills
+  4.55/4.7/6.4 (dark 6.6/6.3/8.1), ink on every level colour ≥ 7.5. `.btn.danger` writes `--bad-soft` on `--bad`
+  (4.7, dark 6.3) instead of white, which failed in dark. The bulb (`--gold`) is `#A86F12` light (4.2 on white, an
+  icon), `#F2D08A` dark.
+- **Ramps**: new = surface 2; learning butter `#EBC27A` (dark `#D9B26A`); learned `#8CC3A6` (dark `#3F7A60`); mastered
+  sage (`#3E765F`, dark `#86CDA9`). Heat map `--g0…g4`: surface 2, then `#CFE4D5` `#93C4A8` `#5E9A7D` `#3E765F` (dark
+  `#24453A` `#2F6B53` `#4E9C7A` `#86CDA9`).
+- **Font**: `public/fonts/nunito.woff2` (69 KB), made from Google Fonts' `Nunito[wght].ttf` (OFL; the font has no
+  reserved name) with fontTools: the weight axis cut to 500–800, the Latin, Latin-extended and Cyrillic ranges kept.
+  The licence is `public/fonts/OFL.txt`; About has a line for it (`about.font`). `index.html` preloads the file, the
+  service worker precaches both like every file of `public/`. `--font` and `--round` name Nunito first; body text is
+  600, labels and buttons 700, titles, words and numbers 800.
+- **Shell**: the sticky top bar is gone. `src/ui/parts/ScreenHeader.svelte` is the header band each screen draws as
+  its first part (props `title`, `lang`, `sub`, `back` {`act`, `tab`, `go`}, `gloss`, `speak`, snippets `chips` and
+  `children`); the title is `h1.tb-title`. Words, Statistics, Settings get the wave header; Sets, Drills and a word's
+  page the wave header with the back pill ("Назад", `data-act` as before) and their old title (the word's page:
+  "Слова") until their own batch. The tab bar floats 16 px from the sides and bottom, 64 px high; the page's tab
+  icon sits in a 64 px peach disc that rises 26 px over the bar. `--tabbar` is the room the bar takes (106 px), which
+  the view's bottom padding and the toast use.
+- **Primitives** (`base.css`): `.card` flat, 26 px; `.folder` (and every `.group`) a folder card whose first `h2` is the
+  tab (`.folder.right` on the right); `.btn` a pill (surface, or surface 2 inside a card, a group or a sheet through
+  `--btn-bg`), `.btn.primary` sage, `.btn.danger-outline` outlined; `.seg` a pill track, the picked one sage; the
+  switch sage; `.search` a pill field; `.rows` rows split by a 2 px dashed rule; `.chip`; `.vh` (read out, not shown).
+  The exercise rules are untouched. Nunito's ascent is taller than the system font's, so the forms table's rows
+  have 2 px more room above a form (17 px) for the struck letters of the regular form.
+- **Home**: the header's pills are the page's colour with ink: "12 мин", "48 упр.", "3 выучено" (new short units
+  `kpi.exercises.short`, `kpi.learnedToday.short`; the full labels stay for screen readers). The levels card's tab is
+  "Учу сейчас · N"; an arch is 44–96 px high by its count; the labels "ур. 0", "1" … "5" (`home.lv`). The queue card
+  shows due, new, resting, learned (sage), mastered in two columns; **the due count is a peach pill only when it is
+  above 0** (nothing needs attention at 0). Folder tabs alternate over the set cards, the levels and the queue. The
+  order of the parts is today's.
