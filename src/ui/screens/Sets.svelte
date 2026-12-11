@@ -11,7 +11,7 @@
   import { useUi } from "../context.ts";
   import { t } from "../i18n.svelte.ts";
   import Confirm from "../parts/Confirm.svelte";
-  import Icon from "../parts/Icon.svelte";
+  import ScreenHeader from "../parts/ScreenHeader.svelte";
   import { learnedOf, problemText, setLineText, setsMessageText, titleOf } from "../text.ts";
 
   const { app } = useUi();
@@ -76,11 +76,7 @@
   }
 </script>
 
-<div class="subhead">
-  <button type="button" class="back" data-act="go" data-tab="settings" onclick={() => goTab(app, "settings")}>
-    <Icon name="left" /><span>{t("back")}</span>
-  </button>
-</div>
+<ScreenHeader title={t("sets.title")} back={{ act: "go", tab: "settings", go: () => goTab(app, "settings") }} />
 <div id="sets-msg">
   {#if $s.msg}{@const m = setsMessageText($s.msg)}
     <div class="set-msg {$s.msg.ok ? 'good' : 'bad'}" role="status">

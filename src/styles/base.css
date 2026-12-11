@@ -1,7 +1,7 @@
-/* The page and the pieces of more than one screen (Decision 7 of the phase-5 plan), in this order, which the cascade
-   relies on: reset, page and typography; the generic pieces (cards, buttons, notes, badges, switches, fields, groups);
-   the classes that several screens draw; the reduced motion. Every other rule is scoped in the component that draws
-   it. */
+/* The page and the pieces of more than one screen (Decision 7 of the phase-5 plan; their look DESIGN 22.4), in this
+   order, which the cascade relies on: reset, page and typography; the generic pieces (cards, buttons, notes, badges,
+   switches, fields, groups, rows); the classes that several screens draw; the reduced motion. Every other rule is
+   scoped in the component that draws it. */
 *,
 *::before,
 *::after {
@@ -27,7 +27,7 @@ body {
   min-height: 100dvh;
   background: var(--bg);
   color: var(--ink);
-  font: 17px/1.45 var(--font);
+  font: 600 17px/1.45 var(--font);
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior-y: none;
 }
@@ -57,30 +57,75 @@ button {
 .center {
   text-align: center;
 }
+/* read out, not shown */
+.vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
 h1,
 h2,
 h3 {
+  font-weight: 800;
   text-wrap: balance;
 }
 [lang="de"] {
   hyphens: manual;
 }
 
-/* ---------- generic pieces ---------- */
+/* ---------- generic pieces (DESIGN 22.4: flat, no borders but dashed rules and outlined buttons, large radii) ---------- */
+/* A card: a flat rounded surface. A folder card (.folder, and every .group) wears its title, its first h2, as a tab on
+   its top edge, on the left or (.right) on the right, and the corner under the tab is square. A button inside a
+   surface takes surface 2 (--btn-bg). */
 .card {
+  --btn-bg: var(--surface-2);
   background: var(--surface);
-  border-radius: var(--radius-l);
-  padding: 16px;
-  box-shadow: var(--shadow);
-  border: 0.5px solid var(--line);
+  border-radius: var(--radius-card);
+  padding: 16px 18px;
 }
 .card h2,
 .group h2 {
   margin: 0 0 4px;
-  font: 700 19px/1.25 var(--round);
+  font: 800 19px/1.25 var(--round);
 }
 .card p {
   margin: 0;
+}
+.folder,
+.group {
+  position: relative;
+  margin-top: 34px;
+  border-top-left-radius: 0;
+}
+.folder.right {
+  border-top-left-radius: var(--radius-card);
+  border-top-right-radius: 0;
+}
+.folder > h2:first-child,
+.group > h2:first-child {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  max-width: 100%;
+  height: 34px;
+  margin: 0;
+  padding: 0 18px;
+  background: var(--surface);
+  border-radius: var(--radius-tab) var(--radius-tab) 0 0;
+  font: 800 15px/34px var(--round);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.folder.right > h2:first-child {
+  left: auto;
+  right: 0;
 }
 .btn {
   display: inline-flex;
@@ -88,32 +133,31 @@ h3 {
   justify-content: center;
   gap: var(--gap-s);
   min-height: 48px;
-  padding: 10px 18px;
-  border-radius: 13px;
-  border: 1px solid var(--line);
-  background: var(--surface);
+  padding: 10px 20px;
+  border-radius: var(--radius-pill);
+  border: 2px solid transparent;
+  background: var(--btn-bg, var(--surface));
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 700;
   text-align: center;
 }
 .btn.primary {
   background: var(--accent);
-  border-color: var(--accent);
   color: var(--accent-ink);
 }
 .btn.danger {
   background: var(--bad);
-  border-color: var(--bad);
-  color: #fff;
+  color: var(--bad-soft);
 }
 .btn.danger-outline {
+  background: transparent;
+  border-color: var(--bad);
   color: var(--bad);
 }
 .btn.small {
   min-height: 36px;
-  padding: 6px 12px;
+  padding: 6px 14px;
   font-size: var(--text-s);
-  border-radius: 10px;
 }
 .btn.wide {
   width: 100%;
@@ -122,13 +166,15 @@ h3 {
   opacity: 0.45;
   cursor: default;
 }
+/* a full-width pill: an action with its line under it */
 .btn.big {
   width: 100%;
   min-height: 68px;
   flex-direction: column;
   gap: 1px;
-  border-radius: var(--radius-l);
-  font-size: 19px;
+  padding: 12px 28px;
+  border-radius: 34px;
+  font: 800 19px/1.25 var(--round);
 }
 .btn.big svg {
   width: 22px;
@@ -136,8 +182,12 @@ h3 {
 }
 .btn.big small {
   font-size: 13px;
-  font-weight: 500;
-  opacity: 0.85;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--muted);
+}
+.btn.primary.big small {
+  color: var(--accent-soft);
 }
 .btn:active:not(:disabled) {
   transform: scale(0.985);
@@ -160,7 +210,7 @@ h3 {
 }
 .label {
   margin: 8px 0 6px;
-  font-weight: 600;
+  font-weight: 700;
   font-size: var(--text-m);
 }
 .empty {
@@ -171,14 +221,14 @@ h3 {
 }
 .section-h {
   margin: 10px 0 0;
-  font: 700 20px/1.2 var(--round);
+  font: 800 20px/1.2 var(--round);
 }
 .badge {
   display: inline-flex;
   align-items: center;
   padding: 4px 10px;
   border-radius: var(--radius-pill);
-  font: 700 12.5px/1.2 var(--round);
+  font: 800 12.5px/1.2 var(--round);
   letter-spacing: 0.02em;
   white-space: nowrap;
   background: var(--surface-2);
@@ -188,31 +238,42 @@ h3 {
   background: var(--accent-soft);
   color: var(--accent);
 }
+/* a round chip: what a word or a set is (on the header band: the header's chip colour) */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  color: var(--ink);
+  font: 800 13px/1.2 var(--round);
+  white-space: nowrap;
+}
 .seg {
   display: flex;
   gap: var(--gap-xs);
-  padding: 3px;
-  border-radius: var(--radius-s);
+  padding: 4px;
+  border-radius: var(--radius-pill);
   background: var(--surface-2);
 }
 .seg-btn {
   flex: 1 1 0;
   min-width: 0;
   min-height: 40px;
-  padding: 6px 6px;
+  padding: 6px 8px;
   border: 0;
-  border-radius: 9px;
+  border-radius: var(--radius-pill);
   background: none;
   font-size: 14.5px;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--ink);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .seg-btn[aria-pressed="true"] {
-  background: var(--surface);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 12%);
+  background: var(--accent);
+  color: var(--accent-ink);
 }
 .switch-row {
   display: flex;
@@ -244,48 +305,52 @@ h3 {
   flex: none;
   position: relative;
   margin: 0;
-  width: 51px;
-  height: 31px;
+  width: 52px;
+  height: 32px;
   border-radius: var(--radius-pill);
-  background: var(--surface-2);
-  border: 1px solid var(--line);
+  background: var(--dash);
+  border: 0;
   transition: background 0.2s;
 }
 .switch::after {
   content: "";
   position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 25px;
-  height: 25px;
+  top: 3px;
+  left: 3px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
   background: #fff;
   box-shadow: 0 1px 3px rgb(0 0 0 / 25%);
   transition: transform 0.2s;
 }
 .switch:checked {
-  background: var(--learned);
-  border-color: var(--learned);
+  background: var(--accent);
 }
 .switch:checked::after {
+  background: var(--accent-ink);
   transform: translateX(20px);
 }
 .search {
   width: 100%;
   min-height: 48px;
-  padding: 10px 14px;
-  border-radius: var(--radius-s);
-  border: 1px solid var(--line);
+  padding: 10px 20px;
+  border-radius: var(--radius-pill);
+  border: 2px solid transparent;
   background: var(--surface);
   font-size: var(--text-body);
+  font-weight: 600;
   -webkit-appearance: none;
   appearance: none;
 }
+.search::placeholder {
+  color: var(--muted);
+}
 .group {
+  --btn-bg: var(--surface-2);
   background: var(--surface);
-  border-radius: var(--radius-l);
-  padding: 16px;
-  border: 0.5px solid var(--line);
+  border-radius: var(--radius-card);
+  padding: 16px 18px;
   display: flex;
   flex-direction: column;
   gap: var(--gap-l);
@@ -301,18 +366,17 @@ h3 {
   display: flex;
   flex-direction: column;
   gap: var(--gap-l);
-  padding: 14px;
-  border-radius: var(--radius-m);
+  padding: 16px;
+  border-radius: 22px;
   background: var(--bad-soft);
-  border: 1px solid var(--bad);
 }
 .confirm p {
   margin: 0;
 }
 .icon-btn {
   flex: none;
-  width: 44px;
-  height: 44px;
+  width: 48px;
+  height: 48px;
   border-radius: 50%;
   border: 0;
   background: var(--surface-2);
@@ -322,8 +386,8 @@ h3 {
   padding: 0;
 }
 .icon-btn svg {
-  width: 21px;
-  height: 21px;
+  width: 22px;
+  height: 22px;
 }
 .icon-btn.small {
   width: 34px;
@@ -336,6 +400,27 @@ h3 {
 .speak {
   color: var(--accent);
 }
+/* rows inside a card: label on the left, value on the right (a number in 800), split by a dashed rule */
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.rows > li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--gap-l);
+  min-height: 48px;
+  border-top: 2px dashed var(--dash);
+}
+.rows > li:first-child {
+  border-top: 0;
+}
+.rows b {
+  font: 800 20px/1 var(--round);
+  font-variant-numeric: tabular-nums;
+}
 
 /* ---------- several screens: today's numbers, a set's bar and its legend, the done mark ---------- */
 .kpis {
@@ -345,22 +430,21 @@ h3 {
 }
 .kpis > div {
   background: var(--surface);
-  border: 0.5px solid var(--line);
-  border-radius: var(--radius-m);
-  padding: 12px;
+  border-radius: 22px;
+  padding: 12px 14px;
   display: flex;
   flex-direction: column;
   gap: 2px;
-  box-shadow: var(--shadow);
   min-width: 0;
 }
 .kpis b {
-  font: 700 24px/1.1 var(--round);
+  font: 800 24px/1.1 var(--round);
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
 .kpis span {
   font-size: var(--text-xs);
+  font-weight: 700;
   color: var(--muted);
   line-height: 1.25;
 }
@@ -404,12 +488,13 @@ h3 {
 }
 .legend b {
   color: var(--ink);
+  font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
 .sw {
   width: 10px;
   height: 10px;
-  border-radius: 3px;
+  border-radius: 50%;
   display: inline-block;
 }
 .done-card {
@@ -714,6 +799,7 @@ h3 {
 
 /* a sheet from the bottom: the feedback after an answer, the card of a tapped word */
 .sheet {
+  --btn-bg: var(--surface-2);
   position: fixed;
   left: 0;
   right: 0;
@@ -768,25 +854,6 @@ h3 {
   overflow-wrap: anywhere;
 }
 
-/* ---------- a screen under another: the back button (Drills, a word's page, Sets) ---------- */
-.subhead {
-  margin-bottom: -6px;
-}
-.back {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  border: 0;
-  background: none;
-  color: var(--accent);
-  font-weight: 600;
-  padding: 6px 4px 6px 0;
-  min-height: 44px;
-}
-.back svg {
-  width: 22px;
-  height: 22px;
-}
 .debug {
   border: 1.5px dashed var(--warn);
 }

@@ -20,6 +20,7 @@
   import Dots from "../parts/Dots.svelte";
   import FreqBar from "../parts/FreqBar.svelte";
   import Icon from "../parts/Icon.svelte";
+  import ScreenHeader from "../parts/ScreenHeader.svelte";
   import { headParts } from "../text.ts";
   import WordCard from "./WordCard.svelte";
 
@@ -73,7 +74,8 @@
   };
 </script>
 
-{#if $s.card}<WordCard card={$s.card} />{:else}<div class="list-controls">
+{#if $s.card}<WordCard card={$s.card} />{:else}<ScreenHeader title={t("tab.words")} />
+  <div class="list-controls">
     <input
       id="word-search"
       class="search"
