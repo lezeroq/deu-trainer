@@ -1,7 +1,8 @@
 <script lang="ts">
   // The tab bar: four tabs, the one shown marked as the page (Sets under Settings, Drills under Learn); empty while a
   // run fills the screen or the app has not started. A floating pill (DESIGN 22.4): the page's tab has its icon in a
-  // peach disc that rises above the bar, ringed with the bar's colour.
+  // peach disc that rises above the bar, ringed with the bar's colour. It sits `--tabbar-bottom` above the screen's
+  // bottom edge, inside the home indicator's safe area.
   import type { Tab } from "../../app/context.ts";
   import { dropFocus } from "../actions/focus.ts";
   import { goTab } from "../actions/nav.ts";
@@ -41,7 +42,7 @@
     position: fixed;
     left: var(--gutter-l);
     right: var(--gutter-r);
-    bottom: calc(env(safe-area-inset-bottom) + 16px);
+    bottom: var(--tabbar-bottom);
     z-index: 20;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));

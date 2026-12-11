@@ -12,7 +12,6 @@
   import Example from "./Example.svelte";
   import FormsTable from "./FormsTable.svelte";
   import PresentOf from "./PresentOf.svelte";
-  import Icon from "./Icon.svelte";
   import WordHead from "./WordHead.svelte";
 
   interface Props {
@@ -31,13 +30,7 @@
 </script>
 
 {#if view.sheet && view.ex}<div class="sheet fbsheet {view.sheet.tone}" role="dialog" aria-live="polite">
-    <p class="fb {view.sheet.tone}">
-      <span class="fb-ic">
-        {#if view.sheet.tone === "good"}<Icon name="check" />{:else}<Icon name="cross" />{/if}
-      </span><b>
-        {sheetHeadText(view.sheet.head)}
-      </b>
-    </p>
+    <p class="fb {view.sheet.tone}"><b>{sheetHeadText(view.sheet.head)}</b></p>
     <div class="fb-body">
       {#if view.sheet.compare}<dl class="compare">
           <dt>{t("fb.yours")}</dt>
@@ -88,8 +81,9 @@
   </button>{/snippet}
 
 <style>
-  /* DESIGN 22.4: a surface sheet with the soft shadow, its verdict a folder tab on its top-left edge with the round
-     check or cross. The sheet itself does not scroll (the tab stands out of it); its body does */
+  /* DESIGN 22.4: a surface sheet with the soft shadow, its verdict a folder tab on its top-left edge, the word in the
+     verdict's colour (no round icon: it looked like a close button, 22.7). The sheet itself does not scroll (the tab
+     stands out of it); its body does */
   .sheet.fbsheet {
     --sheet-shadow: rgb(120 70 50 / 14%);
     overflow: visible;
@@ -110,45 +104,26 @@
       --sheet-shadow: rgb(0 0 0 / 45%);
     }
   }
+  /* the verdict tab's shape is base.css's folder tab, with a fillet on each side: the tab itself starts at the gutter */
   .fb {
+    --tab-pad: 20px;
     position: absolute;
-    left: var(--gutter-l);
+    left: calc(var(--gutter-l) - var(--tab-f));
     bottom: calc(100% - 1px);
     display: flex;
-    gap: var(--gap-m);
     align-items: center;
-    max-width: calc(100% - 2 * var(--gutter-l));
+    max-width: calc(100% - 2 * var(--gutter-l) + 2 * var(--tab-f));
     min-height: 44px;
     margin: 0;
-    padding: 6px 18px 4px 12px;
-    border-radius: 20px 20px 0 0;
-    background: var(--surface);
+    padding-top: 6px;
+    padding-bottom: 4px;
     font: 800 var(--text-l) / 1.2 var(--round);
-  }
-  .fb-ic {
-    flex: none;
-    display: grid;
-    place-items: center;
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-  }
-  .fb-ic :global(svg) {
-    width: 16px;
-    height: 16px;
-    stroke-width: 3.2;
   }
   .fb.good {
     color: var(--ok);
   }
-  .fb.good .fb-ic {
-    background: var(--ok-soft);
-  }
   .fb.bad {
     color: var(--bad);
-  }
-  .fb.bad .fb-ic {
-    background: var(--bad-soft);
   }
   .fb-body {
     --btn-bg: var(--surface-2);

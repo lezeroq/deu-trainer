@@ -4132,6 +4132,65 @@ const helperNames = (names, more) => {
   const want = [...HELPERS, ...more];
   return { extra: names.filter((k) => !want.includes(k)).sort(), missing: want.filter((k) => !names.includes(k)) };
 };
+/* ---------------- the speak buttons reach the voice ---------------- */
+
+// A German voice stands in for the browser's speech synthesis (headless Chrome has none): each speak button is
+// tapped where it shows, at its centre, so a part drawn over it fails too, and what it says reaches the voice.
+{
+  const p = await freshProfile(
+    "speech",
+    {},
+    {
+      init: () => {
+        window.e2eSpoken = [];
+        const voice = { lang: "de-DE", name: "e2e", default: true, localService: true, voiceURI: "e2e" };
+        const synth = {
+          speaking: false,
+          pending: false,
+          paused: false,
+          getVoices: () => [voice],
+          speak: (u) => window.e2eSpoken.push(u.text),
+          cancel() {},
+          resume() {},
+          addEventListener() {},
+        };
+        Object.defineProperty(window, "speechSynthesis", { value: synth, configurable: true });
+        window.SpeechSynthesisUtterance = class {
+          constructor(text) {
+            this.text = text;
+          }
+        };
+      },
+    },
+  );
+  const spoken = () => p.evaluate(() => window.e2eSpoken.at(-1));
+  const tap = async (sel) => {
+    const b = await (await p.$(sel)).boundingBox();
+    await p.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
+    await sleep(150);
+  };
+  await p.evaluate(() => (location.hash = "words"));
+  await p.waitForSelector('[data-act="open-word"]');
+  await p.$eval('[data-act="open-word"]', (el) => el.click());
+  await p.waitForSelector(".wpage .sh-disc [data-act='speak']");
+  const disc = await p.$eval(".wpage .sh-disc [data-act='speak']", (el) => el.dataset.text);
+  await tap(".wpage .sh-disc [data-act='speak']");
+  check(!!disc && (await spoken()) === disc, `speech: the word page's disc says the word (${disc})`);
+  await p.waitForSelector(".examples [data-act='speak']");
+  const sentence = await p.$eval(".examples [data-act='speak']", (el) => el.dataset.text);
+  await tap(".examples [data-act='speak']");
+  check((await spoken()) === sentence, "speech: an example's speak button says its sentence");
+  await p.$eval('[data-act="close-word"]', (el) => el.click());
+  await p.evaluate(() => (location.hash = "learn"));
+  await p.waitForSelector('[data-act="start"][data-mode="learn"]');
+  await p.$eval('[data-act="start"][data-mode="learn"]', (el) => el.click());
+  await p.waitForSelector(".whead [data-act='speak']");
+  const word = await p.$eval(".whead [data-act='speak']", (el) => el.dataset.text);
+  await tap(".whead [data-act='speak']");
+  check((await spoken()) === word, "speech: the card's speak button says the word");
+  await p.close();
+}
+
 // In a fresh profile with the stored progress of tools/fixtures/progress-v2.json: the helpers are there; the sets
 // load, an exercise and a peek open; then each writing helper in turn, followed where it shows by a screenshot. Then
 // the day near midnight.

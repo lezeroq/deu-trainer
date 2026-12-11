@@ -107,57 +107,59 @@
   </div>
   <div id="word-list">
     {#if $s.hits}<p class="note">{t("words.count", { n: $s.hits, total: $s.total })}</p>
-      <ul class="wrows" use:swipeRows={{ ...swipe, typed }}>
-        {#each $s.rows as row (row.word.id)}<li>
-            {#if buttons.has(row.word.id)}<button
-                type="button"
-                class="wact know"
-                data-act="swipe-know"
-                data-id={row.word.id}
-                tabindex="-1"
-              >
-                <span class="wact-in"><Icon name="check" /><span>{t("ex.know")}</span></span>
-              </button>{#if buttons.get(row.word.id)}<button
+      <div class="wlist">
+        <ul class="wrows" use:swipeRows={{ ...swipe, typed }}>
+          {#each $s.rows as row (row.word.id)}<li>
+              {#if buttons.has(row.word.id)}<button
                   type="button"
-                  class="wact reset"
-                  data-act="swipe-reset"
+                  class="wact know"
+                  data-act="swipe-know"
                   data-id={row.word.id}
                   tabindex="-1"
                 >
-                  <span class="wact-in"><Icon name="again" /><span>{t("card.reset")}</span></span>
-                </button>{/if}{/if}<button
-              type="button"
-              class="wrow"
-              data-act="open-word"
-              data-id={row.word.id}
-              onclick={() => openWord(app, row.word.id)}
-            >
-              <span class="wmain">
-                <span class="wde-s" lang="de">
-                  {#if F.isPast(row.word)}{#each headParts(F.pastHead(row.word)) as p, k (k)}{k ? " " : ""}<span
-                        class="wpart"
-                      >
-                        {p}
-                      </span>{/each}{:else}{X.withArticle(row.word)}{/if}
-                </span><span class="wru{X.isSentence(row.word) ? ' whole' : ''}">
-                  {row.word.ru}
+                  <span class="wact-in"><Icon name="check" /><span>{t("ex.know")}</span></span>
+                </button>{#if buttons.get(row.word.id)}<button
+                    type="button"
+                    class="wact reset"
+                    data-act="swipe-reset"
+                    data-id={row.word.id}
+                    tabindex="-1"
+                  >
+                    <span class="wact-in"><Icon name="again" /><span>{t("card.reset")}</span></span>
+                  </button>{/if}{/if}<button
+                type="button"
+                class="wrow"
+                data-act="open-word"
+                data-id={row.word.id}
+                onclick={() => openWord(app, row.word.id)}
+              >
+                <span class="wmain">
+                  <span class="wde-s" lang="de">
+                    {#if F.isPast(row.word)}{#each headParts(F.pastHead(row.word)) as p, k (k)}{k ? " " : ""}<span
+                          class="wpart"
+                        >
+                          {p}
+                        </span>{/each}{:else}{X.withArticle(row.word)}{/if}
+                  </span><span class="wru{X.isSentence(row.word) ? ' whole' : ''}">
+                    {row.word.ru}
+                  </span>
                 </span>
-              </span>
-              <span class="wside"><Dots dots={row.dots} /><FreqBar f={row.word.f} /></span>
-            </button>
-          </li>{/each}
-      </ul>
-      {#if $s.more}<button
-          type="button"
-          class="btn wide"
-          data-act="words-more"
-          onclick={() => {
-            app.words.more();
-            dropFocus(); // the list is drawn anew
-          }}
-        >
-          {t("words.more")}
-        </button>{/if}{:else}<p class="empty">{t("words.empty")}</p>{/if}
+                <span class="wside"><Dots dots={row.dots} /><FreqBar f={row.word.f} /></span>
+              </button>
+            </li>{/each}
+        </ul>
+        {#if $s.more}<button
+            type="button"
+            class="wmore"
+            data-act="words-more"
+            onclick={() => {
+              app.words.more();
+              dropFocus(); // the list is drawn anew
+            }}
+          >
+            {t("words.more")}
+          </button>{/if}
+      </div>{:else}<p class="empty">{t("words.empty")}</p>{/if}
   </div>{/if}
 
 <style>
@@ -173,14 +175,38 @@
   #word-list > .note {
     padding: 0 4px;
   }
-  /* the list: a card of rows split by dashed rules, which move with a swiped row */
-  .wrows {
-    list-style: none;
+  /* the list: a card of rows split by dashed rules, which move with a swiped row; "more" is its last row */
+  .wlist {
     margin: 8px 0 0;
-    padding: 0;
     background: var(--surface);
     border-radius: var(--radius-card);
     overflow: hidden;
+  }
+  .wrows {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .wmore {
+    position: relative;
+    width: 100%;
+    min-height: 56px;
+    padding: 10px 18px;
+    border: 0;
+    background: var(--surface);
+    color: var(--ink);
+    font: 800 var(--text-body) / 1.25 var(--round);
+  }
+  .wmore::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 18px;
+    right: 18px;
+    border-top: 2px dashed var(--dash);
+  }
+  .wmore:active {
+    background: var(--surface-2);
   }
   .wrows li {
     position: relative;

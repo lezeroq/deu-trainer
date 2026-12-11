@@ -63,8 +63,11 @@
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --gutter-l: max(16px, env(safe-area-inset-left));
   --gutter-r: max(16px, env(safe-area-inset-right));
-  /* the room the floating tab bar takes at the bottom: 16 px below it, its 64 px and the active tab's raised disc */
-  --tabbar: 106px;
+  /* the floating tab bar's gap to the screen's bottom edge: into the home indicator's safe area, its bottom edge just
+     above the indicator (an inset of 34 px: 14 px); 8 px without an inset. The room the bar takes at the bottom: that
+     gap, its 64 px and the active tab's raised disc (26 px) */
+  --tabbar-bottom: max(8px, calc(env(safe-area-inset-bottom) - 20px));
+  --tabbar: calc(var(--tabbar-bottom) + 90px);
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
