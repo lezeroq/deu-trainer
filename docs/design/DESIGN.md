@@ -1775,3 +1775,35 @@ floating parts (tab bar, sheet). Radii are large: cards 26–30 px, pills and fi
   shows due, new, resting, learned (sage), mastered in two columns; **the due count is a peach pill only when it is
   above 0** (nothing needs attention at 0). Folder tabs alternate over the set cards, the levels and the queue. The
   order of the parts is today's.
+
+**Batch C: everything outside the run.**
+
+- **Word page**: the sub-screen header. `ScreenHeader` takes a `head` snippet that replaces its title and gloss, and
+  `WordHead` takes `heading`, which makes the word the page's `h1.tb-title`. The band shows the word (44 px, 34 px
+  from 13 characters, 28 px from 19; a sentence card 24 px; capped by the viewport width so 320 px works), the marker
+  "(a → ä)" / "(прав.)" in the header's ink at 0.45 em, the plural, the gloss, chips for the part of speech and the
+  set, and the sage speak disc when there is a voice. Under the band: a past card's infinitive and a present card's
+  "Прошедшее: …" as surface link rows with a round `--lv4` arrow (base.css `.linked`); the forms table as a folder
+  card (tab left); the facts in a folder card (tab right, new key `card.facts`: "Как идёт" / "Progress") with label and
+  value split by dashed rules; status dots 14 px; the frequency bar 10 px, peach. "Уже знаю" is a full-width pill
+  outlined in sage with its check, its note under it, "Учить заново" the same pill outlined in the danger colour.
+  The examples are a folder card (tab left) of rows split by dashed rules; the word green (`ok`), 800; the bulb and the
+  speak button keep their 48 px tap areas and draw a 32 px round of the page colour.
+- **Forms table** (every place it shows): rows split by 2 px dashed rules (the Perfekt row by a solid one), persons
+  14 px 700 muted, forms 21 px 800, the irregular part and the struck letters green (`ok`, was the accent). A form
+  has 19 px above it (was 17) for the struck letters at the larger size.
+- **Dots** peach on `--dash`, all sage (`ok`) once learned; 8 px in the list. **Frequency bar** peach on surface 2.
+  The German word of `WordHead` is 800 everywhere.
+- **Words**: the filter track is the surface colour on the page; the list is one surface card (26 px) whose rows are
+  split by dashed rules drawn on the row, so a swiped row takes its rule along; the word 17 px 800. The swipe keeps its
+  colours (sage "Уже знаю", danger "Учить заново").
+- **Sets**: group rows split by dashed rules, the order number a pill; messages flat (green-ish or red-ish fill, no
+  border); the link field and its button wrap under each other on a narrow screen. Set cards stay plain cards (the
+  title next to its switch; a folder tab would cut a long title).
+- **Statistics**: the level columns take the level colours (`--lv0` … `--lv5`) on a surface-2 track with a round top;
+  calendar squares 4 px round. The ramps are batch A's tokens.
+- **Settings**: switch rows and the review target split by dashed rules. **Drills**: as batch A left it.
+- **Welcome**: its title on a band of the header colour, the close button in the back pill's colour. **Peek**: no
+  coloured top edge, 26 px corners, the soft shadow, dashed rules between words. **Toast** and **update banner**:
+  rounder, the banner with the soft shadow and no border. The toast stays ink: no toast is red, as no code is marked an
+  error.
