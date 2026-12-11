@@ -96,6 +96,7 @@ export const EN: Strings = {
   back: "Back",
   "card.examples": "Examples",
   "card.noExamples": "No examples yet.",
+  "card.facts": "Progress",
   "card.status": "Status",
   "card.know.note": "The word counts as learned at once.",
   "card.reset": "Learn again",

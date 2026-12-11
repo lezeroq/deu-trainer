@@ -105,6 +105,7 @@ export const RU = {
   back: "Назад",
   "card.examples": "Примеры",
   "card.noExamples": "Примеров пока нет.",
+  "card.facts": "Как идёт",
   "card.status": "Статус",
   "card.know.note": "Слово сразу станет выученным.",
   "card.reset": "Учить заново",

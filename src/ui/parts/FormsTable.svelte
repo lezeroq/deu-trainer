@@ -14,7 +14,7 @@
 </script>
 
 <script lang="ts">
-  // The forms of a verb by person: endings quiet, what is irregular in the accent colour, where the regular form has
+  // The forms of a verb by person: endings quiet, what is irregular green (`ok`), where the regular form has
   // more letters a struck-through mark above the join. `results`: a sitting's answers by slot, in a third column;
   // `need`: the slot a sentence asked for, its row marked; `only`: the rows shown. A past card's table (DESIGN 16.3) is
   // its Präteritum, then a row "Perfekt" with the Perfekt of er, marked instead of a slot's row when `perf` (a Perfekt
@@ -92,8 +92,8 @@
   }
   .ftable th,
   .ftable td {
-    padding: 17px 0 3px; /* room above a form for the letters of the regular form it lacks (.fm), Nunito's ascent */
-    border-top: 0.5px solid var(--line);
+    padding: 19px 0 3px; /* room above a form for the letters of the regular form it lacks (.fm), Nunito's ascent */
+    border-top: 2px dashed var(--dash);
     vertical-align: baseline;
     text-align: left;
   }
@@ -103,25 +103,25 @@
   }
   .ftable th {
     width: 1%;
-    padding-right: 14px;
+    padding-right: 24px;
     white-space: nowrap;
-    font-weight: 500;
-    font-size: var(--text-m);
+    font-weight: 700;
+    font-size: var(--text-s);
     color: var(--muted);
   }
   .ftable .ff {
-    font: 700 20px/1.25 var(--round);
+    font: 800 21px/1.25 var(--round);
     overflow-wrap: anywhere;
   }
   .fe {
     color: var(--muted);
-    font-weight: 500;
+    font-weight: 600;
   }
   mark.fi {
     padding: 0 1px;
     border-radius: 4px;
-    background: var(--accent-soft);
-    color: var(--accent);
+    background: var(--ok-soft);
+    color: var(--ok);
   }
   /* where the regular form has more letters (ha|st, kann|): an empty inline anchor that takes no space, the
      letters drawn struck through above the join, a thin tick pointing down to it; the word itself is untouched */
@@ -139,7 +139,7 @@
     bottom: calc(100% + 0.2em);
     transform: translateX(-50%);
     font: 600 0.6em/1 var(--round);
-    color: var(--accent);
+    color: var(--ok);
     text-decoration: line-through;
     text-decoration-thickness: 1px;
     white-space: nowrap;
@@ -150,7 +150,7 @@
     width: 1px;
     height: 0.3em;
     margin-left: -0.5px;
-    background: var(--accent);
+    background: var(--ok);
   }
   .ftable .fres {
     width: 1%;
@@ -183,7 +183,7 @@
   /* a past card's Perfekt after its Präteritum (DESIGN 16.3): set apart by a firmer line */
   .ftable tr.perf th,
   .ftable tr.perf td {
-    border-top: 1px solid var(--muted);
+    border-top: 2px solid var(--dash);
   }
   .ftable tr.missed th,
   .ftable tr.missed .ff {
