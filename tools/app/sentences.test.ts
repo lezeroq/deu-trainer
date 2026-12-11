@@ -310,14 +310,27 @@ test("level 2: tiles tapped into order, a placed one taps back; check waits for 
   h.app.run.orderTile(0); // a placed tile is used up
   assert.deepEqual(ex.order.used, [0, null, null, null]);
   h.app.run.checkOrder(); // not every tile placed
-  assert.equal(view(h).fb, null);
+  assert.deepEqual([view(h).fb, view(h).checkable], [null, false]);
   h.app.run.orderSlot(0);
   assert.deepEqual(ex.order.used, [null, null, null, null]);
   // every tile in the order it stands: wrong, with the order given
   for (let i = 0; i < 4; i++) h.app.run.orderTile(i);
+  assert.deepEqual([view(h).checkable, view(h).marks], [true, null]);
   h.app.run.checkOrder();
   assert.equal(view(h).fb!.correct, false);
   assert.equal(view(h).fb!.given, `${ex.order.tiles.join(" ")}!`);
+  // the marks: each slot's word against the sentence's word there
+  const words = ["Ruf", "mich", "bitte", "an"];
+  assert.deepEqual(
+    view(h).marks,
+    ex.order.tiles.map((t, i) => t === words[i]),
+  );
+  // a slot left empty has no mark ("don't know")
+  h.startOne(RUF, "so", "learn");
+  const o = exOf(h, "so").order;
+  h.app.run.orderTile(o.tiles.indexOf("Ruf"));
+  h.app.run.dontKnow();
+  assert.deepEqual(view(h).marks, [true, null, null, null]);
   h.app.run.orderSlot(1); // locked with the sheet
   assert.deepEqual(ex.order.used, [0, 1, 2, 3]);
 });

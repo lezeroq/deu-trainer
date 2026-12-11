@@ -8,8 +8,8 @@ import type { Slot } from "../domain/types.ts";
 import type { Sentence } from "./catalog.ts";
 import type { SheetHead, SheetNote } from "./codes.ts";
 import type { Ctx } from "./context.ts";
-import { PAST_LEVELS } from "./exercise.ts";
-import type { SittingExercise } from "./exercise.ts";
+import { PAST_LEVELS, unreachable } from "./exercise.ts";
+import type { Exercise, SittingExercise } from "./exercise.ts";
 import type { RunState } from "./run.ts";
 
 export type { SheetHead, SheetNote } from "./codes.ts";
@@ -86,21 +86,13 @@ export function sheetOf(c: Pick<Ctx, "S" | "catalog">, run: RunState): Sheet | n
   // a sentence card's level 1 picks among translations: its translation is the right one; a past card's levels 1–4
   // ask the Präteritum or the Perfekt of er
   const tense = PAST_LEVELS[ex.level];
-  const right = tense
-    ? F.pastRight(w, tense)
-    : ex.screen === "sc"
-      ? w.ru
-      : ex.screen === "5" || ex.screen === "fs" || ex.screen === "ft"
-        ? ex.target
-        : ex.askArticle || ex.screen === "art"
-          ? X.withArticle(w)
-          : w.w;
+  const right = rightAnswer(ex);
   const examples = c.catalog.examples[w.id];
   const own = "sentence" in ex && ex.sentence ? ex.sentence : null;
-  // a past card's levels 1–4: a sentence of the tense asked (DESIGN 16.2), else the card's sentence
-  const asked = tense && examples ? F.pastCardSentences(examples, w)[tense] : -1;
-  const text = own ? examples![own.idx]! : asked >= 0 ? examples![asked]! : X.cardSentence(examples);
-  const idx = own ? own.idx : asked >= 0 ? asked : text ? examples!.indexOf(text) : -1;
+  // the sentence shown: the exercise's own; a past card's levels 1–4 one of the tense asked (DESIGN 16.2); else the
+  // card's sentence
+  const asked = tense ? F.pastCardSentences(examples, w)[tense] : -1;
+  const idx = own ? own.idx : asked >= 0 ? asked : F.cardSentenceIndex(examples, w, null);
   const e = c.S.learn.progress[w.id];
   const card = X.isSentence(w); // a sentence card's notes say "sentence" (DESIGN 15)
   const notes: SheetNote[] = [];
@@ -120,7 +112,39 @@ export function sheetOf(c: Pick<Ctx, "S" | "catalog">, run: RunState): Sheet | n
       (ex.screen === "fs" || ex.screen === "ft") && !fb.correct
         ? { kind: "slot", need: ex.slot, perf: ex.screen === "fs" && ex.tense === "perf" }
         : null,
-    sentence: text ? { text, idx, ru: c.catalog.translation(w.id, idx) } : null,
+    sentence: c.catalog.sentence(w.id, idx),
     notes,
   };
+}
+
+// The right answer the sheet compares with what was given: a sentence card's translation on its level 1 (Russian),
+// the form asked (a gap, a sitting's form, a past card's level), the noun with its article where the article was
+// asked (the article exercise too), else the word.
+function rightAnswer(ex: Exercise): string {
+  const tense = PAST_LEVELS[ex.level];
+  if (tense) return F.pastRight(ex.word, tense);
+  switch (ex.screen) {
+    case "sc":
+      return ex.word.ru;
+    case "5":
+    case "fs":
+    case "ft":
+      return ex.target;
+    case "art":
+      return X.withArticle(ex.word);
+    case "0":
+    case "1":
+    case "2":
+    case "3":
+    case "4":
+    case "5a":
+    case "fc":
+    case "so":
+    case "sg":
+    case "sh":
+    case "sw":
+      return ex.askArticle ? X.withArticle(ex.word) : ex.word.w;
+    default:
+      return unreachable(ex);
+  }
 }

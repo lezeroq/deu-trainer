@@ -1,6 +1,6 @@
 // "I know this" and "Learn again", each with an undo in its toast (app.js's markWordLearned, relearnWord and the
 // undo-known and undo-reset actions), and "Put off for an hour" (DESIGN 17) with its undo. The undo is offered until
-// the next answer (run.ts clears it) or until something else changes the progress (dropUndo). None of these
+// the next answer (flow.ts clears it) or until something else changes the progress (dropUndo). None of these
 // notifies: the command that calls them ends with changed().
 import * as E from "../domain/engine.ts";
 import * as X from "../domain/exercises.ts";

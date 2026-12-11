@@ -40,6 +40,85 @@ test("judge: ok, right word in another form, synonym, wrong, empty", () => {
   assert.equal(X.judge("  ", { target: "Tag", word: tag }), "empty");
 });
 
+test("judgeTyped: a typed article is the pick; no article, empty: a note; a form or synonym: one more try", () => {
+  const tag = { w: "Tag", pos: "noun" };
+  const q = {
+    target: "Tag",
+    word: tag,
+    forms: ["Tage", "Tagen"],
+    others: [{ w: "Datum" }],
+    askArticle: true,
+    article: null,
+    retried: false,
+  };
+  const answer = (ok: boolean, word: string) => ({ kind: "answer", ok, word });
+  assert.deepEqual(X.judgeTyped("der Tag ", q), { article: "der", result: answer(true, "Tag") });
+  assert.deepEqual(X.judgeTyped("Tag", q), { article: null, result: { kind: "note", why: "pickArticle" } });
+  assert.deepEqual(X.judgeTyped("Tag", { ...q, article: "die" }), { article: null, result: answer(true, "Tag") });
+  assert.deepEqual(X.judgeTyped("  ", { ...q, article: "der" }).result, { kind: "note", why: "empty" });
+  assert.deepEqual(X.judgeTyped("die", { ...q, article: "der" }).result, answer(false, "die"), "an article alone");
+  assert.deepEqual(X.judgeTyped("das Tage", q).result, { kind: "retry", why: "form" });
+  assert.deepEqual(X.judgeTyped("das Datum", q).result, { kind: "retry", why: "synonym" });
+  assert.deepEqual(X.judgeTyped("das Tage", { ...q, retried: true }).result, answer(false, "Tage"));
+  // without the article asked, the text is judged whole
+  const noArt = { ...q, askArticle: false };
+  assert.deepEqual(X.judgeTyped("Tag", noArt), { article: null, result: answer(true, "Tag") });
+  assert.deepEqual(X.judgeTyped("  ", noArt).result, { kind: "note", why: "empty" });
+});
+
+test("judgeTyped: another word that fits the gap gets one more try, once, only for a wrong answer", () => {
+  const q = { target: "Tag", word: { w: "Tag", pos: "noun" }, forms: [], others: [], askArticle: false };
+  const fits = (typed: string) => typed.trim() === "Abend";
+  const free = { ...q, article: null, retried: false, fitsOther: fits };
+  assert.deepEqual(X.judgeTyped("Abend", free).result, { kind: "retry", why: "otherWord" });
+  assert.deepEqual(X.judgeTyped("Abend", { ...free, retried: true }).result, {
+    kind: "answer",
+    ok: false,
+    word: "Abend",
+  });
+  assert.deepEqual(X.judgeTyped("Morgen", free).result, { kind: "answer", ok: false, word: "Morgen" });
+  assert.deepEqual(X.judgeTyped("Abend", { ...free, fitsOther: null }).result, {
+    kind: "answer",
+    ok: false,
+    word: "Abend",
+  });
+});
+
+test("answerWithArticle: a wrong article is wrong unless forgiven; the given answer has the picked article", () => {
+  const tag = { a: ["der"] };
+  const q = { wordOk: true, given: "Tag", askArticle: true, article: "der" as const, forgive: false };
+  assert.deepEqual(X.answerWithArticle(tag, q), { ok: true, given: "der Tag", forgiven: false });
+  assert.deepEqual(X.answerWithArticle(tag, { ...q, article: "die" }), {
+    ok: false,
+    given: "die Tag",
+    forgiven: false,
+  });
+  assert.deepEqual(X.answerWithArticle(tag, { ...q, article: "die", forgive: true }), {
+    ok: true,
+    given: "die Tag",
+    forgiven: true,
+  });
+  assert.deepEqual(X.answerWithArticle(tag, { ...q, wordOk: false, article: "die", forgive: true }), {
+    ok: false,
+    given: "die Tag",
+    forgiven: false,
+  });
+  assert.deepEqual(X.answerWithArticle(tag, { ...q, askArticle: false, article: null }), {
+    ok: true,
+    given: "Tag",
+    forgiven: false,
+  });
+});
+
+test("emptyGap: Enter moves on to a later empty gap while another is filled; any other empty gap gets a note", () => {
+  assert.equal(X.emptyGap(["ruft", "an"], 0), null);
+  assert.deepEqual(X.emptyGap(["ruft", ""], 0), { at: 1, note: false });
+  assert.deepEqual(X.emptyGap(["ruft", ""], -1), { at: 1, note: true }, "no gap had the focus");
+  assert.deepEqual(X.emptyGap(["", "an"], 1), { at: 0, note: true }, "an empty gap before the focus");
+  assert.deepEqual(X.emptyGap([" ", ""], 0), { at: 0, note: true }, "nothing filled");
+  assert.deepEqual(X.emptyGap([""], 0), { at: 0, note: true });
+});
+
 test("splitArticle: der, die or das typed in front is the pick, another article is only taken off (DESIGN 21)", () => {
   assert.deepEqual(X.splitArticle("die Wohnung", "Wohnung"), { article: "die", rest: "Wohnung" });
   assert.deepEqual(X.splitArticle("  Das  Haus ", "Haus"), { article: "das", rest: "Haus " });
@@ -168,6 +247,19 @@ test("built word: right when the slots spell the answer, any case", () => {
   assert.ok(!X.tilesRight(["T", "g", "a"], "Tag"));
   assert.ok(!X.tilesRight(["T", null, "g"], "Tag"));
   assert.ok(X.tilesRight(["A", "u", "f", " ", "W"], "Auf W"));
+});
+
+test("letter tiles placed: each slot's letter, fixed characters as they are; the marks by character once answered", () => {
+  const t = { chars: [..."Ab-c"], slots: [null, null, "-", null], tiles: [..."cbA"].map((ch, id) => ({ id, ch })) };
+  assert.deepEqual(X.placedLetters(t, [2, 1, null, null]), ["A", "b", "-", null]);
+  assert.deepEqual(X.tileMarks(t, [2, 1, null, null]), [true, true, null, false], "an empty slot is wrong");
+  assert.deepEqual(X.tileMarks(t, [1, 2, null, 0]), [false, false, null, true]);
+  assert.deepEqual(X.tileMarks({ ...t, tiles: [..."cBa"].map((ch, id) => ({ id, ch })) }, [2, 1, null, 0]), [
+    true,
+    true,
+    null,
+    true,
+  ]);
 });
 
 test("level 1 distractor: same part of speech, another gloss and spelling, close in rank", () => {
@@ -442,6 +534,34 @@ test("buildOrder: the tiles never start in order; orderRight takes equal words i
   const twice = "Ich sage es dir und ich sage es gern.";
   assert.ok(X.orderRight(["Ich", "sage", "es", "dir", "und", "ich", "sage", "es", "gern"], twice));
   assert.ok(!X.orderRight(["Ich", "sage", "dir", "es", "und", "ich", "sage", "es", "gern"], twice));
+});
+
+test("orderMarks: each filled slot against the sentence's word there, equal words in either place; empty null", () => {
+  assert.deepEqual(X.orderMarks(["Ich", "gehe", null], "Ich gehe heim."), [true, true, null]);
+  assert.deepEqual(X.orderMarks(["gehe", "Ich", "heim"], "Ich gehe heim."), [false, false, true]);
+  assert.deepEqual(X.orderMarks(["die", "Katze", "und", "die", "Maus"], "Die Katze und die Maus."), [
+    true,
+    true,
+    true,
+    true,
+    true,
+  ]);
+});
+
+test("checkBlanks: each typed word against its blank's word; typos and the sentence as given", () => {
+  const w = "Wir fahren morgen nach Berlin.";
+  assert.deepEqual(X.checkBlanks(w, [1, 4], ["fahren", " Berlin "]), {
+    ok: true,
+    typos: [],
+    given: "Wir fahren morgen nach Berlin.",
+  });
+  assert.deepEqual(X.checkBlanks(w, [1, 4], ["fahrne", "Berlin"]), {
+    ok: true,
+    typos: [1],
+    given: "Wir fahrne morgen nach Berlin.",
+  });
+  assert.deepEqual(X.checkBlanks(w, [1, 4], ["gehen", "Bern"]).ok, false);
+  assert.equal(X.checkBlanks("„Ja“, sagt er.", [0], ["ja"]).given, "„ja“, sagt er.", "the punctuation stays around");
 });
 
 test("pickBlanks: 1 blank up to 4 words, else 2; words of 3 letters or more; other words next time", () => {

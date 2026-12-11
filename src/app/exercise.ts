@@ -98,7 +98,6 @@ export const PAST_LEVELS: Partial<Record<ExerciseId, F.Tense>> = { pc: "pret", p
 // Builds the exercise `level` of word `id`. `item`: the item of a drill (drills.ts), which says what to ask (forms:
 // one slot).
 export function buildExercise(c: Ctx, id: string, level: ExerciseId, item: DrillItem | null = null): Exercise {
-  const rng = c.deps.rng;
   const word = c.catalog.mustWord(id);
   const e = c.S.learn.progress[id];
   const base: ExerciseBase = {
@@ -112,79 +111,112 @@ export function buildExercise(c: Ctx, id: string, level: ExerciseId, item: Drill
     retried: false,
     note: null,
   };
-  let ex: Exercise;
-  if (level === "fc" || level === "ft") {
-    // a sitting: every irregular person once, in random order (DESIGN 11.2)
-    const sit: Sitting = {
-      slots: item?.slot ? [item.slot] : X.shuffle(word.irr, rng),
-      i: 0,
-      results: [],
-      shown: false,
-    };
-    const slot = sit.slots[0]!;
-    const target = conjOf(word)[slot]!;
-    const s: SittingExercise =
-      level === "fc"
-        ? { ...base, screen: "fc", sit, slot, target, options: [], picked: null }
-        : { ...base, screen: "ft", sit, slot, target, typed: null, verdict: null };
-    prepSlot(s, rng);
-    ex = s;
-  } else if (level === "fs") ex = buildFormGap(c, base, e);
-  else if (level === "pc" || level === "pp") {
-    // a past card's choice (DESIGN 16.2): the form of er and one wrong option, drawn as level 1
-    const ch = F.pastChoice(word, PAST_LEVELS[level]!, rng);
-    ex = { ...base, screen: "1", options: ch.options.map((text, i) => ({ text, ok: i === ch.right })), picked: null };
-  } else if (level === "pt" || level === "pf")
-    // a past card's form of er typed, drawn as level 5a
-    ex = { ...base, screen: "5a", target: F.pastRight(word, PAST_LEVELS[level]!), typed: null };
-  else if (level === "1") {
-    // a sentence card is no word's distractor (without any, the list and its draws are the same)
-    const words = c.catalog.words.some(X.isSentence) ? c.catalog.words.filter((w) => !X.isSentence(w)) : null;
-    const d = words
-      ? X.distractor(words, words.indexOf(word), rng)
-      : X.distractor(c.catalog.words, c.catalog.mustIndex(id), rng);
-    const options = X.shuffle(
-      [{ text: X.withArticle(word), ok: true }].concat(d ? [{ text: X.withArticle(d), ok: false }] : []),
-      rng,
-    );
-    ex = { ...base, screen: "1", options, picked: null };
-  } else if (level === "2") {
-    const bv = X.blankVowels(word.w, rng);
-    if (bv.blanks.length) ex = { ...base, screen: "2", vowels: { ...bv, filled: bv.blanks.map(() => null), sel: 0 } };
-    else {
+  const ex = buildScreen(c, base, e, item);
+  ex.askArticle = level !== "2" && X.asksArticle(word, ex.screen); // level 2 never asks it, even drawn as tiles
+  return ex;
+}
+
+// An exercise id that no case handles: the type check fails there, and should one come in anyway, it throws.
+export function unreachable(x: never): never {
+  throw new Error(`unknown exercise ${JSON.stringify(x)}`);
+}
+
+// The exercise of `base.level` on its screen, its random draws taken here in this order.
+function buildScreen(c: Ctx, base: ExerciseBase, e: WordState | undefined, item: DrillItem | null): Exercise {
+  const rng = c.deps.rng;
+  const { id, level, word } = base;
+  switch (level) {
+    case "0":
+      return { ...base, screen: "0" };
+    case "fc":
+    case "ft": {
+      // a sitting: every irregular person once, in random order (DESIGN 11.2)
+      const sit: Sitting = {
+        slots: item?.slot ? [item.slot] : X.shuffle(word.irr, rng),
+        i: 0,
+        results: [],
+        shown: false,
+      };
+      const slot = sit.slots[0]!;
+      const target = conjOf(word)[slot]!;
+      const s: SittingExercise =
+        level === "fc"
+          ? { ...base, screen: "fc", sit, slot, target, options: [], picked: null }
+          : { ...base, screen: "ft", sit, slot, target, typed: null, verdict: null };
+      prepSlot(s, rng);
+      return s;
+    }
+    case "fs":
+      return buildFormGap(c, base, e);
+    case "pc":
+    case "pp": {
+      // a past card's choice (DESIGN 16.2): the form of er and one wrong option, drawn as level 1
+      const ch = F.pastChoice(word, PAST_LEVELS[level]!, rng);
+      return {
+        ...base,
+        screen: "1",
+        options: ch.options.map((text, i) => ({ text, ok: i === ch.right })),
+        picked: null,
+      };
+    }
+    case "pt":
+    case "pf":
+      // a past card's form of er typed, drawn as level 5a
+      return { ...base, screen: "5a", target: F.pastRight(word, PAST_LEVELS[level]!), typed: null };
+    case "1": {
+      // a sentence card is no word's distractor
+      const words = c.catalog.words.filter((w) => !X.isSentence(w));
+      const d = X.distractor(words, words.indexOf(word), rng);
+      const options = X.shuffle(
+        [{ text: X.withArticle(word), ok: true }].concat(d ? [{ text: X.withArticle(d), ok: false }] : []),
+        rng,
+      );
+      return { ...base, screen: "1", options, picked: null };
+    }
+    case "2": {
+      const bv = X.blankVowels(word.w, rng);
+      if (bv.blanks.length)
+        return { ...base, screen: "2", vowels: { ...bv, filled: bv.blanks.map(() => null), sel: 0 } };
       // a word without letters ("100", "24/7") has nothing to blank: it is asked with level 3's tiles (DESIGN 21)
       const tl = X.buildTiles(word.w, rng, false);
-      ex = { ...base, screen: "3", tiles: { ...tl, used: tl.slots.map(() => null) } };
+      return { ...base, screen: "3", tiles: { ...tl, used: tl.slots.map(() => null) } };
     }
-  } else if (level === "3" || level === "4") {
-    const tl = X.buildTiles(word.w, rng, level === "4");
-    ex = { ...base, screen: level, tiles: { ...tl, used: tl.slots.map(() => null) } };
-  } else if (level === "5") {
-    const list = c.catalog.examples[id] || [];
-    const i = X.pickGapSentence(list, c.state.lastSentence.get(id), rng);
-    if (i < 0) ex = { ...base, screen: "5a", target: word.w, typed: null };
-    else {
+    case "3":
+    case "4": {
+      const tl = X.buildTiles(word.w, rng, level === "4");
+      return { ...base, screen: level, tiles: { ...tl, used: tl.slots.map(() => null) } };
+    }
+    case "5": {
+      const list = c.catalog.examples[id] || [];
+      const i = X.pickGapSentence(list, c.state.lastSentence.get(id), rng);
+      if (i < 0) return { ...base, screen: "5a", target: word.w, typed: null };
       c.state.lastSentence.set(id, i);
       const parts = X.parseSentence(list[i]!);
       const sentence = { text: list[i]!, idx: i, ru: c.catalog.translation(id, i), parts };
-      ex = { ...base, screen: "5", sentence, target: parts.find((p) => p.mark)!.mark!, typed: null };
+      return { ...base, screen: "5", sentence, target: parts.find((p) => p.mark)!.mark!, typed: null };
     }
-  } else if (level === "5a") ex = { ...base, screen: "5a", target: word.w, typed: null };
-  else if (level === X.ART)
-    ex = { ...base, screen: "art", art: X.buildArticleExercise(word) }; // DESIGN 13
-  else if (level === "sc") ex = buildSentenceChoice(c, base);
-  else if (level === "so") {
-    const { tiles } = X.buildOrder(word.w, rng);
-    ex = { ...base, screen: "so", order: { tiles, used: tiles.map(() => null), end: X.sentenceEnd(word.w) } };
-  } else if (level === "sg") {
-    const blanks = X.pickBlanks(word.w, rng, c.state.lastBlanks.get(id));
-    c.state.lastBlanks.set(id, blanks);
-    ex = { ...base, screen: "sg", blanks, typedBlanks: null };
-  } else if (level === "sh") ex = { ...base, screen: "sh", hint: X.hintOf(word.w), typed: null };
-  else if (level === "sw") ex = { ...base, screen: "sw", typed: null };
-  else ex = { ...base, screen: "0" };
-  ex.askArticle = level !== "2" && X.asksArticle(word, ex.screen); // level 2 never asks it, even drawn as tiles
-  return ex;
+    case "5a":
+      return { ...base, screen: "5a", target: word.w, typed: null };
+    case X.ART:
+      return { ...base, screen: "art", art: X.buildArticleExercise(word) }; // DESIGN 13
+    case "sc":
+      return buildSentenceChoice(c, base);
+    case "so": {
+      const { tiles } = X.buildOrder(word.w, rng);
+      return { ...base, screen: "so", order: { tiles, used: tiles.map(() => null), end: X.sentenceEnd(word.w) } };
+    }
+    case "sg": {
+      const blanks = X.pickBlanks(word.w, rng, c.state.lastBlanks.get(id));
+      c.state.lastBlanks.set(id, blanks);
+      return { ...base, screen: "sg", blanks, typedBlanks: null };
+    }
+    case "sh":
+      return { ...base, screen: "sh", hint: X.hintOf(word.w), typed: null };
+    case "sw":
+      return { ...base, screen: "sw", typed: null };
+    default:
+      return unreachable(level);
+  }
 }
 
 // Level 1 of a sentence card (DESIGN 15.2): its translation and two of the other sentence cards of the enabled sets.

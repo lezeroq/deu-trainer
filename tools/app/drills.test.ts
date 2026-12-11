@@ -6,7 +6,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { Exercise } from "../../src/app/exercise.ts";
-import { DRILL_PAUSE } from "../../src/app/run.ts";
+import { DRILL_PAUSE } from "../../src/app/flow.ts";
 import type { RunView } from "../../src/app/run.ts";
 import * as D from "../../src/domain/drills.ts";
 import * as E from "../../src/domain/engine.ts";

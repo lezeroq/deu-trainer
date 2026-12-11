@@ -128,6 +128,67 @@ export function judge(
   return "wrong";
 }
 
+/* ---------------- typed answers ---------------- */
+
+// What a typed word does (levels 5 and 5a; DESIGN 7, 20, 21): a note that keeps the question open (the article is
+// not picked yet, nothing typed), one more try (another form of the word, a synonym, or on level 5 another word of the
+// sets that fits the gap), or the answer: the word right or not, and the word as answered, trimmed and without a
+// typed article.
+export type TypedResult =
+  | { kind: "note"; why: "pickArticle" | "empty" }
+  | { kind: "retry"; why: "form" | "synonym" | "otherWord" }
+  | { kind: "answer"; ok: boolean; word: string };
+
+// Judges a typed word. An article typed in front of it where the article is asked is the pick (DESIGN 21): `article`
+// is that pick (null: none typed), which takes the place of `q.article`, the one tapped. `retried`: the one more try
+// is used up; `fitsOther(typed)`: another word of the sets fits the gap (level 5 only).
+export function judgeTyped(
+  typed: string,
+  q: {
+    target: string;
+    word: Pick<Word, "w" | "pos">;
+    forms: readonly string[];
+    others: readonly { w: string; forms?: readonly string[] | null }[];
+    askArticle: boolean;
+    article: Article | null;
+    retried: boolean;
+    fitsOther?: ((typed: string) => boolean) | null;
+  },
+): { article: Article | null; result: TypedResult } {
+  const split = q.askArticle ? splitArticle(typed, q.target) : { article: null, rest: typed };
+  const article = split.article;
+  if (q.askArticle && !(article ?? q.article)) return { article, result: { kind: "note", why: "pickArticle" } };
+  const v = judge(split.rest, { target: q.target, word: q.word, forms: q.forms, others: q.others });
+  if (v === "empty") return { article, result: { kind: "note", why: "empty" } };
+  if ((v === "form" || v === "synonym") && !q.retried) return { article, result: { kind: "retry", why: v } };
+  if (v === "wrong" && !q.retried && q.fitsOther?.(typed))
+    return { article, result: { kind: "retry", why: "otherWord" } };
+  return { article, result: { kind: "answer", ok: v === "ok", word: split.rest.trim() } };
+}
+
+// A word's answer with its article where one is asked (levels 3, 4 and 5a; DESIGN 20): a wrong article makes it
+// wrong, unless the word is right and a wrong article is forgiven (`forgive`): then it is right and `forgiven`. The
+// given answer is the article picked and the word as answered.
+export function answerWithArticle(
+  word: { a: readonly string[] },
+  q: { wordOk: boolean; given: string; askArticle: boolean; article: Article | null; forgive: boolean },
+): { ok: boolean; given: string; forgiven: boolean } {
+  const articleOk = !q.askArticle || articleRight(word, q.article);
+  const forgiven = q.wordOk && !articleOk && q.forgive;
+  const given = q.askArticle && q.article ? `${q.article} ${q.given}` : q.given;
+  return { ok: q.wordOk && (articleOk || forgiven), given, forgiven };
+}
+
+// The gaps of one answer (a verb's gaps, a sentence card's blanks) before they are judged: null when every gap holds
+// something. Else the first empty gap, where the focus goes, and whether it gets a note: Enter in a gap moves on to a
+// later empty one without a note while another gap is filled; otherwise an empty gap gets one. `from`: the gap with
+// the focus (-1: none).
+export function emptyGap(values: readonly string[], from: number): { at: number; note: boolean } | null {
+  const at = values.findIndex((v) => !v.trim());
+  if (at < 0) return null;
+  return { at, note: !(from >= 0 && at > from && values.some((v) => v.trim())) };
+}
+
 /* ---------------- level 1: choice ---------------- */
 
 const RANK_WINDOW = 40;
@@ -291,6 +352,21 @@ export function buildTiles(
 export const spelled = (slots: readonly (string | null)[]): string => slots.map((s) => (s == null ? "" : s)).join("");
 export const tilesRight = (slots: readonly (string | null)[], text: string): boolean =>
   slots.every((s) => s != null) && norm(spelled(slots)) === norm(text);
+
+// The tiles of levels 3 and 4 as buildTiles makes them, and `used`: the tile placed in each slot (null: none).
+type Placed = Pick<ReturnType<typeof buildTiles>, "chars" | "slots" | "tiles">;
+// What each slot holds: a fixed character itself, a slot its tile's letter, an empty slot null.
+export function placedLetters(t: Placed, used: readonly (number | null)[]): (string | null)[] {
+  return t.chars.map((ch, i) => {
+    const id = used[i];
+    return t.slots[i] !== null ? ch : id == null ? null : t.tiles[id]!.ch;
+  });
+}
+// Once answered, each slot of the word right (true) or wrong (false, an empty one too); a fixed character null.
+export function tileMarks(t: Placed, used: readonly (number | null)[]): (boolean | null)[] {
+  const placed = placedLetters(t, used);
+  return t.chars.map((ch, i) => (t.slots[i] !== null ? null : same(placed[i] ?? "", ch)));
+}
 
 /* ---------------- level 5: gap in a sentence ---------------- */
 
@@ -531,6 +607,29 @@ export function buildOrder(w: string, rng: Rng): { tiles: string[] } {
 export function orderRight(placed: readonly string[], w: string): boolean {
   const words = sentenceWords(w);
   return placed.length === words.length && words.every((x, i) => same(placed[i], x));
+}
+// Once answered, each slot of level 2 right or wrong by the same comparison; an empty slot (null) null.
+export function orderMarks(placed: readonly (string | null)[], w: string): (boolean | null)[] {
+  const words = sentenceWords(w);
+  return placed.map((p, i) => (p === null ? null : same(p, words[i])));
+}
+
+// A sentence card's blanks typed (level 3): each typed word against its word by checkSentence (DESIGN 15.3). `typos`:
+// the blanked words typed with a typo within their limit; `given`: the sentence with the typed words in its blanks.
+export function checkBlanks(
+  w: string,
+  blanks: readonly number[],
+  values: readonly string[],
+): { ok: boolean; typos: number[]; given: string } {
+  const words = sentenceWords(w);
+  const checks = blanks.map((b, k) => checkSentence(values[k] ?? "", words[b]!));
+  const given = sentenceParts(w)
+    .map((p) => {
+      const k = blanks.indexOf(p.i);
+      return k < 0 ? p.pre + p.word + p.post : p.pre + values[k]!.trim() + p.post;
+    })
+    .join(" ");
+  return { ok: checks.every((x) => x.ok), typos: blanks.filter((_, k) => checks[k]!.typos.length), given };
 }
 
 // Level 3 (sg): the indexes of the words to blank (sentenceWords), in order. 1 for a sentence of up to 4 words,
