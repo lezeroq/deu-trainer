@@ -9,6 +9,7 @@
   import { applyKey, keyCommand } from "./actions/keys.ts";
   import type { KeyTarget } from "./actions/keys.ts";
   import { showTab, toTop } from "./actions/nav.ts";
+  import { watchTopColour } from "./actions/topColour.ts";
   import { watchViewport } from "./actions/viewport.ts";
   import { provideUi } from "./context.ts";
   import { setLanguage, t } from "./i18n.svelte.ts";
@@ -37,6 +38,11 @@
   const { app } = ui;
   provideUi(ui);
 
+  // The colour at the top of the screen: the header's while a band is at the top, else the page's; asked again after
+  // every change (a screen drawn, the theme), at the next frame.
+  const topColour = watchTopColour();
+  onDestroy(topColour.stop);
+
   // The language, the page's title and the theme, before any view computes: the shell's view is subscribed first, and
   // the hub calls its subscribers first at every change.
   const offDocument = app.shell.state.subscribe((v: ShellView) => {
@@ -46,6 +52,7 @@
     const root = document.documentElement;
     if (v.theme === "light" || v.theme === "dark") root.dataset.theme = v.theme;
     else delete root.dataset.theme;
+    topColour.update();
   });
   onDestroy(offDocument);
 
@@ -157,7 +164,7 @@
     width: 100%;
     max-width: 680px;
     margin: 0 auto;
-    padding: 0 var(--gutter-r) calc(var(--tabbar) + env(safe-area-inset-bottom) + 16px) var(--gutter-l);
+    padding: 0 var(--gutter-r) calc(var(--tabbar) + 16px) var(--gutter-l);
     display: flex;
     flex-direction: column;
     gap: var(--gap-2xl);

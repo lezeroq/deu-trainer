@@ -208,7 +208,7 @@
     color: var(--header-ink);
     font: 700 20px/1.3 var(--round);
   }
-  /* the table of forms: a folder card, its title the tab on the left */
+  /* the table of forms: a folder card, its title the tab on the left (its shape: base.css's folder tab) */
   .wpage :global(.fbox) {
     position: relative;
     margin-top: 34px;
@@ -218,14 +218,11 @@
   }
   .wpage :global(.fbox .forms-h) {
     position: absolute;
-    bottom: 100%;
+    bottom: calc(100% - 1px);
     left: 0;
     max-width: 100%;
-    height: 34px;
+    height: 35px;
     margin: 0;
-    padding: 0 18px;
-    border-radius: var(--radius-tab) var(--radius-tab) 0 0;
-    background: var(--surface);
     color: var(--ink);
     font: 800 15px/34px var(--round);
     letter-spacing: 0;

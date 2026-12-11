@@ -244,8 +244,8 @@
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
-  /* the badge is the prompt's folder tab, in the level's colour (--lvc), standing on the card below; "I know this"
-     sits at the row's right end */
+  /* the badge is the prompt's folder tab, in the level's colour (--lvc), standing on the card below (its shape:
+     base.css's folder tab); "I know this" sits at the row's right end */
   .ex-badges {
     display: flex;
     gap: var(--gap-m);
@@ -257,9 +257,10 @@
     flex: 0 1 auto;
     min-width: 0;
     min-height: 34px;
-    padding: 7px 16px;
-    border-radius: var(--radius-tab) var(--radius-tab) 0 0;
-    background: var(--lvc);
+    padding-top: 7px;
+    padding-bottom: 7px;
+    --tab-bg: var(--lvc);
+    --tab-pad: 16px;
     color: var(--ink);
     font: 800 14px/20px var(--round);
     letter-spacing: 0;

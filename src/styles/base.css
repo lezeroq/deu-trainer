@@ -10,10 +10,16 @@
 [hidden] {
   display: none !important;
 }
+/* The page behind the app is the header's colour while a header band is at the top of the screen (html.band-top,
+   actions/topColour.ts): pulled down past its top, the page shows the band's colour, not a strip of the page's. The
+   body paints the page colour. */
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   background: var(--bg);
+}
+html.band-top {
+  background-color: var(--header);
 }
 /* The page keeps its scroll while what is above the reading place changes (a Sets message that goes moves what is
    below it up). The screens change in place, where Chrome's scroll anchoring would hold the content still instead;
@@ -81,8 +87,8 @@ h3 {
 
 /* ---------- generic pieces (DESIGN 22.4: flat, no borders but dashed rules and outlined buttons, large radii) ---------- */
 /* A card: a flat rounded surface. A folder card (.folder, and every .group) wears its title, its first h2, as a tab on
-   its top edge, on the left or (.right) on the right, and the corner under the tab is square. A button inside a
-   surface takes surface 2 (--btn-bg). */
+   its top edge, on the left or (.right) on the right, and the corner under the tab is square (after .group, below). A
+   button inside a surface takes surface 2 (--btn-bg). */
 .card {
   --btn-bg: var(--surface-2);
   background: var(--surface);
@@ -101,23 +107,16 @@ h3 {
 .group {
   position: relative;
   margin-top: 34px;
-  border-top-left-radius: 0;
 }
-.folder.right {
-  border-top-left-radius: var(--radius-card);
-  border-top-right-radius: 0;
-}
+/* the tab: 1 px down into the card, so that no seam shows between them */
 .folder > h2:first-child,
 .group > h2:first-child {
   position: absolute;
-  bottom: 100%;
+  bottom: calc(100% - 1px);
   left: 0;
   max-width: 100%;
-  height: 34px;
+  height: 35px;
   margin: 0;
-  padding: 0 18px;
-  background: var(--surface);
-  border-radius: var(--radius-tab) var(--radius-tab) 0 0;
   font: 800 15px/34px var(--round);
   white-space: nowrap;
   overflow: hidden;
@@ -126,6 +125,60 @@ h3 {
 .folder.right > h2:first-child {
   left: auto;
   right: 0;
+}
+/* A folder tab (DESIGN 22.4, 22.7): one shape with the card under it. Its outer top corner is round, its inner top
+   corner a quarter circle drawn in, and a fillet (an inverse radius, --tab-f) joins its free side to the card's top
+   edge; its colour is --tab-bg (default: the surface), its inner padding --tab-pad (18 px). Drawn as backgrounds, so
+   that the title keeps its ellipsis (overflow: hidden). A left tab has its fillet on the right, a right tab
+   (.folder.right) on the left, the feedback sheet's verdict, which stands off the sheet's corner, on both sides. */
+.folder > h2:first-child,
+.group > h2:first-child,
+.wpage .fbox .forms-h,
+.ex-badges .badge.lv,
+.fbsheet > .fb {
+  --tb: var(--tab-bg, var(--surface));
+  --tab-r: var(--radius-tab);
+  --tab-f: 12px;
+  --tp: var(--tab-pad, 18px);
+  --tab-fill: linear-gradient(var(--tb), var(--tb));
+  padding-left: var(--tp);
+  padding-right: calc(var(--tp) + var(--tab-f));
+  border-radius: var(--tab-r) 0 0 0;
+  background:
+    radial-gradient(circle at 100% 0, transparent var(--tab-f), var(--tb) calc(var(--tab-f) + 0.5px)) right 0 bottom 0 /
+      var(--tab-f) var(--tab-f) no-repeat,
+    radial-gradient(circle at 0 100%, var(--tb) calc(var(--tab-r) - 0.5px), transparent var(--tab-r)) right var(--tab-f)
+      top 0 / var(--tab-r) var(--tab-r) no-repeat,
+    var(--tab-fill) right var(--tab-f) bottom 0 / var(--tab-r) calc(100% - var(--tab-r) + 1px) no-repeat,
+    var(--tab-fill) left 0 top 0 / calc(100% - var(--tab-f) - var(--tab-r) + 1px) 100% no-repeat;
+}
+.folder.right > h2:first-child {
+  padding-left: calc(var(--tp) + var(--tab-f));
+  padding-right: var(--tp);
+  border-radius: 0 var(--tab-r) 0 0;
+  background:
+    radial-gradient(circle at 0 0, transparent var(--tab-f), var(--tb) calc(var(--tab-f) + 0.5px)) left 0 bottom 0 /
+      var(--tab-f) var(--tab-f) no-repeat,
+    radial-gradient(circle at 100% 100%, var(--tb) calc(var(--tab-r) - 0.5px), transparent var(--tab-r)) left
+      var(--tab-f) top 0 / var(--tab-r) var(--tab-r) no-repeat,
+    var(--tab-fill) left var(--tab-f) bottom 0 / var(--tab-r) calc(100% - var(--tab-r) + 1px) no-repeat,
+    var(--tab-fill) right 0 top 0 / calc(100% - var(--tab-f) - var(--tab-r) + 1px) 100% no-repeat;
+}
+.fbsheet > .fb {
+  padding-left: calc(var(--tp) + var(--tab-f));
+  border-radius: 0;
+  background:
+    radial-gradient(circle at 0 0, transparent var(--tab-f), var(--tb) calc(var(--tab-f) + 0.5px)) left 0 bottom 0 /
+      var(--tab-f) var(--tab-f) no-repeat,
+    radial-gradient(circle at 100% 0, transparent var(--tab-f), var(--tb) calc(var(--tab-f) + 0.5px)) right 0 bottom 0 /
+      var(--tab-f) var(--tab-f) no-repeat,
+    radial-gradient(circle at 100% 100%, var(--tb) calc(var(--tab-r) - 0.5px), transparent var(--tab-r)) left
+      var(--tab-f) top 0 / var(--tab-r) var(--tab-r) no-repeat,
+    radial-gradient(circle at 0 100%, var(--tb) calc(var(--tab-r) - 0.5px), transparent var(--tab-r)) right var(--tab-f)
+      top 0 / var(--tab-r) var(--tab-r) no-repeat,
+    var(--tab-fill) left var(--tab-f) bottom 0 / calc(100% - 2 * var(--tab-f)) calc(100% - var(--tab-r) + 1px) no-repeat,
+    var(--tab-fill) left calc(var(--tab-f) + var(--tab-r) - 1px) top 0 /
+      calc(100% - 2 * var(--tab-f) - 2 * var(--tab-r) + 2px) 100% no-repeat;
 }
 .btn {
   display: inline-flex;
@@ -358,6 +411,15 @@ h3 {
 }
 .group h2 {
   margin: 0;
+}
+/* the card's corner under its tab is square */
+.folder,
+.group {
+  border-top-left-radius: 0;
+}
+.folder.right {
+  border-top-left-radius: var(--radius-card);
+  border-top-right-radius: 0;
 }
 .group .label {
   margin: 4px 0 -4px;

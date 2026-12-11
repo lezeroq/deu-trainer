@@ -49,7 +49,7 @@
   .toast {
     position: fixed;
     left: 50%;
-    bottom: calc(var(--tabbar) + env(safe-area-inset-bottom) + 16px);
+    bottom: calc(var(--tabbar) + 16px);
     z-index: 50;
     transform: translate(-50%, 20px);
     opacity: 0;
