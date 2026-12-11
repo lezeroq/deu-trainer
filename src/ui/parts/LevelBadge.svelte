@@ -1,6 +1,6 @@
 <script lang="ts">
-  // The badge over an exercise: a drill's topic and RANDOM stand out; the level and its name, or the article exercise,
-  // are quiet.
+  // The badge over an exercise: a drill's topic, RANDOM with the level, the level and its name, or the article
+  // exercise. On the exercise screen it is the prompt card's tab, in the tab's colour (Exercise.svelte).
   import type { Badge } from "../../app/feedback.ts";
   import { badgeText } from "../text.ts";
 
@@ -11,6 +11,4 @@
   let { badge }: Props = $props();
 </script>
 
-<span class="badge lv{badge.kind === 'drill' || (badge.kind === 'level' && badge.random) ? ' new' : ''}">
-  {badgeText(badge)}
-</span>
+<span class="badge lv">{badgeText(badge)}</span>

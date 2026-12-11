@@ -25,7 +25,7 @@
   };
 </script>
 
-{#if view.ex?.screen === "0"}<section class="card wcard">
+{#if view.ex?.screen === "0"}<section class="card wcard prompt">
     <WordHead word={view.ex.word} reg voice={$shell.voice} />
     <p class="gloss">{view.ex.word.ru}</p>
     <PresentOf word={view.ex.word} />

@@ -38,8 +38,10 @@
   }
 </script>
 
-{#if view.ex?.screen === "2"}<p class="ex-title">{t("ex.vowels")}</p>
-  <p class="gloss{glossClass(view.ex.word.ru)}">{view.ex.word.ru}</p>
+{#if view.ex?.screen === "2"}<div class="prompt">
+    <p class="ex-title">{t("ex.vowels")}</p>
+    <p class="gloss{glossClass(view.ex.word.ru)}">{view.ex.word.ru}</p>
+  </div>
   <div class="boxes{boxesClass(view.ex.vowels.chars)}" lang="de">
     {#each charGroups(view.ex.vowels.chars) as g, gi (gi)}<span class="bgroup">
         {#each g as i (i)}{@const bi = view.ex.vowels.blanks.indexOf(i)}{#if bi < 0}<span class="cell">
@@ -74,16 +76,16 @@
 
 <style>
   .cell.blank.filled {
-    border-style: solid;
-    border-color: var(--line);
-    box-shadow: var(--shadow);
+    border: 0;
+    background: var(--surface);
   }
   .cell.blank.cur {
     border: 2px solid var(--accent);
     background: var(--accent-soft);
   }
   .cell.shown {
-    border: 1.5px solid var(--warn);
+    border: 0;
+    background: var(--warn-soft);
     color: var(--warn);
   }
   .keys.vowels {

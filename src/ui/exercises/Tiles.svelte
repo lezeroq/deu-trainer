@@ -39,8 +39,10 @@
   }
 </script>
 
-{#if view.ex?.screen === "3" || view.ex?.screen === "4"}<p class="ex-title">{t("ex.letters")}</p>
-  <p class="gloss{glossClass(view.ex.word.ru)}">{view.ex.word.ru}</p>
+{#if view.ex?.screen === "3" || view.ex?.screen === "4"}<div class="prompt">
+    <p class="ex-title">{t("ex.letters")}</p>
+    <p class="gloss{glossClass(view.ex.word.ru)}">{view.ex.word.ru}</p>
+  </div>
   <ArticlePicker {view} />
   <div class="boxes{boxesClass(view.ex.tiles.chars)}" lang="de">
     {#each charGroups(view.ex.tiles.chars) as g, gi (gi)}<span class="bgroup">
@@ -80,13 +82,12 @@
     width: auto;
     min-width: calc(var(--cell) * 0.4);
   }
-  .cell.slot.filled {
-    border-style: solid;
-    border-color: var(--line);
-    box-shadow: var(--shadow);
+  .cell.slot.filled:not(.ok, .bad) {
+    border: 0;
+    background: var(--surface);
   }
   .keys.tiles {
-    grid-template-columns: repeat(auto-fill, minmax(46px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(48px, 1fr));
     margin-top: 4px;
   }
   .key.used {
