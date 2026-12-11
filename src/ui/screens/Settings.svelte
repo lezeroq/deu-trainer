@@ -13,6 +13,7 @@
   import { t } from "../i18n.svelte.ts";
   import Confirm from "../parts/Confirm.svelte";
   import Icon from "../parts/Icon.svelte";
+  import ScreenHeader from "../parts/ScreenHeader.svelte";
   import SwitchRow from "../parts/SwitchRow.svelte";
   import { titleOf } from "../text.ts";
 
@@ -46,6 +47,7 @@
   }
 </script>
 
+<ScreenHeader title={t("tab.settings")} />
 <section class="group">
   <h2>{t("set.sets")}</h2>
   <ul class="set-summary">
@@ -175,6 +177,7 @@
   <p class="note">{t("about.source")}</p>
   <p class="note">{t("about.licence")}</p>
   <p class="note">{t("about.schedule")}</p>
+  <p class="note">{t("about.font")}</p>
   <p class="note">{t("about.privacy")}</p>
   <p class="note mono">
     {$shell.server

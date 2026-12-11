@@ -1,99 +1,158 @@
-/* The design tokens (Decision 7 of the phase-5 plan): the colours, light and dark, fonts and gutters; then the radii,
-   text sizes and gaps the rules use, which a theme does not change. Theme: system by default, or forced with
-   <html data-theme="light|dark"> from Settings. */
+/* The design tokens (DESIGN 22.2): the colours, light (A5) and dark (T2 "Чернила"), the font and gutters; then the
+   radii, text sizes and gaps the rules use, which a theme does not change. Theme: system by default, or forced with
+   <html data-theme="light|dark"> from Settings. A value moved from 22.2's table for contrast is noted in 22.7. */
+
+/* Nunito (SIL Open Font License 1.1, public/fonts/OFL.txt): one variable file, weights 500–800, Latin, Latin
+   extended and Cyrillic; shipped with the app and precached, so no outside request */
+@font-face {
+  font-family: "Nunito";
+  font-style: normal;
+  font-weight: 500 800;
+  font-display: swap;
+  src: url("/fonts/nunito.woff2") format("woff2");
+}
 :root {
-  --bg: #f2f5f4;
+  --bg: #fbf4ec;
   --surface: #ffffff;
-  --surface-2: #e5ebe9;
-  --ink: #13201c;
-  --muted: #596a65;
-  --line: #d3dcd9;
-  --accent: #16775a;
+  --surface-2: #f3e2d6;
+  --ink: #3a2620;
+  --muted: #795f57;
+  --line: #ecd9cc;
+  --accent: #3e765f;
   --accent-ink: #ffffff;
-  --accent-soft: #dbefe6;
-  --ok: #157a46;
-  --ok-soft: #ddf2e5;
-  --bad: #c0342b;
-  --bad-soft: #fbe4e2;
-  --warn: #9a5c00;
-  --warn-soft: #fdf0d8;
-  --gold: #b07408;
-  --mastered: #16775a;
-  --learned: #3fbf7c;
-  --learning: #e3a21a;
-  --fresh: #cfd8d5;
-  --g0: #e3e9e7;
-  --g1: #b9e5c9;
-  --g2: #74c69d;
-  --g3: #3d9467;
-  --g4: #1d5a3c;
-  --shadow: 0 1px 2px rgb(19 32 28 / 6%), 0 4px 16px rgb(19 32 28 / 5%);
-  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --round: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --accent-soft: #e3f1ea;
+  --ok: #3e765f;
+  --ok-soft: #e3f1ea;
+  --bad: #b83a2e;
+  --bad-soft: #fbe4e0;
+  --warn: #7a4a00;
+  --warn-soft: #fdebd3;
+  --gold: #a86f12;
+  /* the statistics' ramps: new on surface 2, learning butter, learned and mastered sage; the heat map sage */
+  --mastered: #3e765f;
+  --learned: #8cc3a6;
+  --learning: #ebc27a;
+  --fresh: #f3e2d6;
+  --g0: #f3e2d6;
+  --g1: #cfe4d5;
+  --g2: #93c4a8;
+  --g3: #5e9a7d;
+  --g4: #3e765f;
+  /* the header band and its parts; peach (round buttons, the tab bubble, bars, the due count) */
+  --header: #f0a387;
+  --header-ink: #3a2620;
+  --header-chip: #fbe2d6;
+  --back-pill: #fbf4ec;
+  --peach: #f0a387;
+  --peach-ink: #3a2620;
+  --due-ink: #3a2620;
+  /* dashed rules and empty dots: a step darker than surface 2 */
+  --dash: #e8cebf;
+  /* the levels 0–5 (a level with a letter takes its number's), ink text on each */
+  --lv0: #f7d3c4;
+  --lv1: #f8e0b6;
+  --lv2: #eae3c2;
+  --lv3: #cfe4d5;
+  --lv4: #cbdae8;
+  --lv5: #ddd4ec;
+  /* the one soft shadow, under floating parts (tab bar, sheet) */
+  --shadow: 0 8px 24px rgb(120 70 50 / 14%);
+  --font:
+    "Nunito", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --round: "Nunito", ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --gutter-l: max(16px, env(safe-area-inset-left));
   --gutter-r: max(16px, env(safe-area-inset-right));
-  --tabbar: 54px;
+  /* the room the floating tab bar takes at the bottom: 16 px below it, its 64 px and the active tab's raised disc */
+  --tabbar: 106px;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0c1412;
-    --surface: #15201d;
-    --surface-2: #1d2a26;
-    --ink: #e6efec;
-    --muted: #93a6a0;
-    --line: #283934;
-    --accent: #4fd09a;
-    --accent-ink: #06140f;
-    --accent-soft: #143628;
-    --ok: #4fca88;
-    --ok-soft: #10301f;
-    --bad: #f27d75;
-    --bad-soft: #3a1716;
-    --warn: #f0b23a;
-    --warn-soft: #3a2b0d;
-    --gold: #f0b23a;
-    --mastered: #4fd09a;
-    --learned: #2f9c63;
-    --learning: #e8ad2c;
-    --fresh: #2b3a35;
-    --g0: #1b2724;
-    --g1: #1d4a36;
-    --g2: #2c7550;
-    --g3: #45a86f;
-    --g4: #73de98;
-    --shadow: none;
+    --bg: #12161f;
+    --surface: #1d2330;
+    --surface-2: #2e3647;
+    --ink: #eef1f8;
+    --muted: #a3adc2;
+    --line: #2e3647;
+    --accent: #7cc4a2;
+    --accent-ink: #0d2218;
+    --accent-soft: #203a31;
+    --ok: #86cda9;
+    --ok-soft: #203a31;
+    --bad: #f28b82;
+    --bad-soft: #3a1f24;
+    --warn: #f2d08a;
+    --warn-soft: #3f3620;
+    --gold: #f2d08a;
+    --mastered: #86cda9;
+    --learned: #3f7a60;
+    --learning: #d9b26a;
+    --fresh: #2e3647;
+    --g0: #2e3647;
+    --g1: #24453a;
+    --g2: #2f6b53;
+    --g3: #4e9c7a;
+    --g4: #86cda9;
+    --header: #34406a;
+    --header-ink: #eef1f8;
+    --header-chip: #232c4d;
+    --back-pill: #232c4d;
+    --peach: #f0a387;
+    --peach-ink: #12161f;
+    --due-ink: #12161f;
+    --dash: #3a4357;
+    --lv0: #5e3b44;
+    --lv1: #5a4a30;
+    --lv2: #4b4c38;
+    --lv3: #2e4b40;
+    --lv4: #2e4569;
+    --lv5: #463e6b;
+    --shadow: 0 8px 24px rgb(0 0 0 / 45%);
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #0c1412;
-  --surface: #15201d;
-  --surface-2: #1d2a26;
-  --ink: #e6efec;
-  --muted: #93a6a0;
-  --line: #283934;
-  --accent: #4fd09a;
-  --accent-ink: #06140f;
-  --accent-soft: #143628;
-  --ok: #4fca88;
-  --ok-soft: #10301f;
-  --bad: #f27d75;
-  --bad-soft: #3a1716;
-  --warn: #f0b23a;
-  --warn-soft: #3a2b0d;
-  --gold: #f0b23a;
-  --mastered: #4fd09a;
-  --learned: #2f9c63;
-  --learning: #e8ad2c;
-  --fresh: #2b3a35;
-  --g0: #1b2724;
-  --g1: #1d4a36;
-  --g2: #2c7550;
-  --g3: #45a86f;
-  --g4: #73de98;
-  --shadow: none;
+  --bg: #12161f;
+  --surface: #1d2330;
+  --surface-2: #2e3647;
+  --ink: #eef1f8;
+  --muted: #a3adc2;
+  --line: #2e3647;
+  --accent: #7cc4a2;
+  --accent-ink: #0d2218;
+  --accent-soft: #203a31;
+  --ok: #86cda9;
+  --ok-soft: #203a31;
+  --bad: #f28b82;
+  --bad-soft: #3a1f24;
+  --warn: #f2d08a;
+  --warn-soft: #3f3620;
+  --gold: #f2d08a;
+  --mastered: #86cda9;
+  --learned: #3f7a60;
+  --learning: #d9b26a;
+  --fresh: #2e3647;
+  --g0: #2e3647;
+  --g1: #24453a;
+  --g2: #2f6b53;
+  --g3: #4e9c7a;
+  --g4: #86cda9;
+  --header: #34406a;
+  --header-ink: #eef1f8;
+  --header-chip: #232c4d;
+  --back-pill: #232c4d;
+  --peach: #f0a387;
+  --peach-ink: #12161f;
+  --due-ink: #12161f;
+  --dash: #3a4357;
+  --lv0: #5e3b44;
+  --lv1: #5a4a30;
+  --lv2: #4b4c38;
+  --lv3: #2e4b40;
+  --lv4: #2e4569;
+  --lv5: #463e6b;
+  --shadow: 0 8px 24px rgb(0 0 0 / 45%);
   color-scheme: dark;
 }
 :root {
@@ -101,6 +160,9 @@
   --radius-m: 14px;
   --radius-l: 16px;
   --radius-pill: 999px;
+  /* DESIGN 22.4: a card, a folder card's tab */
+  --radius-card: 26px;
+  --radius-tab: 18px;
   --text-xs: 12.5px;
   --text-s: 14px;
   --text-m: 15px;
@@ -111,4 +173,5 @@
   --gap-m: 8px;
   --gap-l: 10px;
   --gap-xl: 12px;
+  --gap-2xl: 16px;
 }

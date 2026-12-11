@@ -163,6 +163,7 @@ export const EN: Strings = {
   "set.retention.v": "{n}%",
   "about.schedule":
     "Review schedule: FSRS 6, ported from py-fsrs (open-spaced-repetition, MIT, © 2022 Open Spaced Repetition).",
+  "about.font": "Font: Nunito (SIL Open Font License 1.1, © 2014 The Nunito Project Authors).",
   "update.text": "A new version is available",
   "update.reload": "Update",
   "update.check": "Check for an update",

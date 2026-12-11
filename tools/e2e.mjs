@@ -428,7 +428,10 @@ await page.waitForFunction(() => navigator.serviceWorker.controller, { timeout: 
 await sleep(500);
 check(await page.evaluate(() => globalThis.firstLoad === true), "first visit does not reload when the SW takes over");
 await shot("home-new");
-check((await text(".btn.big.primary small")).includes(String(defaultSet.count)), `${defaultSet.count} new words`);
+check(
+  (await text('[data-act="start"][data-mode="learn"] small')).includes(String(defaultSet.count)),
+  `${defaultSet.count} new words`,
+);
 check((await text(".tabbar")).includes("Учить"), "Russian interface by default");
 
 /* ---------------- translations of example sentences ---------------- */
@@ -3726,7 +3729,7 @@ await click('[data-act="set-theme"][data-v="system"]');
 await media(page, "dark");
 await shot("dark-system-settings");
 check(
-  await page.evaluate(() => getComputedStyle(document.body).backgroundColor !== "rgb(242, 245, 244)"),
+  await page.evaluate(() => getComputedStyle(document.body).backgroundColor !== "rgb(251, 244, 236)"),
   "system theme follows prefers-color-scheme: dark",
 );
 await media(page, "light");
