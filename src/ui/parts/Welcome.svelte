@@ -36,27 +36,41 @@
 </section>
 
 <style>
+  /* a card whose title sits on a band of the header colour, as the screens' headers do */
   .welcome {
     position: relative;
     width: min(100%, 420px);
     display: flex;
     flex-direction: column;
     gap: 14px;
-    padding: 22px 20px 20px;
+    padding: 0 20px 20px;
+    overflow: hidden;
     text-align: center;
     animation: up 0.18s ease-out;
   }
   .welcome h2 {
-    margin: 0 36px;
-    font-size: 22px;
+    margin: 0 -20px 4px;
+    padding: 30px 64px 26px;
+    background: var(--header);
+    color: var(--header-ink);
+    font: 800 24px/1.2 var(--round);
   }
   .welcome-set {
     margin: 0;
     font-size: var(--text-l);
   }
+  .welcome-set b {
+    font-weight: 800;
+  }
+  .welcome .btn {
+    min-height: 56px;
+    font: 800 17px/1.2 var(--round);
+  }
   .welcome-x {
     position: absolute;
-    top: 8px;
-    right: 8px;
+    top: 12px;
+    right: 12px;
+    background: var(--back-pill);
+    color: var(--header-ink);
   }
 </style>

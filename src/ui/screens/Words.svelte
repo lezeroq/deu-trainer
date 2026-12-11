@@ -166,21 +166,33 @@
     flex-direction: column;
     gap: var(--gap-l);
   }
+  /* the filters: a pill track on the page, the picked one sage */
+  .list-controls .seg {
+    background: var(--surface);
+  }
+  #word-list > .note {
+    padding: 0 4px;
+  }
+  /* the list: a card of rows split by dashed rules, which move with a swiped row */
   .wrows {
     list-style: none;
     margin: 8px 0 0;
     padding: 0;
     background: var(--surface);
-    border-radius: var(--radius-l);
-    border: 0.5px solid var(--line);
+    border-radius: var(--radius-card);
     overflow: hidden;
   }
   .wrows li {
     position: relative;
     overflow: hidden;
   }
-  .wrows li + li {
-    border-top: 0.5px solid var(--line);
+  .wrows li + li .wrow::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 18px;
+    right: 18px;
+    border-top: 2px dashed var(--dash);
   }
   .wrow {
     position: relative;
@@ -189,14 +201,14 @@
     display: flex;
     align-items: center;
     gap: var(--gap-l);
-    min-height: 58px;
-    padding: 9px 14px;
+    min-height: 62px;
+    padding: 10px 18px;
     border: 0;
     background: var(--surface);
     text-align: left;
     touch-action: pan-y; /* sideways: a swipe of the row (swipeRows.ts); up and down: the list scrolls */
     content-visibility: auto;
-    contain-intrinsic-size: auto 58px;
+    contain-intrinsic-size: auto 62px;
   }
   /* the buttons a swipe uncovers: "Уже знаю" at the right edge, "Учить заново" at the left (DESIGN 7) */
   .wact {
@@ -260,11 +272,12 @@
     flex-direction: column;
   }
   .wde-s {
-    font-weight: 700;
+    font: 800 17px/1.3 var(--round);
     overflow-wrap: anywhere;
   }
   .wru {
     font-size: var(--text-s);
+    font-weight: 600;
     color: var(--muted);
     overflow: hidden;
     text-overflow: ellipsis;

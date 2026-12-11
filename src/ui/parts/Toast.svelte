@@ -54,11 +54,11 @@
     transform: translate(-50%, 20px);
     opacity: 0;
     pointer-events: none;
-    padding: 10px 16px;
-    border-radius: var(--radius-s);
+    padding: 12px 20px;
+    border-radius: 24px;
     background: var(--ink);
     color: var(--bg);
-    font-weight: 600;
+    font-weight: 700;
     font-size: var(--text-m);
     transition:
       opacity 0.2s,
@@ -74,7 +74,7 @@
     display: flex;
     align-items: center;
     gap: var(--gap-xl);
-    padding: 6px 6px 6px 16px;
+    padding: 6px 6px 6px 20px;
     width: max-content;
     text-align: left;
   }
@@ -84,9 +84,9 @@
   .toast-btn {
     flex: none;
     min-height: 40px;
-    padding: 0 12px;
+    padding: 0 16px;
     border: 0;
-    border-radius: 9px;
+    border-radius: var(--radius-pill);
     background: color-mix(in srgb, var(--bg) 18%, transparent);
     color: var(--bg);
     font-weight: 700;

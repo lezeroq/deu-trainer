@@ -267,21 +267,22 @@
     padding: 4px 0;
   }
   .set-head b {
-    font: 700 18px/1.25 var(--round);
+    font: 800 18px/1.25 var(--round);
     overflow-wrap: anywhere;
   }
   .set-head small,
   .group-row small {
     overflow-wrap: anywhere;
   }
+  /* a set's groups: rows split by dashed rules */
   .grows {
     list-style: none;
     margin: 2px 0 0;
     padding: 0;
-    border-top: 0.5px solid var(--line);
+    border-top: 2px dashed var(--dash);
   }
   .grows li + li {
-    border-top: 0.5px solid var(--line);
+    border-top: 2px dashed var(--dash);
   }
   .switch-row.group-row {
     justify-content: flex-start;
@@ -293,31 +294,30 @@
     overflow-wrap: anywhere;
   }
   .group-row b {
-    font-weight: 600;
+    font-weight: 700;
   }
   .switch-row .gord {
     flex: none;
-    min-width: 40px;
-    padding: 3px 6px;
-    border-radius: 8px;
+    min-width: 44px;
+    padding: 5px 8px;
+    border-radius: var(--radius-pill);
     background: var(--surface-2);
-    color: var(--muted);
-    font: 700 13px/1.2 var(--round);
+    color: var(--ink);
+    font: 800 13px/1.2 var(--round);
     text-align: center;
     font-variant-numeric: tabular-nums;
   }
   .set-actions {
     margin-top: 8px;
   }
+  /* a message: flat, green-ish after a success, red-ish after an error */
   .set-msg {
-    padding: 12px 14px;
-    border-radius: var(--radius-m);
-    border: 1px solid var(--ok);
+    padding: 14px 18px;
+    border-radius: 22px;
     background: var(--ok-soft);
     overflow-wrap: anywhere;
   }
   .set-msg.bad {
-    border-color: var(--bad);
     background: var(--bad-soft);
   }
   .set-msg p {
@@ -345,17 +345,19 @@
   .link-form .label {
     margin: 4px 0 0;
   }
+  /* the field and its button side by side; on a narrow screen the button goes under the field */
   .link-row {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--gap-m);
   }
   .link-row .search {
-    flex: 1 1 auto;
+    flex: 1 1 170px;
     min-width: 0;
     font-size: 16px;
   }
   .link-row .btn {
-    flex: none;
+    flex: 1 0 auto;
   }
   .btn.ghost {
     border-color: transparent;
@@ -364,8 +366,8 @@
     text-decoration: none;
   }
   .warn-note {
-    padding: 10px 12px;
-    border-radius: var(--radius-s);
+    padding: 12px 16px;
+    border-radius: var(--radius-tab);
     background: var(--warn-soft);
     color: var(--warn);
   }

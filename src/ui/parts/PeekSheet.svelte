@@ -66,10 +66,14 @@
     background: rgb(0 0 0 / 35%);
     animation: fade 0.15s ease-out;
   }
+  /* a surface sheet with the soft shadow of floating parts (DESIGN 22.4) */
   .sheet.peek {
     z-index: 41;
-    border-top-color: var(--accent);
     gap: var(--gap-m);
+    padding-top: 20px;
+    border-top: 0;
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
+    box-shadow: var(--shadow);
   }
   .sheet.peek:focus {
     outline: none;
@@ -82,7 +86,7 @@
     margin: -8px -8px -4px 0;
   }
   .peek-t {
-    font: 600 15px/1.3 var(--round);
+    font: 700 15px/1.3 var(--round);
     color: var(--muted);
     overflow-wrap: anywhere;
   }
@@ -94,19 +98,15 @@
   }
   .peek-word + .peek-word,
   .peek-sub + .peek-word {
-    padding-top: 10px;
-    border-top: 0.5px solid var(--line);
+    padding-top: 12px;
+    border-top: 2px dashed var(--dash);
   }
   .peek-word .note {
     margin: 0;
   }
   .peek-sub {
     margin: 8px 0 0;
-    font-size: var(--text-xs);
-    font-weight: 600;
-    color: var(--muted);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
+    font: 800 var(--text-m) / 1.3 var(--round);
   }
   @keyframes fade {
     from {

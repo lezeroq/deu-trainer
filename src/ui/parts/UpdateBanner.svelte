@@ -33,12 +33,11 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--gap-l);
-    padding: 10px 12px 10px 16px;
-    border-radius: var(--radius-m);
+    padding: 10px 10px 10px 20px;
+    border-radius: var(--radius-card);
     background: var(--surface);
-    border: 1px solid var(--line);
-    box-shadow: 0 6px 24px rgb(0 0 0 / 18%);
-    font-weight: 600;
+    box-shadow: var(--shadow);
+    font-weight: 700;
     font-size: var(--text-m);
   }
 </style>
