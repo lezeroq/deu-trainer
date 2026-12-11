@@ -27,8 +27,10 @@
   }
 </script>
 
-{#if view.ex?.screen === "sc"}<p class="ex-title">{t("ex.sentence.choose")}</p>
-  <p class="sent-de" lang="de">{view.ex.word.w}</p>
+{#if view.ex?.screen === "sc"}<div class="prompt">
+    <p class="ex-title">{t("ex.sentence.choose")}</p>
+    <p class="sent-de" lang="de">{view.ex.word.w}</p>
+  </div>
   <div class="choices">
     {#each view.ex.options as o, i (i)}<button
         type="button"
@@ -45,6 +47,6 @@
 <style>
   .sent-ru {
     min-height: 56px;
-    font: 600 var(--text-l) / 1.3 var(--round);
+    font: 700 var(--text-l) / 1.3 var(--round);
   }
 </style>

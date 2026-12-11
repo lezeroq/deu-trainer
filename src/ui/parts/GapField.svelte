@@ -46,10 +46,11 @@
     padding: 0 4px;
     border: 0;
     border-bottom: 3px solid var(--accent);
-    border-radius: 6px 6px 0 0;
+    border-radius: 10px 10px 0 0;
     background: var(--accent-soft);
     color: var(--ink);
     font: inherit;
+    font-weight: 800;
     line-height: 1.3;
     text-align: center;
     -webkit-appearance: none;
@@ -59,12 +60,17 @@
     outline: 2px solid var(--accent);
     outline-offset: 1px;
   }
+  /* one field without a sentence: the round answer pill (base.css .answer) */
   .gap-in.answer {
     width: 100%;
     margin: 0;
-    border: 2px solid var(--line);
-    border-radius: var(--radius-m);
+    border: 2px solid transparent;
+    border-radius: 30px;
     background: var(--surface);
     text-align: left;
+  }
+  .gap-in.answer:focus {
+    outline: none;
+    border-color: var(--accent);
   }
 </style>

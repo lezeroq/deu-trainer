@@ -1,18 +1,18 @@
 <script lang="ts">
   // The typed answer: levels 5 and 5a (`data-form="typed"`: the field, the note, "don't know" and "check"), and a
-  // sitting's typed form (`data-form="slot"`: the person asked, the field, the right form after a wrong answer, then
-  // "next"). The field is not drawn from the view (Decision 9): the exercise is keyed on `seq` and a sitting's person,
-  // so a new one gets an empty field; `submit`'s result writes it (what it keeps after a note, "" for a retry); once
-  // answered, or once a sitting shows the right form, it is written once with what it shows then (what was typed,
-  // or nothing after "don't know"). So a redraw keeps the text and the caret. A drill's right answer stays in place,
-  // green.
+  // sitting's typed form (`data-form="slot"`: the field, the right form after a wrong answer, then "next"; the person
+  // asked is in the prompt card above). The field is not drawn from the view (Decision 9): the exercise is keyed on
+  // `seq` and a sitting's person, so a new one gets an empty field; `submit`'s result writes it (what it keeps after a
+  // note, "" for a retry); once answered, or once a sitting shows the right form, it is written once with what it
+  // shows then (what was typed, or nothing after "don't know"). So a redraw keeps the text and the caret. A drill's
+  // right answer stays in place, green, with a check (a wrong one red, with a cross).
   import { untrack } from "svelte";
   import type { RunView } from "../../app/run.ts";
   import { keepTyped, showAnswered } from "../actions/fields.ts";
   import { useUi } from "../context.ts";
   import { t } from "../i18n.svelte.ts";
   import { noteText } from "../text.ts";
-  import SlotPrompt from "./SlotPrompt.svelte";
+  import Icon from "./Icon.svelte";
 
   interface Props {
     view: RunView;
@@ -88,21 +88,24 @@
       {@render dontKnow()}<button type="submit" class="btn primary" disabled={!!view.fb}>{t("check")}</button>
     </div>
   </form>{:else if view.ex?.screen === "ft"}<form class="typed" data-form="slot" autocomplete="off" {onsubmit}>
-    <SlotPrompt {view} />
-    <input
-      bind:this={field}
-      id="answer"
-      class="answer{slotClass(view)}"
-      type="text"
-      lang="de"
-      aria-label={t("ex.forms.input")}
-      autocapitalize="off"
-      autocomplete="off"
-      autocorrect="off"
-      spellcheck="false"
-      enterkeyhint={locked(view) ? "next" : "done"}
-      readonly={locked(view)}
-    />
+    <div class="field">
+      <input
+        bind:this={field}
+        id="answer"
+        class="answer{slotClass(view)}"
+        type="text"
+        lang="de"
+        aria-label={t("ex.forms.input")}
+        autocapitalize="off"
+        autocomplete="off"
+        autocorrect="off"
+        spellcheck="false"
+        enterkeyhint={locked(view) ? "next" : "done"}
+        readonly={locked(view)}
+      />{#if slotClass(view)}<span class="field-mark{slotClass(view)}" aria-hidden="true">
+          <Icon name={slotClass(view) === " ok" ? "check" : "cross"} />
+        </span>{/if}
+    </div>
     {#if view.ex.sit.shown}<p class="fcorr" role="status">
         <span>{t("fb.correct")}</span>
         <b lang="de">{view.ex.target}</b>
@@ -118,24 +121,61 @@
   </form>{/if}
 
 <style>
+  /* the field with its mark at the right end */
+  .field {
+    position: relative;
+  }
+  .answer.bad,
+  .answer.ok {
+    padding-right: 52px;
+  }
   .answer.bad {
-    border-color: var(--bad);
+    background: var(--bad-soft);
     color: var(--bad);
   }
   .answer.ok {
-    border-color: var(--ok);
     background: var(--ok-soft);
     color: var(--ok);
   }
+  .answer.bad:focus {
+    border-color: var(--bad);
+  }
+  .answer.ok:focus {
+    border-color: var(--ok);
+  }
+  .field-mark {
+    position: absolute;
+    top: 50%;
+    right: 20px;
+    display: grid;
+    transform: translateY(-50%);
+  }
+  .field-mark.ok {
+    color: var(--ok);
+  }
+  .field-mark.bad {
+    color: var(--bad);
+  }
+  .field-mark :global(svg) {
+    width: 22px;
+    height: 22px;
+    stroke-width: 3;
+  }
+  /* the right form after a wrong one: the ok chip */
   .fcorr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--gap-m);
     margin: 0;
-    padding: 10px 12px;
-    border-radius: var(--radius-s);
+    padding: 10px 18px;
+    border-radius: 22px;
     background: var(--ok-soft);
     color: var(--ok);
-    font-size: var(--text-m);
+    font: 700 var(--text-m) / 1.3 var(--round);
   }
   .fcorr b {
-    font: 700 22px/1.2 var(--round);
+    font: 800 22px/1.2 var(--round);
+    overflow-wrap: anywhere;
   }
 </style>

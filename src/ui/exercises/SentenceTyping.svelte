@@ -52,11 +52,13 @@
   }
 </script>
 
-{#if view.ex?.screen === "sh" || view.ex?.screen === "sw"}<p class="ex-title">
-    {t(view.ex.screen === "sh" ? "ex.sentence.hint" : "ex.sentence.write")}
-  </p>
-  <p class="gloss{glossClass(view.ex.word.ru)}">{view.ex.word.ru}</p>
-  {#if view.ex.screen === "sh"}<p class="hint-line" lang="de">{view.ex.hint}</p>{/if}
+{#if view.ex?.screen === "sh" || view.ex?.screen === "sw"}<div class="prompt">
+    <p class="ex-title">
+      {t(view.ex.screen === "sh" ? "ex.sentence.hint" : "ex.sentence.write")}
+    </p>
+    <p class="gloss{glossClass(view.ex.word.ru)}">{view.ex.word.ru}</p>
+    {#if view.ex.screen === "sh"}<p class="hint-line" lang="de">{view.ex.hint}</p>{/if}
+  </div>
   <form class="typed" data-form="sentence" autocomplete="off" {onsubmit}>
     <textarea
       bind:this={field}
@@ -83,13 +85,15 @@
 <style>
   .hint-line {
     margin: 0;
-    font: 600 21px/1.4 var(--mono);
+    font: 700 21px/1.4 var(--mono);
     letter-spacing: 0.08em;
     overflow-wrap: anywhere;
   }
   .sent-in {
     display: block;
     resize: none;
+    padding: 14px 20px;
+    border-radius: 24px;
     font-size: 21px;
     line-height: 1.3;
     overflow-wrap: anywhere;
