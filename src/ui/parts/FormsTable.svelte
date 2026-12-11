@@ -92,7 +92,7 @@
   }
   .ftable th,
   .ftable td {
-    padding: 15px 0 3px; /* room above a form for the letters of the regular form it lacks (.fm) */
+    padding: 17px 0 3px; /* room above a form for the letters of the regular form it lacks (.fm), Nunito's ascent */
     border-top: 0.5px solid var(--line);
     vertical-align: baseline;
     text-align: left;

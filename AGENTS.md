@@ -69,7 +69,7 @@ The lead reviews every result before it goes live and sends it back to the same 
 | `src/styles/tokens.css`, `base.css`                     | Colours, radii, text sizes and gaps as custom properties; the page and the pieces several components share       |
 | `src/main.ts`, `src/version.d.ts`, `src/styles.d.ts`    | Composes data, platform, app and ui for `index.html`; `window.da1` with `?debug`; `js/version.js` at run time    |
 | `index.html`                                            | The page, Vite's input: loads `src/main.ts`; links the manifest and the icons outside Vite (`vite-ignore`)       |
-| `public/manifest.webmanifest`, `public/icons/`          | The manifest and the icons, copied unchanged by Vite to the same URLs (`manifest.webmanifest`, `icons/*`)        |
+| `public/manifest.webmanifest`, `public/icons/`          | The manifest, the icons and `fonts/` (Nunito, its OFL licence), copied unchanged by Vite to the same URLs        |
 | `tools/sw.template.js`                                  | Service worker: a navigation gets its cached copy, else the cached `./`; `build_app.py` adds version and files   |
 | `vite.config.ts`, `svelte.config.js`                    | Vite builds `index.html` and copies `public/`; `build_app.py` runs it                                            |
 | `tsconfig.json`, `tsconfig.tools.json`                  | `src/` without Node types; `tools/**/*.ts` and `vite.config.ts` with them (`make typecheck`)                     |

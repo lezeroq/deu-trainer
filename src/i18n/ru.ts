@@ -172,6 +172,7 @@ export const RU = {
   "set.retention.v": "{n} %",
   "about.schedule":
     "Расписание повторений — FSRS 6, перенесено из py-fsrs (open-spaced-repetition, MIT, © 2022 Open Spaced Repetition).",
+  "about.font": "Шрифт — Nunito (SIL Open Font License 1.1, © 2014 The Nunito Project Authors).",
   "update.text": "Есть новая версия",
   "update.reload": "Обновить",
   "update.check": "Проверить обновление",

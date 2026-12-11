@@ -14,6 +14,8 @@ const TOKENS: Record<string, string> = {
   "--radius-m": "14px",
   "--radius-l": "16px",
   "--radius-pill": "999px",
+  "--radius-card": "26px",
+  "--radius-tab": "18px",
   "--text-xs": "12.5px",
   "--text-s": "14px",
   "--text-m": "15px",
@@ -24,6 +26,7 @@ const TOKENS: Record<string, string> = {
   "--gap-m": "8px",
   "--gap-l": "10px",
   "--gap-xl": "12px",
+  "--gap-2xl": "16px",
 };
 const TOKEN_PROPS = { "border-radius": "--radius-", "font-size": "--text-", gap: "--gap-" };
 

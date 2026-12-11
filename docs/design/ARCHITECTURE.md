@@ -177,7 +177,8 @@ Proof of parity:
 - Vite builds the one page with `base: "./"`, so every reference is relative and the same build works under any
   path; the output folder comes from `tools/build_app.py` (default `dist/deu-trainer/`).
 - `index.html` is at the repository root: Vite's input, which loads `src/main.ts`. The manifest and the icons are
-  in `public/`, which Vite copies unchanged to the same URLs (`manifest.webmanifest`, `icons/*`).
+  in `public/`, with the font (`fonts/nunito.woff2` and its licence), which Vite copies unchanged to the same URLs
+  (`manifest.webmanifest`, `icons/*`, `fonts/*`).
 - `tools/build_app.py` keeps its data part: built-in sets, the owner's sets, `set-format.txt`, the set check.
 - After the Vite build, `tools/build_app.py` writes `sw.js` from `tools/sw.template.js` with the list of every
   built file and a version hash. No PWA plugin. The template is a build input, so it sits with the build: not in
