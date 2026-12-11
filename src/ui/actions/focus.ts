@@ -4,12 +4,31 @@
 // one place for app.js's redraw: render() wrote the bars and the view anew, so nothing in them kept the focus.
 import type { RunView } from "../../app/run.ts";
 
-const TYPED = ["5", "5a", "ft", "fs", "sg", "sh", "sw"];
+// The screens with a typed answer, whose field keeps the keyboard up: a new screen fails the type check until it is
+// listed here.
+const TYPED: Record<NonNullable<RunView["ex"]>["screen"], boolean> = {
+  "0": false,
+  "1": false,
+  "2": false,
+  "3": false,
+  "4": false,
+  "5": true,
+  "5a": true,
+  fc: false,
+  ft: true,
+  fs: true,
+  art: false,
+  sc: false,
+  so: false,
+  sg: true,
+  sh: true,
+  sw: true,
+};
 
 export function focusAnswer(view: RunView | null, root: ParentNode): void {
   const ex = view?.ex;
   // a drill's right answer keeps it too: the next exercise follows in a moment
-  if (!ex || (view.fb && !view.fb.quiet) || !TYPED.includes(ex.screen)) return;
+  if (!ex || (view.fb && !view.fb.quiet) || !TYPED[ex.screen]) return;
   const fields = [...root.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("#view .gap-in, #answer")];
   (fields.find((f) => !f.value && !f.readOnly) || fields[0])?.focus({ preventScroll: true });
 }
