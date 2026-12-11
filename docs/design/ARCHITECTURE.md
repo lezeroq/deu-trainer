@@ -84,7 +84,7 @@ test; the clock, which needs no DOM, also by `tools/platform/clock.test.ts`, and
 | ------------ | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | **domain**   | `src/domain/`   | Today's `engine`, `fsrs`, `exercises`, `forms`, `drills`, `stats`, `sets`, with types. The types of stored data (`Progress`, `Learn`, `Days`, `Settings`, `Drills`, `SetFile`) live here                 | Pure: no DOM, storage, clock or `Math.random`; time and `rng` come in as arguments        |
 | **data**     | `src/data/`     | Storage of `learn`, `days`, `settings`, `drills` (localStorage, keys `da1:v2:*`), added sets (IndexedDB `deu-trainer`), backup export, `checkBackup`, `applyBackup`, loading built-in sets, fetching a set | Talks to storage only through the interfaces `platform` gives it, so tests run in Node    |
-| **app**      | `src/app/`      | What `app.js` does besides drawing: the learning run (learn, RANDOM, drill, try), feedback, undo, the word list's search and filters, the Sets screen's actions, time tracking, speech requests, settings | Plain TypeScript, no Svelte import, no DOM; exposes state and commands; unit tested       |
+| **app**      | `src/app/`      | What the screens decide besides drawing: the learning run (learn, RANDOM, drill, try), feedback, undo, the word list's search and filters, the Sets screen's actions, time tracking, speech requests, settings | Plain TypeScript, no Svelte import, no DOM; exposes state and commands; unit tested       |
 | **platform** | `src/platform/` | The browser behind small interfaces: clock (shiftable with `?debug`), key-value storage, IndexedDB, speech, page visibility, service worker registration, `fetch`                                          | The only code besides `ui` that uses browser APIs                                         |
 | **i18n**     | `src/i18n/`     | Today's strings in Russian and English, number and date formats                                                                                                                                            | Keys are a TypeScript type, so a missing or misspelt key fails the type check             |
 | **ui**       | `src/ui/`       | Svelte components                                                                                                                                                                                          | Shows state and calls commands; local view state only (an open sheet, a swipe in motion) |
@@ -96,23 +96,30 @@ The app layer keeps its state in plain objects and exposes it as Svelte-compatib
 such as `run.answer(text)` or `words.markKnown(id)`. This keeps the app layer free of Svelte, so its tests run with
 plain `node:test`. Components use runes (`$props`, `$state`, `$derived`, `$effect`) for everything local.
 
+The rules that judge an answer are pure and live in `domain` with their unit tests; the app applies their result, and
+puts what a screen shows of it into the view (the run's `marks`, the green and red places of an answered exercise, and
+`checkable`), so a component draws them and never judges an answer itself. The run is split by job: `run.ts` holds
+its view and the commands that start, go on with and end it; `flow.ts` its inner steps, which no command shares a name
+with; `answers.ts` the answering commands; `inputs.ts` the editing of an answer before "check".
+
 ### Components
 
 - `ui/App.svelte`: the shell, the tab bar, the update banner, the toast, the peek; `ui/context.ts` hands the app
-  to every screen, `ui/i18n.svelte.ts` makes the interface language reactive, `ui/drawn.svelte.ts` keeps a
-  screen's view as `app.js` drew it (Home, Statistics).
+  to every screen, `ui/i18n.svelte.ts` makes the interface language reactive, `ui/drawn.svelte.ts` keeps the
+  view of a screen drawn at set moments (Home, Statistics).
 - `ui/text.ts`: the texts made from the app's codes and values; `ui/layout.ts`: classes made from what an exercise
   shows (a long word's smaller type, the letter boxes grouped by words); `ui/icons.ts`: the icons as data.
 - `ui/screens/`: `Home`, `Exercise`, `Done`, `Drills`, `Words`, `WordCard`, `Stats`, `Settings`, `Sets`.
 - `ui/exercises/`: one component per exercise type: the card, the choice, the vowels, the letter tiles, the gap,
-  recall, the article, the forms choice, forms typing and the verb's gaps. `Exercise.svelte` picks one by the
-  exercise's type.
+  recall, the article, the forms choice, forms typing and the verb's gaps, a sentence card's levels. `Exercise.svelte`
+  picks one, and the bar under it, by the exercise's screen from maps that name every screen (a new screen fails the
+  type check until it has its entries).
 - `ui/parts/`: small pieces used on several screens: level badge, level dots, frequency bar, stacked bar, table of
-  forms, feedback sheet, example sentence with its light bulb, the slot's prompt, the answer field, the article
-  picker, the sitting's bar, the peek's sheet, switch row, confirm question. A button and a card are classes on
+  forms, feedback sheet, example sentence with its light bulb, the slot's prompt, the answer field, a typed gap, the
+  article picker, the sitting's bar, the peek's sheet, switch row, confirm question. A button and a card are classes on
   native elements (`base.css`), not components.
 - `ui/actions/`: behaviour attached to an element or the page: the keyboard map, the swipe of a word row, the
-  search's debounce, focus, the viewport above an on-screen keyboard, the page's moves, the export's file.
+  search's debounce, focus, what a typed field does with the run's answer, the viewport above an on-screen keyboard, the page's moves, the export's file.
 
 Every component declares its props with a TypeScript interface. A component that grows a second job is split.
 

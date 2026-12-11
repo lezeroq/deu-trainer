@@ -1559,3 +1559,37 @@ Batch 3 (updates, the build and dead code). What 21 does not settle:
   `pickFormSentence` shows.
 - **`tools/build_lessons.py`** with `mix`: a group without `order` or a word without `group` (both optional in the set
   format) is a problem line naming them, and nothing is written. Without `mix` neither is needed.
+
+Batch 4 (structure). Nothing the learner sees and nothing stored changes:
+
+- **The run by job.** `src/app/run.ts` keeps the view and the commands that start, go on with and end a run (with the
+  marks' buttons and the bulbs); `flow.ts` the inner steps (`begin`, `advanceRun`, `record`, `recordSlot`,
+  `nextSlot`, `goOn`, `endRun`), which no command shares a name with, so a call cannot skip a command's guard by
+  mistake; `answers.ts` the answering commands; `inputs.ts` the editing of an answer before "check".
+- **Judging in the domain.** The rules that judge an answer are pure, with unit tests: `exercises.judgeTyped` (the
+  typed article as the pick, the notes, the one more try for a form, a synonym or another word that fits),
+  `answerWithArticle` (DESIGN 20's forgiving), `emptyGap` (an empty gap or blank: where the focus goes, whether it
+  gets a note), `checkBlanks`, `placedLetters`, `tileMarks`, `orderMarks`; `forms.judgeSlot`, `judgeGaps`,
+  `slotSpellings` and `cardSentenceIndex` (the card's sentence for the run and the sheet alike). The app applies their
+  result to the exercise.
+- **ui draws what the app judged.** The run's view has `marks` (once answered, each blank, letter slot or word slot
+  right or wrong, as judged) and `checkable` ("check" can be pressed: a letter in, every slot filled, every word
+  placed). Level 2, the letter tiles and a sentence's word order colour their places from `marks`; the action bar and
+  the keyboard map's Enter on the word order read `checkable`. The marks are the ones drawn before (a tile slot by
+  `same`, an empty slot wrong; an empty word slot unmarked).
+- **One piece each.** `parts/GapField.svelte` is the typed gap of a verb's sentence and of a sentence card's blanks;
+  `actions/fields.ts` what the typed fields do with the run's answer (`submitGaps`, `keepTyped`, `showAnswered`).
+- **A new exercise or path fails the type check.** `buildExercise` and the sheet's right answer are switches over
+  every exercise id and screen; an id no case handles throws (`unreachable`) instead of building a level-0 card.
+  `Exercise.svelte` takes a screen's component and bar from `Record`s over the screens, and `actions/focus.ts`'s
+  typed screens are one too. Each path names the exercise of its last step (`TRACKS[...].reviewEx`: `fs`, `sw`, or
+  null for a word's 5 and 5a); `exerciseFor`, `randomNext`, `fit` and `answer` read it instead of a path's name.
+- **The old interface's leftovers.** No comment or test name cites `app.js` any more; the behaviour first copied from
+  it is described as what it is. Home and the statistics are still drawn at set moments (`ui/drawn.svelte.ts`), the
+  day's meter still has no width transition, and the random draws keep their order, since this document asks nothing
+  else. Code that only mimicked it goes: level 1's second distractor branch (one list without sentence cards gives
+  the same draws) and the IndexedDB request guard.
+- **Checks.** `make simulate` (seed 1, 120 days) gives the same output before and after, and so does a run with the
+  lessons set (`--set-file sets/artsiom-a1-lessons.json`). The browser test passes; against batch 3's run, 234 of its
+  243 screenshots are byte for byte the same, and the rest differ only in the build's version line, a toast caught at
+  another moment of its fade, or a few anti-aliased pixels.
