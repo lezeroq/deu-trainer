@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
-"""Build sets/artsiom-a1-lessons.json from data/lessons/artsiom-a1-lessons/ (words.json + examples/<id>.json).
+"""Build sets/<set id>.json from data/lessons/<set id>/ (words.json + examples/<id>.json).
 
-Usage: python3 tools/build_lessons.py [--out sets/artsiom-a1-lessons.json]
+Usage: python3 tools/build_lessons.py [--set artsiom-a1-lessons] [--out sets/<set id>.json]
+
+--set names the folder under data/lessons/ (default artsiom-a1-lessons); the `id` of its words.json must be the same.
 
 Every word of words.json gets `ex` from examples/<word id>.json in file order, or `ex: []` when there is no
 file yet; a past card (`"pos": "past"`, DESIGN 16) too, with its `of`, `pret`, `aux`, `pp` and `wrong` as written. A
@@ -9,10 +11,11 @@ sentence card (`"pos": "sentence"`, DESIGN 15) has no examples and gets no `ex`.
 the tools read (SOURCE_FIELDS: `from`, the built-in word a word was copied from) are left out of the set file.
 
 `"mix": true` at the top of words.json mixes the groups (mix_groups). It is for this script only and is not written
-to the set file. Every group gets the smallest `order` of the groups, so the app mixes them word by word (DESIGN
-10.5), and the words are written in an even spread: the i-th of a group's n words (0-based, in file order) gets the
-key (i + 0.5) / n, and the words are sorted by (key, the group's own order, position in words.json). A past card
-that lands before its verb (`of`) then moves to right after it. Without `mix`, or with `false`, the words keep the
+to the set file; neither is `check`, the set's own rules for tools/validate_lessons.py (SOURCE_KEYS). Every group
+gets the smallest `order` of the groups, so the app mixes them word by word (DESIGN 10.5), and the words are written
+in an even spread: the i-th of a group's n words (0-based, in file order) gets the key (i + 0.5) / n, and the words
+are sorted by (key, the group's own order, position in words.json). A past card that lands before its verb (`of`)
+then moves to right after it. Without `mix`, or with `false`, the words keep the
 order of words.json and the groups their own orders. With `mix`, a group without `order` or a word without `group`
 (both optional in the set format) is a problem that stops the build.
 
@@ -24,6 +27,7 @@ This script does not validate the sentences: run tools/validate_lessons.py for t
 
 import argparse
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -31,12 +35,16 @@ from fractions import Fraction
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-LESSONS = ROOT / "data" / "lessons" / "artsiom-a1-lessons"
-DEFAULT_OUT = ROOT / "sets" / "artsiom-a1-lessons.json"
+LESSONS_ROOT = ROOT / "data" / "lessons"  # a set's source is the folder of its id here
+DEFAULT_SET = "artsiom-a1-lessons"
+LESSONS = LESSONS_ROOT / DEFAULT_SET
+OWN_SETS = ROOT / "sets"  # a set's file is written to sets/<set id>.json
+SET_ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}$")  # a set id (the app's sets.ID_RE)
 # fields of words.json for the tools only (validate_lessons.py), not part of the set format
 SOURCE_FIELDS = ("from",)
-# top-level fields of words.json for this script only, not part of the set format
-SOURCE_KEYS = ("mix",)
+# top-level fields of words.json for the tools only, not part of the set format: `mix` for this script, `check` (the
+# set's own rules) for validate_lessons.py
+SOURCE_KEYS = ("mix", "check")
 SENTENCE_POS = "sentence"  # a sentence card: learned as a whole, no examples (validate_lessons.py checks it)
 PAST_POS = "past"  # a past card: `of` is the id of its verb (validate_lessons.py checks it)
 
@@ -133,13 +141,31 @@ def shown(path: Path) -> str:
     return str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else str(path)
 
 
+def set_id(value: str) -> str:
+    """--set: a set id, which names its folder under data/lessons/."""
+    if not SET_ID_RE.match(value):
+        raise argparse.ArgumentTypeError(f"not a set id: {value!r}")
+    return value
+
+
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description="Merge words.json and the example files into the set file.")
-    ap.add_argument("--out", type=Path, default=DEFAULT_OUT, help="output file (default sets/artsiom-a1-lessons.json)")
+    ap.add_argument(
+        "--set", type=set_id, default=DEFAULT_SET, help=f"the set, data/lessons/<id>/ (default {DEFAULT_SET})"
+    )
+    ap.add_argument("--out", type=Path, help="output file (default sets/<set id>.json)")
     args = ap.parse_args(argv)
-    out: Path = args.out.resolve()
+    out: Path = (args.out or OWN_SETS / f"{args.set}.json").resolve()
+    lessons = LESSONS_ROOT / args.set
+    if not (lessons / "words.json").is_file():
+        print(f"{shown(lessons / 'words.json')}: no such file")
+        return 1
 
-    result, missing, problems = build()
+    result, missing, problems = build(lessons)
+    if result.get("id") != args.set:
+        problems.append(
+            f"{shown(lessons / 'words.json')}: id {result.get('id')!r} is not the set's folder {args.set!r}"
+        )
     for p in problems:
         print(p)
     if problems:

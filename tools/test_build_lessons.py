@@ -1,16 +1,21 @@
 """Unit tests for tools/build_lessons.py: the set file without `mix` (words.json's order, the groups' own orders),
-and with it (one order for every group, the even spread of the words, every past card after its verb).
+and with it (one order for every group, the even spread of the words, every past card after its verb); `check` left
+out; --set (the folder of a set, its own output file).
 
 Usage: python3 tools/test_build_lessons.py   (part of `make test`)
 """
 
+import contextlib
+import io
 import json
 import tempfile
 import unittest
 from pathlib import Path
 from typing import Any
+from unittest import mock
 
-from build_lessons import LESSONS, build, mix_groups, past_after_verb
+import build_lessons
+from build_lessons import LESSONS, LESSONS_ROOT, build, main, mix_groups, past_after_verb
 
 
 def group(gid: str, order: int) -> dict[str, Any]:
@@ -100,6 +105,65 @@ class Mix(unittest.TestCase):
         words = [word("x0", "x"), word("x1", "x"), word("x2", "x"), word("z0", "z"), word("y0", "y")]
         _, mixed = mix_groups(groups, words)
         self.assertEqual(ids(mixed), ["x0", "z0", "y0", "x1", "x2"])
+
+
+class Check(unittest.TestCase):
+    """`check`, the set's own rules for validate_lessons.py, is for the tools only."""
+
+    def test_check_is_not_written(self) -> None:
+        rules = {"count": 25, "sentences": 2, "tokens": [6, 16]}
+        for mix in (True, False):
+            result = built(source(GROUPS, WORDS, mix=mix, check=rules))
+            self.assertEqual(list(result), ["format", "id", "title", "groups", "words"], mix)
+
+
+class SetOption(unittest.TestCase):
+    """--set: data/lessons/<set id>/ into sets/<set id>.json (or --out)."""
+
+    def run_main(self, *argv: str) -> tuple[int, str]:
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = main(list(argv))
+        return code, out.getvalue()
+
+    def test_the_pronomen_set(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "pronomen.json"
+            code, printed = self.run_main("--set", "pronomen", "--out", str(out))
+            self.assertEqual(code, 0, printed)
+            result = json.loads(out.read_text(encoding="utf-8"))
+        self.assertEqual(list(result), ["format", "id", "title", "groups", "words"])
+        self.assertEqual(result["id"], "pronomen")
+        self.assertEqual([g["order"] for g in result["groups"]], [1, 1, 1])
+        # mixed: pronoun by pronoun, each in the three cases
+        self.assertEqual(ids(result["words"])[:6], ["ich-nom", "ich-akk", "ich-dat", "du-nom", "du-akk", "du-dat"])
+        self.assertEqual(ids(result["words"])[-3:], ["sie-hoefl-nom", "sie-hoefl-akk", "sie-hoefl-dat"])
+        self.assertEqual(len(result["words"]), 27)
+
+    def test_the_default_output_is_the_set_s_file(self) -> None:
+        self.assertEqual(build_lessons.OWN_SETS, build_lessons.ROOT / "sets")
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(build_lessons, "OWN_SETS", Path(tmp)):
+            code, printed = self.run_main("--set", "pronomen")
+            self.assertEqual(code, 0, printed)
+            self.assertEqual([p.name for p in Path(tmp).iterdir()], ["pronomen.json"])
+
+    def test_a_folder_that_is_not_the_set(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp) / "probe"
+            (folder / "examples").mkdir(parents=True)
+            (folder / "words.json").write_text(json.dumps(source(GROUPS, WORDS)), encoding="utf-8")
+            out = Path(tmp) / "out.json"
+            with mock.patch.object(build_lessons, "LESSONS_ROOT", Path(tmp)):
+                code, printed = self.run_main("--set", "probe", "--out", str(out))
+                self.assertEqual(code, 1)
+                self.assertIn("words.json: id 'test' is not the set's folder 'probe'", printed)
+                self.assertFalse(out.exists())
+                code, printed = self.run_main("--set", "nichts", "--out", str(out))
+                self.assertEqual(code, 1)
+                self.assertIn("nichts/words.json: no such file", printed)
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            main(["--set", "../probe"])
+        self.assertEqual(LESSONS, LESSONS_ROOT / "artsiom-a1-lessons", "the default set")
 
 
 class MixNeedsOrderAndGroup(unittest.TestCase):

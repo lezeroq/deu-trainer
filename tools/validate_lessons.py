@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Validate the example sentences of the set artsiom-a1-lessons (the gate for the sentence writers).
+"""Validate the example sentences of a lessons set (the gate for the sentence writers).
 
-Usage: python3 tools/validate_lessons.py [word ids...] [--count 50] [--min-slot 6] [--stats] [--list]
+Usage: python3 tools/validate_lessons.py [--set artsiom-a1-lessons] [word ids...] [--count 50] [--min-slot 6] [--stats]
+       [--list]
 
-Inputs: data/lessons/artsiom-a1-lessons/words.json (the words, a verb's `conj` and `forms`) and
-data/lessons/artsiom-a1-lessons/examples/<word id>.json = [["German with [[marks]]", "Русский перевод"], ...].
-Without word ids every word that has a file is checked and the words without one are listed. Exit code 1 if
-there is any problem. The brief for the writers is docs/design/LESSONS.md.
+Inputs: data/lessons/<set id>/words.json (the words, a verb's `conj` and `forms`; its `id` is the folder's) and
+data/lessons/<set id>/examples/<word id>.json = [["German with [[marks]]", "Русский перевод"], ...]. --set names the
+folder (default artsiom-a1-lessons). Without word ids every word that has a file is checked and the words without one
+are listed (no problem: the files are written word by word). Exit code 1 if there is any problem. The brief for the
+writers is docs/design/LESSONS.md, for the set pronomen docs/design/PRONOUNS.md.
 
 A word has one of two sources, and each has its own rules:
 
@@ -26,6 +28,15 @@ A word has one of two sources, and each has its own rules:
   tokens of the built-in lists only, 2-10 tokens, every mark a form of the built-in word and none unmarked,
   a translation; per verb at least 6 sentences for each slot (a shared form counts for the slot its subject
   names), per other word at least 5 sentences with exactly one mark.
+
+A set's own rules (`"check": {"count": 25, "sentences": 2, "tokens": [6, 16]}` at the top of its words.json, SetRules;
+tools/build_lessons.py leaves the key out of the set file) replace rules 2 and 3 and the count of a word written for
+the set without `conj` that is no past card: exactly `count` examples, each with exactly one mark; exactly
+`sentences` sentences (a sentence ends with . ? or ! followed by a space or the end), each starting with a capital
+letter or digit; the mark in the last sentence; the mark is the word's `w` itself, with a capital at the start of a
+sentence only, except a `w` written with one (`Sie`, `Ihnen`), which has it everywhere; no unmarked form of the word;
+`tokens` = the least and the most tokens. The vocabulary, the translation and the duplicates are checked as for any
+word. Verbs, past cards, sentence cards and copied words keep their rules. Without the key a set has the rules above.
 
 Every word: its sentences all different (ignoring marks and case). Across words of the same source: no
 sentence under two words (a copied sentence may also be under a written word: neither is changed for it).
@@ -48,14 +59,15 @@ import argparse
 import json
 import re
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 
 from validate_examples import MARK_RE, OK_PUNCT, Vocab, form_matches, scan, split_marks, tokens_of, unmarked_hits
 
 ROOT = Path(__file__).resolve().parent.parent
-LESSONS = ROOT / "data" / "lessons" / "artsiom-a1-lessons"
-WORDS = LESSONS / "words.json"
-EXAMPLES = LESSONS / "examples"
+LESSONS_ROOT = ROOT / "data" / "lessons"  # a set's source is the folder of its id here
+DEFAULT_SET = "artsiom-a1-lessons"
+SET_ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}$")  # a set id (the app's sets.ID_RE)
 SLOTS = ("ich", "du", "er", "wir", "ihr")
 SENTENCE_POS = "sentence"  # a sentence card (DESIGN 15): learned as a whole, no examples
 PAST_POS = "past"  # a past card (DESIGN 16): the Präteritum and Perfekt of a verb of the set
@@ -66,6 +78,7 @@ AUX = {
 }
 TENSES = {"pret": "Präteritum", "perf": "Perfekt"}
 CYRILLIC = re.compile("[А-Яа-яЁё]")
+SENTENCE_END = re.compile(r"(?<=[.?!])\s+")  # between two sentences: . ? or ! followed by a space
 FROM_RE = re.compile(r"^([a-z0-9][a-z0-9-]*):(\S+)$")
 MIN_SINGLE = 5  # sentences with exactly one mark for a word without conj (the gap exercise, validate_examples.py)
 MIN_SLOT_COPIED = 6  # validate_examples.py's MIN_SLOT
@@ -84,6 +97,49 @@ PRONOUN_SLOTS = {
 
 def lower_first(s: str) -> str:
     return s[:1].lower() + s[1:]
+
+
+@dataclass(frozen=True)
+class SetRules:
+    """A set's own rules for the examples of its words written for it without conj (`check` in words.json)."""
+
+    count: int  # examples per word, exactly
+    sentences: int  # sentences per example, exactly; the one mark is in the last
+    tokens: tuple[int, int]  # tokens per example: the least, the most
+
+
+def rules_of(check: object) -> tuple[SetRules | None, str]:
+    """The rules of words.json's `check` (None when there is none), or why it is no valid `check`."""
+    if check is None:
+        return None, ""
+
+    def count(v: object) -> bool:
+        return isinstance(v, int) and not isinstance(v, bool) and v >= 1
+
+    if isinstance(check, dict) and set(check) == {"count", "sentences", "tokens"}:
+        tokens = check["tokens"]
+        if (
+            count(check["count"])
+            and count(check["sentences"])
+            and isinstance(tokens, list)
+            and len(tokens) == 2
+            and all(count(t) for t in tokens)
+            and tokens[0] <= tokens[1]
+        ):
+            return SetRules(check["count"], check["sentences"], (tokens[0], tokens[1])), ""
+    return None, 'check must be {"count": n, "sentences": n, "tokens": [least, most]} with whole numbers from 1'
+
+
+def exact_mark_problem(w: str, text: str, start: bool) -> str:
+    """Why a mark is not the word `w` itself ("" when it is): a capital only at the start of a sentence, and a `w`
+    written with a capital (Sie, Ihnen) has it everywhere."""
+    if text == w or (start and w[:1].islower() and text == w[:1].upper() + w[1:]):
+        return ""
+    if text.lower() == w.lower():
+        if w[:1].isupper():
+            return f"mark [[{text}]]: {w} is always written with a capital"
+        return f"mark [[{text}]]: {w} has a capital only at the start of a sentence"
+    return f"mark [[{text}]] is not {w}"
 
 
 class Word:
@@ -144,9 +200,17 @@ class Word:
         ]
 
 
-def load_words() -> dict[str, Word]:
-    data = json.loads(WORDS.read_text(encoding="utf-8"))
-    return {w["id"]: Word(w) for w in data["words"]}
+def load_set(folder: Path) -> tuple[dict[str, Word], SetRules | None, list[str]]:
+    """The words of the set in `folder` (data/lessons/<set id>/), its own rules, and the problems of its words.json:
+    a `check` that is not valid, an `id` that is not the folder's."""
+    path = folder / "words.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    rules, err = rules_of(data.get("check"))
+    where = path.relative_to(ROOT) if path.is_relative_to(ROOT) else path
+    problems = [f"{where}: {err}"] if err else []
+    if data.get("id") != folder.name:
+        problems.append(f"{where}: id {data.get('id')!r} is not the set's folder {folder.name!r}")
+    return {w["id"]: Word(w) for w in data["words"]}, rules, problems
 
 
 def plain_text(german: str) -> str:
@@ -178,8 +242,9 @@ def guess_slot(slots: list[str], german: str) -> str:
 
 
 class Checker:
-    def __init__(self, words: dict[str, Word]):
+    def __init__(self, words: dict[str, Word], rules: SetRules | None = None):
         self.words = words
+        self.rules = rules
         self.vocab = Vocab()
         # the words of the set (DESIGN 15: not a sentence card's, whose words are no vocabulary of the set; DESIGN 16:
         # nor a past card's, whose forms only its own sentences may use)
@@ -187,6 +252,11 @@ class Checker:
         for w in words.values():
             if not w.is_sentence and not w.is_past:
                 self.own |= w.tokens()
+
+    def rules_for(self, word: Word) -> SetRules | None:
+        """The set's own rules if they apply to the word: written for the set, no verb, no past or sentence card."""
+        plain = word.source is None and not word.conj and not word.is_past and not word.is_sentence
+        return self.rules if plain else None
 
     def token_ok(self, tok: str, start: bool, extra: frozenset[str] | set[str] = frozenset()) -> bool:
         """A token a written sentence may use; `extra`: the words of the sentence's own past card."""
@@ -230,16 +300,29 @@ class Checker:
         if not plain:
             return problems + ["empty sentence"], [], 0, german
         copied = word.source is not None
+        rules = self.rules_for(word)
         if not all(c.isalnum() or c in OK_PUNCT for c in plain):
             problems.append("unexpected characters")
         ntok = len(tokens_of(plain))
-        least = 2 if copied else 3
-        if not least <= ntok <= 10:
-            problems.append(f"{ntok} tokens (need {least}-10)")
+        least, most = rules.tokens if rules else (2 if copied else 3, 10)
+        if not least <= ntok <= most:
+            problems.append(f"{ntok} tokens (need {least}-{most})")
         if not (plain[0].isupper() or plain[0].isdigit()):
             problems.append("must start with a capital letter or digit")
         if plain[-1] not in ".?!":
             problems.append("must end with . ? or !")
+        if rules:
+            parts = SENTENCE_END.split(german.strip())
+            if len(parts) != rules.sentences:
+                problems.append(f"{len(parts)} sentence(s) (need {rules.sentences})")
+            for i, part in enumerate(parts[1:], 2):
+                text = plain_text(part)
+                if not (text[:1].isupper() or text[:1].isdigit()):
+                    problems.append(f"sentence {i} must start with a capital letter or digit")
+            if len(marks) > 1:
+                problems.append(f"{len(marks)} marks (need exactly one)")
+            elif marks and len(parts) == rules.sentences and "[[" not in parts[-1]:
+                problems.append(f"the mark must be in the last sentence (sentence {rules.sentences})")
         if copied:
             bad = [t for t, start in ptoks if not self.vocab.token_ok(t, start)]
         else:
@@ -281,6 +364,9 @@ class Checker:
                     hint = f"; separable: mark the finite part first and [[{word.prefix}]] last"
                 problems.append(f"marks {shown} are not one present form of {word.id} ({word.table()}){hint}")
             hits = unmarked_hits(stream, word.finite)
+        elif rules:
+            problems += [p for p in (exact_mark_problem(word.w, text.strip(), start) for text, start in marks) if p]
+            hits = unmarked_hits(stream, word.own_forms)
         else:
             problems += [
                 f"mark [[{text}]] is not a form of {word.w}"
@@ -294,8 +380,9 @@ class Checker:
         return problems, slots, len(marks), german
 
 
-def sentence_card_problems(word: Word, has_file: bool) -> list[str]:
-    """Problems of a sentence card (pos "sentence"): its own text and translation, no examples, no verb."""
+def sentence_card_problems(word: Word, has_file: bool, examples: Path) -> list[str]:
+    """Problems of a sentence card (pos "sentence"): its own text and translation, no examples (in the folder
+    `examples`), no verb."""
     problems: list[str] = []
     if not word.w.strip() or word.w.strip()[-1] not in ".?!":
         problems.append("a sentence card's w must end with . ? or !")
@@ -308,7 +395,7 @@ def sentence_card_problems(word: Word, has_file: bool) -> list[str]:
     if word.source is not None:
         problems.append("a sentence card is written for the set: no from")
     if has_file:
-        problems.append(f"a sentence card has no examples: remove {EXAMPLES.relative_to(ROOT)}/{word.id}.json")
+        problems.append(f"a sentence card has no examples: remove {examples.relative_to(ROOT)}/{word.id}.json")
     return [f"{word.id}: {p}" for p in problems]
 
 
@@ -338,7 +425,8 @@ def check_word(
 ) -> tuple[list[str], str]:
     """Problems of a word's sentences (`data`, its examples file) and its statistics line. `owners`: the words of
     every sentence on disk by (copied, normalized text), for the check across words; `count` and `min_slot`: what a
-    verb written for the set needs; `listing`: print every sentence with its slots."""
+    verb written for the set needs (the set's own rules give the count of the words they apply to); `listing`: print
+    every sentence with its slots."""
     wid = word.id
     problems: list[str] = []
     copied = word.source is not None
@@ -401,6 +489,10 @@ def check_word(
         line = f"{wid}: {len(data)} sentences | " + ", ".join(f"{s} {c}" for s, c in counts.items())
         if shared:
             line += " | by subject: " + ", ".join(f"{s} {c}" for s, c in guessed.items())
+    elif rules := checker.rules_for(word):
+        if len(data) != rules.count:
+            problems.append(f"{wid}: {len(data)} examples (need {rules.count})")
+        line = f"{wid}: {len(data)} examples, {single} with one mark"
     else:
         if single < MIN_SINGLE and " ... " not in word.w:  # a split phrase (vom ... bis) has two marks
             problems.append(f"{wid}: {single} sentences with exactly one mark (need {MIN_SINGLE})")
@@ -418,8 +510,18 @@ def read_examples(path: Path) -> tuple[list | None, str]:
     return data, ""
 
 
+def set_id(value: str) -> str:
+    """--set: a set id, which names its folder under data/lessons/."""
+    if not SET_ID_RE.match(value):
+        raise argparse.ArgumentTypeError(f"not a set id: {value!r}")
+    return value
+
+
 def main(argv: list[str]) -> int:
-    ap = argparse.ArgumentParser(description="Validate the example sentences of the set artsiom-a1-lessons.")
+    ap = argparse.ArgumentParser(description="Validate the example sentences of a lessons set (data/lessons/<id>/).")
+    ap.add_argument(
+        "--set", type=set_id, default=DEFAULT_SET, help=f"the set, data/lessons/<id>/ (default {DEFAULT_SET})"
+    )
     ap.add_argument("words", nargs="*", help="word ids (default: every word that has a file)")
     ap.add_argument("--count", type=int, default=50, help="sentences per verb written for the set (default 50)")
     ap.add_argument("--min-slot", type=int, default=6, help="minimum sentences per slot (default 6)")
@@ -427,10 +529,14 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--list", action="store_true", help="print every sentence with the slot(s) it counts for")
     args = ap.parse_args(argv)
 
-    words = load_words()
-    checker = Checker(words)
-    problems: list[str] = []
-    files = {p.stem: p for p in sorted(EXAMPLES.glob("*.json"))}
+    folder = LESSONS_ROOT / args.set
+    if not (folder / "words.json").is_file():
+        print(f"{(folder / 'words.json').relative_to(ROOT)}: no such file")
+        return 1
+    words, rules, problems = load_set(folder)
+    checker = Checker(words, rules)
+    examples = folder / "examples"
+    files = {p.stem: p for p in sorted(examples.glob("*.json"))}
 
     cards = [wid for wid, w in words.items() if w.is_sentence]
     if args.words:
@@ -442,14 +548,14 @@ def main(argv: list[str]) -> int:
             elif words[wid].is_sentence:
                 pass  # checked below with every sentence card
             elif wid not in files:
-                problems.append(f"{wid}: no file {EXAMPLES.relative_to(ROOT)}/{wid}.json")
+                problems.append(f"{wid}: no file {examples.relative_to(ROOT)}/{wid}.json")
             else:
                 targets.append(wid)
     else:
         targets = [wid for wid in words if wid in files and not words[wid].is_sentence]
         problems += [f"{stem}: {p.name} is not a word of the set" for stem, p in files.items() if stem not in words]
     for wid in cards:
-        problems += sentence_card_problems(words[wid], wid in files)
+        problems += sentence_card_problems(words[wid], wid in files, examples)
     for wid, w in words.items():
         if w.is_past:
             problems += past_card_problems(w, words)
@@ -489,7 +595,7 @@ def main(argv: list[str]) -> int:
     if not args.words and missing:
         print(f"no file yet ({len(missing)}): " + " ".join(missing))
     ncards = f" and {len(cards)} sentence card(s)" if cards else ""
-    print(f"checked {nsent} sentences of {len(targets)} word(s){ncards}: {len(problems)} problem(s)")
+    print(f"{args.set}: checked {nsent} sentences of {len(targets)} word(s){ncards}: {len(problems)} problem(s)")
     return 1 if problems else 0
 
 

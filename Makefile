@@ -12,6 +12,8 @@ MAIN_REF ?= main
 # Node 22: Ubuntu's node cannot strip types (docs/design/IMPLEMENTATION.md). The path is absolute: it works from
 # any folder. tools/build_app.py runs tools/check_sets.mjs the same way.
 NODE := node --import $(abspath tools/ts-register.mjs)
+# the owner's lessons sets: every data/lessons/<set id>/ with a words.json (tools/validate_lessons.py --set <set id>)
+LESSON_SETS := $(patsubst data/lessons/%/words.json,%,$(wildcard data/lessons/*/words.json))
 PYFILES := tools/build_app.py tools/test_build_app.py tools/build_lessons.py tools/test_build_lessons.py \
 	tools/validate_lessons.py tools/test_validate_lessons.py tools/validate_words.py tools/fsrs_vectors.py \
 	tools/deploy/test_workflow.py
@@ -61,10 +63,12 @@ simulate:  ## play a virtual learner against the engine and the real word list (
 	$(PYTHON) tools/build_app.py >/dev/null
 	$(NODE) tools/simulate.mjs $(ARGS)
 
+# every lessons set is checked, then the recipe fails if one of them did; a set's example files not written yet are
+# listed, not a problem
 validate:  ## check the word list and the content: words, glosses, forms, conj, example sentences and translations
 	cd tools && $(PYTHON) validate_words.py
 	$(PYTHON) tools/validate_examples.py
-	$(PYTHON) tools/validate_lessons.py
+	status=0; for id in $(LESSON_SETS); do $(PYTHON) tools/validate_lessons.py --set $$id || status=1; done; exit $$status
 
 check: lint test validate  ## lint, unit-test and validate; run before every commit
 

@@ -1,0 +1,41 @@
+{
+  "format": 1,
+  "id": "pronomen",
+  "title": {"ru": "Местоимения", "en": "Pronouns"},
+  "mix": true,
+  "check": {"count": 25, "sentences": 2, "tokens": [6, 16]},
+  "groups": [
+    {"id": "nominativ", "title": {"ru": "Nominativ (кто? что?)", "en": "Nominative"}, "order": 1},
+    {"id": "akkusativ", "title": {"ru": "Akkusativ (кого? что?)", "en": "Accusative"}, "order": 2},
+    {"id": "dativ", "title": {"ru": "Dativ (кому? чему?)", "en": "Dative"}, "order": 3}
+  ],
+  "words": [
+    {"id": "ich-nom", "group": "nominativ", "w": "ich", "ru": "я", "pos": "adj / adv / pronoun / prep / other"},
+    {"id": "du-nom", "group": "nominativ", "w": "du", "ru": "ты", "pos": "adj / adv / pronoun / prep / other"},
+    {"id": "er-nom", "group": "nominativ", "w": "er", "ru": "он", "pos": "adj / adv / pronoun / prep / other"},
+    {"id": "sie-nom", "group": "nominativ", "w": "sie", "ru": "она", "pos": "adj / adv / pronoun / prep / other"},
+    {"id": "es-nom", "group": "nominativ", "w": "es", "ru": "оно", "pos": "adj / adv / pronoun / prep / other"},
+    {"id": "wir-nom", "group": "nominativ", "w": "wir", "ru": "мы", "pos": "adj / adv / pronoun / prep / other"},
+    {"id": "ihr-nom", "group": "nominativ", "w": "ihr", "ru": "вы", "pos": "adj / adv / pronoun / prep / other"},
+    {"id": "sie-pl-nom", "group": "nominativ", "w": "sie", "ru": "они", "pos": "adj / adv / pronoun / prep / other"},
+    {"id": "sie-hoefl-nom", "group": "nominativ", "w": "Sie", "ru": "Вы (вежл.)", "pos": "adj / adv / pronoun / prep / other"},
+    {"id": "ich-akk", "group": "akkusativ", "w": "mich", "ru": "меня", "pos": "adj / adv / pronoun / prep / other"},
+    {"id": "du-akk", "group": "akkusativ", "w": "dich", "ru": "тебя", "pos": "adj / adv / pronoun / prep / other"},
+    {"id": "er-akk", "group": "akkusativ", "w": "ihn", "ru": "его (он)", "pos": "adj / adv / pronoun / prep / other"},
+    {"id": "sie-akk", "group": "akkusativ", "w": "sie", "ru": "её", "pos": "adj / adv / pronoun / prep / other"},
+    {"id": "es-akk", "group": "akkusativ", "w": "es", "ru": "его (оно)", "pos": "adj / adv / pronoun / prep / other"},
+    {"id": "wir-akk", "group": "akkusativ", "w": "uns", "ru": "нас", "pos": "adj / adv / pronoun / prep / other"},
+    {"id": "ihr-akk", "group": "akkusativ", "w": "euch", "ru": "вас", "pos": "adj / adv / pronoun / prep / other"},
+    {"id": "sie-pl-akk", "group": "akkusativ", "w": "sie", "ru": "их", "pos": "adj / adv / pronoun / prep / other"},
+    {"id": "sie-hoefl-akk", "group": "akkusativ", "w": "Sie", "ru": "Вас (вежл.)", "pos": "adj / adv / pronoun / prep / other"},
+    {"id": "ich-dat", "group": "dativ", "w": "mir", "ru": "мне", "pos": "adj / adv / pronoun / prep / other"},
+    {"id": "du-dat", "group": "dativ", "w": "dir", "ru": "тебе", "pos": "adj / adv / pronoun / prep / other"},
+    {"id": "er-dat", "group": "dativ", "w": "ihm", "ru": "ему (он)", "pos": "adj / adv / pronoun / prep / other"},
+    {"id": "sie-dat", "group": "dativ", "w": "ihr", "ru": "ей", "pos": "adj / adv / pronoun / prep / other"},
+    {"id": "es-dat", "group": "dativ", "w": "ihm", "ru": "ему (оно)", "pos": "adj / adv / pronoun / prep / other"},
+    {"id": "wir-dat", "group": "dativ", "w": "uns", "ru": "нам", "pos": "adj / adv / pronoun / prep / other"},
+    {"id": "ihr-dat", "group": "dativ", "w": "euch", "ru": "вам", "pos": "adj / adv / pronoun / prep / other"},
+    {"id": "sie-pl-dat", "group": "dativ", "w": "ihnen", "ru": "им", "pos": "adj / adv / pronoun / prep / other"},
+    {"id": "sie-hoefl-dat", "group": "dativ", "w": "Ihnen", "ru": "Вам (вежл.)", "pos": "adj / adv / pronoun / prep / other"}
+  ]
+}
