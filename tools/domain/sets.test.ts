@@ -475,16 +475,29 @@ test("the built-in sets of the build pass the app's check, keep their word ids a
   );
 });
 
-test("preset sets: the owner's lessons set by its fixed link", () => {
-  assert.deepEqual(SE.PRESET_SETS, [{ id: "artsiom-a1-lessons", url: SE.LESSONS_URL }]);
+test("preset sets: the owner's two sets by their fixed links, in this order", () => {
+  assert.deepEqual(SE.PRESET_SETS, [
+    { id: "artsiom-a1-lessons", url: SE.LESSONS_URL },
+    { id: "pronomen", url: SE.PRONOUNS_URL },
+  ]);
   assert.equal(
     SE.LESSONS_URL,
     "https://raw.githubusercontent.com/lezeroq/deu-trainer/main/sets/artsiom-a1-lessons.json",
   );
+  assert.equal(SE.PRONOUNS_URL, "https://raw.githubusercontent.com/lezeroq/deu-trainer/main/sets/pronomen.json");
   assert.equal(SE.presetUrl("artsiom-a1-lessons"), SE.LESSONS_URL);
+  assert.equal(SE.presetUrl("pronomen"), SE.PRONOUNS_URL);
   assert.equal(SE.presetUrl("a1-core"), null);
   const own = JSON.parse(
     fs.readFileSync(new URL("../../sets/artsiom-a1-lessons.json", import.meta.url)) as unknown as string,
   ) as { id: string };
   assert.equal(own.id, SE.PRESET_SETS[0]!.id, "the file at the link is the set of that id");
+  // every preset is built from data/lessons/<id>/ into sets/<id>.json (tools/build_lessons.py --set <id>)
+  for (const p of SE.PRESET_SETS) {
+    assert.ok(p.url.endsWith(`/sets/${p.id}.json`), p.url);
+    const source = JSON.parse(
+      fs.readFileSync(new URL(`../../data/lessons/${p.id}/words.json`, import.meta.url)) as unknown as string,
+    ) as { id: string };
+    assert.equal(source.id, p.id, "the source of the set is the set of that id");
+  }
 });

@@ -1,5 +1,5 @@
 // The Sets screen (src/app/sets.ts): the view, switching sets and groups, adding a set from a file or a link (the
-// preset lessons link too), resync, delete, what changed and the problems of a bad file. The brackets after a test's
+// owner's preset links too), resync, delete, what changed and the problems of a bad file. The brackets after a test's
 // name tag what it covers; the expected values come from DESIGN 10 (word sets).
 // Usage: node --import ./tools/ts-register.mjs --test tools/app/sets.test.ts   (or `make test`)
 import assert from "node:assert/strict";
@@ -18,6 +18,11 @@ import type { H, HarnessOptions } from "./harness.ts";
 const LINK = "https://example.org/eigene.json";
 const PRESET = SE.LESSONS_URL;
 const PRESET_ID = "artsiom-a1-lessons";
+const PRONOUNS = SE.PRONOUNS_URL;
+const PRONOUNS_ID = "pronomen";
+// The preset blocks the view shows, in this order, with whether Add can be pressed.
+const offered = (can: boolean, ...ids: string[]): SetsView["presets"] =>
+  ids.map((id) => ({ id, url: id === PRONOUNS_ID ? PRONOUNS : PRESET, can }));
 const BASE = "http://127.0.0.1:8789/deu-trainer/"; // the harness's page
 
 // An added set as written: three groups, two of the same order (shown by order, then position).
@@ -211,7 +216,7 @@ test("the screen: each set with its line, source and switch, its groups by order
   ]);
   assert.deepEqual(
     [v.presets, v.db, v.busy, v.link, v.msg, v.replace],
-    [[{ id: PRESET_ID, url: PRESET, can: true }], true, false, "", null, null],
+    [offered(true, PRESET_ID, PRONOUNS_ID), true, false, "", null, null],
   );
 
   // the second built-in set loads: its groups show, disabled while the set is off
@@ -224,14 +229,14 @@ test("the screen: each set with its line, source and switch, its groups by order
     [["verben-test:verben-1", true, true]],
   );
 
-  // a preset set on the device (from any source) is not offered and is resynced from its link
+  // a preset set on the device (from any source) is not offered and is resynced from its link; the other one is
   const p = await onSets({ added: [record(own(PRESET_ID, "Lessons"), PRESET_ID, fromFile("l.json"), 5)] });
-  assert.deepEqual(view(p).presets, []);
+  assert.deepEqual(view(p).presets, offered(true, PRONOUNS_ID));
   assert.deepEqual(block(p, PRESET_ID)!.actions, added(true));
 
   // without IndexedDB: no adding, the preset's Add off
   const n = await onSets({ db: false });
-  assert.deepEqual([view(n).db, view(n).presets], [false, [{ id: PRESET_ID, url: PRESET, can: false }]]);
+  assert.deepEqual([view(n).db, view(n).presets], [false, offered(false, PRESET_ID, PRONOUNS_ID)]);
 });
 
 test("switches: a set (a built-in one loads first), a group; a set with problems and the groups of a set that is off stay (switchSet, switchGroup, change)", async () => {
@@ -457,9 +462,24 @@ test("adding a preset expects its id (preset-add)", async () => {
     added: NOON + 11,
     updated: NOON + 11,
   });
+  assert.deepEqual(view(h).presets, offered(true, PRONOUNS_ID));
+
+  // the second preset, from its own link
+  links[PRONOUNS] = text(own(PRONOUNS_ID, "Pronomen"));
+  await h.app.sets.addPreset(PRONOUNS_ID);
+  assert.equal(h.fetched.at(-1), PRONOUNS);
+  assert.deepEqual(msg(h), {
+    ok: true,
+    code: "sets.added",
+    set: { id: PRONOUNS_ID, title: "Pronomen" },
+    words: 3,
+    groups: 3,
+  });
+  assert.deepEqual(h.db!.get(PRONOUNS_ID)!.source, { kind: "url", url: PRONOUNS });
   assert.deepEqual(view(h).presets, []);
   // now on the device, or no preset at all: no Add (Decision 10)
   await same(h, () => h.app.sets.addPreset(PRESET_ID));
+  await same(h, () => h.app.sets.addPreset(PRONOUNS_ID));
   await same(h, () => h.app.sets.addPreset("eigene"));
 });
 
@@ -657,7 +677,7 @@ test("busy while a link is fetched; Add and Resync do nothing then (fetchSet)", 
   const adding = h.app.sets.addLink(LINK);
   const v = view(h);
   assert.deepEqual([v.busy, v.msg, v.link], [true, null, LINK]);
-  assert.deepEqual(v.presets, [{ id: PRESET_ID, url: PRESET, can: false }]);
+  assert.deepEqual(v.presets, offered(false, PRESET_ID, PRONOUNS_ID));
   assert.deepEqual(block(h, "andere")!.actions, {
     kind: "added",
     resync: true,
@@ -799,6 +819,6 @@ test("added sets that cannot be read at the start: a toast, and no preset to add
   assert.equal(fine.value(fine.app.shell.state).toast, null);
   assert.deepEqual(
     view(fine).presets.map((p) => p.id),
-    [PRESET_ID],
+    [PRESET_ID, PRONOUNS_ID],
   );
 });

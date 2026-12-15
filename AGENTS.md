@@ -6,12 +6,12 @@ conventions but not the stack (ARCHITECTURE, "Relation to lebenindeutschland").
 
 The app is Svelte 5 and TypeScript, built by Vite (`docs/design/ARCHITECTURE.md`). Svelte's runtime is compiled
 into the bundle; there is no other runtime dependency, and no external requests except the ones the learner
-starts: Add and Resync of a set from a link, including the preset link of the owner's lessons set
-(`sets.LESSONS_URL`, `raw.githubusercontent.com`); the service worker never caches another origin. The code is in
-layers, which `eslint.config.js` enforces (ARCHITECTURE, "Layers"): `src/domain/` (pure), `src/data/`,
-`src/platform/`, `src/i18n/`, `src/app/` and the screens in `src/ui/`. `make` writes `dist/deu-trainer/`, served at
-`/deu-trainer/` (the manifest and service worker scope assume that path); the public copy is
-`https://artsiomkaval.com/deu-trainer/`.
+starts: Add and Resync of a set from a link, including the preset links of the owner's two sets, his lessons and the
+pronouns (`sets.LESSONS_URL`, `sets.PRONOUNS_URL`, `raw.githubusercontent.com`); the service worker never caches
+another origin. The code is in layers, which `eslint.config.js` enforces (ARCHITECTURE, "Layers"): `src/domain/`
+(pure), `src/data/`, `src/platform/`, `src/i18n/`, `src/app/` and the screens in `src/ui/`. `make` writes
+`dist/deu-trainer/`, served at `/deu-trainer/` (the manifest and service worker scope assume that path); the public
+copy is `https://artsiomkaval.com/deu-trainer/`.
 
 ## Who does what (owner's rule)
 
@@ -107,10 +107,10 @@ The lead reviews every result before it goes live and sends it back to the same 
 | `tools/validate_words.py`, `tools/validate_examples.py` | The gates for the word list and the content (`make validate`, part of `make check`)                              |
 | `tools/content_forms.py`, `content_conj.py`             | Writes `data/forms.json` and `data/adjectives.json`; the present tense of verbs that it uses                     |
 | `tools/content_status.py`                               | How far the content work is: glosses, forms and sentences per built-in set                                       |
-| `data/lessons/`, `tools/build_lessons.py`               | The lessons set's source: words (`from`: a copied built-in word), sentences; `build_lessons.py` writes the set   |
+| `data/lessons/`, `tools/build_lessons.py`               | The owner's sets' sources, `data/lessons/<id>/`: words, sentences; `build_lessons.py --set <id>` writes the set  |
 | `tools/test_build_lessons.py`                           | Tests of that build: `mix` off (the order of `words.json`) and on (the even spread, a past card after its verb)  |
-| `tools/validate_lessons.py`                             | The gate for the lessons set's sentences: written words by LESSONS.md, copied ones by the built-in rules         |
-| `tools/test_validate_lessons.py`                        | Tests of that gate: the words a written sentence may use (a sentence card's words widen nothing)                 |
+| `tools/validate_lessons.py`                             | The gate for a set's sentences (`--set <id>`): LESSONS.md, the built-in rules for copied words, `check`          |
+| `tools/test_validate_lessons.py`                        | Tests of that gate: the words a written sentence may use, a past card's sentences, a set's `check`, `--set`      |
 | `wrangler.jsonc`                                        | The Cloudflare Worker `deu-trainer` (static assets only); a template that `tools/deploy/deploy.sh` fills in      |
 | `tools/deploy/`                                         | `deploy.sh` and the pinned wrangler (`package.json`, `package-lock.json`) used by `make deploy` and the workflow |
 | `.github/workflows/deploy.yml`                          | Push to `main`: check, build, deploy (unless only lessons changed). Push to `lezeroq/**`: check only             |

@@ -3934,10 +3934,12 @@ const storageOf = (p) => p.evaluate(() => ({ ...localStorage }));
   await p.close();
 }
 
-// Sets screen: the address of each built-in set; the preset link of the owner's lessons set, added and resynced
-// with the fetch stubbed (no request leaves the test).
+// Sets screen: the address of each built-in set; the preset links of the owner's two sets, the lessons set added and
+// resynced with the fetch stubbed (no request leaves the test).
 {
   const PRESET = "https://raw.githubusercontent.com/lezeroq/deu-trainer/main/sets/artsiom-a1-lessons.json";
+  const PRONOUNS = "https://raw.githubusercontent.com/lezeroq/deu-trainer/main/sets/pronomen.json";
+  const ADD = '[data-preset="artsiom-a1-lessons"] [data-act="preset-add"]';
   const lessons = fs.readFileSync(new URL("../sets/artsiom-a1-lessons.json", import.meta.url), "utf8");
   const stub = (p) =>
     p.evaluate(
@@ -3965,16 +3967,22 @@ const storageOf = (p) => p.evaluate(() => ({ ...localStorage }));
     sets.every((s) => srcs.some((x) => x.endsWith(`/deu-trainer/data/sets/${s.file}`))),
     `the built-in sets show their address (${srcs.slice(0, 2).join(", ")})`,
   );
-  check(srcs.includes(PRESET), "the preset set shows its link before it is added");
+  check(srcs.includes(PRESET) && srcs.includes(PRONOUNS), "the preset sets show their links before they are added");
+  const presets = await p.$$eval("[data-preset]", (els) => els.map((el) => el.dataset.preset));
+  check(
+    presets.join() === "artsiom-a1-lessons,pronomen" && (await p.$$('[data-act="preset-add"]')).length === 2,
+    `both preset blocks, in order, each with Add (${presets.join(", ")})`,
+  );
   await snap("sets-preset", p);
   await stub(p);
-  await p.$eval('[data-act="preset-add"]', (el) => el.click());
+  await p.$eval(ADD, (el) => el.click());
   await p.waitForFunction(() => window.da1.sets().some((x) => x.id === "artsiom-a1-lessons"), { timeout: 5000 });
   let set = await lessonsSet(p);
   check(
-    set.source?.kind === "url" && set.source.url === PRESET && set.on && !(await p.$('[data-act="preset-add"]')),
+    set.source?.kind === "url" && set.source.url === PRESET && set.on && !(await p.$(ADD)),
     "preset: added from its link, on, the Add button gone",
   );
+  check(!!(await p.$('[data-preset="pronomen"] [data-act="preset-add"]')), "preset: the other one is still offered");
   check((await msg(p)).includes("добавлен"), "preset: the screen says it was added");
   await p.$eval('[data-set-block="artsiom-a1-lessons"] [data-act="set-resync"]', (el) => el.click());
   await p.waitForFunction(() => document.querySelector("#sets-msg").textContent.includes("без изменений"));
@@ -3990,7 +3998,7 @@ const storageOf = (p) => p.evaluate(() => ({ ...localStorage }));
   await q.waitForFunction(() => window.da1.sets().some((x) => x.id === "artsiom-a1-lessons"), { timeout: 5000 });
   set = await lessonsSet(q);
   check(
-    set.source?.url?.endsWith("/deu-trainer/sets/artsiom-a1-lessons.json") && !(await q.$('[data-act="preset-add"]')),
+    set.source?.url?.endsWith("/deu-trainer/sets/artsiom-a1-lessons.json") && !(await q.$(ADD)),
     "a set of the preset's id from another source: no second Add",
   );
   await stub(q);
