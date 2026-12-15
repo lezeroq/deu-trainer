@@ -1,0 +1,1953 @@
+{
+  "format": 1,
+  "id": "pronomen",
+  "title": {
+    "ru": "Местоимения",
+    "en": "Pronouns"
+  },
+  "groups": [
+    {
+      "id": "nominativ",
+      "title": {
+        "ru": "Nominativ (кто? что?)",
+        "en": "Nominative"
+      },
+      "order": 1
+    },
+    {
+      "id": "akkusativ",
+      "title": {
+        "ru": "Akkusativ (кого? что?)",
+        "en": "Accusative"
+      },
+      "order": 1
+    },
+    {
+      "id": "dativ",
+      "title": {
+        "ru": "Dativ (кому? чему?)",
+        "en": "Dative"
+      },
+      "order": 1
+    }
+  ],
+  "words": [
+    {
+      "id": "ich-nom",
+      "group": "nominativ",
+      "w": "ich",
+      "ru": "я",
+      "pos": "adj / adv / pronoun / prep / other",
+      "ex": [
+        ["Mein Name ist Lena. [[Ich]] wohne in Berlin.", "Меня зовут Лена. Я живу в Берлине."],
+        ["Es ist schon neun Uhr. [[Ich]] komme zu spät.", "Уже девять часов. Я опаздываю."],
+        ["Lena und Tim sind im Park. [[Ich]] komme jetzt auch.", "Лена и Тим в парке. Я тоже сейчас приду."],
+        ["Das Konzert beginnt um acht. [[Ich]] habe Karten.", "Концерт начинается в восемь. У меня есть билеты."],
+        ["Hier ist mein Zimmer. [[Ich]] habe nur einen Tisch.", "Вот моя комната. У меня только один стол."],
+        ["Mein Bruder ist krank. Heute koche [[ich]] die Suppe.", "Мой брат болен. Сегодня суп варю я."],
+        ["Morgen ist Sonntag. [[Ich]] arbeite nicht.", "Завтра воскресенье. Я не работаю."],
+        ["Frau Schmidt fragt nach dem Preis. [[Ich]] weiß es nicht.", "Фрау Шмидт спрашивает о цене. Я не знаю."],
+        ["Das Wetter ist schön. [[Ich]] gehe heute zu Fuß.", "Погода хорошая. Сегодня я иду пешком."],
+        ["Wo ist mein Schlüssel? [[Ich]] finde ihn nicht.", "Где мой ключ? Я не могу его найти."],
+        ["Die Kellnerin ist da. [[Ich]] nehme einen Tee, bitte.", "Официантка подошла. Я возьму чай, пожалуйста."],
+        ["Wie spät ist es? [[Ich]] habe keine Uhr.", "Который час? У меня нет часов."],
+        ["Das Buch ist sehr gut. [[Ich]] lese es jeden Abend.", "Книга очень хорошая. Я читаю её каждый вечер."],
+        ["Am Wochenende fahren alle nach Hause. [[Ich]] bleibe hier.", "На выходных все едут домой. Я остаюсь здесь."],
+        ["Der Kuchen ist fertig. [[Ich]] möchte ein Stück.", "Пирог готов. Я хочу кусочек."],
+        ["Der Winter ist sehr kalt. [[Ich]] trage eine warme Jacke.", "Зима очень холодная. Я ношу тёплую куртку."],
+        [
+          "Meine Schwester lernt Deutsch. Auch [[ich]] lerne jeden Tag.",
+          "Моя сестра учит немецкий. Я тоже занимаюсь каждый день."
+        ],
+        ["Sabine ruft an. [[Ich]] habe jetzt keine Zeit.", "Сабина звонит. У меня сейчас нет времени."],
+        [
+          "Wer spricht hier Russisch? [[Ich]] spreche Russisch und Deutsch.",
+          "Кто здесь говорит по-русски? Я говорю по-русски и по-немецки."
+        ],
+        ["Die Kinder spielen im Garten. [[Ich]] trinke Kaffee am Fenster.", "Дети играют в саду. Я пью кофе у окна."],
+        ["Mein Auto ist kaputt. [[Ich]] fahre mit dem Bus.", "Моя машина сломана. Я еду на автобусе."],
+        ["Es gibt Tee und Kaffee. [[Ich]] trinke lieber Tee.", "Есть чай и кофе. Я предпочитаю чай."],
+        ["Der Chef ist nicht da. [[Ich]] schreibe ihm morgen.", "Шефа нет на месте. Я напишу ему завтра."],
+        [
+          "Herr Schulz fragt nach einem Stift. [[Ich]] habe einen.",
+          "Господин Шульц спрашивает про ручку. У меня есть одна."
+        ],
+        ["Unser Hund ist krank. [[Ich]] gehe mit ihm zum Arzt.", "Наша собака заболела. Я иду с ней к врачу."]
+      ]
+    },
+    {
+      "id": "ich-akk",
+      "group": "akkusativ",
+      "w": "mich",
+      "ru": "меня",
+      "pos": "adj / adv / pronoun / prep / other",
+      "ex": [
+        ["Mein Zug kommt um acht an. Wer holt [[mich]] ab?", "Мой поезд прибывает в восемь. Кто меня встретит?"],
+        [
+          "In der Schule bin ich neu. Die Lehrerin fragt [[mich]] oft.",
+          "Я недавно в этой школе. Учительница часто меня спрашивает."
+        ],
+        ["Ich habe Hunger. Meine Mutter kocht Suppe für [[mich]].", "Я хочу есть. Мама варит для меня суп."],
+        ["Mein Hund ist klein. Er liebt [[mich]] sehr.", "Моя собака маленькая. Она меня очень любит."],
+        [
+          "Anna und ich sind Freunde. Ohne [[mich]] fährt sie nicht nach Hamburg.",
+          "Мы с Анной дружим. Без меня она в Гамбург не поедет."
+        ],
+        ["Ich bin im Haus. Die Kinder suchen [[mich]] im Garten.", "Я дома. Дети ищут меня в саду."],
+        ["Ich bin oft im Café. Der Kellner kennt [[mich]] schon.", "Я часто бываю в кафе. Официант меня уже знает."],
+        [
+          "Du hast meine Nummer. Ruf [[mich]] bitte um acht an!",
+          "У тебя есть мой номер. Позвони мне, пожалуйста, в восемь!"
+        ],
+        ["Es ist schon spät. Anna wartet im Park auf [[mich]].", "Уже поздно. Анна ждёт меня в парке."],
+        ["Ich bin krank. Wann besucht [[mich]] Peter?", "Я болею. Когда меня навестит Петер?"],
+        [
+          "Mein Deutsch ist noch nicht gut. Niemand versteht [[mich]] hier.",
+          "Мой немецкий пока нехорош. Здесь меня никто не понимает."
+        ],
+        [
+          "Mein Handy liegt hier. Warum ruft Lena [[mich]] nicht an?",
+          "Мой телефон лежит здесь. Почему Лена мне не звонит?"
+        ],
+        [
+          "Meine Freunde feiern am Samstag. Sie laden [[mich]] ein.",
+          "Мои друзья в субботу устраивают праздник. Они приглашают меня."
+        ],
+        [
+          "Meine Mutter wohnt weit weg. Sie ruft [[mich]] jeden Abend an.",
+          "Моя мама живёт далеко. Она звонит мне каждый вечер."
+        ],
+        [
+          "Heute habe ich Zeit. Lisa trifft [[mich]] um drei vor dem Kino.",
+          "Сегодня у меня есть время. Лиза встретится со мной в три у кинотеатра."
+        ],
+        [
+          "Die Arbeit ist heute schwer. Mein Chef braucht [[mich]] im Büro.",
+          "Сегодня тяжёлый рабочий день. Я нужен шефу в офисе."
+        ],
+        [
+          "Ben fährt nach Berlin. Warum nimmt er [[mich]] nicht mit?",
+          "Бен едет в Берлин. Почему он не берёт меня с собой?"
+        ],
+        ["Du fährst nach Hause? Nimm [[mich]] bitte mit!", "Ты едешь домой? Возьми меня, пожалуйста, с собой!"],
+        [
+          "Meine Nachbarin ist sehr nett. Sie grüßt [[mich]] jeden Morgen.",
+          "Моя соседка очень милая. Она здоровается со мной каждое утро."
+        ],
+        ["Heute ist mein Geburtstag. Der Kuchen ist für [[mich]].", "Сегодня мой день рождения. Пирог для меня."],
+        ["Auf dem Tisch liegt ein Brief. Ist er für [[mich]]?", "На столе лежит письмо. Оно для меня?"],
+        [
+          "Ich spiele heute Tennis. Mein Bruder spielt gegen [[mich]].",
+          "Сегодня я играю в теннис. Мой брат играет против меня."
+        ],
+        [
+          "Ich bin heute müde. Meine Freunde gehen ohne [[mich]] ins Kino.",
+          "Сегодня я устал. Мои друзья идут в кино без меня."
+        ],
+        [
+          "Meine Oma ist schon alt. Sie vergisst [[mich]] aber nie.",
+          "Моя бабушка уже старенькая. Но меня она никогда не забывает."
+        ],
+        ["Ich spreche leise. Hörst du [[mich]]?", "Я говорю тихо. Ты меня слышишь?"]
+      ]
+    },
+    {
+      "id": "ich-dat",
+      "group": "dativ",
+      "w": "mir",
+      "ru": "мне",
+      "pos": "adj / adv / pronoun / prep / other",
+      "ex": [
+        ["Ich habe Hunger. Die Suppe schmeckt [[mir]] heute sehr gut.", "Я голоден. Суп сегодня очень вкусный."],
+        ["Mein Koffer ist schwer. Kann [[mir]] jemand helfen?", "Мой чемодан тяжёлый. Кто-нибудь может мне помочь?"],
+        ["Ich bin im Kino. Der Film gefällt [[mir]] nicht.", "Я в кино. Фильм мне не нравится."],
+        [
+          "Meine Freundin hat heute Zeit. Sie fährt mit [[mir]] nach Bonn.",
+          "У моей подруги сегодня есть время. Она едет со мной в Бонн."
+        ],
+        ["Meine Jacke ist zu Hause. [[Mir]] ist kalt.", "Моя куртка дома. Мне холодно."],
+        ["Ich suche meine Jacke. Die blaue Jacke dort gehört [[mir]].", "Я ищу свою куртку. Вон та синяя куртка моя."],
+        [
+          "Ich wohne allein. Meine Schwester wohnt seit Montag bei [[mir]].",
+          "Я живу один. Моя сестра с понедельника живёт у меня."
+        ],
+        [
+          "Hier ist alles neu für mich. Wer zeigt [[mir]] die Stadt?",
+          "Здесь для меня всё новое. Кто покажет мне город?"
+        ],
+        [
+          "Mein Lieblingsfilm läuft heute im Kino. Kommst du mit [[mir]]?",
+          "Мой любимый фильм сегодня идёт в кино. Пойдёшь со мной?"
+        ],
+        [
+          "Meine neue Wohnung ist fertig. Kommt ihr am Samstag zu [[mir]]?",
+          "Моя новая квартира готова. Придёте ко мне в субботу?"
+        ],
+        [
+          "Ich verstehe den Text nicht. Kannst du [[mir]] das bitte erklären?",
+          "Я не понимаю этот текст. Можешь мне это объяснить?"
+        ],
+        [
+          "Mein Deutsch ist noch nicht gut. Meine Nachbarin hilft [[mir]] oft.",
+          "Мой немецкий ещё нехорош. Соседка часто мне помогает."
+        ],
+        [
+          "Ich schreibe dem Lehrer eine Frage. Er antwortet [[mir]] nicht.",
+          "Я пишу учителю вопрос. Он мне не отвечает."
+        ],
+        ["Ich schreibe einen Test. [[Mir]] fehlt ein Stift.", "Я пишу тест. Мне не хватает ручки."],
+        [
+          "Ich habe heute Geburtstag. Meine Freunde gratulieren [[mir]].",
+          "У меня сегодня день рождения. Друзья меня поздравляют."
+        ],
+        [
+          "Heute habe ich kein Geld. Meine Mutter gibt [[mir]] zehn Euro.",
+          "Сегодня у меня нет денег. Мама даёт мне десять евро."
+        ],
+        [
+          "Ich bin neu im Büro. Meine Kollegin spricht oft mit [[mir]].",
+          "Я новенький в офисе. Моя коллега часто со мной разговаривает."
+        ],
+        ["Mein Glas ist leer. Bring [[mir]] bitte ein Wasser!", "Мой стакан пуст. Принеси мне, пожалуйста, воды!"],
+        ["Ich probiere die Schuhe. Sie passen [[mir]] nicht.", "Я примеряю туфли. Они мне не подходят."],
+        ["Heute komme ich zu spät. Es tut [[mir]] leid!", "Сегодня я опаздываю. Мне очень жаль!"],
+        ["Wie geht es dir? Danke, [[mir]] geht es gut.", "Как у тебя дела? Спасибо, у меня всё хорошо."],
+        [
+          "Ich bin Sophie, die neue Nachbarin. Die Blumen vor der Tür sind von [[mir]].",
+          "Я Софи, новая соседка. Цветы у двери от меня."
+        ],
+        ["Ich bin krank. Der Arzt spricht lange mit [[mir]].", "Я болен. Врач долго со мной разговаривает."],
+        [
+          "Seit Stunden sitze ich im Büro. Der Rücken tut [[mir]] weh.",
+          "Я уже несколько часов сижу в офисе. У меня болит спина."
+        ],
+        [
+          "Um zehn habe ich einen Termin bei der Ärztin. Nach [[mir]] kommt Frau Weber.",
+          "В десять у меня приём у врача. После меня идёт фрау Вебер."
+        ]
+      ]
+    },
+    {
+      "id": "du-nom",
+      "group": "nominativ",
+      "w": "du",
+      "ru": "ты",
+      "pos": "adj / adv / pronoun / prep / other",
+      "ex": [
+        ["Tim, der Kaffee ist kalt. Trinkst [[du]] ihn nicht?", "Тим, кофе остыл. Ты его не пьёшь?"],
+        ["Anna, heute ist Samstag. Wohin fährst [[du]]?", "Анна, сегодня суббота. Куда ты едешь?"],
+        ["Max, der Chef ist da. [[Du]] musst jetzt kommen.", "Макс, пришёл шеф. Ты должен сейчас прийти."],
+        ["Dein Bruder wartet vor der Tür. Kommst [[du]] jetzt?", "Твой брат ждёт у двери. Ты сейчас идёшь?"],
+        ["Deine Mutter ruft an. Sprichst [[du]] mit ihr?", "Твоя мама звонит. Ты поговоришь с ней?"],
+        ["Es ist kalt, Paul. Hast [[du]] deine Jacke?", "Холодно, Пауль. Куртка у тебя с собой?"],
+        ["Hallo, Sophie! Wo wohnst [[du]] jetzt?", "Привет, Софи! Где ты теперь живёшь?"],
+        ["Guten Morgen, Julia! Hast [[du]] gut geschlafen?", "Доброе утро, Юлия! Ты хорошо спала?"],
+        ["Hallo, Lukas! Gehst [[du]] heute ins Kino?", "Привет, Лукас! Ты сегодня идёшь в кино?"],
+        ["Heute ist Montag, Emma. Musst [[du]] arbeiten?", "Сегодня понедельник, Эмма. Тебе нужно работать?"],
+        ["Morgen ist die Prüfung, Felix. Lernst [[du]] noch?", "Завтра экзамен, Феликс. Ты ещё занимаешься?"],
+        ["Gleich gibt es Pizza, Nora. Hast [[du]] Hunger?", "Скоро будет пицца, Нора. Ты голодна?"],
+        [
+          "Sag mal, Jan, deine Wohnung ist schön. Wie lange wohnst [[du]] schon hier?",
+          "Скажи, Ян, у тебя красивая квартира. Как давно ты здесь живёшь?"
+        ],
+        ["Schau mal, Kim, der Bus kommt! Siehst [[du]] ihn?", "Смотри, Ким, автобус едет! Ты его видишь?"],
+        ["Danke für den Kuchen, Lisa! Hast [[du]] ihn gebacken?", "Спасибо за пирог, Лиза! Ты его испекла?"],
+        ["Ich suche meinen Schlüssel, Tom. Hast [[du]] ihn gesehen?", "Я ищу свой ключ, Том. Ты его не видел?"],
+        [
+          "Mein Auto ist kaputt, Stefan. Kannst [[du]] mich abholen?",
+          "Моя машина сломалась, Штефан. Ты можешь меня забрать?"
+        ],
+        [
+          "Ich habe zwei Karten für das Konzert, Sarah. Kommst [[du]] mit?",
+          "У меня есть два билета на концерт, Сара. Пойдёшь со мной?"
+        ],
+        [
+          "Meine Eltern sind heute zu Hause, Daniel. Besuchst [[du]] sie?",
+          "Мои родители сегодня дома, Даниэль. Ты их навестишь?"
+        ],
+        ["Die Suppe ist fertig, Michael. Möchtest [[du]] Brot?", "Суп готов, Михаэль. Хочешь хлеба?"],
+        ["Wir haben morgen frei, Marie. Was machst [[du]]?", "У нас завтра выходной, Мари. Что ты будешь делать?"],
+        [
+          "Der Zug fährt um zehn, Peter. Bist [[du]] schon am Bahnhof?",
+          "Поезд отходит в десять, Петер. Ты уже на вокзале?"
+        ],
+        [
+          "Das Wetter ist schön, Laura. Gehst [[du]] heute schwimmen?",
+          "Погода хорошая, Лаура. Ты сегодня идёшь плавать?"
+        ],
+        [
+          "Morgen hat dein Vater Geburtstag, Markus. Was schenkst [[du]] ihm?",
+          "Завтра у твоего отца день рождения, Маркус. Что ты ему подаришь?"
+        ],
+        [
+          "Ich koche heute Abend, Karin. Isst [[du]] mit uns?",
+          "Сегодня вечером я готовлю, Карин. Ты поужинаешь с нами?"
+        ]
+      ]
+    },
+    {
+      "id": "du-akk",
+      "group": "akkusativ",
+      "w": "dich",
+      "ru": "тебя",
+      "pos": "adj / adv / pronoun / prep / other",
+      "ex": [
+        ["Anna, das Abendessen ist fertig. Ich rufe [[dich]] zum Tisch.", "Анна, ужин готов. Я зову тебя к столу."],
+        ["Es ist schon spät, Max. Ich warte schon lange auf [[dich]].", "Уже поздно, Макс. Я уже давно тебя жду."],
+        ["Lena, ich habe einen Kuchen. Der ist für [[dich]].", "Лена, у меня есть пирог. Он для тебя."],
+        [
+          "Tim, die Party ist am Samstag. Ohne [[dich]] ist es langweilig.",
+          "Тим, вечеринка в субботу. Без тебя будет скучно."
+        ],
+        [
+          "Dein Zimmer ist leer, Julia. Ich vermisse [[dich]] sehr.",
+          "Твоя комната пустая, Юля. Я очень по тебе скучаю."
+        ],
+        [
+          "Ich habe zwei Karten für das Konzert, Paul. Ich nehme [[dich]] mit.",
+          "У меня два билета на концерт, Паул. Я беру тебя с собой."
+        ],
+        [
+          "Die Arbeit ist schwer, sagst du. Ich verstehe [[dich]] gut.",
+          "Работа тяжёлая, говоришь ты. Я тебя хорошо понимаю."
+        ],
+        ["Es ist spät, Felix. Ich bringe [[dich]] nach Hause.", "Уже поздно, Феликс. Я провожу тебя домой."],
+        ["Das Kino ist um zehn aus, Emma. Ich hole [[dich]] ab.", "Кино заканчивается в десять, Эмма. Я заберу тебя."],
+        [
+          "Gestern war der Park voll, Ben. Ich habe [[dich]] nicht gesehen.",
+          "Вчера в парке было полно народу, Бен. Я тебя не видел."
+        ],
+        [
+          "Es regnet, Nora. Ich fahre [[dich]] mit dem Auto zur Schule.",
+          "Идёт дождь, Нора. Я отвезу тебя в школу на машине."
+        ],
+        ["Da ist ein Mann an der Tür, Lukas. Er sucht [[dich]].", "У двери стоит мужчина, Лукас. Он ищет тебя."],
+        [
+          "Ich habe heute kein Geld, Sarah. Ich kann [[dich]] nicht einladen.",
+          "Сегодня у меня нет денег, Сара. Я не могу тебя пригласить."
+        ],
+        ["Wo bist du, Jan? Ich suche [[dich]] im Garten.", "Где ты, Ян? Я ищу тебя в саду."],
+        [
+          "Am Samstag spielen wir Fußball, Karin. Ich spiele gegen [[dich]]!",
+          "В субботу мы играем в футбол, Карин. Я играю против тебя!"
+        ],
+        [
+          "Morgen ist Sonntag, Peter. Wir besuchen [[dich]] um zwei.",
+          "Завтра воскресенье, Петер. Мы навестим тебя в два."
+        ],
+        [
+          "Der Laptop ist kaputt, Stefan. Ich brauche [[dich]] jetzt.",
+          "Ноутбук сломался, Штефан. Ты мне сейчас нужен."
+        ],
+        ["Der Abend ist ruhig, Lisa. Ich denke an [[dich]].", "Вечер тихий, Лиза. Я думаю о тебе."],
+        [
+          "Heute ist dein Geburtstag, Daniel. Ich kaufe Blumen für [[dich]].",
+          "Сегодня твой день рождения, Даниэль. Я покупаю для тебя цветы."
+        ],
+        ["Hast du Hunger? Ich koche Suppe für [[dich]].", "Ты голоден? Я сварю для тебя суп."],
+        [
+          "Du fährst morgen nach Paris. Wann sehe ich [[dich]] wieder?",
+          "Завтра ты едешь в Париж. Когда я тебя снова увижу?"
+        ],
+        ["Du bist mein Bruder. Ich habe [[dich]] gern.", "Ты мой брат. Ты мне очень дорог."],
+        ["Du stehst am Fenster. Ich sehe [[dich]] von hier.", "Ты стоишь у окна. Я вижу тебя отсюда."],
+        [
+          "Dein Zug fährt um sieben, Martin. Ich rufe [[dich]] um sechs an.",
+          "Твой поезд отправляется в семь, Мартин. Я позвоню тебе в шесть."
+        ],
+        ["Der Tag war schwer, Jonas. Ich nehme [[dich]] in den Arm.", "День был тяжёлый, Йонас. Я тебя обниму."]
+      ]
+    },
+    {
+      "id": "du-dat",
+      "group": "dativ",
+      "w": "dir",
+      "ru": "тебе",
+      "pos": "adj / adv / pronoun / prep / other",
+      "ex": [
+        ["Du siehst müde aus. Soll ich [[dir]] einen Kaffee machen?", "Ты выглядишь усталым. Сделать тебе кофе?"],
+        ["Dein Koffer ist schwer. Ich helfe [[dir]] gern.", "Твой чемодан тяжёлый. Я с радостью тебе помогу."],
+        ["Hier ist der Kuchen. Schmeckt er [[dir]], Lena?", "Вот пирог. Тебе он нравится, Лена?"],
+        [
+          "Heute ist dein Geburtstag, Tim. Ich gratuliere [[dir]] herzlich.",
+          "Сегодня твой день рождения, Тим. Сердечно тебя поздравляю."
+        ],
+        ["Du hast ein neues Kleid. Es steht [[dir]] sehr gut.", "У тебя новое платье. Оно тебе очень идёт."],
+        [
+          "Max, am Samstag läuft ein neuer Film. Ich möchte mit [[dir]] ins Kino gehen.",
+          "Макс, в субботу выходит новый фильм. Я хочу пойти с тобой в кино."
+        ],
+        ["Jan, der Schlüssel liegt hier. Gehört er [[dir]]?", "Ян, ключ лежит здесь. Он твой?"],
+        ["Du stehst ohne Jacke draußen. Ist [[dir]] nicht kalt?", "Ты стоишь на улице без куртки. Тебе не холодно?"],
+        ["Hier ist alles neu für dich. Ich zeige [[dir]] die Stadt.", "Здесь для тебя всё новое. Я покажу тебе город."],
+        ["Dein Handy ist kaputt. Ich gebe [[dir]] mein Handy.", "Твой телефон сломан. Я дам тебе свой."],
+        ["Du bist krank, Nora. Ich gehe mit [[dir]] zum Arzt.", "Ты больна, Нора. Я пойду с тобой к врачу."],
+        [
+          "Du liest so gern. Ich schenke [[dir]] ein Buch zum Geburtstag.",
+          "Ты так любишь читать. Я дарю тебе книгу на день рождения."
+        ],
+        [
+          "Morgen hast du eine Prüfung, Sarah. Ich wünsche [[dir]] viel Glück.",
+          "Завтра у тебя экзамен, Сара. Желаю тебе удачи."
+        ],
+        ["Du probierst die Schuhe. Passen sie [[dir]]?", "Ты примеряешь туфли. Они тебе подходят?"],
+        [
+          "Die Party war toll, Kim. Wir danken [[dir]] für die Einladung.",
+          "Вечеринка была классная, Ким. Мы благодарим тебя за приглашение."
+        ],
+        [
+          "Wir haben uns lange nicht gesehen, Peter. Wie geht es [[dir]]?",
+          "Мы давно не виделись, Петер. Как у тебя дела?"
+        ],
+        [
+          "Hast du eine Frage zum Text? Ich erkläre [[dir]] das gern.",
+          "У тебя вопрос по тексту? Я с удовольствием тебе это объясню."
+        ],
+        ["Heute Abend bist du allein. Ich bleibe bei [[dir]].", "Сегодня вечером ты один. Я останусь с тобой."],
+        ["Das Bild ist sehr schön, Emma. Ist es von [[dir]]?", "Картина очень красивая, Эмма. Она твоя?"],
+        ["Hast du heute Zeit? Wir kommen am Abend zu [[dir]].", "У тебя сегодня есть время? Мы придём к тебе вечером."],
+        [
+          "Dein Freund Tom ist hier. Er möchte mit [[dir]] sprechen.",
+          "Твой друг Том здесь. Он хочет поговорить с тобой."
+        ],
+        [
+          "Du hast eine E-Mail geschrieben. Ich antworte [[dir]] morgen.",
+          "Ты написал мне письмо. Я отвечу тебе завтра."
+        ],
+        [
+          "Du hast Hunger. Komm, ich gehe mit [[dir]] ins Restaurant.",
+          "Ты голоден. Пойдём, я схожу с тобой в ресторан."
+        ],
+        ["Du gehst so langsam. Tut [[dir]] der Fuß weh?", "Ты идёшь так медленно. У тебя болит нога?"],
+        ["Du hast eine neue Wohnung. Gefällt [[dir]] die Stadt?", "У тебя новая квартира. Тебе нравится город?"]
+      ]
+    },
+    {
+      "id": "er-nom",
+      "group": "nominativ",
+      "w": "er",
+      "ru": "он",
+      "pos": "adj / adv / pronoun / prep / other",
+      "ex": [
+        ["Mein Bruder ist Lehrer. [[Er]] wohnt in Berlin.", "Мой брат — учитель. Он живёт в Берлине."],
+        ["Der Vater von Tim kocht heute. [[Er]] macht eine Pizza.", "Отец Тима сегодня готовит. Он делает пиццу."],
+        ["Mein Vater ist krank. [[Er]] bleibt heute im Bett.", "Мой папа болен. Сегодня он лежит в постели."],
+        ["Wir sehen heute einen Film. [[Er]] ist sehr lang.", "Сегодня мы смотрим фильм. Он очень длинный."],
+        ["Hier ist dein Kaffee. [[Er]] ist noch heiß.", "Вот твой кофе. Он ещё горячий."],
+        ["Das ist mein Freund Tim. Wo wohnt [[er]]?", "Это мой друг Тим. Где он живёт?"],
+        ["Der Bus ist noch nicht da. Warum kommt [[er]] so spät?", "Автобуса ещё нет. Почему он так опаздывает?"],
+        ["Heute hat Max Geburtstag. [[Er]] ist zwanzig Jahre alt.", "Сегодня у Макса день рождения. Ему двадцать лет."],
+        ["Unser Hund ist müde. [[Er]] schläft schon.", "Наш пёс устал. Он уже спит."],
+        ["Mein Onkel hat ein Auto. [[Er]] fährt sehr schnell.", "У моего дяди есть машина. Он ездит очень быстро."],
+        ["Wir haben einen neuen Lehrer. Spricht [[er]] Englisch?", "У нас новый учитель. Он говорит по-английски?"],
+        ["Dort sitzt ein Mann auf der Bank. [[Er]] liest ein Buch.", "Там на скамейке сидит мужчина. Он читает книгу."],
+        [
+          "Der Sohn von Anna spielt im Garten. [[Er]] ist erst fünf Jahre alt.",
+          "Сын Анны играет в саду. Ему всего пять лет."
+        ],
+        ["Wir gehen jetzt in den Park. [[Er]] ist nicht weit.", "Мы идём в парк. Он недалеко."],
+        ["Peter kommt heute nicht. Ist [[er]] krank?", "Петер сегодня не придёт. Он болен?"],
+        ["Herr Weber liest gern. [[Er]] hat viele Bücher.", "Господин Вебер любит читать. У него много книг."],
+        [
+          "Am Montag beginnt der Kurs um neun. [[Er]] dauert zwei Stunden.",
+          "В понедельник курс начинается в девять. Он длится два часа."
+        ],
+        ["Herr Kraft ist achtzig Jahre alt. [[Er]] lebt allein.", "Господину Крафту восемьдесят лет. Он живёт один."],
+        ["Hier ist der Fisch. Schmeckt [[er]] dir?", "Вот рыба. Тебе она нравится?"],
+        ["Heute ist der Chef nicht da. Wann kommt [[er]] zurück?", "Сегодня шефа нет. Когда он вернётся?"],
+        [
+          "Unser Nachbar ist sehr laut. [[Er]] spielt jeden Abend Gitarre.",
+          "Наш сосед очень шумный. Он каждый вечер играет на гитаре."
+        ],
+        ["Jonas kann gut kochen. Kann [[er]] auch backen?", "Йонас хорошо готовит. Он умеет печь?"],
+        ["Der Winter in Russland ist kalt. [[Er]] ist sehr lang.", "Зима в России холодная. Она очень долгая."],
+        ["Das ist Herr Müller. [[Er]] kommt aus Wien.", "Это господин Мюллер. Он из Вены."],
+        ["Tom ist Arzt. [[Er]] arbeitet auch am Wochenende.", "Том — врач. Он работает и по выходным."]
+      ]
+    },
+    {
+      "id": "er-akk",
+      "group": "akkusativ",
+      "w": "ihn",
+      "ru": "его (он)",
+      "pos": "adj / adv / pronoun / prep / other",
+      "ex": [
+        ["Der Kaffee ist kalt. Ich trinke [[ihn]] nicht.", "Кофе холодный. Я его не пью."],
+        ["Mein Vater ist krank. Ich rufe [[ihn]] heute an.", "Мой папа болен. Сегодня я ему позвоню."],
+        ["Der Tisch ist zu klein. Wir kaufen [[ihn]] nicht.", "Стол слишком маленький. Мы его не покупаем."],
+        ["Mein Sohn wohnt in Hamburg. Ich besuche [[ihn]] oft.", "Мой сын живёт в Гамбурге. Я часто его навещаю."],
+        ["Der Film ist sehr gut. Möchtest du [[ihn]] sehen?", "Фильм очень хороший. Хочешь его посмотреть?"],
+        ["Der Bus kommt nicht. Ich warte schon lange auf [[ihn]].", "Автобуса нет. Я уже давно его жду."],
+        ["Der Schlüssel ist weg. Hast du [[ihn]] gesehen?", "Ключа нет. Ты его видел?"],
+        ["Der Hund ist draußen. Ich bringe [[ihn]] nach Hause.", "Пёс на улице. Я отведу его домой."],
+        [
+          "Opa hat heute Geburtstag. Ich backe einen Kuchen für [[ihn]].",
+          "У дедушки сегодня день рождения. Я пеку для него пирог."
+        ],
+        ["Tom wohnt hier. Ich treffe [[ihn]] jeden Tag.", "Том живёт здесь. Я встречаю его каждый день."],
+        ["Der Mann dort ist nett. Ich frage [[ihn]] nach dem Weg.", "Тот мужчина приятный. Я спрошу его, как пройти."],
+        [
+          "Mein Bruder ist mein bester Freund. Ich fahre nie ohne [[ihn]] in den Urlaub.",
+          "Мой брат — мой лучший друг. Я никогда не езжу без него в отпуск."
+        ],
+        [
+          "Paul ist neu in der Stadt. Ich lade [[ihn]] zum Abendessen ein.",
+          "Паул недавно в городе. Я приглашаю его на ужин."
+        ],
+        [
+          "Mein Mann ist müde. Ich koche heute Abend für [[ihn]].",
+          "Мой муж устал. Сегодня вечером я готовлю для него."
+        ],
+        [
+          "Max spielt gut Tennis. Heute spiele ich gegen [[ihn]].",
+          "Макс хорошо играет в теннис. Сегодня я играю против него."
+        ],
+        ["Der Lehrer ist sehr nett. Alle mögen [[ihn]].", "Учитель очень добрый. Его все любят."],
+        ["Der Laptop ist neu. Ich brauche [[ihn]] für die Arbeit.", "Ноутбук новый. Он мне нужен для работы."],
+        ["Mein Onkel ist Arzt. Frag [[ihn]] doch!", "Мой дядя врач. Спроси его!"],
+        ["Der Chef ist nicht im Büro. Ich suche [[ihn]] schon lange.", "Шефа нет в офисе. Я его уже давно ищу."],
+        ["Peter ist krank. Wir kaufen Blumen für [[ihn]].", "Петер болен. Мы покупаем для него цветы."],
+        ["Der Kuchen ist warm. Ich esse [[ihn]] gern.", "Пирог тёплый. Я с удовольствием его ем."],
+        ["Mein Nachbar ist alt. Ich kenne [[ihn]] schon lange.", "Мой сосед пожилой. Я его давно знаю."],
+        ["Der Sommer ist heiß. Ich liebe [[ihn]].", "Лето жаркое. Я его обожаю."],
+        ["Der Tee ist kalt. Soll ich [[ihn]] warm machen?", "Чай холодный. Мне его подогреть?"],
+        ["Der Fernseher ist kaputt. Wer repariert [[ihn]]?", "Телевизор сломан. Кто его починит?"]
+      ]
+    },
+    {
+      "id": "er-dat",
+      "group": "dativ",
+      "w": "ihm",
+      "ru": "ему (он)",
+      "pos": "adj / adv / pronoun / prep / other",
+      "ex": [
+        [
+          "Mein Bruder wohnt weit weg. Ich schreibe [[ihm]] jede Woche.",
+          "Мой брат живёт далеко. Я пишу ему каждую неделю."
+        ],
+        ["Papa ist müde. Ich mache [[ihm]] einen Kaffee.", "Папа устал. Я сделаю ему кофе."],
+        ["Ben ist krank. Ich komme gerade von [[ihm]].", "Бен болен. Я только что от него."],
+        [
+          "Mein Sohn ist schon groß. Die Hose passt [[ihm]] nicht mehr.",
+          "Мой сын уже большой. Брюки ему больше не подходят."
+        ],
+        ["Der Hund hat Durst. Ich gebe [[ihm]] Wasser.", "Собака хочет пить. Я даю ей воды."],
+        [
+          "Der Lehrer hilft mir sehr. Ich danke [[ihm]] für die Hilfe.",
+          "Учитель мне очень помогает. Я благодарю его за помощь."
+        ],
+        ["Felix hat Hunger. Ich koche [[ihm]] eine Suppe.", "Феликс голоден. Я варю ему суп."],
+        ["Der Nachbar hat ein Problem. Ich helfe [[ihm]] gern.", "У соседа проблема. Я с радостью ему помогу."],
+        [
+          "Mein Onkel hat heute Geburtstag. Wir gratulieren [[ihm]].",
+          "У моего дяди сегодня день рождения. Мы его поздравляем."
+        ],
+        [
+          "Der Mann dort sucht den Bahnhof. Ich zeige [[ihm]] den Weg.",
+          "Тот мужчина ищет вокзал. Я показываю ему дорогу."
+        ],
+        [
+          "Lukas spielt im Garten. Kannst du [[ihm]] einen Apfel bringen?",
+          "Лукас играет в саду. Можешь принести ему яблоко?"
+        ],
+        [
+          "Herr Weber ist neu hier. Hast du [[ihm]] schon Hallo gesagt?",
+          "Господин Вебер здесь новенький. Ты уже поздоровался с ним?"
+        ],
+        ["Paul wartet am Bahnhof. Gehört der Koffer dort [[ihm]]?", "Паул ждёт на вокзале. Тот чемодан его?"],
+        ["Peter hat ein neues Handy. Es gefällt [[ihm]] sehr.", "У Петера новый телефон. Оно ему очень нравится."],
+        [
+          "Onkel Martin wohnt in Berlin. Im Sommer fahre ich zu [[ihm]].",
+          "Дядя Мартин живёт в Берлине. Летом я поеду к нему."
+        ],
+        ["Max ist in Paris. Die Karte hier ist von [[ihm]].", "Макс в Париже. Эта открытка от него."],
+        ["Martin ist allein zu Hause. Ich gehe heute zu [[ihm]].", "Мартин один дома. Я сегодня иду к нему."],
+        ["Mein Hund ist krank. Ich gehe mit [[ihm]] zum Arzt.", "Моя собака больна. Я иду с ней к врачу."],
+        [
+          "Der Kollege im Büro ist nett. Ich arbeite gern mit [[ihm]].",
+          "Коллега в офисе приятный. Я охотно работаю с ним."
+        ],
+        [
+          "Der Kellner ist sehr freundlich. Ich antworte [[ihm]] gern auf Deutsch.",
+          "Официант очень приветливый. Я охотно отвечаю ему по-немецки."
+        ],
+        ["Der Arzt ist sehr gut. Ich gehe seit Jahren zu [[ihm]].", "Врач очень хороший. Я хожу к нему уже много лет."],
+        ["Opa ist krank. Ich wünsche [[ihm]] alles Gute.", "Дедушка болен. Я желаю ему всего хорошего."],
+        [
+          "Ein alter Mann steht im Bus. Ich gebe [[ihm]] meinen Platz.",
+          "В автобусе стоит пожилой мужчина. Я уступаю ему своё место."
+        ],
+        ["Jan spielt Fußball. Der Fuß tut [[ihm]] weh.", "Ян играет в футбол. У него болит нога."],
+        [
+          "Der Chef ist sehr nett. Ich arbeite seit zwei Jahren bei [[ihm]].",
+          "Начальник очень приятный. Я работаю у него уже два года."
+        ]
+      ]
+    },
+    {
+      "id": "sie-nom",
+      "group": "nominativ",
+      "w": "sie",
+      "ru": "она",
+      "pos": "adj / adv / pronoun / prep / other",
+      "ex": [
+        [
+          "Meine Schwester wohnt in Berlin. [[Sie]] arbeitet dort im Büro.",
+          "Моя сестра живёт в Берлине. Она работает там в офисе."
+        ],
+        ["Ich habe eine neue Lampe. [[Sie]] ist sehr hell.", "У меня новая лампа. Она очень яркая."],
+        ["Anna ist krank. Heute kommt [[sie]] nicht zur Schule.", "Анна больна. Сегодня она не придёт в школу."],
+        ["Die Tasche ist sehr schwer. [[Sie]] ist voll mit Büchern.", "Сумка очень тяжёлая. Она набита книгами."],
+        ["Heute ist meine Mutter zu Hause. [[Sie]] kocht eine Suppe.", "Сегодня мама дома. Она варит суп."],
+        ["Sabine hat eine neue Wohnung. Wie groß ist [[sie]]?", "У Сабины новая квартира. Какая она по размеру?"],
+        ["Ich esse gern Pizza. [[Sie]] schmeckt mir immer gut.", "Я люблю пиццу. Она мне всегда нравится."],
+        ["Morgen hat Lena Urlaub. [[Sie]] fliegt nach Paris.", "У Лены завтра начинается отпуск. Она летит в Париж."],
+        [
+          "Meine Freundin hat morgen Geburtstag. [[Sie]] feiert in einem Restaurant.",
+          "У моей подруги завтра день рождения. Она отмечает его в ресторане."
+        ],
+        ["Hier ist die Jacke. Ist [[sie]] dir zu groß?", "Вот куртка. Она тебе велика?"],
+        ["Wo ist die Schule? Ist [[sie]] weit von hier?", "Где школа? Она далеко отсюда?"],
+        ["Barbara kommt heute spät. [[Sie]] arbeitet lange.", "Барбара сегодня придёт поздно. Она долго работает."],
+        ["Frau Meyer ist nicht krank. [[Sie]] ist nur müde.", "Фрау Мейер не больна. Она просто устала."],
+        ["Wir haben eine kleine Küche. [[Sie]] ist aber sehr schön.", "У нас маленькая кухня. Но она очень красивая."],
+        ["Die Straße ist lang. [[Sie]] ist sehr breit.", "Улица длинная. Она очень широкая."],
+        ["Die Sonne scheint heute. [[Sie]] ist sehr warm.", "Сегодня светит солнце. Оно очень тёплое."],
+        ["Frau Schmidt wohnt hier. [[Sie]] kennt alle Nachbarn.", "Фрау Шмидт живёт здесь. Она знает всех соседей."],
+        ["Meine Kollegin hat Hunger. [[Sie]] isst einen Apfel.", "Моя коллега голодна. Она ест яблоко."],
+        ["Die Milch steht im Kühlschrank. Ist [[sie]] noch frisch?", "Молоко стоит в холодильнике. Оно ещё свежее?"],
+        [
+          "Die Tochter von Sabine ist sieben Jahre alt. [[Sie]] geht schon zur Schule.",
+          "Дочке Сабины семь лет. Она уже ходит в школу."
+        ],
+        ["Auf dem Tisch steht eine Blume. [[Sie]] ist sehr schön.", "На столе стоит цветок. Он очень красивый."],
+        ["Heute ist Lisa nicht da. [[Sie]] ist beim Arzt.", "Сегодня Лизы нет. Она у врача."],
+        ["Heute Abend ist eine Party. [[Sie]] beginnt um acht.", "Сегодня вечером вечеринка. Она начинается в восемь."],
+        ["Unsere Lehrerin lacht viel. [[Sie]] ist immer nett.", "Наша учительница много смеётся. Она всегда добрая."],
+        ["Die Uhr ist kaputt. [[Sie]] zeigt immer zehn.", "Часы сломались. Они всегда показывают десять."]
+      ]
+    },
+    {
+      "id": "sie-akk",
+      "group": "akkusativ",
+      "w": "sie",
+      "ru": "её",
+      "pos": "adj / adv / pronoun / prep / other",
+      "ex": [
+        [
+          "Meine Schwester hat heute Geburtstag. Ich backe einen Kuchen für [[sie]].",
+          "У моей сестры сегодня день рождения. Я пеку для неё пирог."
+        ],
+        ["Anna ist meine Kollegin. Ich sehe [[sie]] jeden Tag.", "Анна — моя коллега. Я вижу её каждый день."],
+        ["Die Lampe ist aus. Kannst du [[sie]] einschalten?", "Лампа выключена. Можешь её включить?"],
+        ["Die Tasche ist schwer. Ich nehme [[sie]] nicht mit.", "Сумка тяжёлая. Я её с собой не беру."],
+        [
+          "Meine Mutter wohnt in Wien. Ich rufe [[sie]] jeden Tag an.",
+          "Моя мама живёт в Вене. Я звоню ей каждый день."
+        ],
+        [
+          "Die Pizza ist sehr gut. Ich möchte [[sie]] noch einmal essen.",
+          "Пицца очень вкусная. Я хочу съесть её ещё раз."
+        ],
+        ["Die Wohnung ist schön. Ich finde [[sie]] toll.", "Квартира красивая. Она мне очень нравится."],
+        ["Lena ist neu hier. Kennst du [[sie]]?", "Лена здесь новенькая. Ты её знаешь?"],
+        ["Die Blume ist schön. Ich kaufe [[sie]] für meine Mutter.", "Цветок красивый. Я куплю его для мамы."],
+        ["Meine Freundin Julia ist im Urlaub. Ich vermisse [[sie]].", "Моя подруга Юля в отпуске. Я по ней скучаю."],
+        [
+          "Die Küche ist klein, aber schön. Ich putze [[sie]] gern.",
+          "Кухня маленькая, но красивая. Я с удовольствием её убираю."
+        ],
+        [
+          "Meine Frau ist krank. Ohne [[sie]] fahre ich nicht in den Urlaub.",
+          "Моя жена больна. Без неё я в отпуск не поеду."
+        ],
+        [
+          "Lisa spielt gut Fußball. Morgen spiele ich gegen [[sie]].",
+          "Лиза хорошо играет в футбол. Завтра я играю против неё."
+        ],
+        ["Die Brille ist weg. Ich suche [[sie]] jetzt.", "Очки пропали. Я их сейчас ищу."],
+        ["Die Dusche ist kaputt. Mein Vater repariert [[sie]] morgen.", "Душ сломан. Папа починит его завтра."],
+        ["Meine Tante kommt später. Ich warte auf [[sie]].", "Моя тётя придёт позже. Я жду её."],
+        ["Die Jacke ist neu. Ich trage [[sie]] heute.", "Куртка новая. Сегодня я её надену."],
+        ["Die Musik ist zu laut. Mach [[sie]] bitte leiser!", "Музыка слишком громкая. Сделай её, пожалуйста, потише!"],
+        ["Das ist meine Straße. Ich kenne [[sie]] gut.", "Это моя улица. Я её хорошо знаю."],
+        ["Die Uhr ist alt. Ich brauche [[sie]] nicht mehr.", "Часы старые. Они мне больше не нужны."],
+        [
+          "Frau Weber ist meine Chefin. Ich spreche oft über [[sie]].",
+          "Фрау Вебер — моя начальница. Я часто говорю о ней."
+        ],
+        [
+          "Meine Nachbarin kommt aus Polen. Ich verstehe [[sie]] nicht gut.",
+          "Моя соседка родом из Польши. Я её не очень хорошо понимаю."
+        ],
+        ["Die Schule ist groß. Mein Sohn findet [[sie]] super.", "Школа большая. Сыну она очень нравится."],
+        ["Meine Tochter hat Hunger. Ich koche Suppe für [[sie]].", "Моя дочь голодна. Я варю для неё суп."],
+        ["Meine Oma wohnt allein. Ich denke oft an [[sie]].", "Моя бабушка живёт одна. Я часто думаю о ней."]
+      ]
+    },
+    {
+      "id": "sie-dat",
+      "group": "dativ",
+      "w": "ihr",
+      "ru": "ей",
+      "pos": "adj / adv / pronoun / prep / other",
+      "ex": [
+        ["Meine Mutter ist müde. Kannst du [[ihr]] helfen?", "Моя мама устала. Ты можешь ей помочь?"],
+        [
+          "Anna hat mir eine Frage geschrieben. Ich antworte [[ihr]] gleich.",
+          "Анна прислала мне вопрос. Я сейчас ей отвечу."
+        ],
+        ["Laura probiert die Suppe. Schmeckt sie [[ihr]]?", "Лаура пробует суп. Ей нравится?"],
+        ["Die Oma hat Hunger. Ich bringe [[ihr]] einen Apfel.", "Бабушка голодна. Я принесу ей яблоко."],
+        ["Meine Chefin ist nett. Ich arbeite gern mit [[ihr]].", "Моя начальница приятная. Я охотно с ней работаю."],
+        [
+          "Susanne sucht eine Tasche. Gehört die schwarze Tasche dort [[ihr]]?",
+          "Сусанна ищет сумку. Вон та чёрная сумка её?"
+        ],
+        ["Karin ist neu im Kurs. Ich zeige [[ihr]] die Schule.", "Карин новенькая на курсе. Я покажу ей школу."],
+        ["Julia hat heute Geburtstag. Ich gratuliere [[ihr]].", "У Юлии сегодня день рождения. Я её поздравляю."],
+        ["Sophie ist allein. Ich gehe mit [[ihr]] ins Kino.", "Софи одна. Я иду с ней в кино."],
+        ["Anna ist krank. Ich komme gerade von [[ihr]].", "Анна больна. Я только что от неё."],
+        ["Frau Weber geht vor mir. Nach [[ihr]] komme ich.", "Фрау Вебер идёт передо мной. После неё я."],
+        ["Meine Tochter ist sieben. Ich kaufe [[ihr]] ein Eis.", "Моей дочке семь. Я покупаю ей мороженое."],
+        [
+          "Meine Nachbarin hilft mir oft. Ich danke [[ihr]] für die Hilfe.",
+          "Моя соседка мне часто помогает. Я благодарю её за помощь."
+        ],
+        ["Die Tante hat ein neues Haus. Es gefällt [[ihr]] sehr.", "У тёти новый дом. Он ей очень нравится."],
+        ["Lena war nicht im Kurs. Ich erkläre [[ihr]] die Aufgabe.", "Лены не было на курсе. Я объясню ей задание."],
+        ["Frau Schmidt braucht Hilfe. Ich helfe [[ihr]] gern.", "Фрау Шмидт нужна помощь. Я с радостью ей помогу."],
+        [
+          "Meine Freundin Maria ist in Wien. Die Karte hier ist von [[ihr]].",
+          "Моя подруга Мария в Вене. Эта открытка от неё."
+        ],
+        [
+          "Barbara wartet im Café. Der Kellner bringt [[ihr]] die Rechnung.",
+          "Барбара ждёт в кафе. Официант приносит ей счёт."
+        ],
+        ["Nora lernt Deutsch. Ich schenke [[ihr]] ein Wörterbuch.", "Нора учит немецкий. Я дарю ей словарь."],
+        [
+          "Meine Schwester hat eine große Wohnung. Ich wohne seit Montag bei [[ihr]].",
+          "У моей сестры большая квартира. Я с понедельника живу у неё."
+        ],
+        ["Meine Freundin hat ein rotes Kleid. Es steht [[ihr]] gut.", "У моей подруги красное платье. Оно ей идёт."],
+        ["Emma sieht müde aus. Tut [[ihr]] der Kopf weh?", "Эмма выглядит усталой. У неё болит голова?"],
+        ["Sabine geht ins Bett. Ich sage [[ihr]] gute Nacht.", "Сабина ложится спать. Я говорю ей спокойной ночи."],
+        [
+          "Die Kollegin ist neu hier. Ich spreche mit [[ihr]] über die Arbeit.",
+          "Коллега здесь новенькая. Я разговариваю с ней о работе."
+        ],
+        [
+          "Anna hat heute eine Party. Ich komme gern zu [[ihr]].",
+          "У Анны сегодня вечеринка. Я с удовольствием приду к ней."
+        ]
+      ]
+    },
+    {
+      "id": "es-nom",
+      "group": "nominativ",
+      "w": "es",
+      "ru": "оно",
+      "pos": "adj / adv / pronoun / prep / other",
+      "ex": [
+        ["Das Fenster ist kaputt. [[Es]] ist schon sehr alt.", "Окно сломано. Оно уже очень старое."],
+        ["Hier ist ein schönes Kleid. Passt [[es]] mir?", "Вот красивое платье. Оно мне подойдёт?"],
+        ["Das Kind ist neu in der Klasse. [[Es]] heißt Laura.", "Ребёнок новенький в классе. Её зовут Лаура."],
+        ["Das Eis ist lecker. [[Es]] kostet einen Euro.", "Мороженое вкусное. Оно стоит один евро."],
+        ["Am Sonntag fahren wir ans Meer. [[Es]] ist nicht weit.", "В воскресенье мы едем к морю. Оно недалеко."],
+        ["Der Opa von Tim hat ein altes Auto. Fährt [[es]] noch?", "У дедушки Тима старая машина. Она ещё ездит?"],
+        ["Wir haben ein neues Sofa. [[Es]] ist sehr bequem.", "У нас новый диван. Он очень удобный."],
+        ["Herr Schulz trinkt ein Bier. [[Es]] ist sehr kalt.", "Господин Шульц пьёт пиво. Оно очень холодное."],
+        ["Wir sitzen im Café. [[Es]] ist heute sehr voll.", "Мы сидим в кафе. Сегодня там очень много народу."],
+        [
+          "Im Kühlschrank liegt ein altes Ei. Kann man [[es]] noch essen?",
+          "В холодильнике лежит старое яйцо. Его ещё можно есть?"
+        ],
+        ["Mein Zimmer ist nicht groß. [[Es]] hat nur ein Fenster.", "Моя комната небольшая. В ней только одно окно."],
+        ["Ich lese ein Buch. [[Es]] ist auf Deutsch.", "Я читаю книгу. Она на немецком."],
+        ["Ich trinke ein Glas Wasser. [[Es]] ist sehr kalt.", "Я пью стакан воды. Она очень холодная."],
+        ["Wo ist das Geld? Liegt [[es]] im Auto?", "Где деньги? Они лежат в машине?"],
+        ["Am Bahnhof steht ein Taxi. [[Es]] wartet auf uns.", "На вокзале стоит такси. Оно ждёт нас."],
+        ["Mein Handy ist kaputt. [[Es]] geht nicht mehr.", "Мой телефон сломался. Он больше не работает."],
+        [
+          "Wir kaufen ein Haus in Bonn. [[Es]] hat einen großen Garten.",
+          "Мы покупаем дом в Бонне. У него большой сад."
+        ],
+        ["Wir wohnen in einem Hotel. [[Es]] liegt im Zentrum.", "Мы живём в отеле. Он находится в центре."],
+        [
+          "Am Samstag sehen wir ein Spiel. [[Es]] dauert zwei Stunden.",
+          "В субботу мы смотрим игру. Она длится два часа."
+        ],
+        [
+          "Nach der Arbeit gehen wir ins Kino. [[Es]] ist ganz neu.",
+          "После работы мы идём в кино. Кинотеатр совсем новый."
+        ],
+        ["Sabine hat ein neues Bett. [[Es]] ist sehr groß.", "У Сабины новая кровать. Она очень большая."],
+        [
+          "Meine Schwester arbeitet in einem Restaurant. [[Es]] ist immer voll.",
+          "Моя сестра работает в ресторане. Там всегда полно народу."
+        ],
+        ["Hier ist frisches Brot. [[Es]] riecht sehr gut.", "Вот свежий хлеб. Он очень вкусно пахнет."],
+        ["Im Zimmer hängt ein Bild. [[Es]] ist sehr schön.", "В комнате висит картина. Она очень красивая."],
+        ["Ich habe ein neues Fahrrad. [[Es]] ist rot.", "У меня новый велосипед. Он красный."]
+      ]
+    },
+    {
+      "id": "es-akk",
+      "group": "akkusativ",
+      "w": "es",
+      "ru": "его (оно)",
+      "pos": "adj / adv / pronoun / prep / other",
+      "ex": [
+        ["Das Fenster ist zu. Kannst du [[es]] öffnen?", "Окно закрыто. Ты можешь его открыть?"],
+        ["Das Buch ist sehr gut. Hast du [[es]] schon gelesen?", "Книга очень хорошая. Ты её уже читал?"],
+        ["Das Kleid ist schön. Ich kaufe [[es]] für meine Tochter.", "Платье красивое. Я куплю его для дочери."],
+        ["Das Eis ist lecker. Möchtest du [[es]] auch?", "Мороженое вкусное. Ты тоже хочешь?"],
+        ["Das Auto ist alt. Ich brauche [[es]] nicht mehr.", "Машина старая. Мне она больше не нужна."],
+        ["Das Handy ist kaputt. Mein Bruder repariert [[es]] heute.", "Телефон сломан. Мой брат чинит его сегодня."],
+        ["Das Haus ist zu groß. Wir kaufen [[es]] nicht.", "Дом слишком большой. Мы его не покупаем."],
+        ["Das Zimmer ist klein. Ich finde [[es]] schön.", "Комната маленькая. Мне она нравится."],
+        ["Das Sofa ist schwer. Ich trage [[es]] nicht allein.", "Диван тяжёлый. Я не понесу его один."],
+        ["Das Bild ist schön. Ich mag [[es]] sehr.", "Картина красивая. Она мне очень нравится."],
+        ["Das Kind ist krank. Die Mutter holt [[es]] von der Schule ab.", "Ребёнок болен. Мама забирает его из школы."],
+        [
+          "Das Telefon ist wichtig für mich. Ohne [[es]] gehe ich nicht aus dem Haus.",
+          "Телефон для меня важен. Без него я из дома не выхожу."
+        ],
+        [
+          "Das Kind hat Geburtstag. Ich kaufe ein Eis für [[es]].",
+          "У ребёнка день рождения. Я покупаю для него мороженое."
+        ],
+        ["Das Ei ist frisch. Ich koche [[es]] zum Frühstück.", "Яйцо свежее. Я сварю его на завтрак."],
+        ["Das Konzert ist heute. Ich möchte [[es]] besuchen.", "Концерт сегодня. Я хочу на него сходить."],
+        ["Das Meer ist schön. Ich liebe [[es]].", "Море красивое. Я его люблю."],
+        ["Das Fahrrad ist neu. Ich schenke [[es]] meinem Sohn.", "Велосипед новый. Я дарю его сыну."],
+        ["Das Glas ist leer. Bring [[es]] bitte in die Küche!", "Стакан пустой. Отнеси его, пожалуйста, на кухню!"],
+        ["Das Hotel ist teuer. Wir nehmen [[es]] nicht.", "Отель дорогой. Мы его не берём."],
+        ["Das Bett ist neu. Wie findest du [[es]]?", "Кровать новая. Как тебе она?"],
+        ["Das Spiel ist neu. Ich spiele [[es]] gern.", "Игра новая. Я люблю в неё играть."],
+        [
+          "Das Kino ist um die Ecke. Ich sehe [[es]] von meinem Fenster.",
+          "Кинотеатр за углом. Я вижу его из своего окна."
+        ],
+        ["Das Foto ist schön. Ich zeige [[es]] meiner Mutter.", "Фото красивое. Я покажу его маме."],
+        ["Das Bier ist warm. Ich trinke [[es]] nicht.", "Пиво тёплое. Я его не пью."],
+        ["Das Brot ist frisch. Ich kaufe [[es]] jeden Morgen.", "Хлеб свежий. Я покупаю его каждое утро."]
+      ]
+    },
+    {
+      "id": "es-dat",
+      "group": "dativ",
+      "w": "ihm",
+      "ru": "ему (оно)",
+      "pos": "adj / adv / pronoun / prep / other",
+      "ex": [
+        ["Das Kind hat Hunger. Ich gebe [[ihm]] Milch.", "Ребёнок голоден. Я даю ему молоко."],
+        ["Das Kind hat Fieber. Ich fahre mit [[ihm]] zum Arzt.", "У ребёнка температура. Я еду с ним к врачу."],
+        [
+          "Das Kind hat heute Geburtstag. Wir schenken [[ihm]] ein Fahrrad.",
+          "У ребёнка сегодня день рождения. Мы дарим ему велосипед."
+        ],
+        [
+          "Das Kind ist neu in der Schule. Ich zeige [[ihm]] die Klasse.",
+          "Ребёнок новенький в школе. Я показываю ему класс."
+        ],
+        [
+          "Das Kind wohnt in Hamburg. Im Sommer fahre ich zu [[ihm]].",
+          "Ребёнок живёт в Гамбурге. Летом я поеду к нему."
+        ],
+        ["Das Kind spielt allein im Park. Ich spiele mit [[ihm]].", "Ребёнок один играет в парке. Я играю с ним."],
+        ["Das Kind ist allein zu Hause. Ich bleibe bei [[ihm]].", "Ребёнок один дома. Я остаюсь с ним."],
+        [
+          "Das Kind kommt aus Polen. Wir sprechen mit [[ihm]] Deutsch.",
+          "Ребёнок из Польши. Мы говорим с ним по-немецки."
+        ],
+        [
+          "Das Kind kommt morgen in die Schule. Wir wünschen [[ihm]] viel Glück.",
+          "Ребёнок завтра идёт в школу. Мы желаем ему удачи."
+        ],
+        ["Das Kind sieht den Hund. Er gefällt [[ihm]] sehr.", "Ребёнок видит собаку. Она ему очень нравится."],
+        ["Das Kind isst eine Suppe. Sie schmeckt [[ihm]] sehr gut.", "Ребёнок ест суп. Он ему очень нравится."],
+        ["Das Kind trägt eine schwere Tasche. Ich helfe [[ihm]].", "Ребёнок несёт тяжёлую сумку. Я ему помогаю."],
+        ["Das Kind ist in Wien. Die Karte hier ist von [[ihm]].", "Ребёнок в Вене. Эта открытка от него."],
+        [
+          "Das Kind fragt viel. Ich antworte [[ihm]] immer gern.",
+          "Ребёнок много спрашивает. Я всегда охотно ему отвечаю."
+        ],
+        [
+          "Das Kind sucht seinen Ball. Gehört der rote Ball dort [[ihm]]?",
+          "Ребёнок ищет свой мяч. Вон тот красный мяч его?"
+        ],
+        ["Das Kind liegt im Bett. Der Bauch tut [[ihm]] weh.", "Ребёнок лежит в кровати. У него болит живот."],
+        ["Das Kind ist krank. Ich bin seit Montag bei [[ihm]].", "Ребёнок болен. Я с понедельника у него."],
+        ["Das Kind probiert die Schuhe. Sie passen [[ihm]] gut.", "Ребёнок примеряет туфли. Они ему хорошо подходят."],
+        ["Das Kind hat Durst. Ich bringe [[ihm]] Wasser.", "Ребёнок хочет пить. Я приношу ему воды."],
+        [
+          "Das Kind steht draußen ohne Jacke. Ist [[ihm]] nicht kalt?",
+          "Ребёнок стоит на улице без куртки. Ему не холодно?"
+        ],
+        ["Das Auto ist kaputt. [[Ihm]] fehlt ein Rad.", "Машина сломана. Ей не хватает колеса."],
+        ["Das Haus ist alt. [[Ihm]] fehlt ein neues Dach.", "Дом старый. Ему нужна новая крыша."],
+        [
+          "Das Kind ist zu spät. Die Lehrerin spricht mit [[ihm]].",
+          "Ребёнок опоздал. Учительница с ним разговаривает."
+        ],
+        [
+          "Das Kind hat zwei Euro. Der Verkäufer gibt [[ihm]] ein Eis.",
+          "У ребёнка два евро. Продавец даёт ему мороженое."
+        ],
+        [
+          "Das Kind hat mir Blumen geschenkt. Ich danke [[ihm]] sehr.",
+          "Ребёнок подарил мне цветы. Я очень ему благодарен."
+        ]
+      ]
+    },
+    {
+      "id": "wir-nom",
+      "group": "nominativ",
+      "w": "wir",
+      "ru": "мы",
+      "pos": "adj / adv / pronoun / prep / other",
+      "ex": [
+        [
+          "Mein Mann und ich sind neu hier. [[Wir]] kennen noch niemanden.",
+          "Мы с мужем здесь новенькие. Мы пока никого не знаем."
+        ],
+        ["Unsere Kinder sind krank. [[Wir]] bleiben heute zu Hause.", "Наши дети болеют. Сегодня мы остаёмся дома."],
+        [
+          "Anna, Ben und ich sind in einer Klasse. [[Wir]] lernen oft zusammen.",
+          "Мы с Анной и Беном учимся в одном классе. Мы часто занимаемся вместе."
+        ],
+        [
+          "Mein Bruder und ich haben Hunger. [[Wir]] essen jetzt eine Pizza.",
+          "Мы с братом проголодались. Сейчас мы будем есть пиццу."
+        ],
+        [
+          "Morgen besuchen mich meine Eltern. [[Wir]] essen zusammen im Restaurant.",
+          "Завтра меня навещают родители. Мы пойдём вместе поесть в ресторан."
+        ],
+        ["Paul hat Hunger. Was kochen [[wir]]?", "Пауль голоден. Что мы приготовим?"],
+        ["Unser Haus ist klein. [[Wir]] haben keinen Garten.", "Наш дом маленький. У нас нет сада."],
+        [
+          "Julia ist meine Lehrerin. [[Wir]] sprechen jeden Tag Deutsch.",
+          "Юлия — моя учительница. Мы каждый день говорим по-немецки."
+        ],
+        ["Lisa will in den Park gehen. [[Wir]] kommen um fünf zurück.", "Лиза хочет пойти в парк. Мы вернёмся в пять."],
+        [
+          "Tom und Anna sind meine Freunde. [[Wir]] gehen oft zusammen ins Kino.",
+          "Том и Анна — мои друзья. Мы часто вместе ходим в кино."
+        ],
+        [
+          "Die Kinder sind sehr müde, und ich auch. Heute schlafen [[wir]] früh.",
+          "Дети очень устали, и я тоже. Сегодня мы рано ляжем спать."
+        ],
+        ["Tom hat morgen Zeit. Gehen [[wir]] zusammen ins Kino?", "У Тома завтра есть время. Пойдём вместе в кино?"],
+        [
+          "Mein Vater geht jeden Tag spazieren. Heute gehen [[wir]] in den Park.",
+          "Мой отец каждый день гуляет. Сегодня мы идём в парк."
+        ],
+        [
+          "Max kommt aus Russland, und ich auch. [[Wir]] sprechen Russisch und Deutsch.",
+          "Макс из России, и я тоже. Мы говорим по-русски и по-немецки."
+        ],
+        ["Sabine kommt aus Hamburg. [[Wir]] wohnen jetzt in Berlin.", "Сабина из Гамбурга. Теперь мы живём в Берлине."],
+        [
+          "Zu Hause haben meine Eltern und ich einen Hund. [[Wir]] lieben ihn sehr.",
+          "Дома у нас с родителями есть собака. Мы её очень любим."
+        ],
+        [
+          "Eine Wohnung mit einem Zimmer ist zu klein für Paul und mich. [[Wir]] brauchen zwei Zimmer.",
+          "Квартира с одной комнатой слишком мала для нас с Паулем. Нам нужны две комнаты."
+        ],
+        ["Mama ist heute bei mir. [[Wir]] hören Musik.", "Сегодня мама у меня. Мы слушаем музыку."],
+        [
+          "Herr Kraft ist mein Kollege. [[Wir]] arbeiten zusammen im Büro.",
+          "Господин Крафт — мой коллега. Мы вместе работаем в офисе."
+        ],
+        [
+          "Heute haben Julia, Tim und ich frei. [[Wir]] gehen schwimmen.",
+          "Сегодня у нас с Юлией и Тимом выходной. Мы идём плавать."
+        ],
+        [
+          "Unser Zug nach Wien fährt um acht. Wann kommen [[wir]] an?",
+          "Наш поезд в Вену отправляется в восемь. Когда мы приедем?"
+        ],
+        [
+          "Ich habe nicht viel Geld, und meine Frau auch nicht. [[Wir]] kaufen kein neues Auto.",
+          "У меня мало денег, и у моей жены тоже. Мы не покупаем новую машину."
+        ],
+        [
+          "Ich habe zwei Kollegen. [[Wir]] essen jeden Tag zusammen.",
+          "У меня двое коллег. Мы каждый день обедаем вместе."
+        ],
+        [
+          "Heute hat mein Freund Tom Geburtstag. [[Wir]] feiern zusammen.",
+          "Сегодня у моего друга Тома день рождения. Мы празднуем вместе."
+        ],
+        ["Ich bin mit meinem Freund am Bahnhof. [[Wir]] warten auf den Zug.", "Мы с другом на вокзале. Мы ждём поезд."]
+      ]
+    },
+    {
+      "id": "wir-akk",
+      "group": "akkusativ",
+      "w": "uns",
+      "ru": "нас",
+      "pos": "adj / adv / pronoun / prep / other",
+      "ex": [
+        [
+          "Unsere Nachbarn sind sehr nett. Sie grüßen [[uns]] jeden Morgen.",
+          "Наши соседи очень милые. Они каждое утро с нами здороваются."
+        ],
+        [
+          "Heute bleiben wir zu Hause. Mein Bruder ruft [[uns]] am Abend an.",
+          "Сегодня мы остаёмся дома. Брат позвонит нам вечером."
+        ],
+        ["Wir sind zu spät im Büro. Der Chef sucht [[uns]] schon.", "Мы опоздали в офис. Начальник уже ищет нас."],
+        ["Die neuen Nachbarn, das sind wir. Kennst du [[uns]] schon?", "Новые соседи — это мы. Ты нас уже знаешь?"],
+        [
+          "Anna und ich fahren morgen nach Hamburg. Mein Onkel holt [[uns]] am Bahnhof ab.",
+          "Мы с Анной завтра едем в Гамбург. Мой дядя встретит нас на вокзале."
+        ],
+        [
+          "Es ist Mittag, und wir haben Hunger. Meine Mutter kocht Suppe für [[uns]].",
+          "Уже полдень, и мы хотим есть. Мама варит для нас суп."
+        ],
+        ["Hier im Park sind wir allein. Niemand sieht [[uns]].", "Мы одни в парке. Никто нас не видит."],
+        [
+          "Lisa und ich wohnen in Berlin. Unsere Freunde besuchen [[uns]] oft.",
+          "Мы с Лизой живём в Берлине. Наши друзья часто нас навещают."
+        ],
+        ["Unser Hund ist alt. Er wartet jeden Tag auf [[uns]].", "Наш пёс уже старый. Он каждый день ждёт нас."],
+        [
+          "Es ist spät, und wir sind müde. Der Chef schickt [[uns]] nach Hause.",
+          "Уже поздно, и мы устали. Начальник отправляет нас домой."
+        ],
+        [
+          "Unser Auto ist kaputt. Heute fährt [[uns]] ein Freund nach Hause.",
+          "Наша машина сломалась. Сегодня нас отвезёт домой друг."
+        ],
+        [
+          "Unser neues Bett ist schön. Aber es ist für [[uns]] zu klein.",
+          "Наша новая кровать красивая. Но она для нас слишком маленькая."
+        ],
+        [
+          "Wir backen den Kuchen für das Fest. Ohne [[uns]] gibt es keinen.",
+          "Мы печём пирог для праздника. Без нас его не будет."
+        ],
+        [
+          "Meine Kollegen und ich arbeiten viel. Der Chef nimmt [[uns]] zum Mittagessen mit.",
+          "Мы с коллегами много работаем. Начальник берёт нас с собой на обед."
+        ],
+        [
+          "Hier in Wien sind wir neu. Die Nachbarn kennen [[uns]] noch nicht.",
+          "Мы здесь, в Вене, недавно. Соседи нас ещё не знают."
+        ],
+        [
+          "Unser Kind ist noch klein. Es braucht [[uns]] jeden Tag.",
+          "Наш ребёнок ещё маленький. Мы нужны ему каждый день."
+        ],
+        ["Wir haben drei Kinder. Sie lieben [[uns]] sehr.", "У нас трое детей. Они нас очень любят."],
+        [
+          "Wir sind ein gutes Team. Heute spielt Bremen gegen [[uns]].",
+          "Мы хорошая команда. Сегодня против нас играет Бремен."
+        ],
+        ["Anna und ich sind krank. Der Arzt ruft [[uns]] morgen an.", "Мы с Анной больны. Врач позвонит нам завтра."],
+        [
+          "Mein Mann und ich haben Geburtstag. Unsere Kinder laden [[uns]] ins Kino ein.",
+          "У нас с мужем день рождения. Наши дети приглашают нас в кино."
+        ],
+        [
+          "Meine Schwester und ich fahren nach Paris. Die Eltern bringen [[uns]] zum Bahnhof.",
+          "Мы с сестрой едем в Париж. Родители отвезут нас на вокзал."
+        ],
+        [
+          "Wir sind oft im Restaurant. Der Kellner kennt [[uns]] schon.",
+          "Мы часто бываем в ресторане. Официант нас уже знает."
+        ],
+        [
+          "Wir lernen Deutsch im Kurs. Die Lehrerin fragt [[uns]] jeden Tag.",
+          "Мы учим немецкий на курсах. Учительница спрашивает нас каждый день."
+        ],
+        [
+          "Heute Abend gehen wir aus. Unsere Freunde treffen [[uns]] vor dem Kino.",
+          "Сегодня вечером мы идём гулять. Наши друзья встретят нас у кинотеатра."
+        ],
+        [
+          "Unsere Kinder sind schon groß. Sie fahren ohne [[uns]] in den Urlaub.",
+          "Наши дети уже большие. Они едут в отпуск без нас."
+        ]
+      ]
+    },
+    {
+      "id": "wir-dat",
+      "group": "dativ",
+      "w": "uns",
+      "ru": "нам",
+      "pos": "adj / adv / pronoun / prep / other",
+      "ex": [
+        ["Wir haben viel Arbeit. Die Kinder machen [[uns]] einen Kaffee.", "У нас много работы. Дети делают нам кофе."],
+        [
+          "Wir brauchen mehr Zeit. Der Chef gibt [[uns]] noch eine Woche.",
+          "Нам нужно больше времени. Начальник даёт нам ещё неделю."
+        ],
+        [
+          "Anna und ich haben eine Frage. Die Lehrerin antwortet [[uns]] sofort.",
+          "У нас с Анной вопрос. Учительница сразу нам отвечает."
+        ],
+        [
+          "Tom und ich haben heute Geburtstag. Die Eltern gratulieren [[uns]].",
+          "У нас с Томом сегодня день рождения. Родители нас поздравляют."
+        ],
+        [
+          "Meine Freunde und ich sehen einen Film. Er gefällt [[uns]] sehr.",
+          "Мы с друзьями смотрим фильм. Он нам очень нравится."
+        ],
+        [
+          "Mein Mann und ich wohnen auf dem Land. Das große Haus dort gehört [[uns]].",
+          "Мы с мужем живём в деревне. Вон тот большой дом наш."
+        ],
+        [
+          "Lisa und ich wohnen in Berlin. Die Eltern kommen im Sommer zu [[uns]].",
+          "Мы с Лизой живём в Берлине. Родители приедут к нам летом."
+        ],
+        ["Wir suchen den Bahnhof. Ein Mann zeigt [[uns]] den Weg.", "Мы ищем вокзал. Мужчина показывает нам дорогу."],
+        [
+          "Meine Kinder und ich haben Hunger. Die Oma kocht [[uns]] eine Suppe.",
+          "Мы с детьми голодны. Бабушка варит нам суп."
+        ],
+        [
+          "Wir sind neu in der Stadt. Der Nachbar spricht oft mit [[uns]].",
+          "Мы недавно в этом городе. Сосед часто с нами разговаривает."
+        ],
+        [
+          "Unsere Party war schön. Die Gäste danken [[uns]] für den Abend.",
+          "Наша вечеринка удалась. Гости благодарят нас за вечер."
+        ],
+        [
+          "Anna ist unsere Nachbarin. Sie sagt [[uns]] immer Hallo.",
+          "Анна наша соседка. Она всегда с нами здоровается."
+        ],
+        [
+          "Meine Freunde und ich sind bei Oma zu Besuch. Der Fisch schmeckt [[uns]] gut.",
+          "Мы с друзьями в гостях у бабушки. Рыба нам очень вкусна."
+        ],
+        [
+          "Mein Mann und ich planen einen Urlaub. Die Kinder fahren mit [[uns]].",
+          "Мы с мужем планируем отпуск. Дети едут с нами."
+        ],
+        [
+          "Anna und ich arbeiten in Frankfurt. Der Chef kommt oft zu [[uns]].",
+          "Мы с Анной работаем во Франкфурте. Начальник часто приходит к нам."
+        ],
+        [
+          "Wir haben einen alten Hund. Er ist seit zehn Jahren bei [[uns]].",
+          "У нас старая собака. Она уже десять лет с нами."
+        ],
+        [
+          "Mein Freund und ich haben schwere Koffer. Ein Mann hilft [[uns]] im Zug.",
+          "У нас с другом тяжёлые чемоданы. Мужчина помогает нам в поезде."
+        ],
+        [
+          "Meine Eltern und ich sind im Restaurant. Der Kellner kommt gleich zu [[uns]].",
+          "Мы с родителями в ресторане. Официант сейчас подойдёт к нам."
+        ],
+        ["Wir besuchen Oma. Die Blumen sind von [[uns]].", "Мы идём в гости к бабушке. Цветы от нас."],
+        ["Wir sind müde. Die Kollegen kaufen [[uns]] einen Kaffee.", "Мы устали. Коллеги покупают нам кофе."],
+        [
+          "Tim und ich sind neu in der Schule. Die Lehrer erklären [[uns]] den Plan.",
+          "Мы с Тимом новенькие в школе. Учителя объясняют нам план."
+        ],
+        [
+          "Mein Mann und ich suchen eine Wohnung. Die Bank gibt [[uns]] kein Geld.",
+          "Мы с мужем ищем квартиру. Банк не даёт нам денег."
+        ],
+        [
+          "Tom und ich fahren in den Urlaub. Die Nachbarin wünscht [[uns]] eine gute Reise.",
+          "Мы с Томом едем в отпуск. Соседка желает нам счастливого пути."
+        ],
+        [
+          "Meine Schwester und ich lernen Deutsch. Die Lehrerin zeigt [[uns]] ein Buch.",
+          "Мы с сестрой учим немецкий. Учительница показывает нам книгу."
+        ],
+        ["Wir sind schon da. Nach [[uns]] kommen die Gäste.", "Мы уже здесь. После нас придут гости."]
+      ]
+    },
+    {
+      "id": "ihr-nom",
+      "group": "nominativ",
+      "w": "ihr",
+      "ru": "вы",
+      "pos": "adj / adv / pronoun / prep / other",
+      "ex": [
+        ["Kinder, die Pizza ist fertig. Wo seid [[ihr]]?", "Дети, пицца готова. Где вы?"],
+        ["Kinder, es regnet heute. Bleibt [[ihr]] zu Hause?", "Дети, сегодня дождь. Вы останетесь дома?"],
+        ["Kinder, der Bus ist schon da. Fahrt [[ihr]] mit?", "Дети, автобус уже пришёл. Вы едете с нами?"],
+        [
+          "Anna und Tim, ich habe am Samstag Zeit. Kommt [[ihr]] zu mir?",
+          "Анна и Тим, в субботу у меня есть время. Вы придёте ко мне?"
+        ],
+        [
+          "Max und Lena, ich habe nur einen Schlüssel. Habt [[ihr]] auch einen?",
+          "Макс и Лена, у меня только один ключ. А у вас тоже есть?"
+        ],
+        [
+          "Anna und Tim, ich gehe in den Laden. Braucht [[ihr]] Milch?",
+          "Анна и Тим, я иду в магазин. Вам нужно молоко?"
+        ],
+        [
+          "Liebe Freunde, heute ist die Party. Wann kommt [[ihr]]?",
+          "Дорогие друзья, сегодня вечеринка. Когда вы придёте?"
+        ],
+        [
+          "Liebe Freunde, ich koche heute Suppe. Habt [[ihr]] Hunger?",
+          "Дорогие друзья, сегодня я варю суп. Вы голодны?"
+        ],
+        ["Euer Vater ruft an. Wollt [[ihr]] mit ihm sprechen?", "Вам звонит папа. Вы хотите с ним поговорить?"],
+        ["Euer Lehrer wartet vor der Tür. Seid [[ihr]] fertig?", "Ваш учитель ждёт у двери. Вы готовы?"],
+        ["Euer Zimmer ist sehr groß. Wohnt [[ihr]] hier allein?", "Ваша комната очень большая. Вы живёте здесь одни?"],
+        ["Hallo, Jan und Marie! Was macht [[ihr]] heute?", "Привет, Ян и Мари! Что вы сегодня делаете?"],
+        ["Guten Morgen, Kinder! Habt [[ihr]] gut geschlafen?", "Доброе утро, дети! Вы хорошо спали?"],
+        ["Mama und Papa, der Tee ist fertig. Kommt [[ihr]]?", "Мама и папа, чай готов. Вы идёте?"],
+        [
+          "Liebe Eltern, ich bin in Berlin. Wann besucht [[ihr]] mich?",
+          "Дорогие родители, я в Берлине. Когда вы меня навестите?"
+        ],
+        ["Freunde, wir gehen jetzt ins Kino. Kommt [[ihr]] mit?", "Друзья, мы идём в кино. Вы с нами?"],
+        [
+          "Der Zug fährt gleich, Peter und Lisa. Habt [[ihr]] eure Koffer?",
+          "Поезд сейчас отправляется, Петер и Лиза. Ваши чемоданы у вас?"
+        ],
+        [
+          "Ich warte am Bahnhof, Lena und Ben. Wann kommt [[ihr]] an?",
+          "Я жду на вокзале, Лена и Бен. Когда вы приедете?"
+        ],
+        [
+          "Am Samstag habe ich Geburtstag, Jan und Marie. Kommt [[ihr]] auch?",
+          "В субботу у меня день рождения, Ян и Мари. Вы тоже придёте?"
+        ],
+        [
+          "Das Wetter ist heute schön, Kinder. Spielt [[ihr]] im Garten?",
+          "Сегодня хорошая погода, дети. Вы будете играть в саду?"
+        ],
+        ["Ich habe Kuchen gebacken, Freunde. Möchtet [[ihr]] ein Stück?", "Я испекла пирог, друзья. Хотите кусочек?"],
+        [
+          "Die Prüfung ist morgen, Kim und Sophie. Lernt [[ihr]] heute noch?",
+          "Экзамен завтра, Ким и Софи. Вы сегодня ещё будете заниматься?"
+        ],
+        [
+          "Danke für die Einladung, Nora und Felix! Wohnt [[ihr]] schon lange hier?",
+          "Спасибо за приглашение, Нора и Феликс! Вы давно здесь живёте?"
+        ],
+        [
+          "Morgen fahren wir nach Wien, Mama und Papa. Wollt [[ihr]] mitkommen?",
+          "Завтра мы едем в Вену, мама и папа. Вы хотите поехать с нами?"
+        ],
+        ["Es ist schon spät, Kinder. Müsst [[ihr]] nicht schlafen gehen?", "Уже поздно, дети. Вам не пора спать?"]
+      ]
+    },
+    {
+      "id": "ihr-akk",
+      "group": "akkusativ",
+      "w": "euch",
+      "ru": "вас",
+      "pos": "adj / adv / pronoun / prep / other",
+      "ex": [
+        ["Kinder, wo seid ihr? Ich suche [[euch]] im Garten.", "Дети, где вы? Я ищу вас в саду."],
+        [
+          "Anna und Tim, der Tee ist fertig. Ich rufe [[euch]] zum Tisch.",
+          "Анна и Тим, чай готов. Я зову вас к столу."
+        ],
+        [
+          "Liebe Freunde, heute ist mein Geburtstag. Ich lade [[euch]] zu mir ein.",
+          "Дорогие друзья, сегодня у меня день рождения. Я приглашаю вас к себе."
+        ],
+        ["Ihr seid so leise, Kinder. Ich höre [[euch]] nicht.", "Вы такие тихие, дети. Я вас не слышу."],
+        ["Ich bin schon am Bahnhof, Anna und Tim. Ich warte auf [[euch]].", "Я уже на вокзале, Анна и Тим. Я жду вас."],
+        [
+          "Kinder, morgen fahre ich nach Hamburg. Ich nehme [[euch]] mit.",
+          "Дети, завтра я еду в Гамбург. Я беру вас с собой."
+        ],
+        [
+          "Ich habe viel Arbeit, Freunde. Ich brauche [[euch]] heute Abend.",
+          "У меня много работы, друзья. Вы мне нужны сегодня вечером."
+        ],
+        [
+          "Ihr spielt morgen Fußball, Lisa und Ben. Ich spiele gegen [[euch]].",
+          "Завтра вы играете в футбол, Лиза и Бен. Я играю против вас."
+        ],
+        ["Die Schule ist um eins aus, Kinder. Ich hole [[euch]] ab.", "Уроки заканчиваются в час, дети. Я вас заберу."],
+        [
+          "Max und Lena, der Film beginnt um acht. Ich treffe [[euch]] vor dem Kino.",
+          "Макс и Лена, фильм начинается в восемь. Я встречу вас у кинотеатра."
+        ],
+        [
+          "Kinder, das Haus ist so leer. Ohne [[euch]] ist es hier langweilig.",
+          "Дети, дом такой пустой. Без вас здесь скучно."
+        ],
+        [
+          "Liebe Freunde, nächste Woche ist die Hochzeit. Wir laden [[euch]] ein.",
+          "Дорогие друзья, на следующей неделе свадьба. Мы вас приглашаем."
+        ],
+        [
+          "Max und Lena, danke für den Brief. Ich denke oft an [[euch]].",
+          "Макс и Лена, спасибо за письмо. Я часто думаю о вас."
+        ],
+        ["Mein Onkel kommt heute, Kinder. Er kennt [[euch]] nicht.", "Сегодня придёт мой дядя, дети. Он вас не знает."],
+        [
+          "Der Bus fährt nicht mehr, Anna und Tim. Ich fahre [[euch]] nach Hause.",
+          "Автобус больше не ходит, Анна и Тим. Я отвезу вас домой."
+        ],
+        [
+          "Es ist neun Uhr, Kinder. Papa bringt [[euch]] jetzt ins Bett.",
+          "Девять часов, дети. Папа сейчас уложит вас спать."
+        ],
+        [
+          "Liebe Freunde, ich habe eine Frage. Darf ich [[euch]] fragen?",
+          "Дорогие друзья, у меня есть вопрос. Можно вас спросить?"
+        ],
+        [
+          "Ihr fahrt morgen nach Wien, Kinder. Ich rufe [[euch]] am Abend an.",
+          "Завтра вы едете в Вену, дети. Я позвоню вам вечером."
+        ],
+        ["Anna und Tim, ich habe Blumen. Die sind für [[euch]].", "Анна и Тим, у меня есть цветы. Они для вас."],
+        [
+          "Die Pizza ist kalt, Max und Lena. Ich mache eine neue für [[euch]].",
+          "Пицца остыла, Макс и Лена. Я сделаю для вас новую."
+        ],
+        [
+          "Ihr spielt draußen, Kinder. Ich sehe [[euch]] vom Fenster.",
+          "Вы играете на улице, дети. Я вижу вас из окна."
+        ],
+        [
+          "Ihr wohnt in Bremen, liebe Freunde. Ich besuche [[euch]] im Mai.",
+          "Вы живёте в Бремене, дорогие друзья. Я навещу вас в мае."
+        ],
+        [
+          "Der Abend war schön, Tom und Anja. Ich vermisse [[euch]] schon.",
+          "Вечер был чудесный, Том и Аня. Я уже по вам скучаю."
+        ],
+        [
+          "Der Film ist aus, Kinder. Ich frage [[euch]], wie er war.",
+          "Фильм закончился, дети. Я спрашиваю вас, какой он был."
+        ],
+        ["Ihr seid meine besten Freunde. Ich habe [[euch]] sehr gern.", "Вы мои лучшие друзья. Я вас очень люблю."]
+      ]
+    },
+    {
+      "id": "ihr-dat",
+      "group": "dativ",
+      "w": "euch",
+      "ru": "вам",
+      "pos": "adj / adv / pronoun / prep / other",
+      "ex": [
+        ["Ihr habt Hunger. Ich gebe [[euch]] ein Stück Brot.", "Вы голодны. Я дам вам кусок хлеба."],
+        [
+          "Anna und Tim, ihr habt mir beim Umzug geholfen. Ich danke [[euch]] sehr.",
+          "Анна и Тим, вы помогли мне с переездом. Большое вам спасибо."
+        ],
+        [
+          "Liebe Freunde, ich habe eine neue Wohnung. Gefällt sie [[euch]]?",
+          "Дорогие друзья, у меня новая квартира. Она вам нравится?"
+        ],
+        [
+          "Max und Lena, das Auto steht vor der Tür. Gehört es [[euch]]?",
+          "Макс и Лена, машина стоит у двери. Она ваша?"
+        ],
+        ["Kinder, hier sind die neuen Schuhe. Passen sie [[euch]]?", "Дети, вот новые туфли. Они вам подходят?"],
+        [
+          "Mama und Papa, es ist schon spät. Ich schreibe [[euch]] morgen.",
+          "Мама и папа, уже поздно. Я напишу вам завтра."
+        ],
+        [
+          "Liebe Schüler, der Lehrer ist krank. Ich erkläre [[euch]] heute die Aufgabe.",
+          "Дорогие ученики, учитель болен. Сегодня я объясню вам задание."
+        ],
+        [
+          "Anna und Tim, ihr habt ein Haus gekauft. Ich gratuliere [[euch]] herzlich.",
+          "Анна и Тим, вы купили дом. Сердечно вас поздравляю."
+        ],
+        [
+          "Paul und Julia, es ist heiß draußen. Ich kaufe [[euch]] ein Eis.",
+          "Паул и Юлия, на улице жарко. Я куплю вам мороженое."
+        ],
+        [
+          "Max und Lena, wir haben uns lange nicht gesehen. Wie geht es [[euch]]?",
+          "Макс и Лена, мы давно не виделись. Как у вас дела?"
+        ],
+        [
+          "Freunde, ihr spielt im Garten. Ich komme gleich zu [[euch]].",
+          "Друзья, вы играете в саду. Я сейчас приду к вам."
+        ],
+        [
+          "Tom und Sophie, ihr seht müde aus. Fehlt [[euch]] etwas?",
+          "Том и Софи, вы выглядите усталыми. Вам чего-нибудь не хватает?"
+        ],
+        [
+          "Oma und Opa, ich komme morgen nach Dresden. Ich bleibe zwei Tage bei [[euch]].",
+          "Бабушка и дедушка, завтра я приезжаю в Дрезден. Я останусь у вас на два дня."
+        ],
+        [
+          "Jonas und Emma, das Spiel ist neu. Ich spiele gern mit [[euch]].",
+          "Йонас и Эмма, игра новая. Я с удовольствием сыграю с вами."
+        ],
+        [
+          "Liebe Freunde, Berlin ist eine tolle Stadt. Ich empfehle [[euch]] das Museum.",
+          "Дорогие друзья, Берлин — классный город. Я советую вам музей."
+        ],
+        [
+          "Hallo ihr zwei, ich habe neue Fotos. Heute Abend zeige ich [[euch]] die Fotos.",
+          "Привет, вы двое, у меня новые фотографии. Сегодня вечером я вам их покажу."
+        ],
+        [
+          "Liebe Freunde, probiert die Suppe. Schmeckt sie [[euch]]?",
+          "Дорогие друзья, попробуйте суп. Он вам нравится?"
+        ],
+        [
+          "Kinder, wir fahren nach Hamburg. Mit [[euch]] fahre ich gern.",
+          "Дети, мы едем в Гамбург. С вами я еду с удовольствием."
+        ],
+        ["Lukas und Sarah, das Paket ist da. Ist es von [[euch]]?", "Лукас и Сара, посылка пришла. Она от вас?"],
+        [
+          "Anna und Tim, der Zug fährt um acht. Passt [[euch]] die Zeit?",
+          "Анна и Тим, поезд отходит в восемь. Вам подходит это время?"
+        ],
+        [
+          "Liebe Schüler, ihr habt Fragen? Der Lehrer antwortet [[euch]] gern.",
+          "Дорогие ученики, у вас есть вопросы? Учитель с радостью вам ответит."
+        ],
+        [
+          "Ben und Kim, das Konzert ist toll. Ich gehe gern mit [[euch]].",
+          "Бен и Ким, концерт классный. Я с удовольствием пойду с вами."
+        ],
+        [
+          "Max und Lena, morgen ist euer Geburtstag. Ich schenke [[euch]] ein Buch.",
+          "Макс и Лена, завтра ваш день рождения. Я подарю вам книгу."
+        ],
+        ["Kinder, morgen ist Sonntag. Die Oma kommt zu [[euch]].", "Дети, завтра воскресенье. Бабушка придёт к вам."],
+        ["Ihr wohnt jetzt hier. Der Garten gehört [[euch]].", "Теперь вы живёте здесь. Сад принадлежит вам."]
+      ]
+    },
+    {
+      "id": "sie-pl-nom",
+      "group": "nominativ",
+      "w": "sie",
+      "ru": "они",
+      "pos": "adj / adv / pronoun / prep / other",
+      "ex": [
+        [
+          "Meine Eltern wohnen in Bremen. [[Sie]] besuchen uns heute.",
+          "Мои родители живут в Бремене. Сегодня они приезжают к нам."
+        ],
+        [
+          "Heute kochen Tom und Lisa zusammen. [[Sie]] sind gute Freunde.",
+          "Сегодня Том и Лиза готовят вместе. Они хорошие друзья."
+        ],
+        ["Die Kinder spielen im Garten. [[Sie]] sind sehr laut.", "Дети играют в саду. Они очень шумные."],
+        ["Ich kaufe neue Schuhe. [[Sie]] sind sehr bequem.", "Я покупаю новые туфли. Они очень удобные."],
+        ["Die Äpfel sind frisch. [[Sie]] schmecken gut.", "Яблоки свежие. Они вкусные."],
+        ["Wo sind die Schlüssel? [[Sie]] liegen auf dem Tisch.", "Где ключи? Они лежат на столе."],
+        [
+          "In meinem Kurs sind zehn Studenten. [[Sie]] lernen schnell.",
+          "В моей группе десять студентов. Они быстро учатся."
+        ],
+        ["Meine Nachbarn sind nett. [[Sie]] helfen mir oft.", "Мои соседи милые. Они часто мне помогают."],
+        [
+          "Unsere Freunde kommen heute nicht. [[Sie]] haben keine Zeit.",
+          "Наши друзья сегодня не придут. У них нет времени."
+        ],
+        [
+          "Ich kaufe Blumen für meine Mutter. [[Sie]] sind sehr schön.",
+          "Я покупаю цветы для мамы. Они очень красивые."
+        ],
+        [
+          "Anna und Tim wohnen in Hamburg. [[Sie]] fahren oft nach Berlin.",
+          "Анна и Тим живут в Гамбурге. Они часто ездят в Берлин."
+        ],
+        ["Unsere Hunde sind müde. [[Sie]] schlafen jetzt.", "Наши собаки устали. Сейчас они спят."],
+        [
+          "Auf dem Sofa liegen alte Bücher. [[Sie]] sind von meinem Opa.",
+          "На диване лежат старые книги. Они от моего дедушки."
+        ],
+        [
+          "Tim hat Großeltern in Dresden. [[Sie]] besuchen ihn oft.",
+          "У Тима есть дедушка с бабушкой в Дрездене. Они часто его навещают."
+        ],
+        [
+          "Im Büro arbeiten zwei Kollegen. [[Sie]] sprechen oft Englisch.",
+          "В офисе работают двое коллег. Они часто говорят по-английски."
+        ],
+        [
+          "Zwei Touristen sind in Wien. [[Sie]] sehen viele schöne Häuser.",
+          "Двое туристов в Вене. Они смотрят на красивые дома."
+        ],
+        [
+          "Ich koche vier Eier. [[Sie]] sind in zehn Minuten fertig.",
+          "Я варю четыре яйца. Они будут готовы через десять минут."
+        ],
+        [
+          "Frau Weber und Herr Schulz arbeiten zusammen. [[Sie]] sind Kollegen.",
+          "Фрау Вебер и герр Шульц работают вместе. Они коллеги."
+        ],
+        ["Vor dem Haus stehen zwei Autos. [[Sie]] sind ganz neu.", "Перед домом стоят две машины. Они совсем новые."],
+        ["Heute kommen viele Gäste. [[Sie]] bringen Blumen mit.", "Сегодня придёт много гостей. Они принесут цветы."],
+        ["Zwei Frauen sitzen im Park. [[Sie]] trinken Tee.", "Две женщины сидят в парке. Они пьют чай."],
+        [
+          "Meine Schwestern wohnen in München. [[Sie]] arbeiten im Krankenhaus.",
+          "Мои сёстры живут в Мюнхене. Они работают в больнице."
+        ],
+        [
+          "Auf dem Markt kaufe ich Tomaten. [[Sie]] sind sehr frisch.",
+          "На рынке я покупаю помидоры. Они очень свежие."
+        ],
+        ["Die Lehrer sind heute krank. [[Sie]] kommen nicht.", "Учителя сегодня больны. Они не придут."],
+        [
+          "Viele Leute warten vor dem Kino. [[Sie]] kaufen Karten.",
+          "Много людей ждут у кинотеатра. Они покупают билеты."
+        ]
+      ]
+    },
+    {
+      "id": "sie-pl-akk",
+      "group": "akkusativ",
+      "w": "sie",
+      "ru": "их",
+      "pos": "adj / adv / pronoun / prep / other",
+      "ex": [
+        [
+          "Meine Eltern wohnen in Bremen. Ich besuche [[sie]] im Sommer.",
+          "Мои родители живут в Бремене. Летом я навещаю их."
+        ],
+        ["Die Hunde spielen draußen. Ich sehe [[sie]] vom Fenster.", "Собаки играют на улице. Я вижу их из окна."],
+        ["Tom und Lisa sind meine Nachbarn. Ich kenne [[sie]] gut.", "Том и Лиза — мои соседи. Я их хорошо знаю."],
+        ["Meine Schuhe sind weg. Hast du [[sie]] gesehen?", "Моя обувь пропала. Ты её не видел?"],
+        [
+          "Die Äpfel sind sehr gut. Ich kaufe [[sie]] für das Frühstück.",
+          "Яблоки очень вкусные. Я покупаю их на завтрак."
+        ],
+        [
+          "Meine Hunde sind meine Familie. Ich fahre nie ohne [[sie]] in den Urlaub.",
+          "Мои собаки — моя семья. Я никогда не езжу без них в отпуск."
+        ],
+        [
+          "Die Studenten sitzen im Kurs. Der Lehrer fragt [[sie]] oft.",
+          "Студенты сидят на занятии. Учитель часто их спрашивает."
+        ],
+        [
+          "Unsere Freunde sind heute in der Stadt. Wir laden [[sie]] zum Kaffee ein.",
+          "Наши друзья сегодня в городе. Мы приглашаем их на кофе."
+        ],
+        [
+          "Die Bücher liegen auf dem Tisch. Ich brauche [[sie]] für die Schule.",
+          "Книги лежат на столе. Они мне нужны для учёбы."
+        ],
+        ["Die Blumen im Laden sind schön. Ich nehme [[sie]] mit.", "Цветы в магазине красивые. Я беру их с собой."],
+        [
+          "Anna und Tim wohnen in Hamburg. Wir sprechen oft über [[sie]].",
+          "Анна и Тим живут в Гамбурге. Мы часто говорим о них."
+        ],
+        [
+          "Die Kollegen arbeiten im Büro. Der Chef kennt [[sie]] gut.",
+          "Коллеги работают в офисе. Начальник их хорошо знает."
+        ],
+        [
+          "Meine Großeltern wohnen in Dresden. Ich denke oft an [[sie]].",
+          "Мои дедушка и бабушка живут в Дрездене. Я часто думаю о них."
+        ],
+        ["Meine Freunde sind in Wien. Ich treffe [[sie]] morgen.", "Мои друзья в Вене. Завтра я с ними встречаюсь."],
+        ["Die Kinder sind laut. Die Mutter ruft [[sie]] nach Hause.", "Дети шумят. Мама зовёт их домой."],
+        ["Die Pizzas sind fertig. Wir essen [[sie]] gleich.", "Пиццы готовы. Мы сейчас же их съедим."],
+        ["Viele Leute warten vor dem Kino. Ich sehe [[sie]] nicht.", "Много людей ждут у кинотеатра. Я их не вижу."],
+        [
+          "Die Schlüssel liegen auf dem Tisch. Nimm [[sie]] bitte mit!",
+          "Ключи лежат на столе. Возьми их, пожалуйста, с собой!"
+        ],
+        [
+          "Die Nachbarn spielen gut Fußball. Heute spielen wir gegen [[sie]].",
+          "Соседи хорошо играют в футбол. Сегодня мы играем против них."
+        ],
+        [
+          "Die Gäste kommen heute um acht. Ich koche Suppe für [[sie]].",
+          "Гости придут сегодня в восемь. Я варю для них суп."
+        ],
+        ["Die Nachbarn sind neu. Ich finde [[sie]] sehr nett.", "Соседи новые. Они мне очень нравятся."],
+        [
+          "Die Bilder in meinem Zimmer sind schön. Ich sehe [[sie]] jeden Tag.",
+          "Картины в моей комнате красивые. Я вижу их каждый день."
+        ],
+        ["Die Kinder sind im Garten. Ich habe Brot für [[sie]].", "Дети в саду. У меня есть для них хлеб."],
+        ["Meine Schwestern sind im Park. Mein Vater sucht [[sie]].", "Мои сёстры в парке. Мой отец их ищет."],
+        ["Die Lehrer sind heute krank. Wir brauchen [[sie]] morgen.", "Учителя сегодня больны. Завтра они нам нужны."]
+      ]
+    },
+    {
+      "id": "sie-pl-dat",
+      "group": "dativ",
+      "w": "ihnen",
+      "ru": "им",
+      "pos": "adj / adv / pronoun / prep / other",
+      "ex": [
+        [
+          "Meine Eltern wohnen in Bremen. Ich schreibe [[ihnen]] oft.",
+          "Мои родители живут в Бремене. Я часто им пишу."
+        ],
+        [
+          "Paul und Sarah haben heute Geburtstag. Wir gratulieren [[ihnen]].",
+          "У Паула и Сары сегодня день рождения. Мы их поздравляем."
+        ],
+        ["Die Kinder haben Hunger. Ich gebe [[ihnen]] Brot.", "Дети голодны. Я даю им хлеб."],
+        [
+          "Herr und Frau Weber sind sehr nett. Mein Vater hilft [[ihnen]] im Garten.",
+          "Господин и госпожа Вебер очень милые. Мой отец помогает им в саду."
+        ],
+        [
+          "Die Verkäuferinnen im Laden haben mir geholfen. Ich danke [[ihnen]].",
+          "Продавщицы в магазине мне помогли. Я их благодарю."
+        ],
+        [
+          "Jan und Max essen Äpfel. Die Äpfel schmecken [[ihnen]] sehr gut.",
+          "Ян и Макс едят яблоки. Яблоки им очень нравятся."
+        ],
+        [
+          "Die Schüler verstehen das nicht. Der Lehrer erklärt [[ihnen]] alles noch einmal.",
+          "Ученики этого не понимают. Учитель объясняет им всё ещё раз."
+        ],
+        [
+          "Die Großeltern sind krank. Ich fahre mit [[ihnen]] zum Arzt.",
+          "Бабушка и дедушка больны. Я еду с ними к врачу."
+        ],
+        [
+          "Die Touristen suchen den Bahnhof. Ich zeige [[ihnen]] den Weg.",
+          "Туристы ищут вокзал. Я показываю им дорогу."
+        ],
+        [
+          "Meine Freunde haben ein Haus. Ich wohne seit Montag bei [[ihnen]].",
+          "У моих друзей есть дом. Я с понедельника живу у них."
+        ],
+        [
+          "Anna und Tim sind umgezogen. Meine Mutter schenkt [[ihnen]] Blumen.",
+          "Анна и Тим переехали. Моя мама дарит им цветы."
+        ],
+        [
+          "Die Kollegen arbeiten im Büro. Ich arbeite gern mit [[ihnen]].",
+          "Коллеги работают в офисе. Я охотно работаю с ними."
+        ],
+        ["Die Kinder spielen im Garten. Die Mutter bleibt bei [[ihnen]].", "Дети играют в саду. Мама остаётся с ними."],
+        [
+          "Meine Tante und mein Onkel wohnen in Dresden. Wir fahren im Sommer zu [[ihnen]].",
+          "Моя тётя и мой дядя живут в Дрездене. Летом мы едем к ним."
+        ],
+        ["Die Touristen sind aus Polen. Die Stadt gefällt [[ihnen]].", "Туристы из Польши. Город им нравится."],
+        [
+          "Die Studenten haben Fragen. Die Lehrerin antwortet [[ihnen]] gern.",
+          "У студентов есть вопросы. Учительница охотно им отвечает."
+        ],
+        [
+          "Die Gäste kommen aus Paris. Wir sprechen mit [[ihnen]] Deutsch.",
+          "Гости из Парижа. Мы говорим с ними по-немецки."
+        ],
+        [
+          "Jonas und Emma warten am Bahnhof. Gehört der große Koffer dort [[ihnen]]?",
+          "Йонас и Эмма ждут на вокзале. Тот большой чемодан их?"
+        ],
+        ["Maria und Lena sind im Park. Ich gehe gleich zu [[ihnen]].", "Мария и Лена в парке. Я сейчас пойду к ним."],
+        ["Lukas und Kim probieren die Schuhe. Passen sie [[ihnen]]?", "Лукас и Ким примеряют туфли. Они им подходят?"],
+        ["Die Kinder laufen langsam. Tun [[ihnen]] die Füße weh?", "Дети идут медленно. У них болят ноги?"],
+        [
+          "Meine Freunde wohnen jetzt in Wien. Berlin fehlt [[ihnen]] sehr.",
+          "Мои друзья теперь живут в Вене. Они очень скучают по Берлину."
+        ],
+        [
+          "Tom und Lisa sind im Urlaub. Die Karte hier ist von [[ihnen]].",
+          "Том и Лиза в отпуске. Эта открытка от них."
+        ],
+        [
+          "Meine Nachbarn sind neu hier. Ich wünsche [[ihnen]] viel Glück.",
+          "Мои соседи здесь новые. Я желаю им удачи."
+        ],
+        [
+          "Die Männer dort haben Durst. Der Kellner bringt [[ihnen]] Wasser.",
+          "Те мужчины хотят пить. Официант приносит им воду."
+        ]
+      ]
+    },
+    {
+      "id": "sie-hoefl-nom",
+      "group": "nominativ",
+      "w": "Sie",
+      "ru": "Вы (вежл.)",
+      "pos": "adj / adv / pronoun / prep / other",
+      "ex": [
+        [
+          "Guten Tag, Herr Müller. Wohnen [[Sie]] hier in der Nähe?",
+          "Здравствуйте, господин Мюллер. Вы живёте здесь неподалёку?"
+        ],
+        ["Guten Morgen, Frau Kraft. Haben [[Sie]] gut geschlafen?", "Доброе утро, госпожа Крафт. Вы хорошо спали?"],
+        [
+          "Guten Abend, Herr Meyer. Möchten [[Sie]] einen Tisch am Fenster?",
+          "Добрый вечер, господин Мейер. Хотите столик у окна?"
+        ],
+        ["Entschuldigung, wo ist das Rathaus? Wissen [[Sie]] es?", "Простите, где ратуша? Вы не знаете?"],
+        ["Das Taxi ist frei, Frau Schmidt. Wohin fahren [[Sie]]?", "Такси свободно, госпожа Шмидт. Куда Вы едете?"],
+        [
+          "Entschuldigung, der Zug nach Wien fährt gleich. Fahren [[Sie]] auch nach Wien?",
+          "Простите, поезд на Вену скоро отходит. Вы тоже едете в Вену?"
+        ],
+        ["Entschuldigung, wie spät ist es? Haben [[Sie]] eine Uhr?", "Простите, который час? У Вас есть часы?"],
+        [
+          "Herr Schulz, der Arzt kommt gleich. Haben [[Sie]] Fieber?",
+          "Господин Шульц, врач сейчас придёт. У Вас температура?"
+        ],
+        [
+          "Herr Meyer, das Hotel ist im Zentrum. [[Sie]] finden es leicht.",
+          "Господин Мейер, отель в центре. Вы легко его найдёте."
+        ],
+        [
+          "Herr Weber, Ihr Zimmer ist fertig. Brauchen [[Sie]] Hilfe?",
+          "Господин Вебер, Ваш номер готов. Вам нужна помощь?"
+        ],
+        [
+          "Frau Weber, Ihr Termin ist um zehn Uhr. Kommen [[Sie]] pünktlich?",
+          "Фрау Вебер, Ваш приём в десять часов. Вы придёте вовремя?"
+        ],
+        [
+          "Frau Schmidt, Ihr Koffer ist schwer. Tragen [[Sie]] ihn allein?",
+          "Фрау Шмидт, Ваш чемодан тяжёлый. Вы несёте его одна?"
+        ],
+        [
+          "Frau Meyer, das Konzert beginnt um acht. Kennen [[Sie]] die Band?",
+          "Фрау Мейер, концерт начинается в восемь. Вы знаете эту группу?"
+        ],
+        [
+          "Ihr Zug fährt um neun Uhr, Herr Schmidt. Haben [[Sie]] noch keine Karte?",
+          "Ваш поезд отправляется в девять, господин Шмидт. У Вас ещё нет билета?"
+        ],
+        [
+          "Ihre Suppe ist heiß, Frau Kraft. Möchten [[Sie]] noch Brot?",
+          "Ваш суп горячий, госпожа Крафт. Хотите ещё хлеба?"
+        ],
+        [
+          "Ihre Wohnung ist schön, Frau Weber. Wohnen [[Sie]] schon lange hier?",
+          "Ваша квартира красивая, госпожа Вебер. Вы давно здесь живёте?"
+        ],
+        [
+          "Willkommen im Hotel, Frau Meyer! Wie lange bleiben [[Sie]]?",
+          "Добро пожаловать в отель, госпожа Мейер! Как долго Вы пробудете?"
+        ],
+        [
+          "Auf Wiedersehen, Herr Jungmann! Wann kommen [[Sie]] wieder?",
+          "До свидания, господин Юнгман! Когда Вы придёте снова?"
+        ],
+        [
+          "Hier ist die Karte, Frau Schulz. Was möchten [[Sie]] trinken?",
+          "Вот меню, госпожа Шульц. Что Вы будете пить?"
+        ],
+        ["Das Brot ist frisch, Herr Jungmann. Nehmen [[Sie]] zwei?", "Хлеб свежий, господин Юнгман. Вы возьмёте два?"],
+        ["Es ist kalt heute, Frau Weber. Haben [[Sie]] eine Jacke?", "Сегодня холодно, фрау Вебер. У Вас есть куртка?"],
+        [
+          "Der Chef ist nicht da, Herr Schmidt. Können [[Sie]] morgen kommen?",
+          "Шефа нет на месте, господин Шмидт. Вы можете прийти завтра?"
+        ],
+        [
+          "Willkommen im Büro, Herr Meyer! Sind [[Sie]] neu hier?",
+          "Добро пожаловать в офис, господин Мейер! Вы здесь новичок?"
+        ],
+        ["Mein Name ist Peter Müller. Wie heißen [[Sie]]?", "Меня зовут Петер Мюллер. А как зовут Вас?"],
+        [
+          "Das Restaurant ist voll, Frau Kraft. Möchten [[Sie]] warten?",
+          "Ресторан полон, госпожа Крафт. Хотите подождать?"
+        ]
+      ]
+    },
+    {
+      "id": "sie-hoefl-akk",
+      "group": "akkusativ",
+      "w": "Sie",
+      "ru": "Вас (вежл.)",
+      "pos": "adj / adv / pronoun / prep / other",
+      "ex": [
+        [
+          "Herr Müller, Ihr Auto ist kaputt. Ich hole [[Sie]] morgen ab.",
+          "Господин Мюллер, Ваша машина сломана. Я заеду за Вами завтра."
+        ],
+        [
+          "Der Termin ist morgen, Frau Weber. Ich treffe [[Sie]] um zehn.",
+          "Встреча завтра, фрау Вебер. Я встречусь с Вами в десять."
+        ],
+        [
+          "Guten Tag, Herr Schulz. Ich habe [[Sie]] lange nicht gesehen.",
+          "Добрый день, господин Шульц. Давно я Вас не видел."
+        ],
+        ["Das Taxi ist da, Herr Meyer. Ich nehme [[Sie]] mit.", "Такси приехало, господин Мейер. Я Вас подвезу."],
+        ["Frau Kraft, der Chef ist im Büro. Er sucht [[Sie]].", "Фрау Крафт, шеф в офисе. Он Вас ищет."],
+        ["Guten Abend, Herr Jungmann. Das Zimmer ist für [[Sie]].", "Добрый вечер, господин Юнгман. Номер для Вас."],
+        [
+          "Das Konzert beginnt bald, Frau Schmidt. Ohne [[Sie]] gehe ich nicht.",
+          "Концерт скоро начнётся, фрау Шмидт. Без Вас я не пойду."
+        ],
+        [
+          "Ihr Zug fährt um acht, Herr Weber. Ich bringe [[Sie]] zum Bahnhof.",
+          "Ваш поезд отправляется в восемь, господин Вебер. Я провожу Вас на вокзал."
+        ],
+        [
+          "Morgen ist mein Geburtstag, Frau Meyer. Ich lade [[Sie]] zum Kaffee ein.",
+          "Завтра у меня день рождения, фрау Мейер. Я приглашаю Вас на кофе."
+        ],
+        [
+          "Entschuldigung, ich spreche nur wenig Deutsch. Ich verstehe [[Sie]] nicht gut.",
+          "Простите, я мало говорю по-немецки. Я Вас не очень хорошо понимаю."
+        ],
+        [
+          "Ihr Termin ist jetzt, Herr Müller. Der Arzt wartet schon auf [[Sie]].",
+          "Ваш приём сейчас, господин Мюллер. Врач уже ждёт Вас."
+        ],
+        [
+          "Frau Kraft, Ihr Büro ist in Hamburg. Ich besuche [[Sie]] am Freitag.",
+          "Фрау Крафт, Ваш офис в Гамбурге. Я навещу Вас в пятницу."
+        ],
+        [
+          "Herr Jungmann, Ihr Team spielt morgen Fußball. Wir spielen gegen [[Sie]]!",
+          "Господин Юнгман, Ваша команда завтра играет в футбол. Мы играем против Вас!"
+        ],
+        [
+          "Frau Weber, Ihre Mutter ist krank. Ich denke oft an [[Sie]].",
+          "Фрау Вебер, Ваша мама больна. Я часто думаю о Вас."
+        ],
+        [
+          "Der Kurs beginnt um neun, Herr Schulz. Der Lehrer kennt [[Sie]] schon.",
+          "Курс начинается в девять, господин Шульц. Преподаватель Вас уже знает."
+        ],
+        ["Guten Morgen, Frau Schmidt. Ich rufe [[Sie]] später an.", "Доброе утро, фрау Шмидт. Я позвоню Вам позже."],
+        [
+          "Der Zug hat Verspätung, Herr Meyer. Ich warte auf [[Sie]].",
+          "Поезд опаздывает, господин Мейер. Я Вас подожду."
+        ],
+        [
+          "Das Café ist voll, Frau Kraft. Ich suche einen Tisch für [[Sie]].",
+          "Кафе переполнено, фрау Крафт. Я ищу для Вас столик."
+        ],
+        [
+          "Der Tee ist kalt, Herr Jungmann. Ich mache neuen Tee für [[Sie]].",
+          "Чай остыл, господин Юнгман. Я заварю для Вас новый."
+        ],
+        ["Guten Tag, Frau Schmidt. Hier ist ein Brief für [[Sie]].", "Добрый день, фрау Шмидт. Вот письмо для Вас."],
+        [
+          "Frau Weber, Ihr Zug ist weg. Ich fahre [[Sie]] nach Hause.",
+          "Фрау Вебер, Ваш поезд ушёл. Я отвезу Вас домой."
+        ],
+        [
+          "Ihr Kurs ist sehr gut, Herr Müller. Die Schüler mögen [[Sie]] sehr.",
+          "Ваш курс очень хороший, господин Мюллер. Ученики Вас очень любят."
+        ],
+        [
+          "Wir haben ein Problem, Frau Meyer. Wir brauchen [[Sie]] im Büro.",
+          "У нас проблема, фрау Мейер. Вы нужны нам в офисе."
+        ],
+        ["Guten Tag, Herr Weber. Ich freue mich, [[Sie]] zu sehen.", "Добрый день, господин Вебер. Рад Вас видеть."],
+        [
+          "Heute ist Ihr Geburtstag, Herr Schulz. Wir trinken auf [[Sie]]!",
+          "Сегодня Ваш день рождения, господин Шульц. Мы пьём за Вас!"
+        ]
+      ]
+    },
+    {
+      "id": "sie-hoefl-dat",
+      "group": "dativ",
+      "w": "Ihnen",
+      "ru": "Вам (вежл.)",
+      "pos": "adj / adv / pronoun / prep / other",
+      "ex": [
+        [
+          "Ihr Zimmer ist fertig, Frau Weber. Ich gebe [[Ihnen]] den Schlüssel.",
+          "Ваш номер готов, фрау Вебер. Я дам Вам ключ."
+        ],
+        [
+          "Ihr Koffer ist schwer, Herr Müller. Kann ich [[Ihnen]] helfen?",
+          "Ваш чемодан тяжёлый, господин Мюллер. Могу я Вам помочь?"
+        ],
+        ["Guten Tag, Herr Schulz. Wie geht es [[Ihnen]]?", "Здравствуйте, господин Шульц. Как Вы себя чувствуете?"],
+        [
+          "Hier sind Kaffee und Kuchen. Schmeckt [[Ihnen]] der Kuchen, Frau Kraft?",
+          "Вот кофе и пирог. Вам нравится пирог, фрау Крафт?"
+        ],
+        [
+          "Entschuldigung, Sie suchen den Bahnhof? Ich zeige [[Ihnen]] den Weg.",
+          "Простите, Вы ищете вокзал? Я покажу Вам дорогу."
+        ],
+        ["Entschuldigung, hier liegt eine Tasche. Gehört sie [[Ihnen]]?", "Простите, здесь лежит сумка. Она Ваша?"],
+        [
+          "Haben Sie Hunger, Frau Schmidt? Ich empfehle [[Ihnen]] das Restaurant dort.",
+          "Вы голодны, фрау Шмидт? Я рекомендую Вам вон тот ресторан."
+        ],
+        [
+          "Sie sind neu in Hamburg, Herr Weber. Wie gefällt [[Ihnen]] die Stadt?",
+          "Вы недавно в Гамбурге, господин Вебер. Как Вам город?"
+        ],
+        [
+          "Der Termin ist um zehn, Herr Meyer. Passt [[Ihnen]] das?",
+          "Приём в десять, господин Мейер. Вам это подходит?"
+        ],
+        [
+          "Heute ist Ihr Geburtstag, Herr Schulz. Ich gratuliere [[Ihnen]] herzlich.",
+          "Сегодня Ваш день рождения, господин Шульц. Сердечно Вас поздравляю."
+        ],
+        [
+          "Der Arzt ist noch nicht da, Frau Weber. Ich sage [[Ihnen]] gleich Bescheid.",
+          "Врача ещё нет, фрау Вебер. Я сейчас Вам сообщу."
+        ],
+        [
+          "Herr Meyer, Sie haben ein Problem? Ich spreche gern mit [[Ihnen]].",
+          "Господин Мейер, у Вас проблема? Я с удовольствием поговорю с Вами."
+        ],
+        [
+          "Frau Schmidt, der Arzt ist gleich fertig. Nach [[Ihnen]] kommt Herr Kraft.",
+          "Фрау Шмидт, врач скоро освободится. После Вас идёт господин Крафт."
+        ],
+        [
+          "Herr Jungmann, der Ausflug ist morgen. Ich fahre gern mit [[Ihnen]].",
+          "Господин Юнгман, экскурсия завтра. Я с удовольствием поеду с Вами."
+        ],
+        [
+          "Hier liegt ein Brief ohne Namen. Ist er von [[Ihnen]], Herr Müller?",
+          "Здесь лежит письмо без имени. Оно от Вас, господин Мюллер?"
+        ],
+        ["Der Schlüssel fehlt, Frau Weber. Liegt er bei [[Ihnen]]?", "Ключа нет, фрау Вебер. Он у Вас?"],
+        [
+          "Es ist schon spät, Herr Schulz. Ich schreibe [[Ihnen]] morgen.",
+          "Уже поздно, господин Шульц. Я напишу Вам завтра."
+        ],
+        [
+          "Sie sehen müde aus, Herr Meyer. Tut [[Ihnen]] der Kopf weh?",
+          "Вы выглядите усталым, господин Мейер. У Вас болит голова?"
+        ],
+        [
+          "Hier ist Ihre Suppe, Herr Jungmann. Ich wünsche [[Ihnen]] guten Appetit.",
+          "Вот Ваш суп, господин Юнгман. Приятного аппетита Вам."
+        ],
+        [
+          "Der Kaffee ist kalt, Herr Weber. Soll ich [[Ihnen]] einen neuen bringen?",
+          "Кофе остыл, господин Вебер. Принести Вам новый?"
+        ],
+        [
+          "Sie probieren die Jacke, Frau Müller. Sie steht [[Ihnen]] sehr gut.",
+          "Вы примеряете куртку, фрау Мюллер. Она Вам очень идёт."
+        ],
+        [
+          "Die Arbeit ist fertig, Herr Weber. Ich danke [[Ihnen]] sehr.",
+          "Работа готова, господин Вебер. Я очень Вам благодарен."
+        ],
+        [
+          "Die Praxis ist offen, Frau Weber. Ich komme gleich zu [[Ihnen]].",
+          "Приёмная открыта, фрау Вебер. Я сейчас подойду к Вам."
+        ],
+        [
+          "Guten Morgen, Herr Kraft. Ich arbeite seit Montag bei [[Ihnen]].",
+          "Доброе утро, господин Крафт. Я работаю у Вас с понедельника."
+        ],
+        [
+          "Ihr Zimmer ist klein, Herr Meyer. Ich zeige [[Ihnen]] ein anderes Zimmer.",
+          "Ваш номер маленький, господин Мейер. Я покажу Вам другой номер."
+        ]
+      ]
+    }
+  ]
+}
