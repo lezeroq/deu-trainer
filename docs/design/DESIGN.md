@@ -462,10 +462,15 @@ Settings has a **Sets** screen. It is one tap from Settings and from the "done" 
 - For built-in sets: the address of the set's file next to the app (`data/sets/<id>.json`). A built-in set belongs to the build and is precached under its version hash. A new version of it arrives only with a new version of the app, through the update check below. There is no separate refresh.
 - At the bottom: "Add from file", "Add from link" (one URL field) and a link to the format description.
 
-**Preset sets** (`sets.PRESET_SETS`) have one entry: the owner's `artsiom-a1-lessons` at `https://raw.githubusercontent.com/lezeroq/deu-trainer/main/sets/artsiom-a1-lessons.json`, which is the constant `sets.LESSONS_URL`.
+**Preset sets** (`sets.PRESET_SETS`) are the owner's two sets, in this order:
+
+- `artsiom-a1-lessons` at `https://raw.githubusercontent.com/lezeroq/deu-trainer/main/sets/artsiom-a1-lessons.json`, the constant `sets.LESSONS_URL` ([`LESSONS.md`](LESSONS.md));
+- `pronomen` at `https://raw.githubusercontent.com/lezeroq/deu-trainer/main/sets/pronomen.json`: the personal pronouns in Nominativ, Akkusativ and Dativ, 27 cards in a group per case ([`PRONOUNS.md`](PRONOUNS.md)).
+
+Each preset behaves the same way:
 
 - While the set is not on the device, a block shows its id, its link and "Add".
-- Add and Resync use the machinery of a set from a link: IndexedDB, progress under `artsiom-a1-lessons:<word id>`, and the report of what changed.
+- Add and Resync use the machinery of a set from a link: IndexedDB, progress under `<set id>:<word id>`, and the report of what changed.
 - A set with that id may already be on the device from another source, such as a file or the relative link. It is recognised by its id and gets Resync, which fetches the preset link and makes it the set's source.
 
 **First start.** A device is on its first start when the app has no progress at all and no choice stored for the default built-in set. That means no entry for it in `settings.sets` (`store.isFirstStart`). Then:
