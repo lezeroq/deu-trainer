@@ -36,6 +36,31 @@ export interface FetchResponse {
   json(): Promise<unknown>;
 }
 
-// A GET of a URL: the browser's fetch (src/platform/fetch.ts). It rejects when the request fails (offline, a
-// blocked origin); `cache: "no-store"` asks past the browser's cache and the service worker's.
-export type Fetch = (url: string, init?: { cache?: "no-store" }) => Promise<FetchResponse>;
+// The abort signal of a request (the browser's AbortSignal): aborted, it ends the request.
+export interface Signal {
+  readonly aborted: boolean;
+  addEventListener(type: "abort", fn: () => void): void;
+  removeEventListener(type: "abort", fn: () => void): void;
+}
+
+// A new abort controller (the browser's AbortController): its signal and the abort.
+export type Abort = () => { signal: Signal; abort(): void };
+
+// A request of a URL: the browser's fetch (src/platform/fetch.ts). It rejects when the request fails (offline, a
+// blocked origin, aborted); `cache: "no-store"` asks past the browser's cache and the service worker's. A GET without
+// `method`; the AI's calls (DESIGN 23.5) send a method, headers, a body and a signal.
+export type Fetch = (
+  url: string,
+  init?: {
+    cache?: "no-store";
+    method?: "GET" | "POST";
+    headers?: Record<string, string>;
+    body?: string;
+    signal?: Signal;
+  },
+) => Promise<FetchResponse>;
+
+// A timer: `fn` runs once after `ms`; the result cancels it (setTimeout / clearTimeout, as the app's Timers).
+export interface Delay {
+  after(ms: number, fn: () => void): () => void;
+}
