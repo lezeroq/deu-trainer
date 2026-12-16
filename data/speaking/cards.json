@@ -1,0 +1,467 @@
+{
+ "topics": [
+  {
+   "id": "essen-trinken",
+   "de": "Essen und Trinken",
+   "ru": "еда и напитки",
+   "words": [
+    {
+     "w": "Frühstück",
+     "ru": "завтрак"
+    },
+    {
+     "w": "Mittagessen",
+     "ru": "обед"
+    },
+    {
+     "w": "Abendessen",
+     "ru": "ужин"
+    },
+    {
+     "w": "Brot",
+     "ru": "хлеб"
+    },
+    {
+     "w": "Obst",
+     "ru": "фрукты"
+    },
+    {
+     "w": "Gemüse",
+     "ru": "овощи"
+    },
+    {
+     "w": "Restaurant",
+     "ru": "ресторан"
+    },
+    {
+     "w": "Kaffee",
+     "ru": "кофе"
+    }
+   ]
+  },
+  {
+   "id": "freizeit",
+   "de": "Freizeit",
+   "ru": "свободное время",
+   "words": [
+    {
+     "w": "Freunde",
+     "ru": "друзья"
+    },
+    {
+     "w": "Hobby",
+     "ru": "хобби"
+    },
+    {
+     "w": "Geburtstag",
+     "ru": "день рождения"
+    },
+    {
+     "w": "Musik",
+     "ru": "музыка"
+    },
+    {
+     "w": "Kino",
+     "ru": "кино"
+    },
+    {
+     "w": "Buch",
+     "ru": "книга"
+    },
+    {
+     "w": "Fußball",
+     "ru": "футбол"
+    },
+    {
+     "w": "Wochenende",
+     "ru": "выходные"
+    }
+   ]
+  },
+  {
+   "id": "einkaufen",
+   "de": "Einkaufen",
+   "ru": "покупки",
+   "words": [
+    {
+     "w": "Supermarkt",
+     "ru": "супермаркет"
+    },
+    {
+     "w": "Geschäft",
+     "ru": "магазин"
+    },
+    {
+     "w": "Preis",
+     "ru": "цена"
+    },
+    {
+     "w": "Jacke",
+     "ru": "куртка"
+    },
+    {
+     "w": "Geld",
+     "ru": "деньги"
+    },
+    {
+     "w": "Tasche",
+     "ru": "сумка"
+    },
+    {
+     "w": "Apotheke",
+     "ru": "аптека"
+    },
+    {
+     "w": "Markt",
+     "ru": "рынок"
+    }
+   ]
+  },
+  {
+   "id": "familie",
+   "de": "Familie",
+   "ru": "семья",
+   "words": [
+    {
+     "w": "Familie",
+     "ru": "семья"
+    },
+    {
+     "w": "Kinder",
+     "ru": "дети"
+    },
+    {
+     "w": "Mutter",
+     "ru": "мать"
+    },
+    {
+     "w": "Vater",
+     "ru": "отец"
+    },
+    {
+     "w": "Bruder",
+     "ru": "брат"
+    },
+    {
+     "w": "Schwester",
+     "ru": "сестра"
+    },
+    {
+     "w": "Eltern",
+     "ru": "родители"
+    }
+   ]
+  },
+  {
+   "id": "wohnen",
+   "de": "Wohnen",
+   "ru": "жильё",
+   "words": [
+    {
+     "w": "Wohnung",
+     "ru": "квартира"
+    },
+    {
+     "w": "Zimmer",
+     "ru": "комната"
+    },
+    {
+     "w": "Küche",
+     "ru": "кухня"
+    },
+    {
+     "w": "Haus",
+     "ru": "дом"
+    },
+    {
+     "w": "Miete",
+     "ru": "аренда"
+    },
+    {
+     "w": "Garten",
+     "ru": "сад"
+    }
+   ]
+  },
+  {
+   "id": "arbeit-beruf",
+   "de": "Arbeit und Beruf",
+   "ru": "работа и профессия",
+   "words": [
+    {
+     "w": "Beruf",
+     "ru": "профессия"
+    },
+    {
+     "w": "Arbeit",
+     "ru": "работа"
+    },
+    {
+     "w": "Büro",
+     "ru": "офис"
+    },
+    {
+     "w": "Kollege",
+     "ru": "коллега"
+    },
+    {
+     "w": "Chef",
+     "ru": "начальник"
+    },
+    {
+     "w": "Firma",
+     "ru": "фирма"
+    },
+    {
+     "w": "Urlaub",
+     "ru": "отпуск"
+    }
+   ]
+  },
+  {
+   "id": "reisen-verkehr",
+   "de": "Reisen und Verkehr",
+   "ru": "путешествия и транспорт",
+   "words": [
+    {
+     "w": "Reise",
+     "ru": "поездка"
+    },
+    {
+     "w": "Bahnhof",
+     "ru": "вокзал"
+    },
+    {
+     "w": "Bus",
+     "ru": "автобус"
+    },
+    {
+     "w": "Zug",
+     "ru": "поезд"
+    },
+    {
+     "w": "Auto",
+     "ru": "машина"
+    },
+    {
+     "w": "Fahrrad",
+     "ru": "велосипед"
+    },
+    {
+     "w": "Flughafen",
+     "ru": "аэропорт"
+    },
+    {
+     "w": "Hotel",
+     "ru": "отель"
+    }
+   ]
+  },
+  {
+   "id": "wetter",
+   "de": "Wetter und Klima",
+   "ru": "погода и климат",
+   "words": [
+    {
+     "w": "Wetter",
+     "ru": "погода"
+    },
+    {
+     "w": "Sonne",
+     "ru": "солнце"
+    },
+    {
+     "w": "Wind",
+     "ru": "ветер"
+    },
+    {
+     "w": "Sommer",
+     "ru": "лето"
+    },
+    {
+     "w": "Winter",
+     "ru": "зима"
+    },
+    {
+     "w": "Frühling",
+     "ru": "весна"
+    },
+    {
+     "w": "Herbst",
+     "ru": "осень"
+    }
+   ]
+  },
+  {
+   "id": "gesundheit",
+   "de": "Gesundheit",
+   "ru": "здоровье",
+   "words": [
+    {
+     "w": "Gesundheit",
+     "ru": "здоровье"
+    },
+    {
+     "w": "Arzt",
+     "ru": "врач"
+    },
+    {
+     "w": "Körper",
+     "ru": "тело"
+    },
+    {
+     "w": "Kopf",
+     "ru": "голова"
+    },
+    {
+     "w": "Hand",
+     "ru": "рука"
+    },
+    {
+     "w": "Auge",
+     "ru": "глаз"
+    },
+    {
+     "w": "Medikament",
+     "ru": "лекарство"
+    }
+   ]
+  },
+  {
+   "id": "sport",
+   "de": "Sport",
+   "ru": "спорт",
+   "words": [
+    {
+     "w": "Sport",
+     "ru": "спорт"
+    },
+    {
+     "w": "Schwimmbad",
+     "ru": "бассейн"
+    },
+    {
+     "w": "Team",
+     "ru": "команда"
+    },
+    {
+     "w": "Training",
+     "ru": "тренировка"
+    },
+    {
+     "w": "Spiel",
+     "ru": "игра"
+    },
+    {
+     "w": "Park",
+     "ru": "парк"
+    }
+   ]
+  },
+  {
+   "id": "dienstleistungen",
+   "de": "Dienstleistungen",
+   "ru": "услуги",
+   "words": [
+    {
+     "w": "Post",
+     "ru": "почта"
+    },
+    {
+     "w": "Bank",
+     "ru": "банк"
+    },
+    {
+     "w": "Paket",
+     "ru": "посылка"
+    },
+    {
+     "w": "Brief",
+     "ru": "письмо"
+    },
+    {
+     "w": "Telefon",
+     "ru": "телефон"
+    },
+    {
+     "w": "Handy",
+     "ru": "мобильный телефон"
+    },
+    {
+     "w": "Internet",
+     "ru": "интернет"
+    },
+    {
+     "w": "Telefonnummer",
+     "ru": "номер телефона"
+    }
+   ]
+  },
+  {
+   "id": "schule-lernen",
+   "de": "Schule und Lernen",
+   "ru": "школа и учёба",
+   "words": [
+    {
+     "w": "Schule",
+     "ru": "школа"
+    },
+    {
+     "w": "Kurs",
+     "ru": "курс"
+    },
+    {
+     "w": "Lehrer",
+     "ru": "учитель"
+    },
+    {
+     "w": "Sprache",
+     "ru": "язык"
+    },
+    {
+     "w": "Klasse",
+     "ru": "класс"
+    },
+    {
+     "w": "Hausaufgabe",
+     "ru": "домашнее задание"
+    },
+    {
+     "w": "Prüfung",
+     "ru": "экзамен"
+    }
+   ]
+  },
+  {
+   "id": "alltag",
+   "de": "Tagesablauf",
+   "ru": "распорядок дня",
+   "words": [
+    {
+     "w": "Tag",
+     "ru": "день"
+    },
+    {
+     "w": "Woche",
+     "ru": "неделя"
+    },
+    {
+     "w": "Uhrzeit",
+     "ru": "время (часы)"
+    },
+    {
+     "w": "Termin",
+     "ru": "встреча"
+    },
+    {
+     "w": "Morgen",
+     "ru": "утро"
+    },
+    {
+     "w": "Abend",
+     "ru": "вечер"
+    }
+   ]
+  }
+ ]
+}

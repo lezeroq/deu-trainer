@@ -1878,3 +1878,111 @@ floating parts (tab bar, sheet). Radii are large: cards 26–30 px, pills and fi
   part drawn over it would fail). On the phone nothing in the page stops a tap; the speech port now cancels only what
   is being said and resumes a paused queue, as iOS can lose an utterance after a `cancel()` with nothing to cancel or
   keep the queue paused after the background. The phone's silent switch mutes speech synthesis on iOS.
+
+## 23. Speaking: A1 exam cards checked by an AI
+
+A section of its own for part 2 of the Goethe A1 speaking exam ("Sprechen Teil 2"). A card shows a topic and a
+word. On one card the learner asks a question with the word; the AI checks it and answers it. On the next card the AI
+asks and the learner answers; the AI checks the answer. Explanations are in Russian.
+
+It is independent of learning: no queue, no levels, no FSRS, nothing in Home's numbers or the Statistics tab.
+
+### 23.1 Goals and limits
+
+- Correct means **grammatically correct**. A sentence without grammar mistakes is right even when it could sound
+  better. What would sound better in the exam ("Sie" to a stranger, "gerne") is an **exam tip**, shown apart, and
+  never makes an answer wrong. The AI never rewrites a right sentence into its own style.
+- The AI uses only A1 words and grammar in its questions and answers.
+- One provider today, Groq; more later without new code in the screens. $0: Groq's free tier. No backend: Groq
+  answers a browser call from any origin (checked 2026-12-16: preflight `access-control-allow-origin: *`).
+- Few tokens: a short system prompt, JSON out, no chat history beyond the card itself, low reasoning effort.
+- Not built: speech input (the phone keyboard's dictation already types German), a learning schedule for cards,
+  AI translation of arbitrary words.
+
+### 23.2 The cards
+
+`data/speaking/cards.json`, written once from the exam's topics and the A1 word list and shipped with the build
+(not a set): `{ topics: [{ id, de, ru, words: [{ w, ru }] }] }`. Every `w` is an `answer` or a `plural` of
+`data/words.json` (a test checks it).
+
+### 23.3 The screens
+
+A fifth tab, **Говорить / Speak**.
+
+- **Speak**: the topics, each with its words as chips; a word tapped opens its card. "Случайная карточка" opens a
+  random one. Under the topics: the day-by-day statistics and a link to the history. Without a key: a line with a
+  link to Settings instead of the cards' check.
+- **A card**: topic and word on top, then the turn. The turn alternates from card to card (a counter stored with the
+  history); the card shows which one it is.
+  - *You ask*: "Задай вопрос со словом «Freunde»", a text field, "Проверить".
+  - *It asks*: the AI's question (German, with the Russian under it), a text field, "Проверить".
+  - The result: ✓ or ✗; the corrected sentence (the learner's own when right) with its translation; each mistake as
+    "was → fix" with the Russian why and, when the mistake is about a form, a small table (declension, conjugation);
+    the exam tips; on *You ask* "Meine Antwort" with its translation. Then "Следующая карточка".
+  - Every German word in the AI's text is tappable and opens the same sheet as a word in an example (DESIGN 11.4).
+    A word not in the loaded sets says so, as today.
+- **History**: newest first. Each entry: topic · word · date, the AI's question when there was one, what the learner
+  wrote, the corrected version, ✓/✗; tapped, it opens the full result. Delete per entry; "Очистить всё" with Confirm.
+
+### 23.4 Statistics
+
+Per day only three counts, `{ n, ok }` (wrong = n − ok; the percentage is computed when shown). A day shows in the
+statistics only with **n ≥ 5**. The Speak screen lists the last 14 shown days: date, n, ✓, ✗, %.
+Deleting history does not change the day counts; "Очистить всё" asks whether to clear the statistics too.
+
+### 23.5 The AI layer
+
+Screens and app logic call one function and never see a provider:
+
+```ts
+ask<T>(task: { system: string; user: string; check: (v: unknown) => T | null }, signal?): Promise<T>
+```
+
+- **Providers** are data: `{ id, title, url, models, model, limits: { rpd, tpd } }`. All of them speak OpenAI's chat
+  format (`POST <url>/chat/completions`, `Authorization: Bearer`), so a new one (OpenRouter, Cerebras, Mistral,
+  Gemini's OpenAI endpoint) is one entry. Groq: `https://api.groq.com/openai/v1`, model `openai/gpt-oss-120b`,
+  free tier 1,000 requests and 200,000 tokens a day.
+- Request: `response_format: { type: "json_object" }`, `temperature: 0.2`, `reasoning_effort: "low"`,
+  `max_tokens` 1500.
+- **Timeout** 30 s per attempt (AbortController). **Retries**: twice, after 1 s and 3 s, on a network error, a
+  timeout, a 5xx, or JSON that fails `check`. No retry on 401/403 (the key), 400, or 429 (the limit: the message says
+  so, with `retry-after` when the response gives it). The learner's leaving the card aborts the call.
+- **Usage**: every response's `usage.total_tokens` and the request are counted per provider per local day; Settings
+  shows "Сегодня: 34 из 1000 запросов · 61k из 200k токенов". Counted on the device, so another device using the key
+  is not seen.
+- Errors are codes (i18n), never the response body, and never the key.
+
+### 23.6 The key
+
+- Settings → **AI**: the provider (a list, Groq only today), the model (a field, its default filled), the key.
+- The key field is write-only: after Save it shows "Ключ сохранён · …4f2a" with "Заменить" and "Удалить"; the key is
+  never shown again. "Проверить ключ" calls `GET <url>/models` (no tokens) and says whether the key works.
+- Stored in localStorage under `da1:ai:key:<provider>`, outside `da1:v2:`, so it is never in a backup or an export,
+  and a backup import never writes it. Not in any log, toast or error.
+- What this does not protect against, and is accepted: anyone with the unlocked device can read it from the browser's
+  storage; another app on the same origin (artsiomkaval.com) could read it. The key's account is free, so the worst
+  case is a used-up daily quota; the key can be revoked in the Groq console.
+
+### 23.7 Storage and backup
+
+`da1:v2:speak`: `{ turn: number, history: Entry[], days: { "YYYY-MM-DD": { n, ok } } }` where an Entry is
+`{ id, at, topic, word, mode: "ask" | "answer", q?: { de, ru }, mine, result }` and `result` is the checked JSON of
+23.8. History is capped at 300 entries, the oldest dropped. `speak` is part of the backup (format 2 gains an optional
+`speak` key); the AI settings other than the key (`da1:v2:ai`: `{ provider, model }`) are settings. Usage is
+`da1:ai:usage` (not backed up).
+
+### 23.8 What the AI returns
+
+Check of a question or an answer:
+
+```json
+{ "ok": true, "fixed": "…", "ru": "…",
+  "mistakes": [{ "was": "mit Freunde", "fix": "mit Freunden", "why": "…",
+                 "table": { "head": ["", "…"], "rows": [["…", "…"]] } }],
+  "tips": [{ "ru": "…", "de": "…" }],
+  "reply": { "de": "…", "ru": "…" } }
+```
+
+`ok` is true exactly when `mistakes` is empty; `fixed` is the learner's sentence with the mistakes fixed and nothing
+else; `reply` only on *You ask*. A question for *It asks*: `{ "de": "…", "ru": "…" }`. The app checks every field
+(`check`), draws the text itself (no HTML from the AI), and drops a table that is not rectangular.
