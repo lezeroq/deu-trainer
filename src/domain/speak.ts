@@ -136,7 +136,7 @@ export function checkedOf(v: unknown, mode: Mode, mine: string): Checked | null 
 
 const SYSTEM = `You are the partner and examiner in the Goethe-Zertifikat A1 exam, Sprechen Teil 2: a card shows a topic and a word; one person asks a question with the word, the other answers.
 Any German you write uses only A1 words and grammar and is short.
-All explanations and translations ("ru", "why") are in Russian.
+Every explanation, tip and translation ("why", "ru") is written in Russian, in Cyrillic, never in German; a German grammar term may follow in parentheses, e.g. «винительный падеж (Akkusativ)».
 Reply with exactly one JSON object of the shape asked, nothing else.`;
 
 const CHECK_RULES = `Check the learner's German.
@@ -144,10 +144,16 @@ const CHECK_RULES = `Check the learner's German.
 - ok is true exactly when mistakes is empty.
 - fixed: the learner's sentence with only the mistakes fixed. Never restyle a correct sentence.
 - What would only sound better (Sie instead of du, "gerne", a fuller sentence) is a tip, never a mistake.
-- Each mistake: "was" the learner's wrong words, "fix" the right words, "why" a short explanation. Only when the mistake is about a form (declension, conjugation) add "table": a small table of that form, "head" and "rows" of strings, at most 4 rows.
-- tips: at most 2 short tips for the exam, "ru" the tip, "de" a German example.`;
+- Each mistake: "was" the learner's wrong words, "fix" the right words, "why" a short explanation in Russian. Only when the mistake is about a form (declension, conjugation) add "table": a small table of that form, "head" and "rows" of strings, at most 4 rows.
+- tips: at most 2 short tips for the exam, "ru" the tip in Russian, "de" a German example. Never a tip about punctuation or capital letters.
+- "ru" of fixed (and of reply): its Russian translation.`;
 
-const CHECKED_JSON = `{"ok":true,"fixed":"…","ru":"translation of fixed","mistakes":[{"was":"…","fix":"…","why":"…","table":{"head":["…"],"rows":[["…"]]}}],"tips":[{"ru":"…","de":"…"}]`;
+const CHECKED_JSON = `{"ok":true,"fixed":"…","ru":"перевод fixed","mistakes":[{"was":"…","fix":"…","why":"объяснение по-русски","table":{"head":["…"],"rows":[["…"]]}}],"tips":[{"ru":"совет по-русски","de":"…"}]`;
+
+// The AI's fresh check only: a tip without a Cyrillic letter (not in Russian) is dropped. Not in `checkedOf`, which
+// also checks stored entries and backups unchanged; a "why" not in Russian is kept (a retry costs tokens).
+export const russianTips = (c: Checked | null): Checked | null =>
+  c && { ...c, tips: c.tips.filter((t) => /\p{Script=Cyrillic}/u.test(t.ru)) };
 
 const card = (topic: Topic, word: string): string => `Topic: ${topic.de}. Word: ${word}.`;
 
@@ -157,7 +163,7 @@ export function questionTask(topic: Topic, word: string): AiTask<DeRu> {
     system: SYSTEM,
     user: `${card(topic, word)}
 Ask the learner one short question with the word, as the exam partner would.
-JSON: {"de":"the question","ru":"its translation"}`,
+JSON: {"de":"the question","ru":"перевод вопроса"}`,
     check: deRuOf,
   };
 }
@@ -171,8 +177,8 @@ The learner had to ask a question with the word. A sentence that is no question 
 ${CHECK_RULES}
 - reply: a short answer to the learner's question in simple A1 German, with its translation.
 Learner: ${JSON.stringify(mine)}
-JSON: ${CHECKED_JSON},"reply":{"de":"…","ru":"…"}}`,
-    check: (v) => checkedOf(v, "ask", mine),
+JSON: ${CHECKED_JSON},"reply":{"de":"…","ru":"перевод ответа"}}`,
+    check: (v) => russianTips(checkedOf(v, "ask", mine)),
   };
 }
 
@@ -186,7 +192,7 @@ The learner answered. An answer that does not answer the question is a mistake.
 ${CHECK_RULES}
 Learner: ${JSON.stringify(mine)}
 JSON: ${CHECKED_JSON}}`,
-    check: (v) => checkedOf(v, "answer", mine),
+    check: (v) => russianTips(checkedOf(v, "answer", mine)),
   };
 }
 

@@ -51,6 +51,28 @@ test("a table that is not rectangular, a bad tip, are dropped; the rest is kept"
   assert.equal(SP.tableOf({ head: ["a"], rows: [[1]] }), null);
 });
 
+test("the AI's check drops a tip not in Russian and keeps a mistake whose why is not; the prompts ask for Russian", () => {
+  const topic = { id: "t", de: "Essen", ru: "Еда", words: [] };
+  const de = { ru: "Füge ein Fragezeichen hinzu.", de: "Wie alt bist du?" };
+  const v = { ...good, mistakes: [{ ...good.mistakes[0], why: "Akkusativ maskulin" }], tips: [de, ...good.tips] };
+  const c = SP.askCheckTask(topic, "Brot", "x").check(v);
+  assert.deepEqual(c?.tips, good.tips);
+  assert.equal(c?.mistakes[0]?.why, "Akkusativ maskulin");
+  assert.equal(
+    SP.answerCheckTask(topic, "Brot", { de: "?", ru: "?" }, "x").check({ ...good, tips: [de] })?.tips.length,
+    0,
+  );
+  assert.equal(SP.askCheckTask(topic, "Brot", "x").check({}), null);
+  assert.deepEqual(SP.checkedOf({ ...good, tips: [de] }, "ask", "x")?.tips, [de], "stored entries are not rechecked");
+  const t = SP.askCheckTask(topic, "Brot", "x");
+  assert.match(t.system, /in Russian, in Cyrillic/);
+  assert.match(t.user, /"why" a short explanation in Russian/);
+  assert.match(t.user, /"ru" the tip in Russian/);
+  assert.match(t.user, /never a tip about punctuation/i);
+  assert.match(t.user, /"why":"объяснение по-русски"/);
+  assert.match(SP.questionTask(topic, "Brot").user, /"ru":"перевод/);
+});
+
 test("missing or broken fields refuse the whole answer", () => {
   for (const k of ["fixed", "ru", "mistakes"]) {
     const v: Record<string, unknown> = { ...good };

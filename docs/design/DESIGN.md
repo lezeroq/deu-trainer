@@ -2015,6 +2015,10 @@ Decisions the spec left open:
 - `ok` is computed from `mistakes`, whatever the AI says; a right answer's `fixed` is the learner's own sentence (the
   AI may not restyle it even by a comma). A broken mistake or a missing `fixed`, `ru`, `mistakes` (or `reply` on
   *You ask*) refuses the whole answer, which is retried as `ai.format`; a bad tip or table is only dropped.
+- Everything explained is Russian: the prompts say so per field ("why", tips' "ru", each translation; a German
+  grammar term only in parentheses) and the JSON templates carry Russian placeholders, which the model copies; tips
+  are never about punctuation or capitals. The AI's fresh check (`russianTips`, not `checkedOf`, so stored entries and
+  backups still pass unchanged) drops a tip without a Cyrillic letter; a German "why" is kept, as a retry costs tokens.
 - The AI settings (`da1:v2:ai`) are a stored part, not in the backup: a backup moves the progress, and the provider
   and model are worth nothing without the key, which never travels. The progress reset leaves speaking alone.
 - The turn counter passes on only when a card is checked: leaving a card does not skip a turn.
