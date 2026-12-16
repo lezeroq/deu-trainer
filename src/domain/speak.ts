@@ -140,20 +140,26 @@ Every explanation, tip and translation ("why", "ru") is written in Russian, in C
 Reply with exactly one JSON object of the shape asked, nothing else.`;
 
 const CHECK_RULES = `Check the learner's German.
-- Correct means grammatically correct (word order, verb forms, cases, articles, endings, spelling of words). Ignore punctuation and capital letters.
+- Besides the rule above, a mistake is only grammar: word order, verb forms, cases, articles, endings, spelling of German words. Ignore punctuation and capital letters.
+- Word choice and content are never mistakes: never correct what the learner says (meaning, a foreign or non-A1 word).
 - ok is true exactly when mistakes is empty.
 - fixed: the learner's sentence with only the mistakes fixed. Never restyle a correct sentence.
 - What would only sound better (Sie instead of du, "gerne", a fuller sentence) is a tip, never a mistake.
-- Each mistake: "was" the learner's wrong words, "fix" the right words, "why" a short explanation in Russian. Only when the mistake is about a form (declension, conjugation) add "table": a small table of that form, "head" and "rows" of strings, at most 4 rows.
+- Each mistake: "was" the learner's wrong words, "fix" the right words, "why" a short explanation in Russian. Only for a declension or conjugation mistake add "table": that form as a small table, "head" and "rows" of strings, at least 2 columns, at most 4 rows.
 - tips: at most 2 short tips for the exam, "ru" the tip in Russian, "de" a German example. Never a tip about punctuation or capital letters.
 - "ru" of fixed (and of reply): its Russian translation.`;
 
 const CHECKED_JSON = `{"ok":true,"fixed":"…","ru":"перевод fixed","mistakes":[{"was":"…","fix":"…","why":"объяснение по-русски","table":{"head":["…"],"rows":[["…"]]}}],"tips":[{"ru":"совет по-русски","de":"…"}]`;
 
-// The AI's fresh check only: a tip without a Cyrillic letter (not in Russian) is dropped. Not in `checkedOf`, which
-// also checks stored entries and backups unchanged; a "why" not in Russian is kept (a retry costs tokens).
-export const russianTips = (c: Checked | null): Checked | null =>
-  c && { ...c, tips: c.tips.filter((t) => /\p{Script=Cyrillic}/u.test(t.ru)) };
+// The AI's fresh check only: a tip without a Cyrillic letter (not in Russian) and a table of fewer than 2 columns are
+// dropped. Not in `checkedOf`, which also checks stored entries and backups unchanged; a "why" not in Russian is kept
+// (a retry costs tokens).
+export const freshChecked = (c: Checked | null): Checked | null =>
+  c && {
+    ...c,
+    mistakes: c.mistakes.map(({ table, ...m }) => (table && table.head.length >= 2 ? { ...m, table } : m)),
+    tips: c.tips.filter((t) => /\p{Script=Cyrillic}/u.test(t.ru)),
+  };
 
 const card = (topic: Topic, word: string): string => `Topic: ${topic.de}. Word: ${word}.`;
 
@@ -173,12 +179,12 @@ export function askCheckTask(topic: Topic, word: string, mine: string): AiTask<C
   return {
     system: SYSTEM,
     user: `${card(topic, word)}
-The learner had to ask a question with the word. A sentence that is no question is a mistake.
+The learner had to ask a question with the word. A sentence that is no question is a mistake. The question must contain the word (any form: plural, case, compound); without it, it is a mistake: "was" the question, "fix" a question with the word, "why" in Russian.
 ${CHECK_RULES}
 - reply: a short answer to the learner's question in simple A1 German, with its translation.
 Learner: ${JSON.stringify(mine)}
 JSON: ${CHECKED_JSON},"reply":{"de":"…","ru":"перевод ответа"}}`,
-    check: (v) => russianTips(checkedOf(v, "ask", mine)),
+    check: (v) => freshChecked(checkedOf(v, "ask", mine)),
   };
 }
 
@@ -188,11 +194,11 @@ export function answerCheckTask(topic: Topic, word: string, q: DeRu, mine: strin
     system: SYSTEM,
     user: `${card(topic, word)}
 The partner asked: ${JSON.stringify(q.de)}
-The learner answered. An answer that does not answer the question is a mistake.
+The learner answered. The answer need not use the card's word: any answer that fits the question is right, also "Nein, …", whatever it says. Only an answer clearly about something else is a mistake. Never a tip about using the card's word.
 ${CHECK_RULES}
 Learner: ${JSON.stringify(mine)}
 JSON: ${CHECKED_JSON}}`,
-    check: (v) => russianTips(checkedOf(v, "answer", mine)),
+    check: (v) => freshChecked(checkedOf(v, "answer", mine)),
   };
 }
 

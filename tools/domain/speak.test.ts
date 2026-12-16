@@ -73,6 +73,31 @@ test("the AI's check drops a tip not in Russian and keeps a mistake whose why is
   assert.match(SP.questionTask(topic, "Brot").user, /"ru":"перевод/);
 });
 
+test("the card's word: required in the learner's question, not in an answer; only grammar is a mistake", () => {
+  const topic = { id: "t", de: "Arbeit und Beruf", ru: "Работа", words: [] };
+  const ask = SP.askCheckTask(topic, "Büro", "x").user;
+  const answer = SP.answerCheckTask(topic, "Büro", { de: "Arbeiten Sie im Büro?", ru: "?" }, "x").user;
+  assert.match(ask, /The question must contain the word/);
+  assert.match(answer, /The answer need not use the card's word/);
+  assert.match(answer, /Never a tip about using the card's word/);
+  assert.doesNotMatch(answer, /does not answer the question is a mistake/);
+  for (const u of [ask, answer]) {
+    assert.match(u, /Word choice and content are never mistakes/);
+    assert.match(u, /at least 2 columns/);
+  }
+});
+
+test("the AI's check drops a table of fewer than 2 columns; checkedOf keeps stored data unchanged", () => {
+  const thin = { ...good, mistakes: [{ ...good.mistakes[0], table: { head: ["Wort"], rows: [["Büro"]] } }] };
+  const c = SP.answerCheckTask({ id: "t", de: "x", ru: "x", words: [] }, "Büro", { de: "?", ru: "?" }, "x").check(thin);
+  assert.ok(c && !("table" in c.mistakes[0]!));
+  assert.deepEqual(
+    SP.askCheckTask({ id: "t", de: "x", ru: "x", words: [] }, "Büro", "x").check(good)?.mistakes,
+    good.mistakes,
+  );
+  assert.deepEqual(SP.checkedOf(thin, "answer", "x")?.mistakes, thin.mistakes, "stored entries are not rechecked");
+});
+
 test("missing or broken fields refuse the whole answer", () => {
   for (const k of ["fixed", "ru", "mistakes"]) {
     const v: Record<string, unknown> = { ...good };

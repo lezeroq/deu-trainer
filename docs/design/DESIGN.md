@@ -1894,6 +1894,8 @@ It is independent of learning: no queue, no levels, no FSRS, nothing in Home's n
 - Correct means **grammatically correct**. A sentence without grammar mistakes is right even when it could sound
   better. What would sound better in the exam ("Sie" to a stranger, "gerne") is an **exam tip**, shown apart, and
   never makes an answer wrong. The AI never rewrites a right sentence into its own style.
+- Only grammar is a mistake, never word choice or content (a foreign word like "Coworking" is fine). The learner's
+  **question** must contain the card's word (any form); an **answer** need not, any answer that fits the question is right.
 - The AI uses only A1 words and grammar in its questions and answers.
 - One provider today, Groq; more later without new code in the screens. $0: Groq's free tier. No backend: Groq
   answers a browser call from any origin (checked 2026-12-16: preflight `access-control-allow-origin: *`).
@@ -2025,8 +2027,9 @@ Decisions the spec left open:
   *You ask*) refuses the whole answer, which is retried as `ai.format`; a bad tip or table is only dropped.
 - Everything explained is Russian: the prompts say so per field ("why", tips' "ru", each translation; a German
   grammar term only in parentheses) and the JSON templates carry Russian placeholders, which the model copies; tips
-  are never about punctuation or capitals. The AI's fresh check (`russianTips`, not `checkedOf`, so stored entries and
-  backups still pass unchanged) drops a tip without a Cyrillic letter; a German "why" is kept, as a retry costs tokens.
+  are never about punctuation or capitals. The AI's fresh check (`freshChecked`, not `checkedOf`, so stored entries and
+  backups still pass unchanged) drops a tip without a Cyrillic letter and a table of fewer than 2 columns (seen: a
+  one-column "Wort | Büro" for a word choice); a German "why" is kept, as a retry costs tokens.
 - The AI settings (`da1:v2:ai`) are a stored part, not in the backup: a backup moves the progress, and the provider
   and model are worth nothing without the key, which never travels. The progress reset leaves speaking alone.
 - The turn counter passes on only when a card is checked: leaving a card does not skip a turn.
