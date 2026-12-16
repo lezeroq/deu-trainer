@@ -1,22 +1,28 @@
 // What every module of the app gets (Decision 3 of the phase-4 plan): the ports and data objects the app runs over
 // (AppDeps), the state of the screens (AppState), and the context (Ctx) that carries
 // both with the stored progress, the catalog and the change signal.
+import type { Ai } from "../data/ai.ts";
 import type { AddedSets } from "../data/addedSets.ts";
+import type { Abort } from "../data/ports.ts";
 import type { SetFiles } from "../data/setFiles.ts";
 import type { Store, Stored } from "../data/store.ts";
+import type { AiCode } from "../domain/ai.ts";
 import type { EngineCtx } from "../domain/engine.ts";
+import type { Cards } from "../domain/speak.ts";
 import type { Catalog } from "./catalog.ts";
 import type { SetsConfirm, SetsMessage, Toast } from "./codes.ts";
 import type { Undo } from "./marks.ts";
 import type { Hub } from "./observable.ts";
 import type { Clock, DebugShift, Rng, Speech, Timers, Updates } from "./ports.ts";
 import type { RunState } from "./run.ts";
+import type { SpeakState } from "./speak.ts";
 import type { Filter } from "./words.ts";
 
 // `clock` is the ?debug-shiftable clock (the day, the engine, time tracking), `realClock` real time (the export's
 // time, the stamps of an added set, the hourly update check); `version` the app's own version (js/version.js of its
 // build), which the server's is compared with (DESIGN 19); `page` holds location.href and document.baseURI at the
-// start; `debug` is the day shift, non-null exactly with ?debug.
+// start; `debug` is the day shift, non-null exactly with ?debug; `ai` the AI client, `abort` makes the signal that
+// ends a call to it, `cards` the speaking cards (DESIGN 23).
 export interface AppDeps {
   store: Store;
   addedSets: AddedSets;
@@ -30,9 +36,12 @@ export interface AppDeps {
   version: string;
   page: { href: string; baseURI: string };
   debug: DebugShift | null;
+  ai: Ai;
+  abort: Abort;
+  cards: Cards;
 }
 
-export type Tab = "learn" | "words" | "stats" | "settings" | "sets" | "drills";
+export type Tab = "learn" | "words" | "stats" | "settings" | "sets" | "drills" | "speak";
 
 // The state of the screens and the start's status: `welcome` the first-start window (DESIGN 10.6) is open; `toast` the
 // message shown; `toastUndo` the undo button of the toast shown (none once it hides: DESIGN 21); `update` a new version
@@ -48,7 +57,7 @@ export type Tab = "learn" | "words" | "stats" | "settings" | "sets" | "drills";
 // routing; `sets` the Sets screen: the message after an add, an update or a delete (gone on another tab), the question
 // open (closed by routing), the address typed, whether a link is being fetched and for which set (`syncing`: a Resync's
 // set, whose Delete waits), and whether the added sets could not be read at the start (`unread`: no preset is offered
-// in this visit).
+// in this visit); `speak` the Speak tab's page (speak.ts); `aiTest` Settings' key check: running, worked, or why not.
 export interface AppState {
   status: "loading" | "failed" | "ready";
   tab: Tab;
@@ -77,6 +86,8 @@ export interface AppState {
     syncing: string | null;
     unread: boolean;
   };
+  speak: SpeakState;
+  aiTest: "busy" | "ok" | AiCode | null;
 }
 
 export interface Ctx {

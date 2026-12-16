@@ -7,6 +7,7 @@ import test from "node:test";
 import type { Toast } from "../../src/app/codes.ts";
 import type { AppState } from "../../src/app/context.ts";
 import { createToaster, TOAST_ACTION_MS, TOAST_MS } from "../../src/app/shell.ts";
+import { speakStart } from "../../src/app/speak.ts";
 import * as E from "../../src/domain/engine.ts";
 import type { Settings } from "../../src/domain/types.ts";
 import { ago, formsSet, memory, sample, TODAY, word } from "../test-helpers.ts";
@@ -91,6 +92,8 @@ test("a toast lasts 2.4 s, one with an action 6 s; a new one replaces it and its
     peek: null,
     confirm: null,
     sets: { msg: null, confirm: null, link: "", busy: false, syncing: null, unread: false },
+    speak: speakStart(),
+    aiTest: null,
   };
   let changed = 0;
   const t = createToaster({ state, timers, changed: () => changed++ });

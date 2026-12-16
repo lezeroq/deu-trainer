@@ -3,6 +3,7 @@
 // the address bar: it calls `route(location.hash)` on hashchange, and `route` may be called again for the same tab.
 import type { BuiltinEntry } from "./catalog.ts";
 import { dropUndo } from "./marks.ts";
+import { closeSpeak } from "./speak.ts";
 import type { Toast } from "./codes.ts";
 import type { AppState, Ctx, Tab } from "./context.ts";
 import type { Readable } from "./observable.ts";
@@ -18,7 +19,7 @@ export const UPDATE_EVERY = 3_600_000;
 // How long taking a new version waits for a service worker that is still installing (DESIGN 21).
 export const INSTALL_WAIT_MS = 30_000;
 
-const TABS: readonly Tab[] = ["learn", "words", "stats", "settings", "sets", "drills"];
+const TABS: readonly Tab[] = ["learn", "words", "stats", "settings", "sets", "drills", "speak"];
 
 export interface ShellView {
   status: AppState["status"];
@@ -207,6 +208,8 @@ export function createShell(c: Ctx, time: TimeTracker, updateCheck: UpdateCheck,
     if (state.tab !== "sets") state.sets.msg = null;
     state.run = null; // a run ends without saving (close-run saves)
     state.peek = null; // closePeek
+    state.aiTest = null;
+    if (state.tab !== "speak") closeSpeak(state); // leaving the tab aborts the AI's call (DESIGN 23.5)
     c.wake();
     hub.changed();
   }
@@ -214,9 +217,11 @@ export function createShell(c: Ctx, time: TimeTracker, updateCheck: UpdateCheck,
   return {
     state: view,
     route,
-    // Words tapped on Words closes the open word; from another tab the word's card is still open.
+    // Words tapped on Words closes the open word; from another tab the word's card is still open. Speak on Speak
+    // shows the topics.
     go(tab) {
       if (tab === "words" && state.tab === "words") state.wordId = null;
+      if (tab === "speak" && state.tab === "speak") closeSpeak(state);
       route(tab);
     },
     // The window shows only outside a run; its buttons with it (Decision 10).

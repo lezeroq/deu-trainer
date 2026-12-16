@@ -7,11 +7,12 @@ import type { Badge } from "../app/feedback.ts";
 import type { SetBlock, Source } from "../app/sets.ts";
 import type { StatsView } from "../app/statistics.ts";
 import type { Status } from "../app/words.ts";
+import type { AiCode } from "../domain/ai.ts";
 import * as F from "../domain/forms.ts";
 import * as SE from "../domain/sets.ts";
 import type { Problem, SetDiff } from "../domain/sets.ts";
 import type { Slot, Title, Word } from "../domain/types.ts";
-import { drillKey, fmtDay, fmtDuration, getLang, hasKey, t, tn } from "../i18n/i18n.ts";
+import { drillKey, fmtDay, fmtDuration, getLang, hasKey, LANGS, t, tn } from "../i18n/i18n.ts";
 import type { Key, Vars } from "../i18n/i18n.ts";
 
 // A set's or a group's title in the interface language.
@@ -224,3 +225,19 @@ export function setsMessageText(m: SetsMessage): { text: string; list: string[] 
       return only(t(m.code));
   }
 }
+
+// The AI's failure (DESIGN 23.5): its code's text; a limit with a known wait says the minutes.
+export const aiErrorText = (code: AiCode, retryAfter: number | null = null): string =>
+  code === "ai.limit" && retryAfter ? t("ai.limit.wait", { n: Math.ceil(retryAfter / 60) }) : t(code);
+
+// A count of tokens short: 12345 → "12k".
+export const kText = (n: number): string => (n < 1000 ? String(n) : `${Math.round(n / 1000)}k`);
+
+// When a speaking entry was checked: "16 дек., 14:05".
+export const atText = (at: number): string =>
+  new Date(at).toLocaleString(LANGS[getLang()].locale, {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });

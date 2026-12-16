@@ -15,14 +15,26 @@
   import Icon from "../parts/Icon.svelte";
   import ScreenHeader from "../parts/ScreenHeader.svelte";
   import SwitchRow from "../parts/SwitchRow.svelte";
-  import { titleOf } from "../text.ts";
+  import { aiErrorText, kText, titleOf } from "../text.ts";
 
   const { app, version } = useUi();
   const s = app.settings.state;
   const shell = app.shell.state;
+  const ai = app.ai.state;
   const THEMES: readonly Theme[] = ["system", "light", "dark"];
 
   let importField: HTMLInputElement | undefined = $state();
+  // the AI key typed (DESIGN 23.6): never drawn back; `replacing` shows the field again over a saved key
+  let keyText = $state("");
+  let replacing = $state(false);
+  let keyBad = $state(false);
+
+  function saveKey(): void {
+    keyBad = !app.ai.saveKey(keyText);
+    if (keyBad) return;
+    keyText = "";
+    replacing = false;
+  }
 
   // A segment button, the reset question and the debug buttons: the screen is drawn anew, which lets go of the focus
   // (Enter would ask again, or move the clock another day). Export and the switches keep it: no redraw follows them.
@@ -119,6 +131,97 @@
       </button>{/each}
   </div>
 </section>
+<section class="group ai">
+  <h2>{t("set.ai")}</h2>
+  {#if $ai.providers.length > 1}<p class="label">{t("set.ai.provider")}</p>
+    <div class="seg" role="group">
+      {#each $ai.providers as p (p.id)}<button
+          type="button"
+          class="seg-btn"
+          data-act="ai-provider"
+          data-v={p.id}
+          aria-pressed={$ai.provider === p.id}
+          onclick={() => act(() => app.ai.setProvider(p.id))}
+        >
+          {p.title}
+        </button>{/each}
+    </div>{:else}<p class="note">{t("set.ai.provider")}: {$ai.providers[0]?.title}</p>{/if}
+  <label class="label" for="ai-model">{t("set.ai.model")}</label>
+  <input
+    id="ai-model"
+    class="field"
+    list="ai-models"
+    autocomplete="off"
+    autocapitalize="off"
+    spellcheck="false"
+    placeholder={$ai.defaultModel}
+    value={$ai.model}
+    onchange={(e) => app.ai.setModel(e.currentTarget.value)}
+  />
+  <datalist id="ai-models">
+    {#each $ai.models as m (m)}<option value={m}></option>{/each}
+  </datalist>
+  <label class="label" for="ai-key">{t("set.ai.key")}</label>
+  {#if $ai.key !== null && !replacing}<p class="note" data-hook="ai-key-saved">
+      {t("set.ai.saved", { tail: $ai.key })}
+    </p>
+    <div class="row-btns">
+      <button type="button" class="btn small" data-act="ai-key-replace" onclick={() => (replacing = true)}>
+        {t("set.ai.replace")}
+      </button>
+      <button
+        type="button"
+        class="btn small danger-outline"
+        data-act="ai-key-delete"
+        onclick={() => act(() => app.ai.deleteKey())}
+      >
+        {t("set.ai.delete")}
+      </button>
+    </div>{:else}<form
+      class="key-row"
+      onsubmit={(e) => {
+        e.preventDefault();
+        saveKey();
+      }}
+    >
+      <input
+        id="ai-key"
+        class="field"
+        type="password"
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+        bind:value={keyText}
+        oninput={() => (keyBad = false)}
+      />
+      <button type="submit" class="btn small primary" data-act="ai-key-save" disabled={!keyText.trim()}>
+        {t("set.ai.save")}
+      </button>
+    </form>
+    {#if keyBad}<p class="note bad">{t("set.ai.notKey")}</p>{/if}{/if}
+  {#if $ai.key !== null}<button
+      type="button"
+      class="btn"
+      data-act="ai-key-test"
+      disabled={$ai.test === "busy"}
+      onclick={() => void app.ai.testKey()}
+    >
+      {t("set.ai.test")}
+    </button>
+    {#if $ai.test === "ok"}<p class="note good" data-hook="ai-test">
+        {t("set.ai.ok")}
+      </p>{:else if $ai.test && $ai.test !== "busy"}<p class="note bad" data-hook="ai-test">
+        {aiErrorText($ai.test)}
+      </p>{/if}{/if}
+  <p class="note">
+    {t("set.ai.usage", {
+      req: $ai.usage.req,
+      rpd: $ai.usage.rpd,
+      tok: kText($ai.usage.tok),
+      tpd: kText($ai.usage.tpd),
+    })}
+  </p>
+</section>
 <section class="group">
   <h2>{t("set.data")}</h2>
   <p class="note">{t("set.data.note")}</p>
@@ -206,6 +309,27 @@
   }
   .group > :global(.switch-row b) {
     font-weight: 700;
+  }
+  /* ---------- AI: the model and the key ---------- */
+  .field {
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 2px solid var(--line);
+    border-radius: var(--radius-s);
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+  }
+  .key-row {
+    display: flex;
+    gap: var(--gap-s);
+  }
+  .note.bad {
+    color: var(--bad);
+  }
+  .note.good {
+    color: var(--ok);
   }
   /* ---------- word sets (Settings → Sets) ---------- */
   .set-summary {

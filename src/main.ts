@@ -3,6 +3,8 @@ import { mount } from "svelte";
 import { get } from "svelte/store";
 import { createApp } from "./app/app.ts";
 import type { DebugApi } from "./app/debug.ts";
+import cards from "../data/speaking/cards.json";
+import { createAi } from "./data/ai.ts";
 import { createAddedSets, SETS_DB } from "./data/addedSets.ts";
 import { createSetFiles } from "./data/setFiles.ts";
 import { createStore } from "./data/store.ts";
@@ -23,12 +25,14 @@ const kv = browserKeyValue();
 const DEBUG = new URLSearchParams(location.search).has("debug");
 const clock = debugClock(kv, DEBUG);
 const updates = serviceWorkerUpdates();
+const abort = (): AbortController => new AbortController();
+const realClock = { now: () => Date.now() };
 const app = createApp({
   store: createStore(kv),
   addedSets: createAddedSets(indexedDbStore(SETS_DB)),
   setFiles: createSetFiles(browserFetch),
   clock,
-  realClock: { now: () => Date.now() },
+  realClock,
   rng: Math.random,
   timers: browserTimers,
   speech: browserSpeech(),
@@ -36,6 +40,9 @@ const app = createApp({
   version: VERSION,
   page: { href: location.href, baseURI: document.baseURI },
   debug: DEBUG ? clock : null,
+  ai: createAi({ fetch: browserFetch, kv, timers: browserTimers, abort, now: realClock.now }),
+  abort,
+  cards, // data/speaking/cards.json, bundled (DESIGN 23.2)
 });
 if (app.debug) (window as Window & { da1?: DebugApi }).da1 = app.debug;
 

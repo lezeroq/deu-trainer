@@ -23,6 +23,7 @@
   import Home from "./screens/Home.svelte";
   import Sets from "./screens/Sets.svelte";
   import Settings from "./screens/Settings.svelte";
+  import Speak from "./screens/Speak.svelte";
   import Stats from "./screens/Stats.svelte";
   import Words from "./screens/Words.svelte";
 
@@ -139,7 +140,8 @@
         {t("error.load")}
       </p>{:else if $run}<Exercise />{:else if $shell.tab === "learn"}<Home />{:else if $shell.tab === "drills"}<Drills
       />{:else if $shell.tab === "words"}<Words />{:else if $shell.tab === "stats"}<Stats
-      />{:else if $shell.tab === "settings"}<Settings />{:else if $shell.tab === "sets"}<Sets />{/if}
+      />{:else if $shell.tab === "settings"}<Settings />{:else if $shell.tab === "speak"}<Speak
+      />{:else if $shell.tab === "sets"}<Sets />{/if}
   </main>
   <TabBar tab={$shell.tab} show={bars} />
 </div>

@@ -95,7 +95,7 @@ test("every interface language has the keys and placeholders of Russian, and plu
 
 // The keys of a family whose key is built from a value (`tab.${tab}`, `level.${name}`, `pos.${pos}`,
 // `setErr.${code}`, `drill.${id}` …): src/ names its prefix only, so they count as used.
-const BUILT = ["tab.", "level.", "words.", "pos.", "theme.", "setErr.", "drill."];
+const BUILT = ["tab.", "level.", "words.", "pos.", "theme.", "setErr.", "drill.", "ai."];
 
 test("every key is used: named in src/ outside src/i18n/, or of a family built from a value", () => {
   const code: string[] = [];

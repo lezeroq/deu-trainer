@@ -9,6 +9,8 @@ import { createCatalog, fileTitle } from "./catalog.ts";
 import type { BuiltinEntry, SetEntry } from "./catalog.ts";
 import type { Stored } from "../data/store.ts";
 import type { AppDeps, AppState, Ctx } from "./context.ts";
+import { createAiScreen } from "./ai.ts";
+import type { AiScreen } from "./ai.ts";
 import { createDebug } from "./debug.ts";
 import type { DebugApi } from "./debug.ts";
 import { createHome } from "./home.ts";
@@ -22,6 +24,8 @@ import { createSettings } from "./settings.ts";
 import type { SettingsScreen } from "./settings.ts";
 import { createSets } from "./sets.ts";
 import type { SetsScreen } from "./sets.ts";
+import { createSpeak, speakStart } from "./speak.ts";
+import type { SpeakScreen } from "./speak.ts";
 import { createShell, createToaster, createUpdateCheck, createVersionCheck } from "./shell.ts";
 import type { Shell } from "./shell.ts";
 import { createStatistics } from "./statistics.ts";
@@ -41,6 +45,8 @@ export interface App {
   stats: Statistics;
   settings: SettingsScreen;
   sets: SetsScreen;
+  speak: SpeakScreen;
+  ai: AiScreen;
   time: Time;
   debug: DebugApi | null; // the `da1` helpers, with ?debug only
 }
@@ -82,6 +88,8 @@ export function createApp(deps: AppDeps): App {
     peek: null,
     confirm: null,
     sets: { msg: null, confirm: null, link: "", busy: false, syncing: null, unread: false },
+    speak: speakStart(),
+    aiTest: null,
   };
   const today = (): string => E.dayKey(new Date(deps.clock.now()));
   const catalog = createCatalog({
@@ -222,6 +230,8 @@ export function createApp(deps: AppDeps): App {
     stats: createStatistics(c),
     settings: createSettings(c),
     sets: createSets(c),
+    speak: createSpeak(c),
+    ai: createAiScreen(c),
     time,
     debug: deps.debug ? createDebug(c, deps.debug, updateCheck, run) : null,
   };

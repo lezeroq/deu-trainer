@@ -15,7 +15,8 @@ export type IconName =
   | "shuffle"
   | "bulb"
   | "moon"
-  | "drill";
+  | "drill"
+  | "speak";
 
 export type IconShape = { path: string } | { circle: readonly [cx: number, cy: number, r: number] };
 
@@ -53,4 +54,9 @@ export const ICONS: Record<IconName, readonly IconShape[]> = {
   ],
   moon: [{ path: "M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" }],
   drill: [{ circle: [12, 12, 8.5] }, { circle: [12, 12, 4.5] }, { circle: [12, 12, 0.8] }],
+  // a speech bubble (the Speak tab)
+  speak: [
+    { path: "M5.5 4.5h13a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H11l-4.5 3.5v-3.5h-1a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2Z" },
+    { path: "M8 9.5h8M8 12.5h5" },
+  ],
 };

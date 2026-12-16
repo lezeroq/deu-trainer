@@ -8,6 +8,8 @@ import type { App } from "../../src/app/app.ts";
 import type { Readable } from "../../src/app/observable.ts";
 import type { Timers } from "../../src/app/ports.ts";
 import type { RunInternal } from "../../src/app/run.ts";
+import fs from "node:fs";
+import { createAi } from "../../src/data/ai.ts";
 import { createAddedSets } from "../../src/data/addedSets.ts";
 import type { Fetch, FetchResponse, RecordStore } from "../../src/data/ports.ts";
 import { createSetFiles } from "../../src/data/setFiles.ts";
@@ -15,6 +17,7 @@ import type { FetchedSet, SetIndexEntry } from "../../src/data/setFiles.ts";
 import { createStore } from "../../src/data/store.ts";
 import type { Stored } from "../../src/data/store.ts";
 import * as E from "../../src/domain/engine.ts";
+import type { Cards } from "../../src/domain/speak.ts";
 import type { AddedSet } from "../../src/domain/types.ts";
 import { fakeKv, formsSet, sample, TODAY } from "../test-helpers.ts";
 import type { SetFileJson } from "../test-helpers.ts";
@@ -33,6 +36,13 @@ export interface HarnessOptions {
   server?: string | null; // the text of the server's js/version.js from the start (default null: no answer)
 }
 
+// A request to the AI's provider as the harness saw it.
+export interface AiCall {
+  url: string;
+  method: string;
+  body: unknown;
+}
+
 export interface H {
   app: App;
   S: Stored;
@@ -45,6 +55,9 @@ export interface H {
   dbErrors: Map<string, unknown>; // a put or delete of a record with this id rejects with this error
   fetched: string[]; // every URL fetched, in order
   spoken: string[]; // every text spoken
+  // the AI's provider: every request, and the answers it gives in order (a chat answer's message content as a
+  // value, an HTTP status, or "net" for no answer); without one queued it gives no answer
+  ai: { calls: AiCall[]; answers: ({ content: unknown; tokens?: number } | { status: number } | "net")[] };
   clock: { shifted: number; real: number }; // deps.clock and deps.realClock read these at every call
   timers: { advance(ms: number): void }; // runs the timers due within `ms`, in time order
   // the service worker's and the full update's calls ("update", "apply", "reachable", "reinstall"); `registered`
@@ -68,6 +81,10 @@ export interface H {
   sync(): void;
 }
 
+// the speaking cards of the build (data/speaking/cards.json)
+export const CARDS = JSON.parse(
+  fs.readFileSync(new URL("../../data/speaking/cards.json", import.meta.url), "utf8"),
+) as Cards;
 export const NOON = new Date(`${TODAY}T12:00:00`).getTime(); // TODAY 12:00 local
 export const OWN_VERSION = "0a1b2c3d4e"; // the app's own version (js/version.js of its build)
 // js/version.js as tools/build_app.py writes it
@@ -143,8 +160,20 @@ export async function harness(o: HarnessOptions = {}): Promise<H> {
   for (const { file } of builtins) files.set(`data/sets/${file.id}.json`, JSON.stringify(file));
   const links = o.links ?? {};
   const fetched: string[] = [];
-  const fetch: Fetch = (url) => {
+  const ai: H["ai"] = { calls: [], answers: [] };
+  const fetch: Fetch = (url, init) => {
     fetched.push(url);
+    if (url.startsWith("https://api.groq.com/")) {
+      ai.calls.push({ url, method: init?.method ?? "GET", body: init?.body ? JSON.parse(init.body) : null });
+      const a = ai.answers.shift() ?? "net";
+      if (a === "net") return fail(new TypeError("Failed to fetch"));
+      if ("status" in a) return Promise.resolve(response(a.status));
+      const json = {
+        choices: [{ message: { content: JSON.stringify(a.content) } }],
+        usage: { total_tokens: a.tokens ?? 100 },
+      };
+      return Promise.resolve(response(200, JSON.stringify(json)));
+    }
     const link = links[url];
     if (link?.kind === "network") return fail(link.error);
     if (link?.kind === "http") return Promise.resolve(response(link.status));
@@ -222,6 +251,9 @@ export async function harness(o: HarnessOptions = {}): Promise<H> {
     },
     version: OWN_VERSION,
     page: { href: "http://127.0.0.1:8789/deu-trainer/", baseURI: "http://127.0.0.1:8789/deu-trainer/" },
+    ai: createAi({ fetch, kv, timers, abort: () => new AbortController(), now: () => clock.real }),
+    abort: () => new AbortController(),
+    cards: CARDS,
     debug:
       o.debug === false
         ? null
@@ -249,6 +281,8 @@ export async function harness(o: HarnessOptions = {}): Promise<H> {
     app.stats.state,
     app.settings.state,
     app.sets.state,
+    app.speak.state,
+    app.ai.state,
   ];
   for (const s of stores) s.subscribe((v) => pushed.set(s, snap(v)));
 
@@ -273,6 +307,7 @@ export async function harness(o: HarnessOptions = {}): Promise<H> {
     db,
     dbErrors,
     fetched,
+    ai,
     spoken,
     clock,
     timers: { advance: (ms) => timers.advance(ms) },
