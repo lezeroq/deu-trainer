@@ -7,8 +7,9 @@ conventions but not the stack (ARCHITECTURE, "Relation to lebenindeutschland").
 The app is Svelte 5 and TypeScript, built by Vite (`docs/design/ARCHITECTURE.md`). Svelte's runtime is compiled
 into the bundle; there is no other runtime dependency, and no external requests except the ones the learner
 starts: Add and Resync of a set from a link, including the preset links of the owner's two sets, his lessons and the
-pronouns (`sets.LESSONS_URL`, `sets.PRONOUNS_URL`, `raw.githubusercontent.com`); the service worker never caches
-another origin. The code is in layers, which `eslint.config.js` enforces (ARCHITECTURE, "Layers"): `src/domain/`
+pronouns (`sets.LESSONS_URL`, `sets.PRONOUNS_URL`, `raw.githubusercontent.com`), and the AI provider's calls of the
+Speak tab (DESIGN 23: a card's check or question, Settings' key check; only with the learner's own key); the service
+worker never caches another origin. The code is in layers, which `eslint.config.js` enforces (ARCHITECTURE, "Layers"): `src/domain/`
 (pure), `src/data/`, `src/platform/`, `src/i18n/`, `src/app/` and the screens in `src/ui/`. `make` writes
 `dist/deu-trainer/`, served at `/deu-trainer/` (the manifest and service worker scope assume that path); the public
 copy is `https://artsiomkaval.com/deu-trainer/`.
@@ -35,11 +36,13 @@ The lead reviews every result before it goes live and sends it back to the same 
 | `src/domain/forms.ts`                                   | Verbs with forms (DESIGN 11) and past cards (16): tables, regular patterns, step-7 sentences, word lookup. Pure  |
 | `src/domain/drills.ts`                                  | Drills by topic (DESIGN 12): the topic registry, items of a topic, what is asked next, the record update. Pure   |
 | `src/domain/stats.ts`                                   | Per-day statistics, streaks, calendar grid. Pure                                                                 |
+| `src/domain/ai.ts`, `speak.ts`                          | The AI's providers, request, statuses, usage (DESIGN 23.5); speaking's prompts, checks, history, day counts      |
 | `src/domain/sets.ts`                                    | Word sets (DESIGN 10): set file check, learning order, what changed, links. Pure                                 |
 | `src/data/store.ts`                                     | The stored progress: `localStorage` `da1:v2:` through `KeyValue` (`ports.ts`), checked on load; export, import   |
 | `src/data/backup.ts`                                    | `checkBackup`: the strict check of a backup (format 2) before import, `readBackup`; `SETTING_CHECKS` of settings |
 | `src/data/addedSets.ts`                                 | The added sets through `RecordStore` (`ports.ts`): IndexedDB `deu-trainer`, store `sets`, in the order added     |
 | `src/data/setFiles.ts`                                  | Set files through `Fetch` (`ports.ts`): built-in index and files (checked), a set link; a failure as a code      |
+| `src/data/ai.ts`                                        | The AI client over `Fetch`: timeout, retries, usage; the key at `da1:ai:key:<provider>`, never in a backup       |
 | `src/data/ports.ts`                                     | What data needs from the browser: `KeyValue`, `RecordStore`, `Fetch`; `src/platform/` implements them            |
 | `src/platform/storage.ts`                               | `localStorage` as data's `KeyValue`                                                                              |
 | `src/platform/indexeddb.ts`                             | IndexedDB as data's `RecordStore`: opens on the first call, again after a failed, blocked or closed one          |
@@ -59,13 +62,16 @@ The lead reviews every result before it goes live and sends it back to the same 
 | `src/app/marks.ts`                                      | "I know this", "Learn again" and "Put off for an hour" (DESIGN 17) with their undo                               |
 | `src/app/home.ts`, `statistics.ts`                      | Home, the done screen and the Drills screen; the statistics, as views                                            |
 | `src/app/words.ts`, `peek.ts`                           | The word list and card, the swipe's action; the card of a word tapped in an example                              |
+| `src/app/speak.ts`, `ai.ts`                             | The Speak tab: cards, turns, the AI's check, history (DESIGN 23); `ask` and Settings' AI block                   |
 | `src/app/settings.ts`, `sets.ts`, `debug.ts`            | Settings, export and import; the Sets screen; `?debug`'s `da1` helpers and the card's debug buttons              |
 | `src/ui/App.svelte`, `context.ts`, `i18n.svelte.ts`     | The shell: bars, view, toast, banner, modal, peek, document listeners; the app as context; the live language     |
 | `src/ui/drawn.svelte.ts`                                | A screen drawn at set moments: Home and Statistics take a new view after a tap, a key or the foreground          |
 | `src/ui/text.ts`, `layout.ts`, `icons.ts`               | Text from the app's codes and values; classes from what an exercise shows; the icons as data                     |
 | `src/ui/screens/`, `exercises/`, `parts/`               | One component per screen, per exercise type, per piece shared by screens (badge, sheet, example, forms…)         |
+| `src/ui/screens/Speak.svelte`                           | The Speak tab's pages; `parts/SpeakResult.svelte` the AI's check, `parts/TapText.svelte` its words tappable      |
 | `src/ui/exercises/Sentence*.svelte`                     | A sentence card's levels 1–5 (DESIGN 15.2): Choice, Order, Blanks, Typing (`sh` with the first letters, `sw`)    |
 | `src/ui/actions/`                                       | The keyboard map, the swipe, the search's debounce, focus, the typed fields, the viewport, the page, the export  |
+| `data/speaking/cards.json`                              | The speaking cards (DESIGN 23.2), bundled through `src/main.ts`; every word an A1 word (a test checks)           |
 | `src/styles/tokens.css`, `base.css`                     | Colours, radii, text sizes and gaps as custom properties; the page and the pieces several components share       |
 | `src/main.ts`, `src/version.d.ts`, `src/styles.d.ts`    | Composes data, platform, app and ui for `index.html`; `window.da1` with `?debug`; `js/version.js` at run time    |
 | `index.html`                                            | The page, Vite's input: loads `src/main.ts`; links the manifest and the icons outside Vite (`vite-ignore`)       |

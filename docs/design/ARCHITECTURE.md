@@ -69,7 +69,8 @@ touch browser APIs: `domain`, `data` and `app` use no DOM, storage, timers, `fet
 their own, and ESLint forbids those globals there.
 
 **Interfaces to the browser.** A layer that needs the browser declares the interface it needs in its own folder
-(`src/data/ports.ts`, `src/app/ports.ts`): a key-value store, a clock, a timer, speech. `platform` implements those
+(`src/data/ports.ts`, `src/app/ports.ts`): a key-value store, a clock, a timer, speech, `fetch` and an abort
+controller (the AI's calls, DESIGN 23.5). `platform` implements those
 interfaces (it may import the types of `data` and `app`), and `src/main.ts` hands the implementations in at start.
 Tests hand in simple fakes.
 
@@ -83,7 +84,7 @@ test; the clock, which needs no DOM, also by `tools/platform/clock.test.ts`, and
 | Layer        | Folder          | What it holds                                                                                                                                                                                              | Rules                                                                                     |
 | ------------ | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | **domain**   | `src/domain/`   | Today's `engine`, `fsrs`, `exercises`, `forms`, `drills`, `stats`, `sets`, with types. The types of stored data (`Progress`, `Learn`, `Days`, `Settings`, `Drills`, `SetFile`) live here                 | Pure: no DOM, storage, clock or `Math.random`; time and `rng` come in as arguments        |
-| **data**     | `src/data/`     | Storage of `learn`, `days`, `settings`, `drills` (localStorage, keys `da1:v2:*`), added sets (IndexedDB `deu-trainer`), backup export, `checkBackup`, `applyBackup`, loading built-in sets, fetching a set | Talks to storage only through the interfaces `platform` gives it, so tests run in Node    |
+| **data**     | `src/data/`     | Storage of `learn`, `days`, `settings`, `drills`, `speak`, `ai` (localStorage, keys `da1:v2:*`; the AI key and usage under `da1:ai:*`), added sets (IndexedDB `deu-trainer`), backup export, `checkBackup`, `applyBackup`, loading built-in sets, fetching a set | Talks to storage only through the interfaces `platform` gives it, so tests run in Node    |
 | **app**      | `src/app/`      | What the screens decide besides drawing: the learning run (learn, RANDOM, drill, try), feedback, undo, the word list's search and filters, the Sets screen's actions, time tracking, speech requests, settings | Plain TypeScript, no Svelte import, no DOM; exposes state and commands; unit tested       |
 | **platform** | `src/platform/` | The browser behind small interfaces: clock (shiftable with `?debug`), key-value storage, IndexedDB, speech, page visibility, service worker registration, `fetch`                                          | The only code besides `ui` that uses browser APIs                                         |
 | **i18n**     | `src/i18n/`     | Today's strings in Russian and English, number and date formats                                                                                                                                            | Keys are a TypeScript type, so a missing or misspelt key fails the type check             |

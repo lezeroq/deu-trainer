@@ -1986,3 +1986,46 @@ Check of a question or an answer:
 `ok` is true exactly when `mistakes` is empty; `fixed` is the learner's sentence with the mistakes fixed and nothing
 else; `reply` only on *You ask*. A question for *It asks*: `{ "de": "…", "ru": "…" }`. The app checks every field
 (`check`), draws the text itself (no HTML from the AI), and drops a table that is not rectangular.
+
+### 23.9 As built
+
+Built on branch `lezeroq/YOLO-speaking` as specified above; the files:
+
+- `src/domain/ai.ts`: the providers as data (Groq only: `openai/gpt-oss-120b`, with `openai/gpt-oss-20b` offered in
+  the model list), the request body, a status as a code (`ai.key` 401/403, `ai.limit` 429, `ai.server` 5xx,
+  `ai.bad` any other), `retry-after` in seconds, reading the answer, the usage by provider and day, the AI settings'
+  check. `src/domain/speak.ts`: the card types, the prompts (one short English system prompt, three tasks: the AI's
+  question, the check of the learner's question with `reply`, the check of an answer), `checkedOf` (23.8's check),
+  the history and the day counts, the stored part's check.
+- `src/data/ai.ts`: the client over `Fetch` and two new ports in `src/data/ports.ts`, `Abort` (an
+  `AbortController`) and `Delay` (a timer); `src/platform/fetch.ts` passes the request's method, headers, body and
+  signal through. The key at `da1:ai:key:<provider>`, the usage at `da1:ai:usage`, both outside `da1:v2:`.
+- `src/app/ai.ts` (`ask` with the chosen provider, model and key; Settings' AI block) and `src/app/speak.ts` (the
+  Speak tab's pages and commands). `src/app/peek.ts` opens the sheet from a speaking card and a history entry too.
+- `src/ui/screens/Speak.svelte`, `src/ui/parts/SpeakResult.svelte`, `src/ui/parts/TapText.svelte`; the AI block in
+  `Settings.svelte`; the fifth tab and its icon (`speak`, a speech bubble).
+- `data/speaking/cards.json` is imported by `src/main.ts` into the bundle (`resolveJsonModule`) and handed to the app
+  as `deps.cards`.
+- Backup: `speak` is an optional top-level key of format 2, checked strictly (`checkBackup`: its three keys, each
+  entry's fields and a result that passes `checkedOf` unchanged, each day `{ n, ok }` with `ok ≤ n`); an export
+  without anything spoken has no `speak`; an import without it empties it.
+
+Decisions the spec left open:
+
+- `ok` is computed from `mistakes`, whatever the AI says; a right answer's `fixed` is the learner's own sentence (the
+  AI may not restyle it even by a comma). A broken mistake or a missing `fixed`, `ru`, `mistakes` (or `reply` on
+  *You ask*) refuses the whole answer, which is retried as `ai.format`; a bad tip or table is only dropped.
+- The AI settings (`da1:v2:ai`) are a stored part, not in the backup: a backup moves the progress, and the provider
+  and model are worth nothing without the key, which never travels. The progress reset leaves speaking alone.
+- The turn counter passes on only when a card is checked: leaving a card does not skip a turn.
+- On *It asks* the question is asked when the card opens (one call); without a key the card shows the Settings line
+  and asks nothing.
+- "Следующая карточка" opens a random card (not the topic's next word); random never repeats the card just done.
+- Leaving the Speak tab, or tapping Speak on Speak, aborts a running call and goes back to the topics; nothing is
+  stored from an aborted call.
+- The usage counts every answered request (any 2xx, also one whose JSON then fails the check: the tokens are spent),
+  by the real local day; the day counts of 23.4 use the app's day (shiftable with `?debug`).
+- A 429's `retry-after` is shown in minutes, rounded up ("можно снова через 2 мин."); without it, the plain limit
+  message.
+- The key is trimmed and refused when empty, longer than 300 characters or with spaces inside; Settings never shows
+  more than its last four characters.
