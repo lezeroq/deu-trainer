@@ -78,7 +78,7 @@ test("without a key: no call, the card says so; a refused key is an error with a
   assert.equal(view(h).card?.step, "done");
 });
 
-test("leaving the tab aborts the call and stores nothing", async () => {
+test("leaving the screen aborts the call and stores nothing", async () => {
   const h = await harness({ storage: KEY });
   h.app.shell.go("speak");
   h.app.speak.open("wohnen", "Wohnung");

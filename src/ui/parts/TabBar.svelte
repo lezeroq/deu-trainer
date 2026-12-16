@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The tab bar: five tabs, the one shown marked as the page (Sets under Settings, Drills under Learn); empty while a
+  // The tab bar: four tabs, the one shown marked as the page (Sets under Settings, Drills and Speak under Learn); empty while a
   // run fills the screen or the app has not started. A floating pill (DESIGN 22.4): the page's tab has its icon in a
   // peach disc that rises above the bar, ringed with the bar's colour. It sits `--tabbar-bottom` above the screen's
   // bottom edge, inside the home indicator's safe area.
@@ -17,9 +17,9 @@
 
   let { tab, show }: Props = $props();
   const { app } = useUi();
-  const TABS = ["learn", "words", "speak", "stats", "settings"] as const;
+  const TABS = ["learn", "words", "stats", "settings"] as const;
   const current = (k: (typeof TABS)[number]): boolean =>
-    tab === k || (k === "settings" && tab === "sets") || (k === "learn" && tab === "drills");
+    tab === k || (k === "settings" && tab === "sets") || (k === "learn" && (tab === "drills" || tab === "speak"));
 </script>
 
 <nav class="tabbar" id="tabbar">
@@ -45,7 +45,7 @@
     bottom: var(--tabbar-bottom);
     z-index: 20;
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     height: 64px;
     border-radius: 32px;
     background: var(--surface);

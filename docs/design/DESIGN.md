@@ -1705,11 +1705,10 @@ floating parts (tab bar, sheet). Radii are large: cards 26–30 px, pills and fi
   soft shadow. The active tab's icon sits in a peach disc that rises above the bar with a ring of the bar's colour;
   its label stays under it. It hides when it hides today (during a run).
 - **Exercise screen.** Top row: a round close button, a progress track (peach fill on surface 2), the count pill.
-  The prompt is a folder card whose tab is the level ("Уровень 5a · …", in the level's colour) and whose top edge
-  carries a band of that colour; a soft blob of surface 2 in its corner is decoration only. Answer fields are round
-  white pills (surface) with big 800 text; choice buttons, letter tiles, vowel buttons and the article picker are
-  round surface pills, the picked one filled sage. Right and wrong marks use `ok` and `bad` fills, never colour
-  alone (the existing icons and texts stay).
+  The prompt is a folder card whose tab is the level ("Уровень 5a · …", in the level's colour); a soft blob of
+  surface 2 in its corner is decoration only. Answer fields are round white pills (surface) with big 800 text;
+  choice buttons, letter tiles, vowel buttons and the article picker are round surface pills, the picked one filled
+  sage. Right and wrong marks use `ok` and `bad` fills, never colour alone (the existing icons and texts stay).
 - **Feedback sheet.** A surface sheet rising from the bottom with the soft shadow, whose verdict ("Верно!",
   "Неверно", …) is a tab on its top-left edge with the round check or cross icon; inside, the answer big, the gloss,
   the example in a page-coloured box with the word highlighted in `ok`, the info chip, and the sage "Дальше" pill.
@@ -1817,14 +1816,16 @@ floating parts (tab bar, sheet). Radii are large: cards 26–30 px, pills and fi
 
 - **Top row**: a 48 px surface disc with the cross, the day's track (10 px, peach on surface 2) and one count pill
   "12 упр. · 3 выучено" from home's short units; `run.progress`, the full line, is read out instead (`.vh`).
-- **The prompt** is `.prompt` (`base.css`): a folder card, its square corner under the tab, a 6 px band and the tab in
-  `--lvc`, which `Exercise.svelte` sets from the badge (`--lv<n>` of the level's number; surface 2 for the article
-  exercise and a drill). The badge (`.ex-badges .badge.lv`, as the browser test reads it) is the tab; "Уже знаю" stays
-  at the row's right end as a small surface pill with the sage check, so a long level name beside it wraps to two
-  lines in the tab rather than being cut. The mockup's 5a tab is sage; by 22.2 it takes level 5's colour. The blob is
-  a circle of surface 2 mixed 55 % into the surface, lighter than surface 2 as in the mockup. Each exercise puts its
-  title, gloss or sentence in the card; the persons of a sitting and "du ___ (sein)" too (the typed form's moved there
-  from its form); a verb's sentence and a sentence card's blanks keep their fields inside the card.
+- **The prompt** is `.prompt` (`base.css`): a folder card, its square corner under the tab, the tab in `--lvc`,
+  which `Exercise.svelte` sets from the badge (`--lv<n>` of the level's number; surface 2 for the article exercise
+  and a drill). The card has no band of that colour along its top (there was a 6 px one; the owner had it removed),
+  so the level tab has no fillet (`--tab-f: 0px`): a plain tab, round on top, on the card's square corner. The badge
+  (`.ex-badges .badge.lv`, as the browser test reads it) is the tab; "Уже знаю" stays at the row's right end as a
+  small surface pill with the sage check, so a long level name beside it wraps to two lines in the tab rather than
+  being cut. The mockup's 5a tab is sage; by 22.2 it takes level 5's colour. The blob is a circle of surface 2 mixed
+  55 % into the surface, lighter than surface 2 as in the mockup. Each exercise puts its title, gloss or sentence in
+  the card; the persons of a sitting and "du ___ (sein)" too (the typed form's moved there from its form); a verb's
+  sentence and a sentence card's blanks keep their fields inside the card.
 - **Type**: titles 13 px 800 capitals; the gloss 800 `min(30px, 8vw)`; a gloss with a word of 15 letters or more
   gets `min(24px, 6.4vw)` (`layout.glossClass` " long-word": "достопримечательность" broke inside the word at 30 px);
   a long gloss 22 px as before. The card of level 0 writes its word in 800.
@@ -1867,10 +1868,11 @@ floating parts (tab bar, sheet). Radii are large: cards 26–30 px, pills and fi
 - **The tab bar** sits lower: `--tabbar-bottom` is `max(8px, safe area − 20px)` (with the iPhone's 34 px: 14 px, just
   above the home indicator; was 16 px + the safe area). `--tabbar` (the bar's room: that, 64 px and the raised disc's
   26 px) keeps the view's bottom padding and the toast in step.
-- **Folder tabs** are one shape with their card: every tab (`.folder`, `.group`, the forms table's, the prompt's level
-  tab, the sheet's verdict) is drawn by one rule of `base.css` with a 12 px fillet (an inverse radius) where its free
-  side meets the card's top edge, 1 px down into the card. A `.group`'s corner under its tab was round: `.group`'s own
-  `border-radius` came after the folder's square corner; the square corner now comes after it.
+- **Folder tabs** are one shape with their card: every tab (`.folder`, `.group`, the forms table's, the prompt's
+  level tab, the sheet's verdict) is drawn by one rule of `base.css` with a 12 px fillet (an inverse radius; none on
+  the prompt's level tab) where its free side meets the card's top edge, 1 px down into the card. A `.group`'s
+  corner under its tab was round: `.group`'s own `border-radius` came after the folder's square corner; the square
+  corner now comes after it.
 - **The verdict tab** of the sheet has no round icon any more (it looked like a close button and did nothing); the
   verdict word keeps its `ok` or `bad` colour.
 - **The speak buttons**: every one (the word page's disc, an example's, the card's, the sheet's) is wired as before
@@ -1907,11 +1909,15 @@ It is independent of learning: no queue, no levels, no FSRS, nothing in Home's n
 
 ### 23.3 The screens
 
-A fifth tab, **Говорить / Speak**.
+Not a tab: an entry of the **Drills** screen, last after the drill topics, named **Разговорная практика A1 / A1
+speaking practice**, with the cards checked today under it. It is not an FSRS drill: it opens its own screen. Home's
+(and the done screen's) Drills button names it last ("Артикли · Формы глаголов · Разговорная практика A1") and shows
+even when no drill topic is open, as speaking is always there. While the screen is shown the tab bar marks Учить, as
+for Drills.
 
-- **Speak**: the topics, each with its words as chips; a word tapped opens its card. "Случайная карточка" opens a
-  random one. Under the topics: the day-by-day statistics and a link to the history. Without a key: a line with a
-  link to Settings instead of the cards' check.
+- **Speaking practice**: its header with the way back to Drills; the topics, each with its words as chips; a word
+  tapped opens its card. "Случайная карточка" opens a random one. Under the topics: the day-by-day statistics and a
+  link to the history. Without a key: a line with a link to Settings instead of the cards' check.
 - **A card**: topic and word on top, then the turn. The turn alternates from card to card (a counter stored with the
   history); the card shows which one it is.
   - *You ask*: "Задай вопрос со словом «Freunde»", a text field, "Проверить".
@@ -2001,9 +2007,11 @@ Built on branch `lezeroq/YOLO-speaking` as specified above; the files:
   `AbortController`) and `Delay` (a timer); `src/platform/fetch.ts` passes the request's method, headers, body and
   signal through. The key at `da1:ai:key:<provider>`, the usage at `da1:ai:usage`, both outside `da1:v2:`.
 - `src/app/ai.ts` (`ask` with the chosen provider, model and key; Settings' AI block) and `src/app/speak.ts` (the
-  Speak tab's pages and commands). `src/app/peek.ts` opens the sheet from a speaking card and a history entry too.
+  speak screen's pages and commands). `src/app/peek.ts` opens the sheet from a speaking card and a history entry too.
 - `src/ui/screens/Speak.svelte`, `src/ui/parts/SpeakResult.svelte`, `src/ui/parts/TapText.svelte`; the AI block in
-  `Settings.svelte`; the fifth tab and its icon (`speak`, a speech bubble).
+  `Settings.svelte`. The screen is the route `speak` (`#speak`), not in the tab bar: the Drills screen's last entry
+  (`.drill-speak`, with `DrillsView.speak`, today's checked cards) opens it, its topics page goes back to Drills
+  (first built as a fifth tab; moved there at the owner's word).
 - `data/speaking/cards.json` is imported by `src/main.ts` into the bundle (`resolveJsonModule`) and handed to the app
   as `deps.cards`.
 - Backup: `speak` is an optional top-level key of format 2, checked strictly (`checkBackup`: its three keys, each
@@ -2025,8 +2033,8 @@ Decisions the spec left open:
 - On *It asks* the question is asked when the card opens (one call); without a key the card shows the Settings line
   and asks nothing.
 - "Следующая карточка" opens a random card (not the topic's next word); random never repeats the card just done.
-- Leaving the Speak tab, or tapping Speak on Speak, aborts a running call and goes back to the topics; nothing is
-  stored from an aborted call.
+- Leaving the speak screen aborts a running call and goes back to the topics; nothing is stored from an aborted
+  call.
 - The usage counts every answered request (any 2xx, also one whose JSON then fails the check: the tokens are spent),
   by the real local day; the day counts of 23.4 use the app's day (shiftable with `?debug`).
 - A 429's `retry-after` is shown in minutes, rounded up ("можно снова через 2 мин."); without it, the plain limit

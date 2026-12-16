@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The Speak tab (DESIGN 23): the topics with their words and a random card, the day counts and the way to the
+  // The speak screen (DESIGN 23), reached from Drills: the topics with their words and a random card, the day counts and the way to the
   // history; a card (the turn, the AI's question on "You answer", the field, the check and its result); the history
   // newest first with its clearing question; one entry of it. Without an AI key a line leads to Settings.
   import { goTab } from "../actions/nav.ts";
@@ -157,7 +157,7 @@
       />{/if}
   </div>
 {:else}
-  <ScreenHeader title={t("tab.speak")} />
+  <ScreenHeader title={t("drills.speak")} back={{ act: "go", tab: "drills", go: () => goTab(app, "drills") }} />
   <div class="stack">
     {#if !$s.hasKey}<p class="note" data-hook="speak-no-key">
         {t("speak.noKey")}

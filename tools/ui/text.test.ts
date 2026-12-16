@@ -15,6 +15,7 @@ import {
   calendarNoteText,
   changesText,
   drillName,
+  drillsLine,
   drillTopicText,
   formsBulb,
   gapLabel,
@@ -100,6 +101,11 @@ test("a drill topic's name, or its key when it has none (drillName)", () => {
   assert.equal(drillName("nope"), "drill.nope");
   setLang("en");
   assert.equal(drillName("forms"), "Verb forms");
+});
+
+test("the Drills button's line: the open topics, then speaking practice, also alone (drillsLine)", () => {
+  assert.equal(drillsLine(["articles", "forms"]), "Артикли · Формы глаголов · Разговорная практика A1");
+  assert.equal(drillsLine([]), "Разговорная практика A1");
 });
 
 test("a drill topic's words and the items answered wrong (viewDrills)", () => {

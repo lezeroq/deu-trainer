@@ -224,6 +224,7 @@ test("the Drills screen: each topic with its words, the items last answered wron
       { id: "articles", words: 4, missed: 1, open: false },
       { id: "forms", words: 0, missed: 0, open: false },
     ],
+    speak: 0,
   });
   h.S.learn.progress[NOUNS[4]!] = learned();
   h.S.learn.progress["verben-test:aufstehen"] = learned(); // a separable verb: every slot is an item
@@ -233,6 +234,10 @@ test("the Drills screen: each topic with its words, the items last answered wron
   assert.equal(t[1]!.id, "forms");
   assert.equal(t[1]!.words, 1);
   assert.equal(t[1]!.open, true); // five persons
+  // speaking practice: the cards checked today, other days not counted
+  h.S.speak.days = { [TODAY]: { n: 3, ok: 2 }, "2020-01-01": { n: 9, ok: 9 } };
+  h.app.shell.route("#drills");
+  assert.equal(drills(h).speak, 3);
 });
 
 test("statistics: today with accuracy, totals by enabled set, streaks, total time, 26 weeks, the month labels, a picked day (viewStats, cal)", async () => {

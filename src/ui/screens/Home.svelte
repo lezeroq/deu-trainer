@@ -9,7 +9,7 @@
   import Icon from "../parts/Icon.svelte";
   import ScreenHeader from "../parts/ScreenHeader.svelte";
   import StackBar from "../parts/StackBar.svelte";
-  import { drillName, learnedOf, titleOf } from "../text.ts";
+  import { drillsLine, learnedOf, titleOf } from "../text.ts";
 
   const { app } = useUi();
   const s = app.home.state;
@@ -76,15 +76,9 @@
   >
     <Icon name="shuffle" /><span>{t("home.random")}</span><small>{t("home.random.sub")}</small>
   </button>{:else}<p class="note center">{t("home.random.locked")}</p>{/if}
-{#if v.drills.length}<button
-    type="button"
-    class="btn big"
-    data-act="go"
-    data-tab="drills"
-    onclick={() => goTab(app, "drills")}
-  >
-    <Icon name="drill" /><span>{t("drills.title")}</span><small>{v.drills.map(drillName).join(" · ")}</small>
-  </button>{/if}
+<button type="button" class="btn big" data-act="go" data-tab="drills" onclick={() => goTab(app, "drills")}>
+  <Icon name="drill" /><span>{t("drills.title")}</span><small>{drillsLine(v.drills)}</small>
+</button>
 {#each v.sets as set, k (set.id)}<section class="card folder set-card {side(k)}">
     <h2>{titleOf(set.title, set.id)}</h2>
     <p class="muted small">{learnedOf(set.counts)}</p>

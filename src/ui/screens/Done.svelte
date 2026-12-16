@@ -6,7 +6,7 @@
   import { useUi } from "../context.ts";
   import { t, tn } from "../i18n.svelte.ts";
   import Icon from "../parts/Icon.svelte";
-  import { drillName, titleOf } from "../text.ts";
+  import { drillsLine, titleOf } from "../text.ts";
 
   interface Props {
     view: RunView;
@@ -45,17 +45,9 @@
       >
         <Icon name="shuffle" /><span>{t("home.random")}</span>
       </button>{/if}
-    {#if view.doneView.drills.length}<button
-        type="button"
-        class="btn big"
-        data-act="go"
-        data-tab="drills"
-        onclick={() => goTab(app, "drills")}
-      >
-        <Icon name="drill" /><span>{t("drills.title")}</span><small>
-          {view.doneView.drills.map(drillName).join(" · ")}
-        </small>
-      </button>{/if}
+    <button type="button" class="btn big" data-act="go" data-tab="drills" onclick={() => goTab(app, "drills")}>
+      <Icon name="drill" /><span>{t("drills.title")}</span><small>{drillsLine(view.doneView.drills)}</small>
+    </button>
     {#if view.doneView.more}<p class="note">
         {t("done.set", {
           title: titleOf(view.doneView.more.title, view.doneView.more.id),

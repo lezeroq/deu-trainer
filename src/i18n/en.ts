@@ -311,6 +311,8 @@ export const EN: Strings = {
   "drill.articles": "Articles",
   "drill.forms": "Verb forms",
   "drills.missed": "missed: {n}",
+  "drills.speak": "A1 speaking practice",
+  "drills.speak.today": "today: {n}",
   // the article exercise (DESIGN 13)
   "level.art": "Article",
   "debug.try": "Try an exercise",
@@ -339,7 +341,6 @@ export const EN: Strings = {
   "card.past": "Past:",
   "pos.past": "past tense",
   // speaking (DESIGN 23)
-  "tab.speak": "Speak",
   "speak.random": "Random card",
   "speak.noKey": "Checking needs an AI key.",
   "speak.toSettings": "Open Settings",

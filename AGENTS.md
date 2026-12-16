@@ -8,7 +8,7 @@ The app is Svelte 5 and TypeScript, built by Vite (`docs/design/ARCHITECTURE.md`
 into the bundle; there is no other runtime dependency, and no external requests except the ones the learner
 starts: Add and Resync of a set from a link, including the preset links of the owner's two sets, his lessons and the
 pronouns (`sets.LESSONS_URL`, `sets.PRONOUNS_URL`, `raw.githubusercontent.com`), and the AI provider's calls of the
-Speak tab (DESIGN 23: a card's check or question, Settings' key check; only with the learner's own key); the service
+speaking practice on Drills (DESIGN 23: a card's check or question, Settings' key check; only with the learner's own key); the service
 worker never caches another origin. The code is in layers, which `eslint.config.js` enforces (ARCHITECTURE, "Layers"): `src/domain/`
 (pure), `src/data/`, `src/platform/`, `src/i18n/`, `src/app/` and the screens in `src/ui/`. `make` writes
 `dist/deu-trainer/`, served at `/deu-trainer/` (the manifest and service worker scope assume that path); the public
@@ -62,13 +62,13 @@ The lead reviews every result before it goes live and sends it back to the same 
 | `src/app/marks.ts`                                      | "I know this", "Learn again" and "Put off for an hour" (DESIGN 17) with their undo                               |
 | `src/app/home.ts`, `statistics.ts`                      | Home, the done screen and the Drills screen; the statistics, as views                                            |
 | `src/app/words.ts`, `peek.ts`                           | The word list and card, the swipe's action; the card of a word tapped in an example                              |
-| `src/app/speak.ts`, `ai.ts`                             | The Speak tab: cards, turns, the AI's check, history (DESIGN 23); `ask` and Settings' AI block                   |
+| `src/app/speak.ts`, `ai.ts`                             | Speaking (a Drills entry): cards, turns, the AI's check, history (DESIGN 23); `ask` and Settings' AI block       |
 | `src/app/settings.ts`, `sets.ts`, `debug.ts`            | Settings, export and import; the Sets screen; `?debug`'s `da1` helpers and the card's debug buttons              |
 | `src/ui/App.svelte`, `context.ts`, `i18n.svelte.ts`     | The shell: bars, view, toast, banner, modal, peek, document listeners; the app as context; the live language     |
 | `src/ui/drawn.svelte.ts`                                | A screen drawn at set moments: Home and Statistics take a new view after a tap, a key or the foreground          |
 | `src/ui/text.ts`, `layout.ts`, `icons.ts`               | Text from the app's codes and values; classes from what an exercise shows; the icons as data                     |
 | `src/ui/screens/`, `exercises/`, `parts/`               | One component per screen, per exercise type, per piece shared by screens (badge, sheet, example, forms…)         |
-| `src/ui/screens/Speak.svelte`                           | The Speak tab's pages; `parts/SpeakResult.svelte` the AI's check, `parts/TapText.svelte` its words tappable      |
+| `src/ui/screens/Speak.svelte`                           | The speak screen's pages; `parts/SpeakResult.svelte` the AI's check, `parts/TapText.svelte` its words tappable   |
 | `src/ui/exercises/Sentence*.svelte`                     | A sentence card's levels 1–5 (DESIGN 15.2): Choice, Order, Blanks, Typing (`sh` with the first letters, `sw`)    |
 | `src/ui/actions/`                                       | The keyboard map, the swipe, the search's debounce, focus, the typed fields, the viewport, the page, the export  |
 | `data/speaking/cards.json`                              | The speaking cards (DESIGN 23.2), bundled through `src/main.ts`; every word an A1 word (a test checks)           |

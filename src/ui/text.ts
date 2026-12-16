@@ -51,6 +51,9 @@ export function drillName(id: string): string {
   return hasKey(key) ? t(key) : key;
 }
 
+// The Drills button's line: the open topics, then speaking practice, which is always there ("Артикли · … · Разговорная…").
+export const drillsLine = (ids: string[]): string => [...ids.map(drillName), t("drills.speak")].join(" · ");
+
 // A topic's line on the Drills screen: the words it covers, and the items last answered wrong.
 export const drillTopicText = (s: { words: number; missed: number }): string =>
   [tn("words", s.words)].concat(s.missed ? [t("drills.missed", { n: s.missed })] : []).join(" · ");

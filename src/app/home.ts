@@ -35,9 +35,11 @@ export interface DoneView {
   more: { id: string; title: Title; n: number } | null;
 }
 
-// The Drills screen: each topic with the words it covers, the items last answered wrong, and whether it can start.
+// The Drills screen: each topic with the words it covers, the items last answered wrong, and whether it can start;
+// `speak` the speaking cards checked today (its entry, DESIGN 23).
 export interface DrillsView {
   topics: { id: string; words: number; missed: number; open: boolean }[];
+  speak: number;
 }
 
 export interface Home {
@@ -100,6 +102,7 @@ export function createHome(c: Ctx): Home {
         const s = D.summary(items, S.drills[topic.id]);
         return { id: topic.id, words: s.words, missed: s.missed, open: s.open };
       }),
+      speak: S.speak.days[c.today()]?.n ?? 0,
     })),
   };
 }

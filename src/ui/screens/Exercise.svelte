@@ -261,6 +261,7 @@
     padding-bottom: 7px;
     --tab-bg: var(--lvc);
     --tab-pad: 16px;
+    --tab-f: 0px; /* no band on the card: a plain tab, no fillet flaring the level's colour onto it */
     color: var(--ink);
     font: 800 14px/20px var(--round);
     letter-spacing: 0;

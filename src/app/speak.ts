@@ -1,4 +1,4 @@
-// The Speak tab (DESIGN 23): the topics with their words, a card with its turn (the learner asks, or answers the AI's
+// The speak screen (DESIGN 23), an entry of the Drills screen: the topics with their words, a card with its turn (the learner asks, or answers the AI's
 // question), the AI's check, the history and the day counts. Independent of learning: nothing here touches `learn`,
 // `days` or the queue. Every call to the AI goes through `ask` (ai.ts); leaving the card aborts it.
 import type { Signal } from "../data/ports.ts";
@@ -36,7 +36,7 @@ export interface SpeakState {
 
 export const speakStart = (): SpeakState => ({ page: "topics", card: null, entry: null, confirm: false });
 
-// Leaving the tab, or Speak tapped on Speak: the call running is aborted, the topics show.
+// Leaving the screen: the call running is aborted, the topics show.
 export function closeSpeak(state: AppState): void {
   state.speak.card?.stop?.();
   state.speak = speakStart();

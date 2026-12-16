@@ -591,8 +591,8 @@ h3 {
   --ic-ok: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
   --ic-bad: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3.2' stroke-linecap='round'%3E%3Cpath d='M7 7l10 10M17 7 7 17'/%3E%3C/svg%3E");
 }
-/* The prompt: a folder card whose tab (the badge, Exercise.svelte) and top band take the level's colour (--lvc), with
-   a soft blob of surface 2 in its corner (decoration only) */
+/* The prompt: a folder card whose tab (the badge, Exercise.svelte) takes the level's colour (--lvc), with a soft blob
+   of surface 2 in its corner (decoration only) */
 .prompt {
   --btn-bg: var(--surface-2);
   position: relative;
@@ -604,7 +604,6 @@ h3 {
   background:
     radial-gradient(circle 72px at calc(100% - 34px) calc(100% - 14px), var(--blob) 98%, transparent 100%),
     var(--surface);
-  border-top: 6px solid var(--lvc, var(--surface-2));
   border-radius: 0 30px 30px 30px;
   --blob: color-mix(in srgb, var(--surface-2) 55%, var(--surface));
 }

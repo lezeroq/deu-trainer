@@ -1064,7 +1064,10 @@ check((await text(".qrows")).includes("Отдыхают"), "queue summary on the
     }),
     "the learned words have st, df and lr before the drill",
   );
-  check((await text('[data-act="go"][data-tab="drills"]')).includes("Формы глаголов"), "home: the drills button");
+  check(
+    /Формы глаголов · Разговорная практика A1$/.test(await text('[data-act="go"][data-tab="drills"]')),
+    "home: the drills button, speaking practice last",
+  );
   await click('[data-act="go"][data-tab="drills"]');
   await page.waitForSelector('.drill-topic[data-topic="forms"]');
   check(
@@ -1073,6 +1076,23 @@ check((await text(".qrows")).includes("Отдыхают"), "queue summary on the
     "the Drills screen: the forms topic with the number of its words",
   );
   await shot("drills");
+  // speaking practice: an entry of the Drills screen, not a tab; its screen keeps Learn current and goes back to Drills
+  check(
+    (await text('.drill-speak[data-tab="speak"]')).includes("Разговорная практика A1") &&
+      (await page.$$eval("#tabbar button", (bs) => bs.map((b) => b.dataset.tab).join())) ===
+        "learn,words,stats,settings",
+    "the Drills screen: speaking practice last; four tabs",
+  );
+  await click('.drill-speak[data-tab="speak"]');
+  await page.waitForSelector('[data-act="speak-random"]');
+  check(
+    (await page.$eval("#tabbar [aria-current=page]", (b) => b.dataset.tab)) === "learn" &&
+      (await text("h1.tb-title")) === "Разговорная практика A1",
+    "the speak screen: its title, Learn current in the tab bar",
+  );
+  await shot("speak");
+  await click('[data-act="go"][data-tab="drills"]');
+  await page.waitForSelector('.drill-topic[data-topic="forms"]');
   await click('.drill-topic[data-topic="forms"]');
   let cur = await current();
   check(
@@ -1193,7 +1213,10 @@ check((await text(".qrows")).includes("Отдыхают"), "queue summary on the
   await snap("drills-disabled", p);
   await p.evaluate(() => (location.hash = "learn"));
   await p.waitForSelector(".kpis");
-  check(!(await p.$('[data-tab="drills"]')), "too few items: no drills button on the home screen");
+  check(
+    (await p.$eval('[data-tab="drills"] small', (b) => b.textContent.trim())) === "Разговорная практика A1",
+    "too few items: the drills button names only speaking practice",
+  );
   await p.close();
 }
 

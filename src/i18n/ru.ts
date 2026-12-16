@@ -330,6 +330,8 @@ export const RU = {
   "drill.articles": "Артикли",
   "drill.forms": "Формы глаголов",
   "drills.missed": "с ошибкой: {n}",
+  "drills.speak": "Разговорная практика A1",
+  "drills.speak.today": "сегодня: {n}",
   // the article exercise (DESIGN 13)
   "level.art": "Артикль",
   "debug.try": "Попробовать упражнение",
@@ -359,8 +361,7 @@ export const RU = {
   "forms.pretOf": "({inf}, Prät.)",
   "card.past": "Прошедшее:",
   "pos.past": "прошедшее время",
-  // speaking (DESIGN 23): the tab, the card, its result, the history and the day counts
-  "tab.speak": "Говорить",
+  // speaking (DESIGN 23): the screen, the card, its result, the history and the day counts
   "speak.random": "Случайная карточка",
   "speak.noKey": "Для проверки нужен ключ AI.",
   "speak.toSettings": "Открыть настройки",
