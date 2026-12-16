@@ -2,6 +2,8 @@
 // the check that defines it: `checkBackup` in src/data/backup.ts for what is stored, `checkSet` in sets.ts
 // for a set file. A field is optional exactly when that check lets it be absent.
 
+import type { Speak } from "./speak.ts";
+
 // Randomness as the pure modules take it: floats in [0, 1), as Math.random or engine `seeded()` give them.
 export type Rng = () => number;
 
@@ -118,6 +120,7 @@ export interface Backup {
   learn: Learn;
   days: Days;
   drills?: Drills;
+  speak?: Speak;
   sets: BackupSet[];
 }
 

@@ -1,0 +1,243 @@
+// Speaking (DESIGN 23): the exam cards, the AI's three tasks with their prompts and the checks of what it returns
+// (23.8), the stored part `speak` (23.7) with its history and the day counts (23.4). Pure.
+import type { AiTask } from "./ai.ts";
+
+// data/speaking/cards.json (23.2): topics, each with its words.
+export interface CardWord {
+  w: string;
+  ru: string;
+}
+export interface Topic {
+  id: string;
+  de: string;
+  ru: string;
+  words: CardWord[];
+}
+export interface Cards {
+  topics: Topic[];
+}
+
+// The turn of a card: the learner asks (the AI checks and answers) or the AI asks (the learner answers).
+export type Mode = "ask" | "answer";
+
+export interface DeRu {
+  de: string;
+  ru: string;
+}
+export interface Table {
+  head: string[];
+  rows: string[][];
+}
+export interface Mistake {
+  was: string;
+  fix: string;
+  why: string;
+  table?: Table;
+}
+export interface Tip {
+  ru: string;
+  de?: string;
+}
+// The checked answer of a check (23.8): `ok` exactly when there are no mistakes; `fixed` the learner's own sentence
+// when it is right; `reply` only on "ask".
+export interface Checked {
+  ok: boolean;
+  fixed: string;
+  ru: string;
+  mistakes: Mistake[];
+  tips: Tip[];
+  reply?: DeRu;
+}
+
+// A card done: when (ms), the card, the AI's question on "answer", what the learner wrote and the checked result.
+export interface Entry {
+  id: string;
+  at: number;
+  topic: string;
+  word: string;
+  mode: Mode;
+  q?: DeRu;
+  mine: string;
+  result: Checked;
+}
+
+// A day's counts: cards checked, right ones (wrong = n − ok).
+export interface SpeakDay {
+  n: number;
+  ok: number;
+}
+
+// The stored part `speak` (da1:v2:speak): the turn counter, the history (newest first), the days.
+export interface Speak {
+  turn: number;
+  history: Entry[];
+  days: Record<string, SpeakDay>;
+}
+
+export const HISTORY_MAX = 300; // entries kept, the oldest dropped
+export const STATS_MIN = 5; // a day shows with at least this many cards
+export const STATS_DAYS = 14; // days shown
+
+export const emptySpeak = (): Speak => ({ turn: 0, history: [], days: {} });
+
+// The turn of the next card: they alternate, starting with the learner asking.
+export const modeOf = (turn: number): Mode => (turn % 2 === 0 ? "ask" : "answer");
+
+/* ---------------- checks of what the AI returns (23.8) ---------------- */
+
+type Obj = Record<string, unknown>;
+const isObj = (v: unknown): v is Obj => v !== null && typeof v === "object" && !Array.isArray(v);
+const isText = (v: unknown): v is string => typeof v === "string" && v.trim() !== "";
+const isStrings = (v: unknown): v is string[] => Array.isArray(v) && v.every((s) => typeof s === "string");
+
+export function deRuOf(v: unknown): DeRu | null {
+  return isObj(v) && isText(v.de) && isText(v.ru) ? { de: v.de.trim(), ru: v.ru.trim() } : null;
+}
+
+// A table of forms: a head and rows of strings, all of the head's width; anything else is no table.
+export function tableOf(v: unknown): Table | null {
+  if (!isObj(v) || !isStrings(v.head) || !v.head.length || !Array.isArray(v.rows) || !v.rows.length) return null;
+  const width = v.head.length;
+  const rows = v.rows as unknown[];
+  return rows.every((r) => isStrings(r) && r.length === width) ? { head: v.head, rows: rows as string[][] } : null;
+}
+
+function mistakeOf(v: unknown): Mistake | null {
+  if (!isObj(v) || typeof v.was !== "string" || !isText(v.fix) || !isText(v.why)) return null;
+  const table = tableOf(v.table);
+  return { was: v.was, fix: v.fix, why: v.why, ...(table ? { table } : {}) };
+}
+
+const tipOf = (v: unknown): Tip | null =>
+  isObj(v) && isText(v.ru) ? { ru: v.ru, ...(isText(v.de) ? { de: v.de } : {}) } : null;
+
+// The check of a checked question or answer: every field there and of its type (a broken mistake refuses the whole,
+// a broken tip or table is dropped); `ok` follows the mistakes, and a right sentence is the learner's own `mine`.
+export function checkedOf(v: unknown, mode: Mode, mine: string): Checked | null {
+  if (!isObj(v) || !isText(v.fixed) || typeof v.ru !== "string" || !Array.isArray(v.mistakes)) return null;
+  const mistakes = (v.mistakes as unknown[]).map(mistakeOf);
+  if (mistakes.some((m) => !m)) return null;
+  if (v.tips !== undefined && !Array.isArray(v.tips)) return null;
+  const tips = ((v.tips as unknown[] | undefined) ?? []).map(tipOf).filter((t): t is Tip => !!t);
+  const reply = deRuOf(v.reply);
+  if (mode === "ask" && !reply) return null;
+  const ok = mistakes.length === 0;
+  return {
+    ok,
+    fixed: ok ? mine : v.fixed,
+    ru: v.ru,
+    mistakes: mistakes as Mistake[],
+    tips,
+    ...(mode === "ask" ? { reply: reply! } : {}),
+  };
+}
+
+/* ---------------- the prompts ---------------- */
+
+const SYSTEM = `You are the partner and examiner in the Goethe-Zertifikat A1 exam, Sprechen Teil 2: a card shows a topic and a word; one person asks a question with the word, the other answers.
+Any German you write uses only A1 words and grammar and is short.
+All explanations and translations ("ru", "why") are in Russian.
+Reply with exactly one JSON object of the shape asked, nothing else.`;
+
+const CHECK_RULES = `Check the learner's German.
+- Correct means grammatically correct (word order, verb forms, cases, articles, endings, spelling of words). Ignore punctuation and capital letters.
+- ok is true exactly when mistakes is empty.
+- fixed: the learner's sentence with only the mistakes fixed. Never restyle a correct sentence.
+- What would only sound better (Sie instead of du, "gerne", a fuller sentence) is a tip, never a mistake.
+- Each mistake: "was" the learner's wrong words, "fix" the right words, "why" a short explanation. Only when the mistake is about a form (declension, conjugation) add "table": a small table of that form, "head" and "rows" of strings, at most 4 rows.
+- tips: at most 2 short tips for the exam, "ru" the tip, "de" a German example.`;
+
+const CHECKED_JSON = `{"ok":true,"fixed":"…","ru":"translation of fixed","mistakes":[{"was":"…","fix":"…","why":"…","table":{"head":["…"],"rows":[["…"]]}}],"tips":[{"ru":"…","de":"…"}]`;
+
+const card = (topic: Topic, word: string): string => `Topic: ${topic.de}. Word: ${word}.`;
+
+// The AI asks: one question with the word.
+export function questionTask(topic: Topic, word: string): AiTask<DeRu> {
+  return {
+    system: SYSTEM,
+    user: `${card(topic, word)}
+Ask the learner one short question with the word, as the exam partner would.
+JSON: {"de":"the question","ru":"its translation"}`,
+    check: deRuOf,
+  };
+}
+
+// The learner asked: the check of the question and the AI's short answer to it.
+export function askCheckTask(topic: Topic, word: string, mine: string): AiTask<Checked> {
+  return {
+    system: SYSTEM,
+    user: `${card(topic, word)}
+The learner had to ask a question with the word. A sentence that is no question is a mistake.
+${CHECK_RULES}
+- reply: a short answer to the learner's question in simple A1 German, with its translation.
+Learner: ${JSON.stringify(mine)}
+JSON: ${CHECKED_JSON},"reply":{"de":"…","ru":"…"}}`,
+    check: (v) => checkedOf(v, "ask", mine),
+  };
+}
+
+// The AI asked `q`: the check of the learner's answer.
+export function answerCheckTask(topic: Topic, word: string, q: DeRu, mine: string): AiTask<Checked> {
+  return {
+    system: SYSTEM,
+    user: `${card(topic, word)}
+The partner asked: ${JSON.stringify(q.de)}
+The learner answered. An answer that does not answer the question is a mistake.
+${CHECK_RULES}
+Learner: ${JSON.stringify(mine)}
+JSON: ${CHECKED_JSON}}`,
+    check: (v) => checkedOf(v, "answer", mine),
+  };
+}
+
+/* ---------------- the history and the days ---------------- */
+
+// A card done: the entry first in the history (the oldest beyond HISTORY_MAX dropped), the day counted, the turn
+// passed on.
+export function addEntry(sp: Speak, entry: Entry, day: string): void {
+  sp.history = [entry, ...sp.history].slice(0, HISTORY_MAX);
+  const d = sp.days[day] ?? { n: 0, ok: 0 };
+  sp.days[day] = { n: d.n + 1, ok: d.ok + (entry.result.ok ? 1 : 0) };
+  sp.turn++;
+}
+
+// The days the statistics show: at least STATS_MIN cards, the newest STATS_DAYS of them, newest first.
+export function shownDays(days: Record<string, SpeakDay>): { day: string; n: number; ok: number; wrong: number }[] {
+  return Object.entries(days)
+    .filter(([, d]) => d.n >= STATS_MIN)
+    .sort(([a], [b]) => (a < b ? 1 : a > b ? -1 : 0))
+    .slice(0, STATS_DAYS)
+    .map(([day, d]) => ({ day, n: d.n, ok: d.ok, wrong: d.n - d.ok }));
+}
+
+/* ---------------- the stored part ---------------- */
+
+const isCount = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0;
+export const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+export const dayOk = (v: unknown): v is SpeakDay =>
+  isObj(v) && Object.keys(v).length === 2 && isCount(v.n) && isCount(v.ok) && v.ok <= v.n;
+
+// An entry as stored: its fields, and a result that passes the check of its mode unchanged.
+export function entryOk(v: unknown): v is Entry {
+  if (!isObj(v) || typeof v.id !== "string" || !isCount(v.at) || !isText(v.topic) || !isText(v.word)) return false;
+  if ((v.mode !== "ask" && v.mode !== "answer") || typeof v.mine !== "string") return false;
+  const keys = ["id", "at", "topic", "word", "mode", "mine", "result", ...(v.mode === "answer" ? ["q"] : [])];
+  if (Object.keys(v).length !== keys.length || !keys.every((k) => k in v)) return false;
+  if (v.mode === "answer" && !deRuOf(v.q)) return false;
+  const checked = checkedOf(v.result, v.mode, v.mine);
+  return !!checked && JSON.stringify(checked) === JSON.stringify(v.result);
+}
+
+// The stored part as the app holds it, whatever storage gave: a field that is no object, a bad entry or day, is
+// dropped.
+export function speakOf(v: unknown): Speak {
+  if (!isObj(v)) return emptySpeak();
+  return {
+    turn: isCount(v.turn) ? v.turn : 0,
+    history: Array.isArray(v.history) ? (v.history as unknown[]).filter(entryOk).slice(0, HISTORY_MAX) : [],
+    days: isObj(v.days)
+      ? (Object.fromEntries(Object.entries(v.days).filter(([d, x]) => DAY_RE.test(d) && dayOk(x))) as Speak["days"])
+      : {},
+  };
+}

@@ -4,8 +4,14 @@
 //   learn      { tick, last, progress }: the engine state (engine.ts), keyed by "<set id>:<word id>"
 //   days       statistics per day (stats.ts)
 //   drills     the records of the drills (drills.ts, DESIGN 12.4): topic id -> item key -> { n, w, d, x }
+//   speak      speaking (speak.ts, DESIGN 23.7): { turn, history, days }
+//   ai         the AI's provider and model (ai.ts, DESIGN 23.6); the key and the usage are not here (data/ai.ts)
 // The backup is exported and imported here; its check is in backup.ts, which also checks each stored setting. The
 // added sets are in IndexedDB (addedSets.ts).
+import { aiSettingsOf } from "../domain/ai.ts";
+import type { AiSettings } from "../domain/ai.ts";
+import { emptySpeak, speakOf } from "../domain/speak.ts";
+import type { Speak } from "../domain/speak.ts";
 import type { Backup, BackupSet, Days, DrillRecord, Drills, Learn, Settings } from "../domain/types.ts";
 import { APP_ID, FORMAT, isCount, isObj, settingProblems } from "./backup.ts";
 import type { KeyValue } from "./ports.ts";
@@ -63,15 +69,17 @@ const learnOf = (v: unknown): Learn =>
 const drillsOf = (v: unknown): Drills =>
   Object.fromEntries(Object.entries(objectsIn(v)).map(([topic, recs]) => [topic, objectsIn<DrillRecord>(recs)]));
 
-// The four stored parts, as the app holds them.
+// The stored parts, as the app holds them.
 export interface Stored {
   settings: Settings;
   learn: Learn;
   days: Days;
   drills: Drills;
+  speak: Speak;
+  ai: AiSettings;
 }
 
-const PARTS: readonly (keyof Stored)[] = ["settings", "learn", "days", "drills"];
+const PARTS: readonly (keyof Stored)[] = ["settings", "learn", "days", "drills", "speak", "ai"];
 
 export interface Store {
   // the parts, read when the store is made; the app changes them in place and saves them
@@ -86,7 +94,7 @@ export interface Store {
   resetProgress(): boolean;
 }
 
-// The store over `kv`: reads the four parts now. A part that is
+// The store over `kv`: reads the parts now. A part that is
 // missing, unreadable, not JSON or not an object gets its default; saving never throws (storage full or blocked).
 export function createStore(kv: KeyValue): Store {
   function read(key: string): unknown {
@@ -113,6 +121,8 @@ export function createStore(kv: KeyValue): Store {
     learn: () => learnOf(read("learn")),
     days: (): Days => objectsIn(read("days")),
     drills: () => drillsOf(read("drills")),
+    speak: () => speakOf(read("speak")),
+    ai: () => aiSettingsOf(read("ai")),
   } satisfies { [K in keyof Stored]: () => Stored[K] };
 
   const S: Stored = {
@@ -120,6 +130,8 @@ export function createStore(kv: KeyValue): Store {
     learn: readPart.learn(),
     days: readPart.days(),
     drills: readPart.drills(),
+    speak: readPart.speak(),
+    ai: readPart.ai(),
   };
 
   function reload(key: string | null): (keyof Stored)[] {
@@ -154,19 +166,21 @@ export function createStore(kv: KeyValue): Store {
       learn: S.learn,
       days: S.days,
       ...(Object.keys(S.drills).length ? { drills: S.drills } : {}), // optional (DESIGN 12.4)
+      ...(S.speak.turn || S.speak.history.length || Object.keys(S.speak.days).length ? { speak: S.speak } : {}), // optional (DESIGN 23.7)
       sets: addedSets.map((r) => ({ id: r.id, file: r.file, source: r.source })),
     };
   }
 
-  // Replaces settings, progress, statistics and the records of the drills with a backup that passed checkBackup(),
-  // as it is; a backup without drills clears them. The added sets of a backup are stored by the caller (IndexedDB
+  // Replaces settings, progress, statistics, the records of the drills and speaking with a backup that passed
+  // checkBackup(), as it is; a backup without drills or speaking clears them. The AI's settings and key stay. The added sets of a backup are stored by the caller (IndexedDB
   // is async).
   function applyBackup(obj: Backup): boolean {
     S.settings = settingsOf(obj.settings);
     S.learn = obj.learn;
     S.days = obj.days;
     S.drills = obj.drills || {};
-    return save("settings", "learn", "days", "drills");
+    S.speak = obj.speak || emptySpeak();
+    return save("settings", "learn", "days", "drills", "speak");
   }
 
   function resetProgress(): boolean {

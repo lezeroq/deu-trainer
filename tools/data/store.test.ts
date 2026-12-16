@@ -9,6 +9,7 @@ import test from "node:test";
 import { checkBackup } from "../../src/data/backup.ts";
 import type { KeyValue } from "../../src/data/ports.ts";
 import { APP_ID, createStore, DEFAULT_SETTINGS, FORMAT } from "../../src/data/store.ts";
+import { emptySpeak } from "../../src/domain/speak.ts";
 import type { Backup, Drills, Progress } from "../../src/domain/types.ts";
 import { BUILT } from "../test-built.ts";
 import { fakeKv, fakeStorage, learnerBackup, loadStore, readFixture, TODAY, word } from "../test-helpers.ts";
@@ -93,12 +94,14 @@ test("the stored parts keep their keys and their JSON (tools/fixtures)", () => {
   const backup = readFixture("backup-v2.json");
   const empty = fakeKv({});
   createStore(empty.kv).applyBackup(backup);
-  assert.deepEqual([...empty.writes].sort(), KEYS, "an import writes the four parts, once each");
-  assert.deepEqual([...empty.mem.keys()].sort(), KEYS);
+  const IMPORTED = [...KEYS, "da1:v2:speak"];
+  assert.deepEqual([...empty.writes].sort(), IMPORTED, "an import writes the five parts, once each");
+  assert.deepEqual([...empty.mem.keys()].sort(), IMPORTED);
   assert.equal(empty.mem.get("da1:v2:settings"), JSON.stringify(backup.settings));
   assert.equal(empty.mem.get("da1:v2:learn"), JSON.stringify(backup.learn));
   assert.equal(empty.mem.get("da1:v2:days"), JSON.stringify(backup.days));
   assert.equal(empty.mem.get("da1:v2:drills"), "{}");
+  assert.equal(empty.mem.get("da1:v2:speak"), JSON.stringify(emptySpeak()), "a backup without speak has none");
 
   assert.equal(APP_ID, "deu-trainer");
   assert.equal(FORMAT, 2);
@@ -130,6 +133,8 @@ test("storage that fails: the defaults, and saving does not throw", () => {
     learn: { tick: 0, last: null, progress: {} },
     days: {},
     drills: {},
+    speak: emptySpeak(),
+    ai: { provider: "groq", model: "openai/gpt-oss-120b" },
   });
   store.save("learn");
   store.save("settings", "learn", "days", "drills");
@@ -147,9 +152,22 @@ test("stored parts that are not objects are read as empty, like missing ones (nu
         "da1:v2:learn": raw,
         "da1:v2:days": raw,
         "da1:v2:drills": raw,
+        "da1:v2:speak": raw,
+        "da1:v2:ai": raw,
       }).kv,
     );
-    assert.deepEqual(store.S, { settings: DEFAULT_SETTINGS, learn: empty, days: {}, drills: {} }, raw);
+    assert.deepEqual(
+      store.S,
+      {
+        settings: DEFAULT_SETTINGS,
+        learn: empty,
+        days: {},
+        drills: {},
+        speak: emptySpeak(),
+        ai: { provider: "groq", model: "openai/gpt-oss-120b" },
+      },
+      raw,
+    );
     assert.equal(store.isFirstStart(["a1-core"]), true, `${raw}: the first start can be asked`);
   }
   // inside a part: a field or an entry that is no object is empty or left out; the rest is kept
@@ -253,7 +271,11 @@ test("reload: a part another copy of the app stored is read again; other keys ch
   assert.equal(S.learn.tick, 9);
   assert.equal(S.settings.lang, "ru", "settings not read: their key did not change");
   mem.set("da1:v2:days", "null");
-  assert.deepEqual(store.reload(null), ["settings", "learn", "days", "drills"], "storage cleared: every part");
+  assert.deepEqual(
+    store.reload(null),
+    ["settings", "learn", "days", "drills", "speak", "ai"],
+    "storage cleared: every part",
+  );
   assert.equal(S.settings.lang, "en");
   assert.deepEqual(S.days, {});
 });

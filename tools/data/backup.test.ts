@@ -10,6 +10,7 @@ import { checkBackup, readBackup, SETTING_CHECKS } from "../../src/data/backup.t
 import { APP_ID, createStore, DEFAULT_SETTINGS } from "../../src/data/store.ts";
 import * as E from "../../src/domain/engine.ts";
 import * as SE from "../../src/domain/sets.ts";
+import * as SP from "../../src/domain/speak.ts";
 import type { Backup, DrillRecord, Learn, Settings, WordState } from "../../src/domain/types.ts";
 import { BUILT } from "../test-built.ts";
 import { fakeKv, fakeStorage, learnerBackup, loadStore, memory, sample, TODAY, word } from "../test-helpers.ts";
@@ -399,4 +400,44 @@ test("export → import of a word id with \"|\": its drill records pass the chec
   const again = createStore(fakeKv({}).kv);
   again.applyBackup(file);
   assert.deepEqual(again.S.drills, store.S.drills);
+});
+
+test("speak (DESIGN 23.7): optional in a backup, round-trips, checked strictly; the AI key is never in an export", () => {
+  const { kv, mem } = fakeKv({ "da1:ai:key:groq": "gsk_secret1234", "da1:ai:usage": '{"groq":{"day":"x","req":1,"tok":2}}' });
+  const store = createStore(kv);
+  const none = JSON.parse(JSON.stringify(store.exportData([], new Date(0)))) as Backup;
+  assert.ok(!("speak" in none), "nothing spoken: no speak key");
+  assert.deepEqual(checkBackup(none, BUILT.builtinSets), []);
+
+  const sp = SP.emptySpeak();
+  const result = SP.checkedOf(
+    { fixed: "Wo wohnst du?", ru: "Где ты живёшь?", mistakes: [], tips: [], reply: { de: "In Berlin.", ru: "В Берлине." } },
+    "ask",
+    "Wo wohnst du?",
+  )!;
+  SP.addEntry(sp, { id: "a-0", at: 1, topic: "wohnen", word: "wohnen", mode: "ask", mine: "Wo wohnst du?", result }, TODAY);
+  store.S.speak = sp;
+  store.save("speak");
+  const text = JSON.stringify(store.exportData([], new Date(0)));
+  assert.ok(!text.includes("gsk_secret1234") && !text.includes("da1:ai"), "no key, no usage, in the export");
+  const exp = JSON.parse(text) as Backup;
+  assert.deepEqual(exp.speak, sp);
+  assert.deepEqual(checkBackup(exp, BUILT.builtinSets), []);
+
+  const other = fakeKv({});
+  const into = createStore(other.kv);
+  into.applyBackup(exp);
+  assert.deepEqual(into.S.speak, sp);
+  assert.ok(![...other.mem.keys()].some((k) => k.startsWith("da1:ai:")), "an import never writes a key");
+  into.applyBackup(none);
+  assert.deepEqual(into.S.speak, SP.emptySpeak(), "a backup without speak has none");
+  assert.equal(mem.get("da1:ai:key:groq"), "gsk_secret1234");
+
+  const broken = (speak: unknown): string[] =>
+    checkBackup({ ...exp, speak }, BUILT.builtinSets);
+  assert.notDeepEqual(broken({ ...sp, extra: 1 }), []);
+  assert.notDeepEqual(broken({ ...sp, turn: -1 }), []);
+  assert.notDeepEqual(broken({ ...sp, history: [{ ...sp.history[0], result: { ...result, ok: false } }] }), []);
+  assert.notDeepEqual(broken({ ...sp, days: { [TODAY]: { n: 1, ok: 2 } } }), []);
+  assert.notDeepEqual(broken({ ...sp, days: { yesterday: { n: 1, ok: 1 } } }), []);
 });

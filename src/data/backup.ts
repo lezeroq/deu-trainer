@@ -2,6 +2,7 @@
 // diagnostics for the console, not interface text: the learner sees only that the file is not a backup.
 import { BIT_GAP, BIT_RECALL, FORMS_REVIEW, MAX_IV, SNOOZE_WINDOW, TARGETS } from "../domain/engine.ts";
 import { checkSet, ID_RE, isUid } from "../domain/sets.ts";
+import { dayOk, entryOk, HISTORY_MAX } from "../domain/speak.ts";
 import { LANG_IDS } from "../domain/types.ts";
 import type { Backup, Lang, Settings, SetSource } from "../domain/types.ts";
 
@@ -11,7 +12,7 @@ export const FORMAT = 2; // backup format
 // What the check reads a JSON object as.
 type Obj = Record<string, unknown>;
 
-const TOP_KEYS = ["app", "format", "exported", "settings", "learn", "days", "drills", "sets"];
+const TOP_KEYS = ["app", "format", "exported", "settings", "learn", "days", "drills", "speak", "sets"];
 const WORD_KEYS = ["s", "f", "at", "p", "iv", "due", "clean", "n", "w", "t"];
 const DAY_KEYS = ["ms", "ex", "ok", "new", "learned", "reviewed"];
 const DRILL_KEYS = ["n", "w", "d", "x"];
@@ -207,6 +208,21 @@ export function checkBackup(obj: unknown, builtinSets: readonly string[]): strin
             else if (!drillRecordOk(r)) bad(`drills ${topic} ${key} is malformed`);
           }
       }
+  }
+
+  // optional (DESIGN 23.7): the turn, the history (each entry and its checked result), the day counts
+  if ("speak" in obj) {
+    const sp = obj.speak;
+    if (!isObj(sp) || !sameKeys(sp, ["turn", "history", "days"])) bad("speak is malformed");
+    else {
+      if (!isCount(sp.turn)) bad("speak: turn is not a count");
+      if (!Array.isArray(sp.history) || sp.history.length > HISTORY_MAX) bad("speak: history is not a list");
+      else (sp.history as unknown[]).forEach((e, i) => entryOk(e) || bad(`speak: history ${i + 1} is malformed`));
+      if (!isObj(sp.days)) bad("speak: days is not an object");
+      else
+        for (const [day, d] of Object.entries(sp.days))
+          if (!DAY.test(day) || !dayOk(d)) bad(`speak: day ${day} is malformed`);
+    }
   }
 
   if (!Array.isArray(obj.sets)) bad("sets is not a list");
