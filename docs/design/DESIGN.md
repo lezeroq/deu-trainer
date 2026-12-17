@@ -1967,13 +1967,17 @@ ask<T>(task: { system: string; user: string; check: (v: unknown) => T | null }, 
   message from the first `{` to the last `}` (fences or words around it are left out); an answer with
   `finish_reason: "length"` was cut off and fails like JSON that fails `check`.
 - **Timeout** 30 s per attempt (AbortController). **Retries**: twice, after 1 s and 3 s, on a network error, a
-  timeout, a 5xx, or JSON that fails `check`. No retry on 401/403 (the key), 400, or 429 (the limit: the message says
+  timeout, a 5xx, or JSON that fails `check` (also Groq's 400 `json_validate_failed`: its JSON mode found no JSON in
+  the answer, so `ai.format`). No retry on 401/403 (the key), another 400, or 429 (the limit: the message says
   so, with `retry-after` when the response gives it). The learner's leaving the card aborts the call.
 - **Usage**: every response's `usage.total_tokens` and the request are counted per provider and model per local
   day; Settings shows what is left of the model's free tier, "осталось ≈ 92%" (the smaller of requests and tokens
   left, rounded down), and opened "Сегодня: 20 из 1000 запросов · 15k из 200k токенов" with "Оценка: считается
   только на этом устройстве": counted on the device, so another device using the key is not seen.
-- Errors are codes (i18n), never the response body, and never the key.
+- Errors are codes (i18n), never the response body, and never the key. A response that is not ok has its body read
+  (best effort, in the same timeout) for the log only: the reason "400 json_validate_failed: Failed to generate
+  JSON…" (`<status> <error.code or type>: <error.message>`, 300 characters) and Groq's `failed_generation` as the
+  message. Never its headers.
 - **Request log** (Settings → Data → "Журнал запросов ИИ" / "AI request log", its own screen): each HTTP attempt
   (a card's call and the key check) is one entry in `da1:ai:log` (outside `da1:v2:`, never in a backup), the last
   100 kept: the local time, the provider and model, the task (question, ask, answer, key), the attempt of 3, the HTTP
@@ -2040,7 +2044,8 @@ most 60 characters is dropped, not a failure, and an entry stored before it has 
 Built on branch `lezeroq/YOLO-speaking` as specified above; the files:
 
 - `src/domain/ai.ts`: the providers as data (Groq only: three models with their daily limits, 23.5), the request
-  body, a status as a code (`ai.key` 401/403, `ai.limit` 429, `ai.server` 5xx, `ai.bad` any other), `retry-after` in
+  body, a status as a code (`ai.key` 401/403, `ai.limit` 429, `ai.server` 5xx, `ai.bad` any other) and `errorOf` (an
+  error body: a 400 `json_validate_failed` is `ai.format`, the log's reason and `failed_generation`), `retry-after` in
   seconds, reading the answer, the usage by provider, model and day, the AI settings' check. `src/domain/speak.ts`: the card types, the prompts (one short English system prompt, three tasks: the AI's
   question, the check of the learner's question with `reply`, the check of an answer), `checkedOf` (23.8's check),
   the history and the day counts, the stored part's check.

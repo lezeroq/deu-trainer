@@ -77,6 +77,21 @@ export const RETRY_CODES: readonly AiCode[] = ["ai.net", "ai.server", "ai.format
 export const statusCode = (status: number): AiCode =>
   status === 401 || status === 403 ? "ai.key" : status === 429 ? "ai.limit" : status >= 500 ? "ai.server" : "ai.bad";
 
+// A response that is not ok, by its status and body (`{error: {message, type, code}}`, null when unreadable): the code,
+// the reason for the log and Groq's `failed_generation`. A 400 `json_validate_failed` is Groq's JSON mode finding no
+// JSON in the answer: a format failure, tried again.
+export function errorOf(status: number, body: unknown): { code: AiCode; reason: string; content: string | null } {
+  const err = isObj(body) && isObj(body.error) ? body.error : {};
+  const str = (v: unknown): string | null => (typeof v === "string" ? v : null);
+  const kind = str(err.code) ?? str(err.type);
+  const msg = str(err.message);
+  return {
+    code: status === 400 && err.code === "json_validate_failed" ? "ai.format" : statusCode(status),
+    reason: `${status}${kind === null ? "" : ` ${kind}`}${msg === null ? "" : `: ${msg}`}`,
+    content: str(err.failed_generation),
+  };
+}
+
 // The seconds of a `retry-after` header given in seconds; null when there is none or it is a date.
 export function retryAfter(header: string | null): number | null {
   if (header === null || !/^\s*\d+\s*$/.test(header)) return null;
@@ -184,6 +199,7 @@ export function leftPercent(used: { req: number; tok: number }, m: { rpd: number
 export const LOG_MAX = 100; // entries kept, the oldest dropped
 export const LOG_CONTENT_FAIL = 4000; // characters of the message kept of a failed attempt
 export const LOG_CONTENT_OK = 300; // and of one that worked
+export const LOG_REASON = 300; // characters of the reason kept (an error response's message can be long)
 
 // One HTTP attempt (DESIGN 23.5): when (local time), the provider and model, the task (question, ask, answer, key),
 // the attempt of how many, the HTTP status or "net", "timeout", "aborted", how long it took, the tokens and

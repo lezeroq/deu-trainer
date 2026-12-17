@@ -24,20 +24,21 @@ import {
 import type { AiTask, LogEntry } from "../../src/domain/ai.ts";
 import { fakeKv } from "../test-helpers.ts";
 
-type Answer = { status: number; body?: unknown; retryAfter?: string } | "net" | "hang";
+type Reply = { status: number; body?: unknown; retryAfter?: string; unreadable?: true };
+type Answer = Reply | "net" | "hang";
 
 const answer = (content: unknown, tokens = 100): Answer => ({
   status: 200,
   body: { choices: [{ message: { content: JSON.stringify(content) } }], usage: { total_tokens: tokens } },
 });
 
-function response(a: { status: number; body?: unknown; retryAfter?: string }): FetchResponse {
+function response(a: Reply): FetchResponse {
   return {
     ok: a.status >= 200 && a.status < 300,
     status: a.status,
     headers: { get: (n) => (n.toLowerCase() === "retry-after" ? (a.retryAfter ?? null) : null) },
     text: () => Promise.resolve(JSON.stringify(a.body)),
-    json: () => Promise.resolve(a.body),
+    json: () => (a.unreadable ? Promise.reject(new SyntaxError("bad body")) : Promise.resolve(a.body)),
   };
 }
 
@@ -251,6 +252,52 @@ test("the AI settings: the model one of the provider's, else its default", () =>
       ["llama-3.3-70b-versatile", 1000, 100_000],
     ],
   );
+});
+
+test("an error body: Groq's 400 json_validate_failed is ai.format and tried again; its reason and failed_generation logged", async () => {
+  const groq = (gen: string): Answer => ({
+    status: 400,
+    body: {
+      error: {
+        message: "Failed to generate JSON. Please adjust your prompt. See 'failed_generation' for more details.",
+        type: "invalid_request_error",
+        code: "json_validate_failed",
+        failed_generation: gen,
+      },
+    },
+  });
+  const w = world([groq("Sure! gsk_secret1234 " + "y".repeat(5000)), groq("nope"), groq("nope")]);
+  const p = codeOf(w.ai.ask(conf, task));
+  await w.tick(RETRY_MS[0]! + RETRY_MS[1]!);
+  assert.equal(await p, "ai.format");
+  assert.equal(w.calls.length, 3, "tried again like a bad format");
+  const first = w.ai.log()[2]!;
+  assert.deepEqual([first.status, first.code], ["400", "ai.format"]);
+  assert.equal(
+    first.reason,
+    "400 json_validate_failed: Failed to generate JSON. Please adjust your prompt. See 'failed_generation' for more details.",
+  );
+  assert.ok(first.content!.startsWith("Sure! … yyy"), "the key cut out");
+  assert.equal(first.content!.length, 4000);
+  assert.ok(!w.mem.get(LOG_KEY)!.includes("gsk_secret1234"), "never the key");
+});
+
+test("an error body: another 400 is ai.bad, not tried again, its reason logged; an unreadable body is the status", async () => {
+  const w = world([
+    { status: 400, body: { error: { message: "gsk_secret1234 " + "z".repeat(500), type: "invalid_request_error" } } },
+  ]);
+  assert.equal(await codeOf(w.ai.ask(conf, task)), "ai.bad");
+  assert.equal(w.calls.length, 1);
+  const [e] = w.ai.log();
+  assert.ok(e!.reason!.startsWith("400 invalid_request_error: … zzz"), e!.reason);
+  assert.ok(e!.reason!.length <= 300);
+  assert.equal(e!.content, undefined);
+  assert.ok(!w.mem.get(LOG_KEY)!.includes("gsk_secret1234"), "never the key");
+
+  const u = world([{ status: 400, unreadable: true }]);
+  assert.equal(await codeOf(u.ai.ask(conf, task)), "ai.bad");
+  assert.equal(u.calls.length, 1);
+  assert.deepEqual([u.ai.log()[0]!.reason, u.ai.log()[0]!.content], ["400", undefined]);
 });
 
 test("the log, switch off: only the failed attempts, each with its status, reason, learner and message", async () => {

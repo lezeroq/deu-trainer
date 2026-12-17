@@ -1,7 +1,8 @@
 // The AI client (DESIGN 23.5): a chat call to a provider over Fetch, with a timeout per attempt, retries and the
 // day's usage; the key check (`GET <url>/models`, no tokens); the request log of the attempts. The keys, the usage and
 // the log are in KeyValue under "da1:ai:", outside the progress ("da1:v2:"), so never in a backup or an export. A
-// failure is an AiError with a code: never the response's body, never the key (nor in the log).
+// failure is an AiError with a code: never the response's body (an error body goes only to the log's reason and
+// message), never the key (nor in the log).
 import * as A from "../domain/ai.ts";
 import type { AiTask, Provider } from "../domain/ai.ts";
 import { dayKey } from "../domain/engine.ts";
@@ -102,10 +103,9 @@ export function createAi(d: AiDeps): Ai {
     learner?: string,
   ): void {
     if (code === "ok" && !logAll()) return;
-    const content = (conf.key ? t.content?.split(conf.key).join("…") : t.content)?.slice(
-      0,
-      code === "ok" ? A.LOG_CONTENT_OK : A.LOG_CONTENT_FAIL,
-    );
+    const cut = (s: string | null): string | null => (conf.key && s ? s.split(conf.key).join("…") : s);
+    const content = cut(t.content)?.slice(0, code === "ok" ? A.LOG_CONTENT_OK : A.LOG_CONTENT_FAIL);
+    const reason = cut(t.reason)?.slice(0, A.LOG_REASON) ?? null;
     const e: A.LogEntry = {
       time: A.localTime(start),
       provider: conf.provider.id,
@@ -118,7 +118,7 @@ export function createAi(d: AiDeps): Ai {
       tokens: t.tokens,
       finish: t.finish,
       code,
-      ...(t.reason === null ? {} : { reason: t.reason }),
+      ...(reason === null ? {} : { reason }),
       ...(learner === undefined ? {} : { learner }),
       ...(content === undefined ? {} : { content }),
     };
@@ -168,6 +168,21 @@ export function createAi(d: AiDeps): Ai {
     }
   }
 
+  // A response that is not ok: its code; `t` gets the reason and the failed answer from the body, when it can be read
+  // (within the request's time). Never the headers.
+  async function failure(res: FetchResponse, t: Trace): Promise<A.AiCode> {
+    let body: unknown = null;
+    try {
+      body = await res.json();
+    } catch {
+      /* no body, or not JSON: the status alone */
+    }
+    const e = A.errorOf(res.status, body);
+    t.reason = e.reason;
+    t.content = e.content;
+    return e.code;
+  }
+
   const headers = (key: string): Record<string, string> => ({
     Authorization: `Bearer ${key}`,
     "Content-Type": "application/json",
@@ -182,7 +197,7 @@ export function createAi(d: AiDeps): Ai {
       signal,
       t,
       async (res) => {
-        if (!res.ok) throw new A.AiError(A.statusCode(res.status), A.retryAfter(res.headers.get("retry-after")));
+        if (!res.ok) throw new A.AiError(await failure(res, t), A.retryAfter(res.headers.get("retry-after")));
         let json: unknown;
         try {
           json = await res.json();
@@ -240,7 +255,7 @@ export function createAi(d: AiDeps): Ai {
       let code: A.AiCode | null;
       try {
         code = await request(`${provider.url}/models`, { method: "GET", headers: headers(key) }, undefined, t, (res) =>
-          Promise.resolve(res.ok ? null : A.statusCode(res.status)),
+          res.ok ? Promise.resolve(null) : failure(res, t),
         );
       } catch (e) {
         code = e instanceof A.AiError ? e.code : "ai.net";
