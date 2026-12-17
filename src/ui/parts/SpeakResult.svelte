@@ -52,7 +52,7 @@
         </li>{/each}
     </ul>{/if}
   {#if result.reply}<h3 lang="de">{t("speak.reply")}</h3>
-    <p class="fixed"><TapText text={result.reply.de} /></p>
+    <p class="fixed"><TapText text={result.reply.de} gl={result.reply.gl} /></p>
     <p class="ru" lang="ru">{result.reply.ru}</p>{/if}
 </section>
 

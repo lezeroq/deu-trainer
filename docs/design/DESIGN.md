@@ -1896,7 +1896,8 @@ It is independent of learning: no queue, no levels, no FSRS, nothing in Home's n
   never makes an answer wrong. The AI never rewrites a right sentence into its own style.
 - Only grammar is a mistake, never word choice or content (a foreign word like "Coworking" is fine). The learner's
   **question** must contain the card's word (any form); an **answer** need not, any answer that fits the question is right.
-- The AI uses only A1 words and grammar in its questions and answers.
+- The AI's own German (its questions, answers and examples) uses only the most common A1 words (Goethe A1
+  Wortliste), the simple present, and is short; it comes with the Russian meaning of its words (`gl`, 23.8).
 - One provider today, Groq; more later without new code in the screens. $0: Groq's free tier. No backend: Groq
   answers a browser call from any origin (checked 2026-12-16: preflight `access-control-allow-origin: *`).
 - Few tokens: a short system prompt, JSON out, no chat history beyond the card itself, low reasoning effort.
@@ -1925,10 +1926,13 @@ for Drills.
   - *You ask*: "Задай вопрос со словом «Freunde»", a text field, "Проверить".
   - *It asks*: the AI's question (German, with the Russian under it), a text field, "Проверить".
   - The result: ✓ or ✗; the corrected sentence (the learner's own when right) with its translation; each mistake as
-    "was → fix" with the Russian why and, when the mistake is about a form, a small table (declension, conjugation);
-    the exam tips; on *You ask* "Meine Antwort" with its translation. Then "Следующая карточка".
+    "was → fix" with the Russian why and, only when the mistake is in a form (a case or ending, an article, a verb's
+    person), a small table of that word's own forms of the mistake's kind (its cases, its persons, the article's
+    forms); the exam tips, only about this sentence and only when useful (none is normal); on *You ask* "Meine
+    Antwort" with its translation. Then "Следующая карточка".
   - Every German word in the AI's text is tappable and opens the same sheet as a word in an example (DESIGN 11.4).
-    A word not in the loaded sets says so, as today.
+    A word of the AI's question or answer that is in no loaded set opens the sheet with the AI's Russian meaning of it
+    (`gl`), marked as the AI's translation; a word with neither says so, as today.
 - **History**: newest first. Each entry: topic · word · date, the AI's question when there was one, what the learner
   wrote, the corrected version, ✓/✗; tapped, it opens the full result. Delete per entry; "Очистить всё" with Confirm.
 
@@ -1986,13 +1990,17 @@ Check of a question or an answer:
 ```json
 { "ok": true, "fixed": "…", "ru": "…",
   "mistakes": [{ "was": "mit Freunde", "fix": "mit Freunden", "why": "…",
-                 "table": { "head": ["", "…"], "rows": [["…", "…"]] } }],
+                 "table": { "head": ["Падеж", "Ihr- (мн. ч.)"], "rows": [["Nominativ", "Ihre"], ["Dativ", "Ihren"]] } }],
   "tips": [{ "ru": "…", "de": "…" }],
-  "reply": { "de": "…", "ru": "…" } }
+  "reply": { "de": "In Berlin.", "ru": "В Берлине.", "gl": { "Berlin": "Берлин" } } }
 ```
 
 `ok` is true exactly when `mistakes` is empty; `fixed` is the learner's sentence with the mistakes fixed and nothing
-else; `reply` only on *You ask*. A question for *It asks*: `{ "de": "…", "ru": "…" }`. The app checks every field
+else; `reply` only on *You ask*. A question for *It asks*:
+`{ "de": "Wie fühlt sich Ihr Körper?", "ru": "…", "gl": { "fühlt": "чувствует", "Körper": "тело" } }`.
+`gl` maps each word of that German as written (without punctuation) to its short Russian meaning there; trivial words
+(ich, Sie, und, ist) may be left out. It is optional: a `gl` that is not an object of at most 30 texts → texts of at
+most 60 characters is dropped, not a failure, and an entry stored before it has none. The app checks every field
 (`check`), draws the text itself (no HTML from the AI), and drops a table that is not rectangular.
 
 ### 23.9 As built
@@ -2030,6 +2038,18 @@ Decisions the spec left open:
   are never about punctuation or capitals. The AI's fresh check (`freshChecked`, not `checkedOf`, so stored entries and
   backups still pass unchanged) drops a tip without a Cyrillic letter and a table of fewer than 2 columns (seen: a
   one-column "Wort | Büro" for a word choice); a German "why" is kept, as a retry costs tokens.
+- Tables and tips only where they help (seen with gpt-oss-120b: a one-row "Падеж | Nominativ | Akkusativ | …" table and
+  tips unrelated to the sentence): the prompt allows a table only for a mistake in a form (case or ending, also of a
+  possessive or adjective; article; verb person), of the kind of that mistake and showing the learner's word's own
+  forms (first column the case or person, 2+ columns, ≤ 4 rows, with an example), never for word order or a missing
+  word; tips only about this sentence, never generic, never one it already follows, an empty list preferred.
+- The AI's words in no set (seen: "fühlt" on "Gesundheit / Körper" said "not in your sets"): the question task and
+  the ask check's `reply` return `gl` (`glossOf` in `speak.ts`, optional in `deRuOf`, so in `checkedOf`, a stored
+  entry's `q` and `result.reply`, and the backup). `TapText` takes the text's `gl` (only the AI's question and its
+  "Meine Antwort"; the corrected sentence, the fixes and the tips' examples have none) and passes it in the tap's
+  `At`; `peek.open` uses it only when no loaded word matches (the token as tapped, then lower case), as a
+  `PeekView.gloss` the sheet draws as the word, its meaning and "перевод ИИ · слова нет в ваших наборах"; `knows`
+  counts a glossed word as tappable.
 - The AI settings (`da1:v2:ai`) are a stored part, not in the backup: a backup moves the progress, and the provider
   and model are worth nothing without the key, which never travels. The progress reset leaves speaking alone.
 - The turn counter passes on only when a card is checked: leaving a card does not skip a turn.

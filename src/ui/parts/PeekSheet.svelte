@@ -1,6 +1,7 @@
 <script lang="ts">
   // The card of a word tapped in an example: over a backdrop, the token tapped, its first word with its gloss, table of
-  // forms, set and group, then the other words with that form. It takes the focus when it opens; when it closes, the
+  // forms, set and group, then the other words with that form; a word of the AI's text in no loaded set, with the AI's
+  // meaning of it (DESIGN 23.3). It takes the focus when it opens; when it closes, the
   // answer field gets it back (Decision 9). The backdrop and the close button close it, Escape too (the keyboard map).
   import { onMount } from "svelte";
   import { get } from "svelte/store";
@@ -53,7 +54,11 @@
       <Icon name="close" />
     </button>
   </div>
-  {#if peek.words[0]}{@render word(peek.words[0])}{/if}
+  {#if peek.words[0]}{@render word(peek.words[0])}{:else if peek.gloss}<section class="peek-word" data-peek="gloss">
+      <span class="peek-de" lang="de">{peek.word}</span>
+      <p class="gloss small" lang="ru">{peek.gloss}</p>
+      <p class="note">{t("peek.gloss")}</p>
+    </section>{/if}
   {#if peek.words.length > 1}<p class="peek-sub">{t("peek.others")}</p>
     {#each peek.words.slice(1) as e (e.word.id)}{@render word(e)}{/each}{/if}
 </div>
@@ -100,6 +105,10 @@
   .peek-sub + .peek-word {
     padding-top: 12px;
     border-top: 2px dashed var(--dash);
+  }
+  .peek-de {
+    font: 800 24px/1.15 var(--round);
+    overflow-wrap: anywhere;
   }
   .peek-word .note {
     margin: 0;

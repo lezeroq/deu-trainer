@@ -4344,6 +4344,62 @@ const helperNames = (names, more) => {
   }
 }
 
+/* ---------------- speaking with a stand-in AI (DESIGN 23) ---------------- */
+
+// The AI's calls answered in the page (window.fetch for api.groq.com only), with a key stored and the AI's turn to
+// ask: its question's words in no set open the sheet with its gloss (23.8).
+{
+  const p = await freshProfile(
+    "speaking",
+    { "da1:ai:key:groq": "gsk_e2e_stub", "da1:v2:speak": JSON.stringify({ turn: 1, history: [], days: {} }) },
+    {
+      init: () => {
+        const real = window.fetch;
+        window.fetch = (url, opts) => {
+          if (!String(url).startsWith("https://api.groq.com/")) return real(url, opts);
+          const user = JSON.parse(opts.body).messages[1].content;
+          const content = /Ask the learner one short question/.test(user)
+            ? {
+                de: "Wie fühlt sich Ihr Rücken heute?",
+                ru: "Как сегодня ваша спина?",
+                gl: { Wie: "как", fühlt: "чувствует", sich: "себя", Ihr: "ваш", Rücken: "спина", heute: "сегодня" },
+              }
+            : { ok: true, fixed: "-", ru: "Хорошо, спасибо.", mistakes: [], tips: [] };
+          const body = { choices: [{ message: { content: JSON.stringify(content) } }], usage: { total_tokens: 50 } };
+          return Promise.resolve(
+            new Response(JSON.stringify(body), { headers: { "content-type": "application/json" } }),
+          );
+        };
+      },
+    },
+  );
+  await p.evaluate(() => (location.hash = "speak"));
+  await p.waitForSelector('[data-act="speak-open"]');
+  await p.$eval('[data-act="speak-open"]', (el) => el.click());
+  await p.waitForSelector('.speak-card .q [data-act="tap"]');
+  // a word of the question that no loaded set has, glossed by the AI: tappable, its sheet shows the gloss
+  const glossed = await p.$$eval('.speak-card .q [data-act="tap"]', (els) =>
+    els.filter((el) => !el.classList.contains("none")).map((el) => el.dataset.t),
+  );
+  check(glossed.length === 6, `speaking: every glossed word of the AI's question is tappable (${glossed})`);
+  let shown = null;
+  for (const w of glossed) {
+    await p.$eval(`.speak-card .q [data-t="${w}"]`, (el) => el.click());
+    await p.waitForSelector(".sheet.peek");
+    if (await p.$('.sheet.peek [data-peek="gloss"]')) shown = w;
+    if (shown) break;
+    await p.$eval('.peek-top [data-act="peek-close"]', (el) => el.click());
+    await p.waitForFunction(() => !document.querySelector(".sheet.peek"));
+  }
+  const gl = { Wie: "как", fühlt: "чувствует", sich: "себя", Ihr: "ваш", Rücken: "спина", heute: "сегодня" };
+  check(
+    !!shown && (await p.$eval('.sheet.peek [data-peek="gloss"]', (el) => el.textContent)).includes(gl[shown]),
+    `speaking: a word in no set opens the sheet with the AI's gloss (${shown})`,
+  );
+  await shot("peek-gloss", false, p);
+  await p.close();
+}
+
 /* ---------------- the service worker: install, offline, navigation, update ---------------- */
 
 // On the main page, which the service worker controls since the first start (Decision 6 of the phase-6 plan): the

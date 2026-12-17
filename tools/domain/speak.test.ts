@@ -68,7 +68,7 @@ test("the AI's check drops a tip not in Russian and keeps a mistake whose why is
   assert.match(t.system, /in Russian, in Cyrillic/);
   assert.match(t.user, /"why" a short explanation in Russian/);
   assert.match(t.user, /"ru" the tip in Russian/);
-  assert.match(t.user, /never a tip about punctuation/i);
+  assert.match(t.user, /never about punctuation/i);
   assert.match(t.user, /"why":"объяснение по-русски"/);
   assert.match(SP.questionTask(topic, "Brot").user, /"ru":"перевод/);
 });
@@ -85,6 +85,54 @@ test("the card's word: required in the learner's question, not in an answer; onl
     assert.match(u, /Word choice and content are never mistakes/);
     assert.match(u, /at least 2 columns/);
   }
+});
+
+test("tables only for a form's mistake, of the learner's word; tips only about the sentence, none preferred", () => {
+  const topic = { id: "t", de: "Familie", ru: "Семья", words: [] };
+  for (const u of [
+    SP.askCheckTask(topic, "Eltern", "x").user,
+    SP.answerCheckTask(topic, "Eltern", { de: "?", ru: "?" }, "x").user,
+  ]) {
+    assert.match(u, /"table" only for a mistake in a form/);
+    assert.match(u, /never for word order, a missing word/);
+    assert.match(u, /Its kind matches the mistake/);
+    assert.match(u, /the forms of the learner's word itself/);
+    assert.match(u, /"head":\["Падеж","Ihr- \(мн\. ч\.\)"\]/);
+    assert.match(u, /only about this sentence/);
+    assert.match(u, /an empty list is normal and preferred/);
+    assert.match(u, /never a tip the sentence already follows, never an example unrelated to the card/);
+    assert.doesNotMatch(u, /"head":\["…"\]/, "the template's table has two columns");
+  }
+});
+
+test("the AI's own German: common A1 words, the simple present, and a gloss of its words", () => {
+  const topic = { id: "t", de: "Gesundheit / Körper", ru: "Здоровье", words: [] };
+  const q = SP.questionTask(topic, "Körper");
+  assert.match(q.system, /most common A1 words \(Goethe A1 Wortliste\), the simple present/);
+  assert.match(q.user, /"gl": each word of that German as written there/);
+  assert.match(q.user, /"gl":\{"Wort":"слово"\}/);
+  const ask = SP.askCheckTask(topic, "Körper", "x").user;
+  assert.match(ask, /In reply, "gl"/);
+  assert.match(ask, /"reply":\{"de":"…","ru":"перевод ответа","gl":\{/);
+  const gl = { Wie: "как", fühlt: "чувствует", Körper: "тело" };
+  assert.deepEqual(q.check({ de: "Wie fühlt sich Ihr Körper?", ru: "Как чувствует себя ваше тело?", gl }), {
+    de: "Wie fühlt sich Ihr Körper?",
+    ru: "Как чувствует себя ваше тело?",
+    gl,
+  });
+  assert.deepEqual(SP.askCheckTask(topic, "Körper", "x").check({ ...good, reply: { ...good.reply, gl } })?.reply, {
+    ...good.reply,
+    gl,
+  });
+});
+
+test("a bad gloss is dropped, not a failure", () => {
+  const de = { de: "Wie geht's?", ru: "Как дела?" };
+  const many = Object.fromEntries(Array.from({ length: SP.GLOSS_MAX + 1 }, (_, i) => [`w${i}`, "x"]));
+  for (const gl of [[], "x", {}, { a: 1 }, { a: "" }, { "": "x" }, { a: "x".repeat(SP.GLOSS_LEN + 1) }, many, null])
+    assert.deepEqual(SP.deRuOf({ ...de, gl }), de, JSON.stringify(gl));
+  assert.deepEqual(SP.glossOf({ Haus: "дом" }), { Haus: "дом" });
+  assert.equal(Object.keys(SP.glossOf(Object.fromEntries(Object.entries(many).slice(1)))!).length, SP.GLOSS_MAX);
 });
 
 test("the AI's check drops a table of fewer than 2 columns; checkedOf keeps stored data unchanged", () => {
@@ -146,6 +194,20 @@ test("day stats: only days with 5 cards or more, newest first, 14 at most; wrong
   assert.equal(shown[0]!.day, "2026-12-20");
   assert.ok(!shown.some((x) => x.day === "2026-12-01"));
   assert.deepEqual(SP.shownDays({ "2026-12-02": { n: 5, ok: 3 } }), [{ day: "2026-12-02", n: 5, ok: 3, wrong: 2 }]);
+});
+
+test("an entry with a gloss on its question and reply is kept; an old one without is too", () => {
+  const gl = { Wo: "где", wohnst: "живёшь" };
+  const old = JSON.parse(JSON.stringify(entry(1, false))) as Entry;
+  assert.ok(SP.entryOk(old), "no gl: as stored today");
+  const result = SP.checkedOf({ ...good, reply: { ...good.reply, gl } }, "ask", old.mine)!;
+  const withGl = JSON.parse(JSON.stringify({ ...old, result })) as Entry;
+  assert.deepEqual(withGl.result.reply?.gl, gl);
+  assert.ok(SP.entryOk(withGl));
+  const asked = { ...old, mode: "answer", q: { de: "Wo wohnst du?", ru: "Где ты живёшь?", gl }, result: { ...result } };
+  delete (asked.result as Partial<SP.Checked>).reply;
+  assert.ok(SP.entryOk(JSON.parse(JSON.stringify(asked))), "a question with its gloss");
+  assert.ok(!SP.entryOk({ ...withGl, result: { ...result, reply: { ...good.reply, gl: { a: 1 } } } }));
 });
 
 test("the stored part: good entries and days kept, bad ones dropped", () => {

@@ -1,19 +1,22 @@
 <script lang="ts">
   // German text of the AI on a speaking card (DESIGN 23.3): every word tappable, opening the same sheet as a word of an
-  // example (DESIGN 11.4); a word that matches no word of the loaded sets looks plain. Drawn as text, never as HTML.
+  // example (DESIGN 11.4); a word that matches no word of the loaded sets looks plain, unless `gl` (the AI's meanings of
+  // the text's words, DESIGN 23.8) has it. Drawn as text, never as HTML.
   import type { At } from "../../app/peek.ts";
   import * as F from "../../domain/forms.ts";
+  import type { Gloss } from "../../domain/speak.ts";
   import { useUi } from "../context.ts";
 
   interface Props {
     text: string;
     cls?: string;
+    gl?: Gloss | undefined;
   }
 
-  let { text, cls = "" }: Props = $props();
+  let { text, cls = "", gl }: Props = $props();
   const { app } = useUi();
   const tokens = $derived(F.sentenceTokens(text));
-  const at = (start: boolean): At => ({ start, mark: false, own: null });
+  const at = (start: boolean): At => ({ start, mark: false, own: null, gl });
   // Enter and Space on a tappable word do its tap
   function onKey(e: KeyboardEvent, word: string, start: boolean): void {
     if (e.key !== "Enter" && e.key !== " ") return;

@@ -325,6 +325,7 @@ export const RU = {
   "peek.none": "«{word}» нет в ваших наборах",
   "peek.others": "Другие слова с этой формой",
   "peek.off": "набор или группа выключены",
+  "peek.gloss": "перевод ИИ · слова нет в ваших наборах",
   // drills (DESIGN 12): the screen, the name of each topic ("drill.<topic id>"), items last answered wrong
   "drills.title": "Тренировка",
   "drill.articles": "Артикли",

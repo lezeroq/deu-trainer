@@ -56,6 +56,39 @@ test("You ask: the check is stored, the day counted, the turn passes to You answ
   assert.equal(h.S.speak.turn, 2);
 });
 
+test("the AI's gloss: a word of its question in no loaded set opens the sheet with its meaning; neither is the toast", async () => {
+  const h = await harness({ storage: KEY });
+  h.timers.advance(300); // all built-in sets loaded: "Wohnung" is a word of them
+  await settle();
+  h.S.speak.turn = 1; // the AI asks
+  h.app.shell.go("speak");
+  const gl = { Wie: "как", fühlt: "чувствует", Wohnung: "квартира", zzglosszz: "проба" };
+  h.ai.answers.push({ content: { de: "Wie fühlt sich Ihr Körper heute?", ru: "Как вы себя чувствуете?", gl } });
+  h.app.speak.open("wohnen", "Wohnung");
+  await settle();
+  const q = view(h).card!.q!;
+  assert.deepEqual(q.gl, gl);
+  const at = { start: false, mark: false, own: null, gl: q.gl };
+  const peek = () => h.value(h.app.peek.state);
+  assert.equal(h.app.peek.knows("zzglosszz", at), true, "a word with only a gloss looks tappable");
+  h.app.peek.open("zzglosszz", at);
+  assert.deepEqual(peek(), { word: "zzglosszz", words: [], gloss: "проба" });
+  h.app.peek.close();
+  h.app.peek.open("ZZGLOSSZZ", at); // as tapped, else in lower case
+  assert.equal(peek()?.gloss, "проба");
+  h.app.peek.close();
+  assert.equal(h.app.peek.knows("zzunknownzz", at), false);
+  h.app.peek.open("zzunknownzz", at);
+  assert.equal(peek(), null);
+  assert.deepEqual(h.value(h.app.shell.state).toast, { code: "peek.none", word: "zzunknownzz" });
+  h.app.peek.open("Wohnung", at); // a word of the sets: its card, not the gloss
+  assert.ok(peek()!.words.length > 0 && !("gloss" in peek()!));
+  h.app.peek.close();
+  h.ai.answers.push({ content: checked(true, false) });
+  await h.app.speak.check("Gut, danke.");
+  assert.deepEqual(h.S.speak.history[0]!.q?.gl, gl, "stored with the entry for the history's taps");
+});
+
 test("without a key: no call, the card says so; a refused key is an error with a retry", async () => {
   const none = await harness();
   none.app.shell.go("speak");

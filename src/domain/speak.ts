@@ -20,9 +20,13 @@ export interface Cards {
 // The turn of a card: the learner asks (the AI checks and answers) or the AI asks (the learner answers).
 export type Mode = "ask" | "answer";
 
+// The AI's own German with its translation and `gl`, its words' Russian meanings (the word as written → its meaning
+// there), so a word not in the loaded sets still opens a card (DESIGN 23.3).
+export type Gloss = Record<string, string>;
 export interface DeRu {
   de: string;
   ru: string;
+  gl?: Gloss;
 }
 export interface Table {
   head: string[];
@@ -90,8 +94,24 @@ const isObj = (v: unknown): v is Obj => v !== null && typeof v === "object" && !
 const isText = (v: unknown): v is string => typeof v === "string" && v.trim() !== "";
 const isStrings = (v: unknown): v is string[] => Array.isArray(v) && v.every((s) => typeof s === "string");
 
+export const GLOSS_MAX = 30; // words in a gloss
+export const GLOSS_LEN = 60; // characters of a word or its meaning
+
+// A gloss: an object of at most GLOSS_MAX words, each a text → a text of at most GLOSS_LEN; anything else is none.
+export function glossOf(v: unknown): Gloss | null {
+  if (!isObj(v)) return null;
+  const e = Object.entries(v);
+  const ok = (x: unknown): boolean => isText(x) && x.length <= GLOSS_LEN;
+  return e.length && e.length <= GLOSS_MAX && e.every(([k, x]) => ok(k) && ok(x))
+    ? (Object.fromEntries(e) as Gloss)
+    : null;
+}
+
+// German with its translation; a bad `gl` is dropped, not a failure.
 export function deRuOf(v: unknown): DeRu | null {
-  return isObj(v) && isText(v.de) && isText(v.ru) ? { de: v.de.trim(), ru: v.ru.trim() } : null;
+  if (!isObj(v) || !isText(v.de) || !isText(v.ru)) return null;
+  const gl = glossOf(v.gl);
+  return { de: v.de.trim(), ru: v.ru.trim(), ...(gl ? { gl } : {}) };
 }
 
 // A table of forms: a head and rows of strings, all of the head's width; anything else is no table.
@@ -135,7 +155,7 @@ export function checkedOf(v: unknown, mode: Mode, mine: string): Checked | null 
 /* ---------------- the prompts ---------------- */
 
 const SYSTEM = `You are the partner and examiner in the Goethe-Zertifikat A1 exam, Sprechen Teil 2: a card shows a topic and a word; one person asks a question with the word, the other answers.
-Any German you write uses only A1 words and grammar and is short.
+Your own German (a question, a reply, an example) uses only the most common A1 words (Goethe A1 Wortliste), the simple present, and is short.
 Every explanation, tip and translation ("why", "ru") is written in Russian, in Cyrillic, never in German; a German grammar term may follow in parentheses, e.g. «винительный падеж (Akkusativ)».
 Reply with exactly one JSON object of the shape asked, nothing else.`;
 
@@ -145,11 +165,12 @@ const CHECK_RULES = `Check the learner's German.
 - ok is true exactly when mistakes is empty.
 - fixed: the learner's sentence with only the mistakes fixed. Never restyle a correct sentence.
 - What would only sound better (Sie instead of du, "gerne", a fuller sentence) is a tip, never a mistake.
-- Each mistake: "was" the learner's wrong words, "fix" the right words, "why" a short explanation in Russian. Only for a declension or conjugation mistake add "table": that form as a small table, "head" and "rows" of strings, at least 2 columns, at most 4 rows.
-- tips: at most 2 short tips for the exam, "ru" the tip in Russian, "de" a German example. Never a tip about punctuation or capital letters.
+- Each mistake: "was" the learner's wrong words, "fix" the right words, "why" a short explanation in Russian.
+- "table" only for a mistake in a form: a case or ending (also of a possessive or adjective), an article, or a verb's person form; never for word order, a missing word or anything else. Its kind matches the mistake (a case: that word's cases; a verb: that verb's persons; an article: the article's forms). It shows the forms of the learner's word itself: first column the case or person, then the form (more columns for gender or number if needed), the right form among the rows; at least 2 columns, at most 4 rows; head cells are Russian or German grammar terms. E.g. "Ihren Eltern" → "Ihre Eltern": {"head":["Падеж","Ihr- (мн. ч.)"],"rows":[["Nominativ","Ihre"],["Akkusativ","Ihre"],["Dativ","Ihren"]]}.
+- tips: at most 2, only about this sentence and only when really useful; an empty list is normal and preferred. Never generic advice, never a tip the sentence already follows, never an example unrelated to the card, never about punctuation or capital letters. "ru" the tip in Russian, "de" a German example.
 - "ru" of fixed (and of reply): its Russian translation.`;
 
-const CHECKED_JSON = `{"ok":true,"fixed":"…","ru":"перевод fixed","mistakes":[{"was":"…","fix":"…","why":"объяснение по-русски","table":{"head":["…"],"rows":[["…"]]}}],"tips":[{"ru":"совет по-русски","de":"…"}]`;
+const CHECKED_JSON = `{"ok":true,"fixed":"…","ru":"перевод fixed","mistakes":[{"was":"…","fix":"…","why":"объяснение по-русски","table":{"head":["…","…"],"rows":[["…","…"]]}}],"tips":[{"ru":"совет по-русски","de":"…"}]`;
 
 // The AI's fresh check only: a tip without a Cyrillic letter (not in Russian) and a table of fewer than 2 columns are
 // dropped. Not in `checkedOf`, which also checks stored entries and backups unchanged; a "why" not in Russian is kept
@@ -163,13 +184,16 @@ export const freshChecked = (c: Checked | null): Checked | null =>
 
 const card = (topic: Topic, word: string): string => `Topic: ${topic.de}. Word: ${word}.`;
 
+const GLOSS = `"gl": each word of that German as written there (without punctuation) → its short Russian meaning there; only ich, du, Sie, und, ist and the like may be left out.`;
+
 // The AI asks: one question with the word.
 export function questionTask(topic: Topic, word: string): AiTask<DeRu> {
   return {
     system: SYSTEM,
     user: `${card(topic, word)}
 Ask the learner one short question with the word, as the exam partner would.
-JSON: {"de":"the question","ru":"перевод вопроса"}`,
+${GLOSS}
+JSON: {"de":"the question","ru":"перевод вопроса","gl":{"Wort":"слово"}}`,
     check: deRuOf,
   };
 }
@@ -181,9 +205,9 @@ export function askCheckTask(topic: Topic, word: string, mine: string): AiTask<C
     user: `${card(topic, word)}
 The learner had to ask a question with the word. A sentence that is no question is a mistake. The question must contain the word (any form: plural, case, compound); without it, it is a mistake: "was" the question, "fix" a question with the word, "why" in Russian.
 ${CHECK_RULES}
-- reply: a short answer to the learner's question in simple A1 German, with its translation.
+- reply: a short answer to the learner's question, with its translation. In reply, ${GLOSS}
 Learner: ${JSON.stringify(mine)}
-JSON: ${CHECKED_JSON},"reply":{"de":"…","ru":"перевод ответа"}}`,
+JSON: ${CHECKED_JSON},"reply":{"de":"…","ru":"перевод ответа","gl":{"Wort":"слово"}}}`,
     check: (v) => freshChecked(checkedOf(v, "ask", mine)),
   };
 }

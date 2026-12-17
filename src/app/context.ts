@@ -53,11 +53,12 @@ export type Tab = "learn" | "words" | "stats" | "settings" | "sets" | "drills" |
 // id -> the words blanked last time at its level 3 (in memory only: other words next time); `calSel` the day picked in
 // the statistics' calendar (it stays picked across routes); `wordId` the word whose card is open on Words (it stays
 // open across routes); `words` the list's filter, search and length; `peek` the card of a word tapped in an example:
-// the token and the words it can be; `confirm` the question open on Settings ("reset": reset the progress?), closed by
-// routing; `sets` the Sets screen: the message after an add, an update or a delete (gone on another tab), the question
-// open (closed by routing), the address typed, whether a link is being fetched and for which set (`syncing`: a Resync's
-// set, whose Delete waits), and whether the added sets could not be read at the start (`unread`: no preset is offered
-// in this visit); `speak` the Speak tab's page (speak.ts); `aiTest` Settings' key check: running, worked, or why not.
+// the token and the words it can be, or the AI's meaning of it (`gloss`); `confirm` the question open on Settings
+// ("reset": reset the progress?), closed by routing; `sets` the Sets screen: the message after an add, an update or a
+// delete (gone on another tab), the question open (closed by routing), the address typed, whether a link is being
+// fetched and for which set (`syncing`: a Resync's set, whose Delete waits), and whether the added sets could not be
+// read at the start (`unread`: no preset is offered in this visit); `speak` the Speak tab's page (speak.ts); `aiTest`
+// Settings' key check: running, worked, or why not.
 export interface AppState {
   status: "loading" | "failed" | "ready";
   tab: Tab;
@@ -76,7 +77,7 @@ export interface AppState {
   calSel: string | null;
   wordId: string | null;
   words: { filter: Filter; term: string; limit: number };
-  peek: { word: string; ids: string[] } | null;
+  peek: { word: string; ids: string[]; gloss?: string } | null;
   confirm: "reset" | null;
   sets: {
     msg: SetsMessage | null;

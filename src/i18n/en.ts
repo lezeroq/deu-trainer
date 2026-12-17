@@ -306,6 +306,7 @@ export const EN: Strings = {
   "peek.none": "“{word}” is not in your sets",
   "peek.others": "Other words with this form",
   "peek.off": "set or group switched off",
+  "peek.gloss": "AI translation · the word is not in your sets",
   // drills (DESIGN 12): the screen, the name of each topic ("drill.<topic id>"), items last answered wrong
   "drills.title": "Drills",
   "drill.articles": "Articles",

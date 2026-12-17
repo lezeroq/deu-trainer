@@ -39,7 +39,7 @@
       <p class="word" lang="de">{k.word.w}</p>
       <p class="note">{k.word.ru}</p>
       {#if k.mode === "ask"}<p>{t("speak.ask", { word: k.word.w })}</p>{:else if k.q}<p class="q">
-          <TapText text={k.q.de} />
+          <TapText text={k.q.de} gl={k.q.gl} />
         </p>
         <p class="note">{k.q.ru}</p>{:else if k.step === "busy"}<p class="note" role="status">
           {t("speak.asking")}
@@ -88,7 +88,7 @@
     <section class="card">
       <p class="turn">{e.mode === "ask" ? t("speak.turn.ask") : t("speak.turn.answer")} · {atText(e.at)}</p>
       <p class="word" lang="de">{e.word}</p>
-      {#if e.q}<p class="q"><TapText text={e.q.de} /></p>
+      {#if e.q}<p class="q"><TapText text={e.q.de} gl={e.q.gl} /></p>
         <p class="note">{e.q.ru}</p>{/if}
     </section>
     <SpeakResult result={e.result} mine={e.mine} />
