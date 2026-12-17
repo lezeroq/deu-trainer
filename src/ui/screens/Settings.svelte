@@ -255,6 +255,9 @@
           { label: t("cancel"), act: "confirm-cancel", onpick: () => app.settings.cancelReset() },
         ]}
       />{/if}
+    <button type="button" class="btn" data-act="go" data-tab="ailog" onclick={() => goTab(app, "ailog")}>
+      {t("ailog.title")}<Icon name="right" />
+    </button>
   </div>
 </section>
 {#if $s.debug}<section class="group debug">

@@ -1,7 +1,7 @@
 // The AI client (DESIGN 23.5): a chat call to a provider over Fetch, with a timeout per attempt, retries and the
-// day's usage; the key check (`GET <url>/models`, no tokens). The keys and the usage are in KeyValue under "da1:ai:",
-// outside the progress ("da1:v2:"), so never in a backup or an export. A failure is an AiError with a code: never the
-// response's body, never the key.
+// day's usage; the key check (`GET <url>/models`, no tokens); the request log of the attempts. The keys, the usage and
+// the log are in KeyValue under "da1:ai:", outside the progress ("da1:v2:"), so never in a backup or an export. A
+// failure is an AiError with a code: never the response's body, never the key (nor in the log).
 import * as A from "../domain/ai.ts";
 import type { AiTask, Provider } from "../domain/ai.ts";
 import { dayKey } from "../domain/engine.ts";
@@ -9,6 +9,8 @@ import type { Abort, Delay, Fetch, FetchResponse, KeyValue, Signal } from "./por
 
 export const KEY_PREFIX = "da1:ai:key:"; // + provider id
 export const USAGE_KEY = "da1:ai:usage";
+export const LOG_KEY = "da1:ai:log";
+export const LOG_ALL_KEY = "da1:ai:logAll"; // "1": every attempt is logged, else only the failed ones
 export const TIMEOUT_MS = 30_000; // per attempt
 export const RETRY_MS = [1000, 3000]; // the waits before the second and the third attempt
 const KEY_MAX = 300;
@@ -29,6 +31,10 @@ export interface Ai {
   setKey(provider: string, key: string): boolean; // false: not a key (empty, spaces, too long) or storage failed
   deleteKey(provider: string): void;
   usage(provider: string, model: string): { req: number; tok: number }; // today's, local real time
+  log(): A.LogEntry[]; // newest first
+  clearLog(): void;
+  logAll(): boolean;
+  setLogAll(on: boolean): void;
 }
 
 export interface AiDeps {
@@ -36,8 +42,19 @@ export interface AiDeps {
   kv: KeyValue;
   timers: Delay;
   abort: Abort;
-  now(): number; // real time: the usage's day
+  now(): number; // real time: the usage's day, the log's times
 }
+
+// What one attempt found out, for the log: the HTTP status or why there was none, the answer's tokens, finish reason,
+// message and why it was refused.
+interface Trace {
+  status: string;
+  tokens: number;
+  finish: string | null;
+  content: string | null;
+  reason: string | null;
+}
+const trace = (): Trace => ({ status: "net", tokens: 0, finish: null, content: null, reason: null });
 
 export function createAi(d: AiDeps): Ai {
   const today = (): string => dayKey(new Date(d.now()));
@@ -58,24 +75,92 @@ export function createAi(d: AiDeps): Ai {
     }
   }
 
+  function readLog(): A.LogEntry[] {
+    try {
+      return A.logOf(JSON.parse(d.kv.getItem(LOG_KEY) ?? "null"));
+    } catch {
+      return [];
+    }
+  }
+  function logAll(): boolean {
+    try {
+      return d.kv.getItem(LOG_ALL_KEY) === "1";
+    } catch {
+      return false;
+    }
+  }
+  // One attempt into the log (only a failed one unless every attempt is logged); the key is cut out of the message
+  // in case an answer ever repeats it.
+  function log(
+    conf: { provider: Provider; model: string; key: string },
+    task: string,
+    attempt: number,
+    of: number,
+    start: number,
+    t: Trace,
+    code: "ok" | A.AiCode,
+    learner?: string,
+  ): void {
+    if (code === "ok" && !logAll()) return;
+    const content = (conf.key ? t.content?.split(conf.key).join("…") : t.content)?.slice(
+      0,
+      code === "ok" ? A.LOG_CONTENT_OK : A.LOG_CONTENT_FAIL,
+    );
+    const e: A.LogEntry = {
+      time: A.localTime(start),
+      provider: conf.provider.id,
+      model: conf.model,
+      task,
+      attempt,
+      of,
+      status: t.status,
+      ms: Math.max(0, d.now() - start),
+      tokens: t.tokens,
+      finish: t.finish,
+      code,
+      ...(t.reason === null ? {} : { reason: t.reason }),
+      ...(learner === undefined ? {} : { learner }),
+      ...(content === undefined ? {} : { content }),
+    };
+    try {
+      d.kv.setItem(LOG_KEY, JSON.stringify(A.addLog(readLog(), e)));
+    } catch {
+      /* storage full or blocked: the entry is lost, the answer is not */
+    }
+  }
+
   // One request with its own timeout, aborted with `outer` too; `read` takes the response within the same time. No
-  // answer (offline, the timeout) is "ai.net", the learner's abort "ai.aborted".
+  // answer (offline, the timeout) is "ai.net", the learner's abort "ai.aborted"; `t` gets the status.
   async function request<R>(
     url: string,
     init: Parameters<Fetch>[1],
     outer: Signal | undefined,
+    t: Trace,
     read: (res: FetchResponse) => Promise<R>,
   ): Promise<R> {
-    if (outer?.aborted) throw new A.AiError("ai.aborted");
+    if (outer?.aborted) {
+      t.status = "aborted";
+      throw new A.AiError("ai.aborted");
+    }
     const ctl = d.abort();
+    let late = false;
     const stop = (): void => ctl.abort();
     outer?.addEventListener("abort", stop);
-    const cancel = d.timers.after(TIMEOUT_MS, stop);
+    const cancel = d.timers.after(TIMEOUT_MS, () => {
+      late = true;
+      stop();
+    });
     try {
-      return await read(await d.fetch(url, { ...init, signal: ctl.signal }));
+      const res = await d.fetch(url, { ...init, signal: ctl.signal });
+      t.status = String(res.status);
+      return await read(res);
     } catch (e) {
-      if (outer?.aborted) throw new A.AiError("ai.aborted");
+      if (outer?.aborted) {
+        t.status = "aborted";
+        throw new A.AiError("ai.aborted");
+      }
       if (e instanceof A.AiError) throw e;
+      t.status = late ? "timeout" : "net";
       throw new A.AiError("ai.net");
     } finally {
       cancel();
@@ -88,13 +173,14 @@ export function createAi(d: AiDeps): Ai {
     "Content-Type": "application/json",
   });
 
-  // One attempt: the response's status as a code, else the answer counted and checked.
-  function attempt<T>(conf: AiConf, task: AiTask<T>, signal?: Signal): Promise<T> {
+  // One attempt: the response's status as a code, else the answer counted and checked; `t` gets what it found.
+  function attempt<T>(conf: AiConf, task: AiTask<T>, t: Trace, signal?: Signal): Promise<T> {
     const body = JSON.stringify(A.requestBody(conf.model, task));
     return request(
       `${conf.provider.url}/chat/completions`,
       { method: "POST", headers: headers(conf.key), body },
       signal,
+      t,
       async (res) => {
         if (!res.ok) throw new A.AiError(A.statusCode(res.status), A.retryAfter(res.headers.get("retry-after")));
         let json: unknown;
@@ -102,12 +188,14 @@ export function createAi(d: AiDeps): Ai {
           json = await res.json();
         } catch {
           count(conf, 0);
+          t.reason = "the response is not JSON";
           throw new A.AiError("ai.format");
         }
-        const { tokens, value } = A.readAnswer(json, task.check);
-        count(conf, tokens);
-        if (value === null) throw new A.AiError("ai.format");
-        return value;
+        const a = A.readAnswer(json, task.check);
+        Object.assign(t, { tokens: a.tokens, finish: a.finish, content: a.content, reason: a.reason });
+        count(conf, a.tokens);
+        if (a.value === null) throw new A.AiError("ai.format");
+        return a.value;
       },
     );
   }
@@ -129,10 +217,17 @@ export function createAi(d: AiDeps): Ai {
   return {
     async ask(conf, task, signal) {
       for (let i = 0; ; i++) {
+        const t = trace();
+        const start = d.now();
+        const note = (code: "ok" | A.AiCode): void =>
+          log(conf, task.kind, i + 1, RETRY_MS.length + 1, start, t, code, task.learner);
         try {
-          return await attempt(conf, task, signal);
+          const v = await attempt(conf, task, t, signal);
+          note("ok");
+          return v;
         } catch (e) {
           const err = e instanceof A.AiError ? e : new A.AiError("ai.net");
+          note(err.code);
           const delay = RETRY_MS[i];
           if (delay === undefined || !A.RETRY_CODES.includes(err.code) || signal?.aborted) throw err;
           await wait(delay, signal);
@@ -140,13 +235,18 @@ export function createAi(d: AiDeps): Ai {
       }
     },
     async testKey(provider, key) {
+      const t = trace();
+      const start = d.now();
+      let code: A.AiCode | null;
       try {
-        return await request(`${provider.url}/models`, { method: "GET", headers: headers(key) }, undefined, (res) =>
+        code = await request(`${provider.url}/models`, { method: "GET", headers: headers(key) }, undefined, t, (res) =>
           Promise.resolve(res.ok ? null : A.statusCode(res.status)),
         );
       } catch (e) {
-        return e instanceof A.AiError ? e.code : "ai.net";
+        code = e instanceof A.AiError ? e.code : "ai.net";
       }
+      log({ provider, model: "-", key }, "key", 1, 1, start, t, code ?? "ok");
+      return code;
     },
     key(provider) {
       try {
@@ -173,5 +273,22 @@ export function createAi(d: AiDeps): Ai {
       }
     },
     usage: (provider, model) => A.usageOn(readUsage(), A.usageKey(provider, model), today()),
+    log: readLog,
+    clearLog() {
+      try {
+        d.kv.removeItem(LOG_KEY);
+      } catch {
+        /* storage blocked */
+      }
+    },
+    logAll,
+    setLogAll(on) {
+      try {
+        if (on) d.kv.setItem(LOG_ALL_KEY, "1");
+        else d.kv.removeItem(LOG_ALL_KEY);
+      } catch {
+        /* storage blocked: the switch stays as it was */
+      }
+    },
   };
 }

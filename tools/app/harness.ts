@@ -283,6 +283,7 @@ export async function harness(o: HarnessOptions = {}): Promise<H> {
     app.sets.state,
     app.speak.state,
     app.ai.state,
+    app.ai.log,
   ];
   for (const s of stores) s.subscribe((v) => pushed.set(s, snap(v)));
 

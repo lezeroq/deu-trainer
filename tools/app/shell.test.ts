@@ -94,6 +94,7 @@ test("a toast lasts 2.4 s, one with an action 6 s; a new one replaces it and its
     sets: { msg: null, confirm: null, link: "", busy: false, syncing: null, unread: false },
     speak: speakStart(),
     aiTest: null,
+    aiLogErrors: false,
   };
   let changed = 0;
   const t = createToaster({ state, timers, changed: () => changed++ });

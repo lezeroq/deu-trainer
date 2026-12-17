@@ -415,6 +415,15 @@ export const RU = {
   "set.ai.estimate": "Оценка: считается только на этом устройстве.",
   "set.ai.left": "осталось ≈ {n}%",
   "set.ai.noKey": "ключ не задан",
+  "ailog.title": "Журнал запросов ИИ",
+  "ailog.all": "Записывать все запросы",
+  "ailog.every": "Все",
+  "ailog.errors": "Только ошибки",
+  "ailog.copy": "Копировать",
+  "ailog.copied": "Скопировано",
+  "ailog.copyFail": "Не удалось скопировать",
+  "ailog.clear": "Очистить",
+  "ailog.empty": "Записей нет",
 } satisfies Record<string, string | Plural>;
 
 // A key of the interface text.

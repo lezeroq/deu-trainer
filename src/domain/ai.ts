@@ -40,11 +40,17 @@ export const providerById = (id: string): Provider | undefined => PROVIDERS.find
 export const modelOf = (p: Provider, id: string): Model =>
   p.models.find((m) => m.id === id) ?? p.models.find((m) => m.id === p.model)!;
 
-// What the app asks: the system and the user message, and the check of the parsed JSON answer (null: not usable).
+// Told why a check refused an answer ("mistakes[1].why: not a text"), for the request log.
+export type Why = (reason: string) => void;
+
+// What the app asks: the system and the user message, and the check of the parsed JSON answer (null: not usable, and
+// `why` told the reason); `kind` and the learner's text (`learner`) are for the request log.
 export interface AiTask<T> {
+  kind: "question" | "ask" | "answer";
+  learner?: string;
   system: string;
   user: string;
-  check: (v: unknown) => T | null;
+  check: (v: unknown, why?: Why) => T | null;
 }
 
 // Why a call failed, each an interface string: no key stored, the key refused (401/403), the day's limit (429), a
@@ -77,7 +83,8 @@ export function retryAfter(header: string | null): number | null {
   return Number(header);
 }
 
-// The body of a chat request (DESIGN 23.5): JSON out, a low temperature, low reasoning effort.
+// The body of a chat request (DESIGN 23.5): JSON out, a low temperature, low reasoning effort. gpt-oss counts its
+// reasoning in `max_tokens`, so the cap leaves room for it (only what is used is spent).
 export const requestBody = (model: string, task: AiTask<unknown>) => ({
   model,
   messages: [
@@ -87,24 +94,51 @@ export const requestBody = (model: string, task: AiTask<unknown>) => ({
   response_format: { type: "json_object" },
   temperature: 0.2,
   reasoning_effort: "low",
-  max_tokens: 1500,
+  max_tokens: 4000,
 });
 
 const isObj = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === "object" && !Array.isArray(v);
 
-// A chat response: the tokens it used (0 when it does not say) and the checked value of its message's JSON (null:
-// no message, not JSON, or the check refused it).
-export function readAnswer<T>(json: unknown, check: (v: unknown) => T | null): { tokens: number; value: T | null } {
+// The JSON object in a message: from its first "{" to its last "}", so fences (```json) or words around it are left
+// out; null when there is none.
+export function jsonIn(content: string): string | null {
+  const a = content.indexOf("{");
+  const b = content.lastIndexOf("}");
+  return a >= 0 && b > a ? content.slice(a, b + 1) : null;
+}
+
+// A chat response read: the tokens it used (0 when it does not say), its message and finish reason, and the checked
+// value of the message's JSON; null with the reason when there is no message, it was cut off (finish_reason
+// "length"), has no JSON, or the check refused it.
+export interface Answer<T> {
+  tokens: number;
+  content: string | null;
+  finish: string | null;
+  value: T | null;
+  reason: string | null;
+}
+
+export function readAnswer<T>(json: unknown, check: (v: unknown, why?: Why) => T | null): Answer<T> {
   const usage = isObj(json) && isObj(json.usage) ? json.usage.total_tokens : 0;
   const tokens = Number.isInteger(usage) && (usage as number) > 0 ? (usage as number) : 0;
   const choice = isObj(json) && Array.isArray(json.choices) ? (json.choices[0] as unknown) : null;
-  const content = isObj(choice) && isObj(choice.message) ? choice.message.content : null;
-  if (typeof content !== "string") return { tokens, value: null };
+  const finish = isObj(choice) && typeof choice.finish_reason === "string" ? choice.finish_reason : null;
+  const text = isObj(choice) && isObj(choice.message) ? choice.message.content : null;
+  const content = typeof text === "string" ? text : null;
+  const no = (reason: string): Answer<T> => ({ tokens, content, finish, value: null, reason });
+  if (content === null) return no("no message content");
+  if (finish === "length") return no("finish_reason=length: the answer was cut off");
+  const body = jsonIn(content);
+  if (body === null) return no("no JSON object in the message");
+  let parsed: unknown;
   try {
-    return { tokens, value: check(JSON.parse(content)) };
+    parsed = JSON.parse(body);
   } catch {
-    return { tokens, value: null };
+    return no("JSON.parse failed");
   }
+  let reason = "the check refused it";
+  const value = check(parsed, (r) => (reason = r));
+  return value === null ? no(reason) : { tokens, content, finish, value, reason: null };
 }
 
 /* ---------------- usage per provider and model per local day ---------------- */
@@ -144,6 +178,79 @@ export function leftPercent(used: { req: number; tok: number }, m: { rpd: number
   const left = (n: number, of: number): number => (of > 0 ? (1 - n / of) * 100 : 0);
   return Math.max(0, Math.min(100, Math.floor(Math.min(left(used.req, m.rpd), left(used.tok, m.tpd)))));
 }
+
+/* ---------------- the request log (da1:ai:log) ---------------- */
+
+export const LOG_MAX = 100; // entries kept, the oldest dropped
+export const LOG_CONTENT_FAIL = 4000; // characters of the message kept of a failed attempt
+export const LOG_CONTENT_OK = 300; // and of one that worked
+
+// One HTTP attempt (DESIGN 23.5): when (local time), the provider and model, the task (question, ask, answer, key),
+// the attempt of how many, the HTTP status or "net", "timeout", "aborted", how long it took, the tokens and
+// finish_reason, the result ("ok" or the code), why the answer was refused, the learner's text and the message.
+// Never the key.
+export interface LogEntry {
+  time: string;
+  provider: string;
+  model: string;
+  task: string;
+  attempt: number;
+  of: number;
+  status: string;
+  ms: number;
+  tokens: number;
+  finish: string | null;
+  code: "ok" | AiCode;
+  reason?: string;
+  learner?: string;
+  content?: string;
+}
+
+const isStr = (v: unknown): v is string => typeof v === "string";
+const optStr = (v: unknown): boolean => v === undefined || isStr(v);
+const isEntry = (v: unknown): v is LogEntry =>
+  isObj(v) &&
+  [v.time, v.provider, v.model, v.task, v.status, v.code].every(isStr) &&
+  [v.attempt, v.of, v.ms, v.tokens].every(isCount) &&
+  (v.finish === null || isStr(v.finish)) &&
+  [v.reason, v.learner, v.content].every(optStr);
+
+// The stored log as the app holds it (newest first): an entry of another shape is dropped.
+export const logOf = (v: unknown): LogEntry[] => (Array.isArray(v) ? v.filter(isEntry).slice(0, LOG_MAX) : []);
+
+export const addLog = (log: readonly LogEntry[], e: LogEntry): LogEntry[] => [e, ...log].slice(0, LOG_MAX);
+
+// "2026-12-17 01:02:03" of `ms` in local time.
+export function localTime(ms: number): string {
+  const d = new Date(ms);
+  const p = (n: number): string => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+
+// An entry as plain text: a header line, then the reason, the learner's text and the message indented.
+export function logEntryText(e: LogEntry): string {
+  const head = [
+    e.time,
+    e.code === "ok" ? "ok" : `ERROR ${e.code}`,
+    `${e.provider} ${e.model}`,
+    e.task,
+    `${e.attempt}/${e.of}`,
+    e.status,
+    `${e.ms}ms`,
+    `tok ${e.tokens}`,
+    ...(e.finish === null ? [] : [`finish=${e.finish}`]),
+  ].join("  ");
+  const more = (k: string, v: string | undefined): string[] =>
+    v === undefined ? [] : [`  ${k}: ${v.replace(/\n/g, "\n    ")}`];
+  return [head, ...more("reason", e.reason), ...more("learner", e.learner), ...more("content", e.content)].join("\n");
+}
+
+// The entries shown: all, or only the failed ones.
+export const logShown = (log: readonly LogEntry[], errorsOnly: boolean): LogEntry[] =>
+  errorsOnly ? log.filter((e) => e.code !== "ok") : [...log];
+
+// The log as one text to copy: the entries, a blank line between them.
+export const logText = (log: readonly LogEntry[]): string => log.map(logEntryText).join("\n\n");
 
 /* ---------------- the stored AI settings (da1:v2:ai) ---------------- */
 

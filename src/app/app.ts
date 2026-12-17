@@ -90,6 +90,7 @@ export function createApp(deps: AppDeps): App {
     sets: { msg: null, confirm: null, link: "", busy: false, syncing: null, unread: false },
     speak: speakStart(),
     aiTest: null,
+    aiLogErrors: false,
   };
   const today = (): string => E.dayKey(new Date(deps.clock.now()));
   const catalog = createCatalog({

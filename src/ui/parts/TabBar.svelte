@@ -19,7 +19,9 @@
   const { app } = useUi();
   const TABS = ["learn", "words", "stats", "settings"] as const;
   const current = (k: (typeof TABS)[number]): boolean =>
-    tab === k || (k === "settings" && tab === "sets") || (k === "learn" && (tab === "drills" || tab === "speak"));
+    tab === k ||
+    (k === "settings" && (tab === "sets" || tab === "ailog")) ||
+    (k === "learn" && (tab === "drills" || tab === "speak"));
 </script>
 
 <nav class="tabbar" id="tabbar">

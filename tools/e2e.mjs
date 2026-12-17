@@ -4346,12 +4346,52 @@ const helperNames = (names, more) => {
 
 /* ---------------- speaking with a stand-in AI (DESIGN 23) ---------------- */
 
+// The AI request log as stored: a failed attempt (cut off) and the one after it that worked.
+const AI_LOG = [
+  {
+    time: "2026-11-28 10:15:04",
+    provider: "groq",
+    model: "openai/gpt-oss-120b",
+    task: "answer",
+    attempt: 2,
+    of: 3,
+    status: "200",
+    ms: 912,
+    tokens: 420,
+    finish: "stop",
+    code: "ok",
+    learner: "Meine Gesundheit ist wunderbar!",
+    content:
+      '{"ok":true,"fixed":"Meine Gesundheit ist wunderbar!","ru":"Моё здоровье прекрасно!","mistakes":[],"tips":[]}',
+  },
+  {
+    time: "2026-11-28 10:15:01",
+    provider: "groq",
+    model: "openai/gpt-oss-120b",
+    task: "answer",
+    attempt: 1,
+    of: 3,
+    status: "200",
+    ms: 1834,
+    tokens: 1520,
+    finish: "length",
+    code: "ai.format",
+    reason: "finish_reason=length: the answer was cut off",
+    learner: "Meine Gesundheit ist wunderbar!",
+    content: '{"ok":true,"fixed":"Meine Gesundheit ist wun',
+  },
+];
+
 // The AI's calls answered in the page (window.fetch for api.groq.com only), with a key stored and the AI's turn to
 // ask: its question's words in no set open the sheet with its gloss (23.8).
 {
   const p = await freshProfile(
     "speaking",
-    { "da1:ai:key:groq": "gsk_e2e_stub", "da1:v2:speak": JSON.stringify({ turn: 1, history: [], days: {} }) },
+    {
+      "da1:ai:key:groq": "gsk_e2e_stub",
+      "da1:v2:speak": JSON.stringify({ turn: 1, history: [], days: {} }),
+      "da1:ai:log": JSON.stringify(AI_LOG),
+    },
     {
       init: () => {
         const real = window.fetch;
@@ -4427,7 +4467,7 @@ const helperNames = (names, more) => {
       "Groq · GPT-OSS 120B · осталось ≈ 99%" && !(await p.$("#ai-model")),
     "settings: the AI block closed is one line with what is left",
   );
-  await p.$eval('[data-act="ai-open"]', (el) => el.scrollIntoView({ block: "start" }));
+  await p.$eval(".group.ai", (el) => el.scrollIntoView({ block: "start" }));
   await shot("settings-ai", false, p);
   await p.$eval('[data-act="ai-open"]', (el) => el.click());
   await p.waitForSelector("select#ai-model");
@@ -4436,10 +4476,32 @@ const helperNames = (names, more) => {
       (await p.$eval(".group.ai", (el) => el.textContent)).includes("Сегодня: 2 из 1000 запросов"),
     "settings: the AI block open has the model list and today's usage",
   );
-  await p.$eval('[data-act="ai-open"]', (el) => el.scrollIntoView({ block: "start" }));
+  await p.$eval(".group.ai", (el) => el.scrollIntoView({ block: "start" }));
   await shot("settings-ai-open", false, p);
   await media(p, "dark");
   await shot("settings-ai-open-dark", false, p);
+  await media(p);
+  // the AI request log: from Settings, every entry as text, newest first, the failed one red; the filter
+  await p.$eval('[data-act="go"][data-tab="ailog"]', (el) => el.click());
+  await p.waitForSelector(".ailog");
+  const logText = () => p.$$eval(".ailog p", (els) => els.map((el) => [el.textContent, el.classList.contains("err")]));
+  const entries = await logText();
+  check(
+    entries.length === 2 &&
+      entries[0][0].startsWith("2026-11-28 10:15:04  ok  groq openai/gpt-oss-120b  answer  2/3  200  912ms") &&
+      !entries[0][1] &&
+      entries[1][0].includes("ERROR ai.format") &&
+      entries[1][0].includes("\n  reason: finish_reason=length") &&
+      entries[1][1],
+    "AI log: the entries as text, newest first, the failed one marked",
+  );
+  check(!(await p.$eval("#ailog-all", (el) => el.checked)), "AI log: only the failed requests by default");
+  await shot("ailog", true, p);
+  await p.$eval('[data-act="ailog-errors"][data-v="true"]', (el) => el.click());
+  await p.waitForFunction(() => document.querySelectorAll(".ailog p").length === 1);
+  check((await logText())[0][1], "AI log: the filter shows only the errors");
+  await media(p, "dark");
+  await shot("ailog-dark", true, p);
   await p.close();
 }
 

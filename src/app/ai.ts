@@ -1,6 +1,7 @@
 // The AI for the app (DESIGN 23.5, 23.6): `ask`, the one function the app's logic calls, with the provider, model and
 // key chosen in Settings; and Settings' AI block: the provider, the model, the key (write-only: only its last four
-// characters are ever shown), its check, today's usage of the model and what is left of its free tier.
+// characters are ever shown), its check, today's usage of the model and what is left of its free tier; the AI request
+// log's screen (tab "ailog").
 import * as A from "../domain/ai.ts";
 import type { AiCode, AiTask } from "../domain/ai.ts";
 import type { Signal } from "../data/ports.ts";
@@ -39,8 +40,21 @@ export interface AiView {
   test: "busy" | "ok" | AiCode | null;
 }
 
+// The request log shown: every attempt logged or only the failed ones (`all`), the filter (`errors`), the entries as
+// text, newest first, and all of them as the one text that Copy copies.
+export interface AiLogView {
+  all: boolean;
+  errors: boolean;
+  entries: { text: string; error: boolean }[];
+  text: string;
+}
+
 export interface AiScreen {
   state: Readable<AiView>;
+  log: Readable<AiLogView>;
+  setLogAll(on: boolean): void; // log every attempt, or only the failed ones
+  setLogErrors(on: boolean): void; // the filter: only the failed attempts, or all
+  clearLog(): void;
   setProvider(id: string): void;
   setModel(model: string): void; // one of the provider's models
   saveKey(key: string): boolean; // false: not a key, or it could not be stored
@@ -71,6 +85,22 @@ export function createAiScreen(c: Ctx): AiScreen {
     };
   });
 
+  const logView = hub.view((): AiLogView => {
+    if (state.tab !== "ailog") return { all: false, errors: false, entries: [], text: "" };
+    const shownLog = A.logShown(deps.ai.log(), state.aiLogErrors);
+    return {
+      all: deps.ai.logAll(),
+      errors: state.aiLogErrors,
+      entries: shownLog.map((e) => ({ text: A.logEntryText(e), error: e.code !== "ok" })),
+      text: A.logText(shownLog),
+    };
+  });
+  const onLog = (change: () => void): void => {
+    if (state.run || state.tab !== "ailog") return;
+    change();
+    hub.changed();
+  };
+
   function store(change: () => void): void {
     if (!shown()) return;
     change();
@@ -81,6 +111,10 @@ export function createAiScreen(c: Ctx): AiScreen {
 
   return {
     state: view,
+    log: logView,
+    setLogAll: (on) => onLog(() => deps.ai.setLogAll(on)),
+    setLogErrors: (on) => onLog(() => (state.aiLogErrors = on)),
+    clearLog: () => onLog(() => deps.ai.clearLog()),
     setProvider(id) {
       const p = A.providerById(id);
       if (p && p.id !== S.ai.provider) store(() => (S.ai = { provider: p.id, model: p.model }));

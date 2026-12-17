@@ -309,3 +309,21 @@ test("the next random card: every card before any repeats, never the card just d
   assert.equal(SP.nextCard(one, [], { topic: "t", word: "Haus" }, rng)?.word.w, "Haus", "the only card");
   assert.equal(SP.nextCard({ topics: [] }, [], null, rng), null);
 });
+
+test("a refused check says why (the request log)", () => {
+  const why = (v: unknown, mode: "ask" | "answer"): string | null => {
+    let r: string | null = null;
+    SP.checkedOf(v, mode, "x", (s) => (r = s));
+    return r;
+  };
+  const good = { fixed: "a", ru: "b", mistakes: [], tips: [], reply: { de: "c", ru: "d" } };
+  assert.equal(why(good, "ask"), null);
+  assert.equal(why([], "ask"), "not an object");
+  assert.equal(why({ ...good, fixed: "" }, "ask"), "fixed: not a text");
+  assert.equal(why({ ...good, mistakes: {} }, "ask"), "mistakes: not a list");
+  const m = { was: "a", fix: "b", why: "c" };
+  assert.equal(why({ ...good, mistakes: [m, { ...m, why: 1 }] }, "answer"), "mistakes[1].why: not a text");
+  assert.equal(why({ ...good, reply: { de: "c" } }, "ask"), "reply.ru: not a text");
+  assert.equal(why({ ...good, reply: undefined }, "answer"), null, "no reply asked on an answer");
+  assert.equal(why({ ...good, tips: "x" }, "answer"), "tips: not a list");
+});

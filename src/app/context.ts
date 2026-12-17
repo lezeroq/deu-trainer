@@ -41,7 +41,7 @@ export interface AppDeps {
   cards: Cards;
 }
 
-export type Tab = "learn" | "words" | "stats" | "settings" | "sets" | "drills" | "speak";
+export type Tab = "learn" | "words" | "stats" | "settings" | "sets" | "drills" | "speak" | "ailog";
 
 // The state of the screens and the start's status: `welcome` the first-start window (DESIGN 10.6) is open; `toast` the
 // message shown; `toastUndo` the undo button of the toast shown (none once it hides: DESIGN 21); `update` a new version
@@ -58,7 +58,7 @@ export type Tab = "learn" | "words" | "stats" | "settings" | "sets" | "drills" |
 // delete (gone on another tab), the question open (closed by routing), the address typed, whether a link is being
 // fetched and for which set (`syncing`: a Resync's set, whose Delete waits), and whether the added sets could not be
 // read at the start (`unread`: no preset is offered in this visit); `speak` the Speak tab's page (speak.ts); `aiTest`
-// Settings' key check: running, worked, or why not.
+// Settings' key check: running, worked, or why not; `aiLogErrors` the AI request log shows only the failed attempts.
 export interface AppState {
   status: "loading" | "failed" | "ready";
   tab: Tab;
@@ -89,6 +89,7 @@ export interface AppState {
   };
   speak: SpeakState;
   aiTest: "busy" | "ok" | AiCode | null;
+  aiLogErrors: boolean;
 }
 
 export interface Ctx {

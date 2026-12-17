@@ -392,4 +392,13 @@ export const EN: Strings = {
   "set.ai.estimate": "An estimate: counted on this device only.",
   "set.ai.left": "≈ {n}% left",
   "set.ai.noKey": "no key set",
+  "ailog.title": "AI request log",
+  "ailog.all": "Log all requests",
+  "ailog.every": "All",
+  "ailog.errors": "Errors only",
+  "ailog.copy": "Copy",
+  "ailog.copied": "Copied",
+  "ailog.copyFail": "Could not copy",
+  "ailog.clear": "Clear",
+  "ailog.empty": "No entries",
 };

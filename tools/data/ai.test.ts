@@ -3,11 +3,25 @@
 // Usage: node --import ./tools/ts-register.mjs --test tools/data/ai.test.ts   (or `make test`)
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createAi, KEY_PREFIX, RETRY_MS, TIMEOUT_MS, USAGE_KEY } from "../../src/data/ai.ts";
+import { createAi, KEY_PREFIX, LOG_KEY, RETRY_MS, TIMEOUT_MS, USAGE_KEY } from "../../src/data/ai.ts";
 import type { AiConf } from "../../src/data/ai.ts";
 import type { FetchResponse } from "../../src/data/ports.ts";
-import { AiError, aiSettingsOf, leftPercent, PROVIDERS } from "../../src/domain/ai.ts";
-import type { AiTask } from "../../src/domain/ai.ts";
+import {
+  addLog,
+  AiError,
+  aiSettingsOf,
+  jsonIn,
+  leftPercent,
+  localTime,
+  LOG_MAX,
+  logEntryText,
+  logOf,
+  logShown,
+  logText,
+  PROVIDERS,
+  readAnswer,
+} from "../../src/domain/ai.ts";
+import type { AiTask, LogEntry } from "../../src/domain/ai.ts";
 import { fakeKv } from "../test-helpers.ts";
 
 type Answer = { status: number; body?: unknown; retryAfter?: string } | "net" | "hang";
@@ -78,9 +92,15 @@ function world(answers: Answer[], now = Date.UTC(2026, 11, 16, 12)) {
 
 const conf: AiConf = { provider: PROVIDERS[0]!, model: "openai/gpt-oss-120b", key: "gsk_secret1234" };
 const task: AiTask<{ de: string }> = {
+  kind: "answer",
+  learner: "Mein Gesundheit ist Wunderbar!",
   system: "s",
   user: "u",
-  check: (v) => (v && typeof v === "object" && "de" in v ? (v as { de: string }) : null),
+  check: (v, why) => {
+    if (v && typeof v === "object" && "de" in v) return v as { de: string };
+    why?.("de: missing");
+    return null;
+  },
 };
 
 async function codeOf(p: Promise<unknown>): Promise<string> {
@@ -107,7 +127,7 @@ test("a good answer: one call in the chat format, the key as a bearer, usage cou
   assert.deepEqual(body.response_format, { type: "json_object" });
   assert.equal(body.temperature, 0.2);
   assert.equal(body.reasoning_effort, "low");
-  assert.equal(body.max_tokens, 1500);
+  assert.equal(body.max_tokens, 4000);
   assert.deepEqual(w.ai.usage("groq", "openai/gpt-oss-120b"), { req: 1, tok: 321 });
   assert.equal(w.timers.length, 0, "the timeout is cancelled");
 });
@@ -231,4 +251,120 @@ test("the AI settings: the model one of the provider's, else its default", () =>
       ["llama-3.3-70b-versatile", 1000, 100_000],
     ],
   );
+});
+
+test("the log, switch off: only the failed attempts, each with its status, reason, learner and message", async () => {
+  const w = world([
+    "hang",
+    { status: 200, body: { choices: [{ message: { content: '{"de":' }, finish_reason: "length" }], usage: { total_tokens: 4000 } } },
+    answer({ nope: 1 }, 50),
+    answer({ de: "ok" }),
+  ]);
+  const p = codeOf(w.ai.ask(conf, task));
+  await w.tick(TIMEOUT_MS + RETRY_MS[0]! + RETRY_MS[1]!);
+  assert.equal(await p, "ai.format");
+  const log = w.ai.log();
+  assert.deepEqual(
+    log.map((e) => [e.attempt, e.of, e.status, e.code, e.task, e.tokens, e.finish, e.reason]),
+    [
+      [3, 3, "200", "ai.format", "answer", 50, null, "de: missing"],
+      [2, 3, "200", "ai.format", "answer", 4000, "length", "finish_reason=length: the answer was cut off"],
+      [1, 3, "timeout", "ai.net", "answer", 0, null, undefined],
+    ],
+  );
+  assert.equal(log[0]!.learner, "Mein Gesundheit ist Wunderbar!");
+  assert.equal(log[0]!.content, '{"nope":1}');
+  assert.equal(log[0]!.model, "openai/gpt-oss-120b");
+
+  const ok = world([answer({ de: "ok" })]);
+  await ok.ai.ask(conf, task);
+  assert.deepEqual(ok.ai.log(), [], "a request that worked adds no entry");
+});
+
+test("the log, switch on: every attempt; the message of one that worked cut to 300 characters; the key check", async () => {
+  const w = world([answer({ de: "x".repeat(1000) }), { status: 401 }]);
+  w.ai.setLogAll(true);
+  assert.equal(w.ai.logAll(), true);
+  await w.ai.ask(conf, task);
+  assert.equal(await w.ai.testKey(PROVIDERS[0]!, "gsk_secret1234"), "ai.key");
+  const [key, ok] = w.ai.log();
+  assert.deepEqual([key!.task, key!.status, key!.code, key!.attempt, key!.of], ["key", "401", "ai.key", 1, 1]);
+  assert.deepEqual([ok!.task, ok!.code, ok!.content!.length], ["answer", "ok", 300]);
+  w.ai.setLogAll(false);
+  w.ai.clearLog();
+  assert.deepEqual(w.ai.log(), []);
+});
+
+test("the log keeps the last 100 entries and never the key", async () => {
+  const w = world(
+    Array.from({ length: LOG_MAX + 5 }, () => ({ status: 200, body: { choices: [{ message: { content: "gsk_secret1234 {x" } }] } })),
+  );
+  w.ai.setLogAll(true);
+  for (let i = 0; i < LOG_MAX + 5; i += 3) {
+    const p = w.ai.ask(conf, task).catch(() => null);
+    await w.tick(10_000);
+    await p;
+  }
+  assert.equal(w.ai.log().length, LOG_MAX);
+  const stored = w.mem.get(LOG_KEY)!;
+  assert.ok(stored.includes("{x"), "the message is there");
+  assert.ok(!stored.includes("gsk_secret1234"), "never the key");
+  w.mem.set(LOG_KEY, "{broken");
+  assert.deepEqual(w.ai.log(), []);
+});
+
+test("an answer in fences or with words around it is read; one cut off (finish_reason length) is refused", () => {
+  const check = (v: unknown) => (v && typeof v === "object" ? (v) : null);
+  const of = (content: string, finish = "stop") =>
+    readAnswer({ choices: [{ message: { content }, finish_reason: finish }], usage: { total_tokens: 9 } }, check);
+  assert.deepEqual(of('```json\n{"de":"a"}\n```').value, { de: "a" });
+  assert.deepEqual(of('Here: {"de":{"x":1}} done').value, { de: { x: 1 } });
+  assert.equal(of("no json").reason, "no JSON object in the message");
+  assert.equal(of("{oops}").reason, "JSON.parse failed");
+  const cut = of('{"de":"a"}', "length");
+  assert.deepEqual([cut.value, cut.reason, cut.finish, cut.tokens], [null, "finish_reason=length: the answer was cut off", "length", 9]);
+  assert.equal(jsonIn("} {"), null);
+});
+
+test("the log as text: a header line, the reason, learner and message indented; the filter", () => {
+  const e: LogEntry = {
+    time: "2026-12-17 01:02:03",
+    provider: "groq",
+    model: "openai/gpt-oss-120b",
+    task: "answer",
+    attempt: 2,
+    of: 3,
+    status: "200",
+    ms: 1834,
+    tokens: 1520,
+    finish: "length",
+    code: "ai.format",
+    reason: "finish_reason=length: the answer was cut off",
+    learner: "Mein Gesundheit ist Wunderbar!",
+    content: '{"ok":\n"x',
+  };
+  const ok: LogEntry = { ...e, attempt: 1, code: "ok", finish: null, status: "200", ms: 900, tokens: 800 };
+  delete ok.reason;
+  delete ok.content;
+  assert.equal(
+    logEntryText(e),
+    [
+      "2026-12-17 01:02:03  ERROR ai.format  groq openai/gpt-oss-120b  answer  2/3  200  1834ms  tok 1520  finish=length",
+      "  reason: finish_reason=length: the answer was cut off",
+      "  learner: Mein Gesundheit ist Wunderbar!",
+      '  content: {"ok":',
+      '    "x',
+    ].join("\n"),
+  );
+  assert.equal(
+    logEntryText(ok),
+    "2026-12-17 01:02:03  ok  groq openai/gpt-oss-120b  answer  1/3  200  900ms  tok 800\n  learner: Mein Gesundheit ist Wunderbar!",
+  );
+  assert.deepEqual(logShown([e, ok], true), [e]);
+  assert.deepEqual(logShown([e, ok], false), [e, ok]);
+  assert.equal(logText([e, ok]), `${logEntryText(e)}\n\n${logEntryText(ok)}`);
+  assert.deepEqual(logOf([e, { ...e, ms: "slow" }, 1]), [e], "an entry of another shape is dropped");
+  assert.equal(addLog(Array<LogEntry>(LOG_MAX).fill(ok), e).length, LOG_MAX);
+  assert.equal(addLog([ok], e)[0], e, "newest first");
+  assert.match(localTime(Date.now()), /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/);
 });

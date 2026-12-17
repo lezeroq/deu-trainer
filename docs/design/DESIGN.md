@@ -1963,7 +1963,9 @@ ask<T>(task: { system: string; user: string; check: (v: unknown) => T | null }, 
   stale): `openai/gpt-oss-120b` (the default) and `openai/gpt-oss-20b`, 1,000 requests and 200,000 tokens a day;
   `llama-3.3-70b-versatile`, 1,000 requests and 100,000 tokens.
 - Request: `response_format: { type: "json_object" }`, `temperature: 0.2`, `reasoning_effort: "low"`,
-  `max_tokens` 1500.
+  `max_tokens` 4000 (gpt-oss counts its reasoning in it; a cap, only what is used is spent). The answer's JSON is its
+  message from the first `{` to the last `}` (fences or words around it are left out); an answer with
+  `finish_reason: "length"` was cut off and fails like JSON that fails `check`.
 - **Timeout** 30 s per attempt (AbortController). **Retries**: twice, after 1 s and 3 s, on a network error, a
   timeout, a 5xx, or JSON that fails `check`. No retry on 401/403 (the key), 400, or 429 (the limit: the message says
   so, with `retry-after` when the response gives it). The learner's leaving the card aborts the call.
@@ -1972,6 +1974,23 @@ ask<T>(task: { system: string; user: string; check: (v: unknown) => T | null }, 
   left, rounded down), and opened "Сегодня: 20 из 1000 запросов · 15k из 200k токенов" with "Оценка: считается
   только на этом устройстве": counted on the device, so another device using the key is not seen.
 - Errors are codes (i18n), never the response body, and never the key.
+- **Request log** (Settings → Data → "Журнал запросов ИИ" / "AI request log", its own screen): each HTTP attempt
+  (a card's call and the key check) is one entry in `da1:ai:log` (outside `da1:v2:`, never in a backup), the last
+  100 kept: the local time, the provider and model, the task (question, ask, answer, key), the attempt of 3, the HTTP
+  status or `net`/`timeout`/`aborted`, the time it took, the tokens, `finish_reason`, the result (`ok` or the code),
+  why an answer was refused (the check says where: "mistakes[1].why: not a text", "JSON.parse failed",
+  "finish_reason=length…"), the learner's text and the message (4000 characters of a failed attempt, 300 of one that
+  worked). Never the key: not sent to the log, and cut out of a message that repeats it. The switch "Записывать все
+  запросы" (`da1:ai:logAll`, off) logs every attempt; off, only the failed ones (also one retried with success). The
+  screen: the switch, the filter All / Errors only, the entries as plain monospaced text, newest first, a failed one
+  red; Copy copies the text shown, Clear empties the log. An entry's text:
+
+  ```text
+  2026-12-17 01:02:03  ERROR ai.format  groq openai/gpt-oss-120b  answer  2/3  200  1834ms  tok 1520  finish=length
+    reason: finish_reason=length: the answer was cut off
+    learner: Mein Gesundheit ist Wunderbar!
+    content: {"ok":true,"fixed":"Meine Gesundh
+  ```
 
 ### 23.6 The key
 
@@ -2069,6 +2088,12 @@ Decisions the spec left open:
   apart under the line, so nothing is lost. Struck words are red and struck through (colour is not the only sign);
   the fixes and the plain words stay tappable. Orange is the `--warn` token of the `fb.article` note. The day counts
   are unchanged.
+- The request log: `LogEntry`, `logOf`, `addLog`, `logEntryText`, `logShown`, `logText` in `domain/ai.ts` (pure,
+  tested); `data/ai.ts` writes an entry per attempt from what the attempt found (`Trace`: the status, the answer read
+  by `readAnswer`, which also gives the reason a check refused it: the checks take an optional `why`). `AiTask` names
+  its `kind` and the learner's text for it. The screen is the tab `ailog` (Settings stays lit in the tab bar); its
+  filter is in `AppState.aiLogErrors` (not stored), the switch in KeyValue next to the log. Copy uses
+  `navigator.clipboard` in ui.
 - Settings' AI block (named "Ключи ИИ"): `leftPercent` in `domain/ai.ts` (pure, tested: the smaller of requests and
   tokens left, rounded down, clamped to 0–100); the usage is stored under `usageKey(provider, model)` in
   `da1:ai:usage`, and an entry of the earlier per-provider shape is simply never read (usage is not backed up). A

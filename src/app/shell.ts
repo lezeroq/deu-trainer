@@ -19,7 +19,7 @@ export const UPDATE_EVERY = 3_600_000;
 // How long taking a new version waits for a service worker that is still installing (DESIGN 21).
 export const INSTALL_WAIT_MS = 30_000;
 
-const TABS: readonly Tab[] = ["learn", "words", "stats", "settings", "sets", "drills", "speak"];
+const TABS: readonly Tab[] = ["learn", "words", "stats", "settings", "sets", "drills", "speak", "ailog"];
 
 export interface ShellView {
   status: AppState["status"];

@@ -1,6 +1,6 @@
 // Speaking (DESIGN 23): the exam cards, the AI's three tasks with their prompts and the checks of what it returns
 // (23.8), the stored part `speak` (23.7) with its history and the day counts (23.4). Pure.
-import type { AiTask } from "./ai.ts";
+import type { AiTask, Why } from "./ai.ts";
 import type { Rng } from "./types.ts";
 
 // data/speaking/cards.json (23.2): topics, each with its words.
@@ -120,6 +120,13 @@ type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => v !== null && typeof v === "object" && !Array.isArray(v);
 const isText = (v: unknown): v is string => typeof v === "string" && v.trim() !== "";
 const isStrings = (v: unknown): v is string[] => Array.isArray(v) && v.every((s) => typeof s === "string");
+// A refusal: `why` is told the reason (the request log), the value is null.
+const no = (why: Why | undefined, reason: string): null => {
+  why?.(reason);
+  return null;
+};
+// `why` for a part of the answer: its reasons prefixed with the part's name.
+const inPart = (why: Why | undefined, part: string): Why | undefined => why && ((r) => why(`${part}.${r}`));
 
 export const GLOSS_MAX = 30; // words in a gloss
 export const GLOSS_LEN = 60; // characters of a word or its meaning
@@ -135,8 +142,10 @@ export function glossOf(v: unknown): Gloss | null {
 }
 
 // German with its translation; a bad `gl` is dropped, not a failure.
-export function deRuOf(v: unknown): DeRu | null {
-  if (!isObj(v) || !isText(v.de) || !isText(v.ru)) return null;
+export function deRuOf(v: unknown, why?: Why): DeRu | null {
+  if (!isObj(v)) return no(why, "not an object");
+  if (!isText(v.de)) return no(why, "de: not a text");
+  if (!isText(v.ru)) return no(why, "ru: not a text");
   const gl = glossOf(v.gl);
   return { de: v.de.trim(), ru: v.ru.trim(), ...(gl ? { gl } : {}) };
 }
@@ -149,8 +158,11 @@ export function tableOf(v: unknown): Table | null {
   return rows.every((r) => isStrings(r) && r.length === width) ? { head: v.head, rows: rows as string[][] } : null;
 }
 
-function mistakeOf(v: unknown): Mistake | null {
-  if (!isObj(v) || typeof v.was !== "string" || !isText(v.fix) || !isText(v.why)) return null;
+function mistakeOf(v: unknown, why?: Why): Mistake | null {
+  if (!isObj(v)) return no(why, "not an object");
+  if (typeof v.was !== "string") return no(why, "was: not a string");
+  if (!isText(v.fix)) return no(why, "fix: not a text");
+  if (!isText(v.why)) return no(why, "why: not a text");
   const table = tableOf(v.table);
   const kind: { kind?: MistakeKind } = v.kind === "grammar" || v.kind === "content" ? { kind: v.kind } : {};
   return { was: v.was, fix: v.fix, why: v.why, ...kind, ...(table ? { table } : {}) };
@@ -161,13 +173,16 @@ const tipOf = (v: unknown): Tip | null =>
 
 // The check of a checked question or answer: every field there and of its type (a broken mistake refuses the whole,
 // a broken tip or table is dropped); `ok` follows the mistakes, and a right sentence is the learner's own `mine`.
-export function checkedOf(v: unknown, mode: Mode, mine: string): Checked | null {
-  if (!isObj(v) || !isText(v.fixed) || typeof v.ru !== "string" || !Array.isArray(v.mistakes)) return null;
-  const mistakes = (v.mistakes as unknown[]).map(mistakeOf);
+export function checkedOf(v: unknown, mode: Mode, mine: string, why?: Why): Checked | null {
+  if (!isObj(v)) return no(why, "not an object");
+  if (!isText(v.fixed)) return no(why, "fixed: not a text");
+  if (typeof v.ru !== "string") return no(why, "ru: not a string");
+  if (!Array.isArray(v.mistakes)) return no(why, "mistakes: not a list");
+  const mistakes = (v.mistakes as unknown[]).map((m, i) => mistakeOf(m, inPart(why, `mistakes[${i}]`)));
   if (mistakes.some((m) => !m)) return null;
-  if (v.tips !== undefined && !Array.isArray(v.tips)) return null;
+  if (v.tips !== undefined && !Array.isArray(v.tips)) return no(why, "tips: not a list");
   const tips = ((v.tips as unknown[] | undefined) ?? []).map(tipOf).filter((t): t is Tip => !!t);
-  const reply = deRuOf(v.reply);
+  const reply = mode === "ask" ? deRuOf(v.reply, inPart(why, "reply")) : null;
   if (mode === "ask" && !reply) return null;
   const ok = mistakes.length === 0;
   return {
@@ -222,6 +237,7 @@ export function questionTask(topic: Topic, word: string): AiTask<DeRu> {
 Ask the learner one short question with the word, as the exam partner would.
 ${GLOSS}
 JSON: {"de":"the question","ru":"перевод вопроса","gl":{"Wort":"слово"}}`,
+    kind: "question",
     check: deRuOf,
   };
 }
@@ -236,7 +252,9 @@ ${CHECK_RULES}
 - reply: a short answer to the learner's question, with its translation. In reply, ${GLOSS}
 Learner: ${JSON.stringify(mine)}
 JSON: ${CHECKED_JSON},"reply":{"de":"…","ru":"перевод ответа","gl":{"Wort":"слово"}}}`,
-    check: (v) => freshChecked(checkedOf(v, "ask", mine)),
+    kind: "ask",
+    learner: mine,
+    check: (v, why) => freshChecked(checkedOf(v, "ask", mine, why)),
   };
 }
 
@@ -250,7 +268,9 @@ The learner answered. The answer need not use the card's word: any answer that f
 ${CHECK_RULES}
 Learner: ${JSON.stringify(mine)}
 JSON: ${CHECKED_JSON}}`,
-    check: (v) => freshChecked(checkedOf(v, "answer", mine)),
+    kind: "answer",
+    learner: mine,
+    check: (v, why) => freshChecked(checkedOf(v, "answer", mine, why)),
   };
 }
 
