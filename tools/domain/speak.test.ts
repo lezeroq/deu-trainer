@@ -241,8 +241,14 @@ test("every card word is an A1 word: an answer or a plural of data/words.json", 
   assert.equal(new Set(cards.topics.map((t) => t.id)).size, cards.topics.length, "topic ids are unique");
 });
 
-test("the learner's sentence marked: green when right, grammar fixes inline, only content ones orange", () => {
-  const c = (mistakes: SP.Mistake[]): SP.Checked => ({ ok: !mistakes.length, fixed: "-", ru: "", mistakes, tips: [] });
+test("the learner's sentence marked: green when right, only content mistakes orange, else the changes inline", () => {
+  const c = (mistakes: SP.Mistake[], fixed = "-"): SP.Checked => ({
+    ok: !mistakes.length,
+    fixed,
+    ru: "",
+    mistakes,
+    tips: [],
+  });
   const m = (was: string, fix: string, kind?: SP.MistakeKind): SP.Mistake => ({
     was,
     fix,
@@ -250,30 +256,102 @@ test("the learner's sentence marked: green when right, grammar fixes inline, onl
     ...(kind ? { kind } : {}),
   });
   const mine = "Meine Lerhrerin heißt Kate";
-  const plain = (mark: "ok" | "warn") => ({ mark, segs: [{ text: mine }], missed: false });
+  const plain = (mark: "ok" | "warn" | null) => ({ mark, segs: [{ text: mine }] });
   assert.deepEqual(SP.markMine(mine, c([])), plain("ok"));
-  assert.deepEqual(SP.markMine(mine, c([m(mine, "Wie heißt …?", "content")])), plain("warn"));
+  assert.deepEqual(SP.markMine(mine, c([m(mine, "Wie heißt …?", "content")], "Wie heißt …?")), plain("warn"));
   const inline = {
     mark: null,
     segs: [{ text: "Meine " }, { was: "Lerhrerin", fix: "Lehrerin" }, { text: " heißt Kate" }],
-    missed: false,
   };
-  assert.deepEqual(SP.markMine(mine, c([m("lerhrerin", "Lehrerin")])), inline, "no kind is grammar; case ignored");
+  const fixed = "Meine Lehrerin heißt Kate.";
+  assert.deepEqual(SP.markMine(mine, c([m("x", "y")], fixed)), inline, "no kind is grammar; `was` is not used");
   assert.deepEqual(
-    SP.markMine(mine, c([m(mine, "?", "content"), m("Lerhrerin", "Lehrerin", "grammar")])),
+    SP.markMine(mine, c([m(mine, "?", "content"), m("Lerhrerin", "Lehrerin", "grammar")], fixed)),
     inline,
-    "both kinds: only the grammar fixes inline",
+    "both kinds: the changes inline",
   );
-  assert.deepEqual(SP.markMine(mine, c([m("nicht da", "x"), m("", "es")])), {
-    ...plain("ok"),
-    mark: null,
-    missed: true,
-  });
-  assert.deepEqual(SP.markMine("das das", c([m("das", "der"), m("das", "die")])).segs, [
-    { was: "das", fix: "der" },
-    { text: " " },
-    { was: "das", fix: "die" },
+  assert.deepEqual(SP.markMine(mine, c([m("a", "b")], "meine lerhrerin, heißt Kate!")), plain(null), "no change");
+});
+
+test("the changes inline come from a word diff against fixed, at the right place", () => {
+  const d = SP.diffMine;
+  // a real check (Einkaufen / Preis): the second "der" is the mistake, not the first
+  assert.deepEqual(d("Was ist der Preis für der Tisch", "Was ist der Preis für den Tisch?"), [
+    { text: "Was ist der Preis für " },
+    { was: "der", fix: "den" },
+    { text: " Tisch" },
   ]);
+  assert.deepEqual(d("Ich gehe Schule.", "Ich gehe zur Schule."), [
+    { text: "Ich gehe " },
+    { was: "", fix: "zur" },
+    { text: " Schule." },
+  ]);
+  assert.deepEqual(d("Wie alt bist?", "Wie alt bist du?"), [
+    { text: "Wie alt bist " },
+    { was: "", fix: "du" },
+    { text: "?" },
+  ]);
+  assert.deepEqual(d("Geht es gut?", "Wie geht es dir gut?")[0], { was: "", fix: "Wie" }, "missing first word");
+  assert.deepEqual(d("Ich habe der der Hund", "Ich habe den Hund").filter((x) => "was" in x).length, 1);
+  assert.deepEqual(d("Ich habe ein Hund und ein Katze.", "Ich habe einen Hund und eine Katze."), [
+    { text: "Ich habe " },
+    { was: "ein", fix: "einen" },
+    { text: " Hund und " },
+    { was: "ein", fix: "eine" },
+    { text: " Katze." },
+  ]);
+  assert.deepEqual(d("Das ist das Buch von das Lehrer", "Das ist das Buch von dem Lehrer"), [
+    { text: "Das ist das Buch von " },
+    { was: "das", fix: "dem" },
+    { text: " Lehrer" },
+  ]);
+  assert.deepEqual(d("Ich wohne in in Berlin", "Ich wohne in Berlin"), [
+    { text: "Ich wohne in " },
+    { was: "in", fix: "" },
+    { text: " Berlin" },
+  ]);
+  assert.deepEqual(d("Ich wohne in Berlin.", "Ich wohne in Berlins."), [
+    { text: "Ich wohne in " },
+    { was: "Berlin", fix: "Berlins" },
+    { text: "." },
+  ]);
+  for (const [a, b] of [
+    ["wie heißt du", "Wie heißt du?"],
+    ["Ich glaube, es ist gut!", "ich glaube es ist gut."],
+    ["Wie geht's", "Wie gehts?"],
+  ])
+    assert.deepEqual(d(a!, b!), [{ text: a }], `${a} → ${b}: punctuation and case are no change`);
+});
+
+test("natural: optional, a bad one dropped; the fresh check drops one that is fixed but for case and punctuation", () => {
+  const topic = { id: "t", de: "Einkaufen", ru: "Покупки", words: [] };
+  const natural = { de: "Wie hoch ist der Preis für den Tisch?", ru: "Какова цена стола?", gl: { hoch: "высокий" } };
+  assert.deepEqual(SP.checkedOf({ ...good, natural }, "ask", "x")?.natural, natural);
+  assert.ok(!("natural" in SP.checkedOf(good, "ask", "x")!), "absent");
+  for (const bad of [null, "x", { de: "x" }, { de: "", ru: "y" }])
+    assert.ok(!("natural" in SP.checkedOf({ ...good, natural: bad }, "answer", "x")!), JSON.stringify(bad));
+  const ask = SP.askCheckTask(topic, "Preis", "x");
+  assert.deepEqual(ask.check({ ...good, natural })?.natural, natural);
+  assert.ok(!("natural" in ask.check({ ...good, natural: { de: "wie ALT bist du", ru: "?" } })!), "same as fixed");
+  const right = { ...good, mistakes: [], natural: { de: "Wie alt sind Sie?", ru: "Сколько вам лет?" } };
+  const ok = SP.answerCheckTask(topic, "Preis", { de: "?", ru: "?" }, "Wie alt bist du").check(right);
+  assert.equal(ok?.ok, true, "never a mistake");
+  assert.equal(ok?.natural?.de, "Wie alt sind Sie?", "also on a right answer");
+  for (const u of [ask.user, SP.answerCheckTask(topic, "Preis", { de: "?", ru: "?" }, "x").user]) {
+    assert.match(u, /- natural: how a native speaker would naturally say the same thing, still A1 and short/);
+    assert.match(u, /otherwise null\. Never a mistake/);
+    assert.match(u, /never the natural version below/);
+    assert.match(u, /"natural":\{"de":"…","ru":"перевод natural","gl":\{/);
+    assert.match(u, /enough neighbouring words to be unambiguous/);
+  }
+  assert.match(ask.user, /natural keeps the card's word/);
+  // a stored entry: with natural (after reply, as the fresh check gives it) and without both pass unchanged
+  const mine = "Was ist der Preis für der Tisch";
+  const v = { ...good, fixed: "Was ist der Preis für den Tisch", natural };
+  const stored = (result: SP.Checked): Entry =>
+    JSON.parse(JSON.stringify({ id: "e", at: 1, topic: "t", word: "Preis", mode: "ask", mine, result })) as Entry;
+  assert.ok(SP.entryOk(stored(ask.check(v)!)));
+  assert.ok(SP.entryOk(stored(SP.askCheckTask(topic, "Preis", mine).check(good)!)), "an old entry without it");
 });
 
 test("a mistake's kind: kept when grammar or content, dropped otherwise; old entries without it pass", () => {

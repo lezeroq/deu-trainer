@@ -4406,10 +4406,29 @@ const AI_LOG = [
               }
             : {
                 ok: false,
-                fixed: "Mir geht es heute gut.",
-                ru: "Сегодня у меня всё хорошо.",
-                mistakes: [{ was: "Mir geht", fix: "Mir geht es", why: "Нужно местоимение «es».", kind: "grammar" }],
+                fixed: "Was ist der Preis für den Tisch?",
+                ru: "Какая цена у стола?",
+                mistakes: [
+                  {
+                    was: "für der Tisch",
+                    fix: "für den Tisch",
+                    why: "После «für» нужен винительный падеж (Akkusativ).",
+                    kind: "grammar",
+                    table: {
+                      head: ["Падеж", "der Tisch"],
+                      rows: [
+                        ["Nominativ", "der"],
+                        ["Akkusativ", "den"],
+                      ],
+                    },
+                  },
+                ],
                 tips: [],
+                natural: {
+                  de: "Wie hoch ist der Preis für den Tisch?",
+                  ru: "Какова цена стола?",
+                  gl: { Wie: "как", hoch: "высокий", Preis: "цена", Tisch: "стол" },
+                },
               };
           const body = { choices: [{ message: { content: JSON.stringify(content) } }], usage: { total_tokens: 50 } };
           return Promise.resolve(
@@ -4444,16 +4463,23 @@ const AI_LOG = [
   );
   await shot("peek-gloss", false, p);
   await p.$eval('.peek-top [data-act="peek-close"]', (el) => el.click());
-  // the learner's sentence in the result: a grammar mistake's words red and struck
-  await p.type(".speak-in", "Mir geht heute gut.");
+  // the learner's sentence in the result: the word fixed changes red and struck, at its place (not the first "der");
+  // the more natural version with its translation, its words tappable
+  await p.type(".speak-in", "Was ist der Preis für der Tisch");
   await p.$eval('[data-act="speak-check"]', (el) => el.click());
   await p.waitForSelector(".sres");
   check(
     (await p.$eval(".sres .mine", (el) => el.textContent.replace(/\s+/g, " ").trim())) ===
-      "Mir geht Mir geht es heute gut." &&
-      (await p.$eval(".sres .mine s", (el) => el.textContent)) === "Mir geht" &&
-      (await p.$eval(".sres .mine b", (el) => el.textContent.trim())) === "Mir geht es",
-    "speaking: the learner's sentence with the mistake struck and its fix after it",
+      "Was ist der Preis für der den Tisch" &&
+      (await p.$$eval(".sres .mine s", (els) => els.map((el) => el.textContent).join())) === "der" &&
+      (await p.$eval(".sres .mine b", (el) => el.textContent.trim())) === "den",
+    "speaking: the learner's sentence with the changed word struck and its fix after it",
+  );
+  check(
+    (await p.$eval(".sres .natural", (el) => el.textContent.replace(/\s+/g, " ").trim())) ===
+      "Естественнее Wie hoch ist der Preis für den Tisch? Какова цена стола?" &&
+      (await p.$$eval('.sres .natural [data-act="tap"]:not(.none)', (els) => els.length)) >= 4,
+    "speaking: the more natural version, its words tappable",
   );
   await shot("speak-result", true, p);
   await media(p, "dark");

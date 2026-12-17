@@ -418,7 +418,8 @@ test("speak (DESIGN 23.7): optional in a backup, round-trips, checked strictly; 
   SP.addEntry(sp, { id: "a-0", at: 1, topic: "wohnen", word: "wohnen", mode: "ask", mine: "Wo wohnst du?", result }, TODAY);
   // the AI's glosses (23.8) travel with an entry: of the reply on "ask", of the question on "answer"
   const gl = { Wo: "где", wohnst: "живёшь", Berlin: "Берлин" };
-  const glossed = { ...result, reply: { ...result.reply!, gl } };
+  const natural = { de: "Wo wohnen Sie?", ru: "Где вы живёте?", gl: { wohnen: "живёте" } };
+  const glossed = { ...result, reply: { ...result.reply!, gl }, natural };
   SP.addEntry(sp, { id: "a-1", at: 2, topic: "wohnen", word: "wohnen", mode: "ask", mine: "Wo wohnst du?", result: glossed }, TODAY);
   const q = { de: "Wo wohnst du?", ru: "Где ты живёшь?", gl };
   const answered = SP.checkedOf({ fixed: "In Berlin.", ru: "В Берлине.", mistakes: [], tips: [] }, "answer", "In Berlin.")!;
@@ -437,6 +438,7 @@ test("speak (DESIGN 23.7): optional in a backup, round-trips, checked strictly; 
   assert.deepEqual(into.S.speak, sp);
   assert.deepEqual(into.S.speak.history[0]!.q?.gl, gl);
   assert.deepEqual(into.S.speak.history[1]!.result.reply?.gl, gl);
+  assert.deepEqual(into.S.speak.history[1]!.result.natural, natural, "the natural version travels too");
   assert.ok(![...other.mem.keys()].some((k) => k.startsWith("da1:ai:")), "an import never writes a key");
   into.applyBackup(none);
   assert.deepEqual(into.S.speak, SP.emptySpeak(), "a backup without speak has none");

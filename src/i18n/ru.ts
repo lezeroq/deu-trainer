@@ -380,6 +380,7 @@ export const RU = {
   "speak.wrong": "Есть ошибки",
   "speak.mistakes": "Ошибки",
   "speak.tips": "Советы для экзамена",
+  "speak.natural": "Естественнее",
   "speak.reply": "Meine Antwort",
   "speak.next": "Следующая карточка",
   "speak.retry": "Ещё раз",

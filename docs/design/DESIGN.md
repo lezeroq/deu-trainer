@@ -1928,9 +1928,12 @@ for Drills.
   - *You ask*: "Задай вопрос со словом «Freunde»", a text field, "Проверить".
   - *It asks*: the AI's question (German, with the Russian under it), a text field, "Проверить".
   - The result: ✓ or ✗; the learner's own sentence on one line: all green when right; with grammar mistakes in
-    plain ink, each mistake's words struck through in red and its fix in green right after them ("Meine ~~Lerhrerin~~
-    **Lehrerin** heißt Kate"); with only content mistakes (a question without the card's word or no question, an
-    answer about something else), all orange. Under it the translation of the corrected sentence; each mistake as
+    plain ink, the words the corrected sentence changes struck through in red and its words in green right after
+    them ("Meine ~~Lerhrerin~~ **Lehrerin** heißt Kate"; a missing word only green, an extra one only struck); with
+    only content mistakes (a question without the card's word or no question, an answer about something else), all
+    orange. Under it the translation of the corrected sentence; then, when the AI has one, "Естественнее / More
+    natural": how a native speaker would say the same thing, still A1 (tappable, with its Russian), also under a right
+    sentence; each mistake as
     "was → fix" with the Russian why and, only when the mistake is in a form (a case or ending, an article, a verb's
     person), a small table of that word's own forms of the mistake's kind (its cases, its persons, the article's
     forms); the exam tips, only about this sentence and only when useful (none is normal); on *You ask* "Meine
@@ -1944,7 +1947,8 @@ for Drills.
 ### 23.4 Statistics
 
 Per day only three counts, `{ n, ok }` (wrong = n − ok; the percentage is computed when shown). A card is right only
-without any mistake: one with only content mistakes (orange) counts as wrong. A day shows in the
+without any mistake: one with only content mistakes (orange) counts as wrong. The more natural version (23.8) is
+never a mistake and never changes a count. A day shows in the
 statistics only with **n ≥ 5**. The Speak screen lists the last 14 shown days: date, n, ✓, ✗, %.
 Deleting history does not change the day counts; "Очистить всё" asks whether to clear the statistics too.
 
@@ -2026,17 +2030,23 @@ Check of a question or an answer:
   "mistakes": [{ "was": "mit Freunde", "fix": "mit Freunden", "why": "…", "kind": "grammar",
                  "table": { "head": ["Падеж", "Ihr- (мн. ч.)"], "rows": [["Nominativ", "Ihre"], ["Dativ", "Ihren"]] } }],
   "tips": [{ "ru": "…", "de": "…" }],
-  "reply": { "de": "In Berlin.", "ru": "В Берлине.", "gl": { "Berlin": "Берлин" } } }
+  "reply": { "de": "In Berlin.", "ru": "В Берлине.", "gl": { "Berlin": "Берлин" } },
+  "natural": { "de": "Wie hoch ist der Preis?", "ru": "Какова цена?", "gl": { "hoch": "высокий" } } }
 ```
 
 `kind` is "content" (a question without the card's word or no question, an answer about something else) or
 "grammar"; it is optional, and an absent or other `kind` is grammar (entries stored before it have none). `ok` is
 true exactly when `mistakes` is empty; `fixed` is the learner's sentence with the mistakes fixed and nothing
-else; `reply` only on *You ask*. A question for *It asks*:
+else; `reply` only on *You ask*. Each mistake's `was` and `fix` carry enough neighbouring words to be unambiguous
+("für der Tisch" → "für den Tisch"), but the inline marks of 23.3 come from `fixed`, not from them. `natural`
+(optional, on both checks): how a native speaker would naturally say the same thing, still A1 and short, with its
+Russian and `gl`; only when it differs from `fixed` in more than punctuation or case and is really more idiomatic,
+else null or absent; on *You ask* it keeps the card's word ("Wie hoch ist der Preis für den Tisch?", not "Was kostet
+der Tisch?"). It is never a mistake and never a tip. A question for *It asks*:
 `{ "de": "Wie fühlt sich Ihr Körper?", "ru": "…", "gl": { "fühlt": "чувствует", "Körper": "тело" } }`.
 `gl` maps each word of that German as written (without punctuation) to its short Russian meaning there; trivial words
 (ich, Sie, und, ist) may be left out. It is optional: a `gl` that is not an object of at most 30 texts → texts of at
-most 60 characters is dropped, not a failure, and an entry stored before it has none. The app checks every field
+most 60 characters is dropped, not a failure, and an entry stored before it has none. So is a bad `natural`. The app checks every field
 (`check`), draws the text itself (no HTML from the AI), and drops a table that is not rectangular.
 
 ### 23.9 As built
@@ -2081,18 +2091,28 @@ Decisions the spec left open:
   word; tips only about this sentence, never generic, never one it already follows, an empty list preferred.
 - The AI's words in no set (seen: "fühlt" on "Gesundheit / Körper" said "not in your sets"): the question task and
   the ask check's `reply` return `gl` (`glossOf` in `speak.ts`, optional in `deRuOf`, so in `checkedOf`, a stored
-  entry's `q` and `result.reply`, and the backup). `TapText` takes the text's `gl` (only the AI's question and its
-  "Meine Antwort"; the corrected sentence, the fixes and the tips' examples have none) and passes it in the tap's
-  `At`; `peek.open` uses it only when no loaded word matches (the token as tapped, then lower case), as a
-  `PeekView.gloss` the sheet draws as the word, its meaning and "перевод ИИ · слова нет в ваших наборах"; `knows`
-  counts a glossed word as tappable.
+  entry's `q` and `result.reply`, and the backup). `TapText` takes the text's `gl` (only the AI's question, its
+  "Meine Antwort" and the natural version; the corrected sentence, the fixes and the tips' examples have none) and
+  passes it in the tap's `At`; `peek.open` uses it only when no loaded word matches (the token as tapped, then lower
+  case), as a `PeekView.gloss` the sheet draws as the word, its meaning and "перевод ИИ · слова нет в ваших
+  наборах"; `knows` counts a glossed word as tappable.
 - The learner's sentence with the fixes inline (replacing the earlier "Ты написал(а): …" line and the corrected
   sentence under it): `markMine` in `speak.ts` (pure, unit-tested) splits it into its own text and `{ was, fix }`
-  pairs; each grammar mistake's `was` is found ignoring case, at its first occurrence not taken yet. A mistake whose
-  `was` is not in the sentence (or empty: a missing word) is not inlined, and only then the corrected sentence shows
-  apart under the line, so nothing is lost. Struck words are red and struck through (colour is not the only sign);
-  the fixes and the plain words stay tappable. Orange is the `--warn` token of the `fb.article` note. The day counts
-  are unchanged.
+  pairs from `diffMine`, a word diff of the sentence against `fixed` (the longest common subsequence of the words,
+  compared in lower case and without punctuation, which are never mistakes). Each run of changed words between two
+  kept ones is one pair: the learner's words as written, struck, then `fixed`'s words; a missing word is a pair with
+  an empty `was` after the kept word before it (before its punctuation), an extra word one with an empty `fix`.
+  Unchanged words keep the learner's spelling and punctuation. First each mistake's `was` was searched in the
+  sentence, which struck the wrong word (seen: "Was ist der Preis für der Tisch" with `was` "der" struck the first
+  "der"); `fixed` is always there (`checkedOf`), so no fallback line is needed. With grammar mistakes but no change
+  in the diff the sentence is plain ink. The `mistakes` list only explains below. Struck words are red and struck
+  through (colour is not the only sign); the fixes and the plain words stay tappable. Orange is the `--warn` token of
+  the `fb.article` note. The day counts are unchanged.
+- The more natural version (owner: "Wie hoch ist der Preis?" is more native and still A1): `natural` in `Checked`
+  (last, after `reply`, so a stored entry keeps its key order through `checkedOf`), a `DeRu` checked by `deRuOf`
+  and dropped when bad; `freshChecked` also drops one that equals `fixed` but for case and punctuation. The result
+  shows it under the translation in a small block "Естественнее" with its words tappable through its `gl`; the
+  history's full result shows it too. The tips rule tells the AI never to repeat it as a tip.
 - The request log: `LogEntry`, `logOf`, `addLog`, `logEntryText`, `logShown`, `logText` in `domain/ai.ts` (pure,
   tested); `data/ai.ts` writes an entry per attempt from what the attempt found (`Trace`: the status, the answer read
   by `readAnswer`, which also gives the reason a check refused it: the checks take an optional `why`). `AiTask` names

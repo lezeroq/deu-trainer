@@ -48,7 +48,8 @@ export interface Tip {
   de?: string;
 }
 // The checked answer of a check (23.8): `ok` exactly when there are no mistakes; `fixed` the learner's own sentence
-// when it is right; `reply` only on "ask".
+// when it is right; `reply` only on "ask"; `natural` how a native speaker would say it, never a mistake (last, so a
+// stored entry's JSON keeps its key order).
 export interface Checked {
   ok: boolean;
   fixed: string;
@@ -56,6 +57,7 @@ export interface Checked {
   mistakes: Mistake[];
   tips: Tip[];
   reply?: DeRu;
+  natural?: DeRu;
 }
 
 // A card done: when (ms), the card, the AI's question on "answer", what the learner wrote and the checked result.
@@ -172,7 +174,8 @@ const tipOf = (v: unknown): Tip | null =>
   isObj(v) && isText(v.ru) ? { ru: v.ru, ...(isText(v.de) ? { de: v.de } : {}) } : null;
 
 // The check of a checked question or answer: every field there and of its type (a broken mistake refuses the whole,
-// a broken tip or table is dropped); `ok` follows the mistakes, and a right sentence is the learner's own `mine`.
+// a broken tip, table or `natural` is dropped); `ok` follows the mistakes, and a right sentence is the learner's own
+// `mine`.
 export function checkedOf(v: unknown, mode: Mode, mine: string, why?: Why): Checked | null {
   if (!isObj(v)) return no(why, "not an object");
   if (!isText(v.fixed)) return no(why, "fixed: not a text");
@@ -184,6 +187,7 @@ export function checkedOf(v: unknown, mode: Mode, mine: string, why?: Why): Chec
   const tips = ((v.tips as unknown[] | undefined) ?? []).map(tipOf).filter((t): t is Tip => !!t);
   const reply = mode === "ask" ? deRuOf(v.reply, inPart(why, "reply")) : null;
   if (mode === "ask" && !reply) return null;
+  const natural = deRuOf(v.natural);
   const ok = mistakes.length === 0;
   return {
     ok,
@@ -192,6 +196,7 @@ export function checkedOf(v: unknown, mode: Mode, mine: string, why?: Why): Chec
     mistakes: mistakes as Mistake[],
     tips,
     ...(mode === "ask" ? { reply: reply! } : {}),
+    ...(natural ? { natural } : {}),
   };
 }
 
@@ -202,32 +207,38 @@ Your own German (a question, a reply, an example) uses only the most common A1 w
 Every explanation, tip and translation ("why", "ru") is written in Russian, in Cyrillic, never in German; a German grammar term may follow in parentheses, e.g. «винительный падеж (Akkusativ)».
 Reply with exactly one JSON object of the shape asked, nothing else.`;
 
+const GLOSS = `"gl": each word of that German as written there (without punctuation) → its short Russian meaning there; only ich, du, Sie, und, ist and the like may be left out.`;
+
 const CHECK_RULES = `Check the learner's German.
 - Besides the rule above, a mistake is only grammar: word order, verb forms, cases, articles, endings, spelling of German words. Ignore punctuation and capital letters.
 - Word choice and content are never mistakes: never correct what the learner says (meaning, a foreign or non-A1 word).
 - ok is true exactly when mistakes is empty.
 - fixed: the learner's sentence with only the mistakes fixed. Never restyle a correct sentence.
 - What would only sound better (Sie instead of du, "gerne", a fuller sentence) is a tip, never a mistake.
-- Each mistake: "was" the learner's wrong words, "fix" the right words, "why" a short explanation in Russian, "kind" "content" for a question without the card's word or no question, or an answer clearly about something else, else "grammar".
+- Each mistake: "was" the learner's wrong words with enough neighbouring words to be unambiguous in the sentence (e.g. "für der Tisch", not "der"), "fix" the same words corrected ("für den Tisch"), "why" a short explanation in Russian, "kind" "content" for a question without the card's word or no question, or an answer clearly about something else, else "grammar".
 - "table" only for a mistake in a form: a case or ending (also of a possessive or adjective), an article, or a verb's person form; never for word order, a missing word or anything else. Its kind matches the mistake (a case: that word's cases; a verb: that verb's persons; an article: the article's forms). It shows the forms of the learner's word itself: first column the case or person, then the form (more columns for gender or number if needed), the right form among the rows; at least 2 columns, at most 4 rows; head cells are Russian or German grammar terms. E.g. "Ihren Eltern" → "Ihre Eltern": {"head":["Падеж","Ihr- (мн. ч.)"],"rows":[["Nominativ","Ihre"],["Akkusativ","Ihre"],["Dativ","Ihren"]]}.
-- tips: at most 2, only about this sentence and only when really useful; an empty list is normal and preferred. Never generic advice, never a tip the sentence already follows, never an example unrelated to the card, never about punctuation or capital letters. "ru" the tip in Russian, "de" a German example.
-- "ru" of fixed (and of reply): its Russian translation.`;
+- tips: at most 2, only about this sentence and only when really useful; an empty list is normal and preferred. Never generic advice, never a tip the sentence already follows, never an example unrelated to the card, never about punctuation or capital letters, never the natural version below. "ru" the tip in Russian, "de" a German example.
+- "ru" of fixed (and of reply): its Russian translation.
+- natural: how a native speaker would naturally say the same thing, still A1 and short: "de", "ru" its Russian translation, and ${GLOSS} Only when it differs from fixed in more than punctuation or capital letters and is really more idiomatic; otherwise null. Never a mistake: it never changes ok.`;
 
-const CHECKED_JSON = `{"ok":true,"fixed":"…","ru":"перевод fixed","mistakes":[{"was":"…","fix":"…","why":"объяснение по-русски","kind":"grammar","table":{"head":["…","…"],"rows":[["…","…"]]}}],"tips":[{"ru":"совет по-русски","de":"…"}]`;
+const CHECKED_JSON = `{"ok":true,"fixed":"…","ru":"перевод fixed","mistakes":[{"was":"…","fix":"…","why":"объяснение по-русски","kind":"grammar","table":{"head":["…","…"],"rows":[["…","…"]]}}],"tips":[{"ru":"совет по-русски","de":"…"}],"natural":{"de":"…","ru":"перевод natural","gl":{"Wort":"слово"}}`;
 
-// The AI's fresh check only: a tip without a Cyrillic letter (not in Russian) and a table of fewer than 2 columns are
-// dropped. Not in `checkedOf`, which also checks stored entries and backups unchanged; a "why" not in Russian is kept
-// (a retry costs tokens).
-export const freshChecked = (c: Checked | null): Checked | null =>
-  c && {
-    ...c,
+// The AI's fresh check only: a tip without a Cyrillic letter (not in Russian), a table of fewer than 2 columns and a
+// `natural` that is `fixed` but for case and punctuation are dropped. Not in `checkedOf`, which also checks stored
+// entries and backups unchanged; a "why" not in Russian is kept (a retry costs tokens).
+export function freshChecked(c: Checked | null): Checked | null {
+  if (!c) return null;
+  const { natural, ...rest } = c;
+  const same = (a: string, b: string): boolean => words(a).join(" ") === words(b).join(" ");
+  return {
+    ...rest,
     mistakes: c.mistakes.map(({ table, ...m }) => (table && table.head.length >= 2 ? { ...m, table } : m)),
     tips: c.tips.filter((t) => /\p{Script=Cyrillic}/u.test(t.ru)),
+    ...(natural && !same(natural.de, c.fixed) ? { natural } : {}),
   };
+}
 
 const card = (topic: Topic, word: string): string => `Topic: ${topic.de}. Word: ${word}.`;
-
-const GLOSS = `"gl": each word of that German as written there (without punctuation) → its short Russian meaning there; only ich, du, Sie, und, ist and the like may be left out.`;
 
 // The AI asks: one question with the word.
 export function questionTask(topic: Topic, word: string): AiTask<DeRu> {
@@ -249,6 +260,7 @@ export function askCheckTask(topic: Topic, word: string, mine: string): AiTask<C
     user: `${card(topic, word)}
 The learner had to ask a question with the word. A sentence that is no question is a mistake. The question must contain the word (any form: plural, case, compound); without it, it is a mistake: "was" the question, "fix" a question with the word, "why" in Russian.
 ${CHECK_RULES}
+- natural keeps the card's word (e.g. Preis: "Wie hoch ist der Preis für den Tisch?", not "Was kostet der Tisch?").
 - reply: a short answer to the learner's question, with its translation. In reply, ${GLOSS}
 Learner: ${JSON.stringify(mine)}
 JSON: ${CHECKED_JSON},"reply":{"de":"…","ru":"перевод ответа","gl":{"Wort":"слово"}}}`,
@@ -276,44 +288,94 @@ JSON: ${CHECKED_JSON}}`,
 
 /* ---------------- the learner's sentence marked ---------------- */
 
-// A piece of the learner's sentence: its own text, or a grammar mistake's words as written (`was`) with their fix.
+// A piece of the learner's sentence: its own text, or its words that `fixed` changes (`was`, empty for a missing
+// word) with what `fixed` has instead.
 export type MineSeg = { text: string } | { was: string; fix: string };
 // The learner's sentence as the result shows it: `mark` "ok" (right: all green), "warn" (only content mistakes: all
-// orange) or null (grammar mistakes, inline); `missed` when a grammar mistake's `was` is not in the sentence (the
-// corrected sentence is then shown apart, so nothing is lost).
+// orange) or null (grammar mistakes: the changes inline, the rest in plain ink).
 export interface MineLine {
   mark: "ok" | "warn" | null;
   segs: MineSeg[];
-  missed: boolean;
 }
 
-// Each grammar mistake's `was` is found in the learner's sentence ignoring case, at its first occurrence not taken
-// yet, and replaced inline by the pair; one not found (or empty) is not inlined.
-export function markMine(mine: string, c: Checked): MineLine {
-  if (!c.mistakes.length) return { mark: "ok", segs: [{ text: mine }], missed: false };
-  const grammar = c.mistakes.filter((m) => m.kind !== "content");
-  if (!grammar.length) return { mark: "warn", segs: [{ text: mine }], missed: false };
-  // shortcut: assumes lower case keeps the length (true of German letters), else index on code points
-  const low = mine.toLowerCase();
-  const spans: { a: number; b: number; fix: string }[] = [];
-  let missed = false;
-  for (const m of grammar) {
-    const w = m.was.trim().toLowerCase();
-    let i = w ? low.indexOf(w) : -1;
-    while (i >= 0 && spans.some((x) => i < x.b && x.a < i + w.length)) i = low.indexOf(w, i + 1);
-    if (i < 0) missed = true;
-    else spans.push({ a: i, b: i + w.length, fix: m.fix });
-  }
-  spans.sort((x, y) => x.a - y.a);
+const EDGE = /^\p{P}+|\p{P}+$/gu;
+interface Word {
+  text: string;
+  key: string; // compared: lower case, without punctuation (never a mistake)
+  a: number; // the word without its edge punctuation in the sentence: [a, b)
+  b: number;
+}
+function wordsAt(s: string): Word[] {
+  return [...s.matchAll(/\S+/g)]
+    .map((m) => {
+      const lead = /^\p{P}*/u.exec(m[0])![0].length;
+      const trail = /\p{P}*$/u.exec(m[0].slice(lead))![0].length;
+      const a = m.index + lead;
+      return { text: m[0], key: m[0].toLowerCase().replace(/\p{P}/gu, ""), a, b: m.index + m[0].length - trail };
+    })
+    .filter((w) => w.key);
+}
+const words = (s: string): string[] => wordsAt(s).map((w) => w.key);
+
+// The changes from the learner's sentence to `fixed`, word by word (the longest common subsequence of the keys): each
+// run of changed words between two kept ones is one pair, the learner's words as written; a missing word is a pair
+// with an empty `was` after the kept word before it. No changes: one text, the sentence.
+export function diffMine(mine: string, fixed: string): MineSeg[] {
+  const x = wordsAt(mine);
+  const y = wordsAt(fixed);
+  const L = Array.from({ length: x.length + 1 }, () => new Array<number>(y.length + 1).fill(0));
+  for (let i = x.length - 1; i >= 0; i--)
+    for (let j = y.length - 1; j >= 0; j--)
+      L[i]![j] = x[i]!.key === y[j]!.key ? L[i + 1]![j + 1]! + 1 : Math.max(L[i + 1]![j]!, L[i]![j + 1]!);
   const segs: MineSeg[] = [];
-  let at = 0;
-  for (const { a, b, fix } of spans) {
-    if (a > at) segs.push({ text: mine.slice(at, a) });
-    segs.push({ was: mine.slice(a, b), fix });
-    at = b;
+  const text = (t: string): void => {
+    const last = segs[segs.length - 1];
+    if (!t) return;
+    if (last && "text" in last) last.text += t;
+    else segs.push({ text: t });
+  };
+  let at = 0; // the sentence is drawn up to here
+  let after = 0; // the end of the last kept word: where a missing word goes
+  let i = 0;
+  let j = 0;
+  while (i < x.length || j < y.length) {
+    if (i < x.length && j < y.length && x[i]!.key === y[j]!.key) {
+      after = x[i]!.b;
+      i++;
+      j++;
+      continue;
+    }
+    const i0 = i;
+    const j0 = j;
+    while ((i < x.length || j < y.length) && !(i < x.length && j < y.length && x[i]!.key === y[j]!.key))
+      if (j >= y.length || (i < x.length && L[i + 1]![j]! >= L[i]![j + 1]!)) i++;
+      else j++;
+    const fix = y
+      .slice(j0, j)
+      .map((w) => w.text)
+      .join(" ")
+      .replace(EDGE, "");
+    if (i > i0) {
+      text(mine.slice(at, x[i0]!.a));
+      segs.push({ was: mine.slice(x[i0]!.a, x[i - 1]!.b), fix });
+      at = x[i - 1]!.b;
+    } else if (fix) {
+      text(mine.slice(at, after) + (after ? " " : ""));
+      segs.push({ was: "", fix });
+      if (!after) text(" ");
+      at = after;
+    }
   }
-  if (at < mine.length) segs.push({ text: mine.slice(at) });
-  return { mark: null, segs, missed };
+  text(mine.slice(at));
+  return segs.length ? segs : [{ text: mine }];
+}
+
+// Green without mistakes, orange with only content ones; with a grammar mistake the changes `fixed` makes inline.
+export function markMine(mine: string, c: Checked): MineLine {
+  const plain = [{ text: mine }];
+  if (!c.mistakes.length) return { mark: "ok", segs: plain };
+  if (c.mistakes.every((m) => m.kind === "content")) return { mark: "warn", segs: plain };
+  return { mark: null, segs: diffMine(mine, c.fixed) };
 }
 
 /* ---------------- the history and the days ---------------- */

@@ -1,8 +1,9 @@
 <script lang="ts">
-  // The AI's check of a speaking card (DESIGN 23.3, 23.8): right or not, the learner's own sentence with each grammar
-  // mistake struck and its fix after it (`markMine`; the corrected sentence apart only when a mistake could not be
-  // placed), the translation of the corrected sentence, each mistake as "was → fix" with why and a small table of the
-  // form, the exam tips, and on "You ask" the AI's own answer. Every German word is tappable (TapText) but a struck one.
+  // The AI's check of a speaking card (DESIGN 23.3, 23.8): right or not, the learner's own sentence with the words the
+  // corrected sentence changes struck and its words after them (`markMine`), the translation of the corrected
+  // sentence, the more natural version when the AI has one, each mistake as "was → fix" with why and a small table of
+  // the form, the exam tips, and on "You ask" the AI's own answer. Every German word is tappable (TapText) but a struck
+  // one.
   import type { Checked } from "../../domain/speak.ts";
   import { markMine } from "../../domain/speak.ts";
   import { t } from "../i18n.svelte.ts";
@@ -23,13 +24,15 @@
     <Icon name={result.ok ? "check" : "cross"} />{result.ok ? t("speak.right") : t("speak.wrong")}
   </p>
   <p class="fixed mine{line.mark ? ` m-${line.mark}` : ''}">
-    {#each line.segs as seg, i (i)}{#if "fix" in seg}<s lang="de">{seg.was}</s>
-        <b>
-          <TapText text={seg.fix} />
-        </b>{:else}<TapText text={seg.text} />{/if}{/each}
+    {#each line.segs as seg, i (i)}{#if "fix" in seg}{#if seg.was}<s lang="de">{seg.was}</s>{/if}
+        {#if seg.fix}<b><TapText text={seg.fix} /></b>{/if}{:else}<TapText text={seg.text} />{/if}{/each}
   </p>
-  {#if line.missed}<p class="fixed"><TapText text={result.fixed} /></p>{/if}
   {#if result.ru}<p class="ru" lang="ru">{result.ru}</p>{/if}
+  {#if result.natural}<div class="natural">
+      <h3>{t("speak.natural")}</h3>
+      <p class="nat"><TapText text={result.natural.de} gl={result.natural.gl} /></p>
+      <p class="ru" lang="ru">{result.natural.ru}</p>
+    </div>{/if}
   {#if result.mistakes.length}<h3>{t("speak.mistakes")}</h3>
     <ul class="list">
       {#each result.mistakes as m, i (i)}<li>
@@ -93,6 +96,14 @@
   }
   .ru {
     color: var(--muted);
+  }
+  .natural {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .nat {
+    font-weight: 600;
   }
   h3 {
     margin: 10px 0 0;

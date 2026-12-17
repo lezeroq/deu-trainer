@@ -359,6 +359,7 @@ export const EN: Strings = {
   "speak.wrong": "Mistakes",
   "speak.mistakes": "Mistakes",
   "speak.tips": "Exam tips",
+  "speak.natural": "More natural",
   "speak.reply": "Meine Antwort",
   "speak.next": "Next card",
   "speak.retry": "Try again",
