@@ -4409,10 +4409,15 @@ const helperNames = (names, more) => {
   await p.$eval('[data-act="speak-check"]', (el) => el.click());
   await p.waitForSelector(".sres");
   check(
-    (await p.$$eval(".sres .mine .m-bad", (els) => els.map((el) => el.textContent).join())) === "Mir geht",
-    "speaking: the learner's sentence marks the grammar mistake's words",
+    (await p.$eval(".sres .mine", (el) => el.textContent.replace(/\s+/g, " ").trim())) ===
+      "Mir geht Mir geht es heute gut." &&
+      (await p.$eval(".sres .mine s", (el) => el.textContent)) === "Mir geht" &&
+      (await p.$eval(".sres .mine b", (el) => el.textContent.trim())) === "Mir geht es",
+    "speaking: the learner's sentence with the mistake struck and its fix after it",
   );
   await shot("speak-result", true, p);
+  await media(p, "dark");
+  await shot("speak-result-dark", true, p);
   await p.close();
 }
 

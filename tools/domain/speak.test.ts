@@ -241,34 +241,39 @@ test("every card word is an A1 word: an answer or a plural of data/words.json", 
   assert.equal(new Set(cards.topics.map((t) => t.id)).size, cards.topics.length, "topic ids are unique");
 });
 
-test("the learner's sentence marked: green when right, grammar mistakes' words red, only content ones orange", () => {
+test("the learner's sentence marked: green when right, grammar fixes inline, only content ones orange", () => {
   const c = (mistakes: SP.Mistake[]): SP.Checked => ({ ok: !mistakes.length, fixed: "-", ru: "", mistakes, tips: [] });
-  const m = (was: string, kind?: SP.MistakeKind): SP.Mistake => ({
+  const m = (was: string, fix: string, kind?: SP.MistakeKind): SP.Mistake => ({
     was,
-    fix: "x",
+    fix,
     why: "y",
     ...(kind ? { kind } : {}),
   });
-  const mine = "Wo wohnen Ihren Eltern?";
-  assert.deepEqual(SP.markMine(mine, c([])), [{ text: mine, mark: "ok" }]);
-  assert.deepEqual(SP.markMine(mine, c([m(mine, "content")])), [{ text: mine, mark: "warn" }]);
-  const bad = [
-    { text: "Wo wohnen ", mark: null },
-    { text: "Ihren", mark: "bad" },
-    { text: " Eltern?", mark: null },
-  ];
-  assert.deepEqual(SP.markMine(mine, c([m("ihren")])), bad, "no kind is grammar; case ignored");
-  assert.deepEqual(SP.markMine(mine, c([m("Ihren", "grammar"), m(mine, "content")])), bad, "both: only red");
-  assert.deepEqual(SP.markMine(mine, c([m("nicht da")])), [{ text: mine, mark: null }], "not found: not marked");
+  const mine = "Meine Lerhrerin heißt Kate";
+  const plain = (mark: "ok" | "warn") => ({ mark, segs: [{ text: mine }], missed: false });
+  assert.deepEqual(SP.markMine(mine, c([])), plain("ok"));
+  assert.deepEqual(SP.markMine(mine, c([m(mine, "Wie heißt …?", "content")])), plain("warn"));
+  const inline = {
+    mark: null,
+    segs: [{ text: "Meine " }, { was: "Lerhrerin", fix: "Lehrerin" }, { text: " heißt Kate" }],
+    missed: false,
+  };
+  assert.deepEqual(SP.markMine(mine, c([m("lerhrerin", "Lehrerin")])), inline, "no kind is grammar; case ignored");
   assert.deepEqual(
-    SP.markMine("das das", c([m("das"), m("das")])),
-    [
-      { text: "das", mark: "bad" },
-      { text: " ", mark: null },
-      { text: "das", mark: "bad" },
-    ],
-    "the first occurrence not marked yet",
+    SP.markMine(mine, c([m(mine, "?", "content"), m("Lerhrerin", "Lehrerin", "grammar")])),
+    inline,
+    "both kinds: only the grammar fixes inline",
   );
+  assert.deepEqual(SP.markMine(mine, c([m("nicht da", "x"), m("", "es")])), {
+    ...plain("ok"),
+    mark: null,
+    missed: true,
+  });
+  assert.deepEqual(SP.markMine("das das", c([m("das", "der"), m("das", "die")])).segs, [
+    { was: "das", fix: "der" },
+    { text: " " },
+    { was: "das", fix: "die" },
+  ]);
 });
 
 test("a mistake's kind: kept when grammar or content, dropped otherwise; old entries without it pass", () => {

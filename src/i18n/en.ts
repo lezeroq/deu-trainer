@@ -357,7 +357,6 @@ export const EN: Strings = {
   "speak.checking": "Checking…",
   "speak.right": "Correct",
   "speak.wrong": "Mistakes",
-  "speak.mine": "You wrote",
   "speak.mistakes": "Mistakes",
   "speak.tips": "Exam tips",
   "speak.reply": "Meine Antwort",

@@ -1927,9 +1927,10 @@ for Drills.
   history); the card shows which one it is.
   - *You ask*: "Задай вопрос со словом «Freunde»", a text field, "Проверить".
   - *It asks*: the AI's question (German, with the Russian under it), a text field, "Проверить".
-  - The result: ✓ or ✗; the learner's own sentence, coloured: green when right; with grammar mistakes, each
-    mistake's words red and struck through, the rest plain; with only content mistakes (a question without the card's
-    word or no question, an answer about something else), orange; then the corrected sentence (the learner's own when right) with its translation; each mistake as
+  - The result: ✓ or ✗; the learner's own sentence on one line: all green when right; with grammar mistakes in
+    plain ink, each mistake's words struck through in red and its fix in green right after them ("Meine ~~Lerhrerin~~
+    **Lehrerin** heißt Kate"); with only content mistakes (a question without the card's word or no question, an
+    answer about something else), all orange. Under it the translation of the corrected sentence; each mistake as
     "was → fix" with the Russian why and, only when the mistake is in a form (a case or ending, an article, a verb's
     person), a small table of that word's own forms of the mistake's kind (its cases, its persons, the article's
     forms); the exam tips, only about this sentence and only when useful (none is normal); on *You ask* "Meine
@@ -2057,10 +2058,13 @@ Decisions the spec left open:
   `At`; `peek.open` uses it only when no loaded word matches (the token as tapped, then lower case), as a
   `PeekView.gloss` the sheet draws as the word, its meaning and "перевод ИИ · слова нет в ваших наборах"; `knows`
   counts a glossed word as tappable.
-- The learner's sentence coloured: `markMine` in `speak.ts` (pure, unit-tested) splits it into parts; each grammar
-  mistake's `was` is found ignoring case, at its first occurrence not marked yet, and one not found is not marked.
-  `SpeakResult` shows the line on every result now (before, only on a wrong one), red parts also struck through so
-  colour is not the only sign. Orange is the `--warn` token of the `fb.article` note. The day counts are unchanged.
+- The learner's sentence with the fixes inline (replacing the earlier "Ты написал(а): …" line and the corrected
+  sentence under it): `markMine` in `speak.ts` (pure, unit-tested) splits it into its own text and `{ was, fix }`
+  pairs; each grammar mistake's `was` is found ignoring case, at its first occurrence not taken yet. A mistake whose
+  `was` is not in the sentence (or empty: a missing word) is not inlined, and only then the corrected sentence shows
+  apart under the line, so nothing is lost. Struck words are red and struck through (colour is not the only sign);
+  the fixes and the plain words stay tappable. Orange is the `--warn` token of the `fb.article` note. The day counts
+  are unchanged.
 - The AI settings (`da1:v2:ai`) are a stored part, not in the backup: a backup moves the progress, and the provider
   and model are worth nothing without the key, which never travels. The progress reset leaves speaking alone.
 - The turn counter passes on only when a card is checked: leaving a card does not skip a turn.

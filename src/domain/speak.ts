@@ -256,40 +256,44 @@ JSON: ${CHECKED_JSON}}`,
 
 /* ---------------- the learner's sentence marked ---------------- */
 
-// A piece of the learner's sentence: `ok` all of a right one, `warn` all of one with only content mistakes, `bad` the
-// `was` of a grammar mistake, null the rest.
-export interface MinePart {
-  text: string;
-  mark: "ok" | "bad" | "warn" | null;
+// A piece of the learner's sentence: its own text, or a grammar mistake's words as written (`was`) with their fix.
+export type MineSeg = { text: string } | { was: string; fix: string };
+// The learner's sentence as the result shows it: `mark` "ok" (right: all green), "warn" (only content mistakes: all
+// orange) or null (grammar mistakes, inline); `missed` when a grammar mistake's `was` is not in the sentence (the
+// corrected sentence is then shown apart, so nothing is lost).
+export interface MineLine {
+  mark: "ok" | "warn" | null;
+  segs: MineSeg[];
+  missed: boolean;
 }
 
-// The learner's sentence as the result shows it: each grammar mistake's `was` found in it (ignoring case, the first
-// occurrence not marked yet; one not found is not marked).
-export function markMine(mine: string, c: Checked): MinePart[] {
-  if (!c.mistakes.length) return [{ text: mine, mark: "ok" }];
+// Each grammar mistake's `was` is found in the learner's sentence ignoring case, at its first occurrence not taken
+// yet, and replaced inline by the pair; one not found (or empty) is not inlined.
+export function markMine(mine: string, c: Checked): MineLine {
+  if (!c.mistakes.length) return { mark: "ok", segs: [{ text: mine }], missed: false };
   const grammar = c.mistakes.filter((m) => m.kind !== "content");
-  if (!grammar.length) return [{ text: mine, mark: "warn" }];
-  const low = mine.toLowerCase(); // shortcut: assumes lower case keeps the length (true of German letters), else index on code points
-  const spans: [number, number][] = [];
+  if (!grammar.length) return { mark: "warn", segs: [{ text: mine }], missed: false };
+  // shortcut: assumes lower case keeps the length (true of German letters), else index on code points
+  const low = mine.toLowerCase();
+  const spans: { a: number; b: number; fix: string }[] = [];
+  let missed = false;
   for (const m of grammar) {
     const w = m.was.trim().toLowerCase();
-    if (!w) continue;
-    for (let i = low.indexOf(w); i >= 0; i = low.indexOf(w, i + 1))
-      if (!spans.some(([a, b]) => i < b && a < i + w.length)) {
-        spans.push([i, i + w.length]);
-        break;
-      }
+    let i = w ? low.indexOf(w) : -1;
+    while (i >= 0 && spans.some((x) => i < x.b && x.a < i + w.length)) i = low.indexOf(w, i + 1);
+    if (i < 0) missed = true;
+    else spans.push({ a: i, b: i + w.length, fix: m.fix });
   }
-  spans.sort((x, y) => x[0] - y[0]);
-  const parts: MinePart[] = [];
+  spans.sort((x, y) => x.a - y.a);
+  const segs: MineSeg[] = [];
   let at = 0;
-  for (const [a, b] of spans) {
-    if (a > at) parts.push({ text: mine.slice(at, a), mark: null });
-    parts.push({ text: mine.slice(a, b), mark: "bad" });
+  for (const { a, b, fix } of spans) {
+    if (a > at) segs.push({ text: mine.slice(at, a) });
+    segs.push({ was: mine.slice(a, b), fix });
     at = b;
   }
-  if (at < mine.length) parts.push({ text: mine.slice(at), mark: null });
-  return parts;
+  if (at < mine.length) segs.push({ text: mine.slice(at) });
+  return { mark: null, segs, missed };
 }
 
 /* ---------------- the history and the days ---------------- */

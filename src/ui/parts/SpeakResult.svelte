@@ -1,8 +1,8 @@
 <script lang="ts">
-  // The AI's check of a speaking card (DESIGN 23.3, 23.8): right or not, the learner's own sentence marked
-  // (`markMine`), the sentence corrected (the learner's own when right) with its translation, each mistake as
-  // "was → fix" with why and a small table of the form, the exam tips, and on "You ask" the AI's own answer. Every
-  // German word of the AI is tappable (TapText).
+  // The AI's check of a speaking card (DESIGN 23.3, 23.8): right or not, the learner's own sentence with each grammar
+  // mistake struck and its fix after it (`markMine`; the corrected sentence apart only when a mistake could not be
+  // placed), the translation of the corrected sentence, each mistake as "was → fix" with why and a small table of the
+  // form, the exam tips, and on "You ask" the AI's own answer. Every German word is tappable (TapText) but a struck one.
   import type { Checked } from "../../domain/speak.ts";
   import { markMine } from "../../domain/speak.ts";
   import { t } from "../i18n.svelte.ts";
@@ -15,21 +15,20 @@
   }
 
   let { result, mine }: Props = $props();
+  const line = $derived(markMine(mine, result));
 </script>
 
 <section class="card sres" data-ok={result.ok ? "1" : "0"}>
   <p class="verdict" class:ok={result.ok}>
     <Icon name={result.ok ? "check" : "cross"} />{result.ok ? t("speak.right") : t("speak.wrong")}
   </p>
-  <p class="note">
-    {t("speak.mine")}:
-    <span class="mine" lang="de">
-      {#each markMine(mine, result) as part, i (i)}{#if part.mark}<span class="m-{part.mark}">
-            {part.text}
-          </span>{:else}{part.text}{/if}{/each}
-    </span>
+  <p class="fixed mine{line.mark ? ` m-${line.mark}` : ''}">
+    {#each line.segs as seg, i (i)}{#if "fix" in seg}<s lang="de">{seg.was}</s>
+        <b>
+          <TapText text={seg.fix} />
+        </b>{:else}<TapText text={seg.text} />{/if}{/each}
   </p>
-  <p class="fixed"><TapText text={result.fixed} /></p>
+  {#if line.missed}<p class="fixed"><TapText text={result.fixed} /></p>{/if}
   {#if result.ru}<p class="ru" lang="ru">{result.ru}</p>{/if}
   {#if result.mistakes.length}<h3>{t("speak.mistakes")}</h3>
     <ul class="list">
@@ -112,17 +111,19 @@
     flex-direction: column;
     gap: 2px;
   }
-  /* the learner's sentence: green when right, orange with only content mistakes, a grammar mistake's words red and
-     struck (not by colour alone) */
-  .mine .m-ok {
+  /* the learner's sentence: green when right, orange with only content mistakes; a grammar mistake's words red and
+     struck (not by colour alone), its fix green after them */
+  .mine.m-ok {
     color: var(--ok);
   }
-  .mine .m-warn {
+  .mine.m-warn {
     color: var(--warn);
   }
-  .mine .m-bad {
+  .mine s {
     color: var(--bad);
-    text-decoration: line-through;
+  }
+  .mine b {
+    color: var(--ok);
   }
   .fix s {
     color: var(--bad);

@@ -378,7 +378,6 @@ export const RU = {
   "speak.checking": "Проверяю…",
   "speak.right": "Верно",
   "speak.wrong": "Есть ошибки",
-  "speak.mine": "Ты написал(а)",
   "speak.mistakes": "Ошибки",
   "speak.tips": "Советы для экзамена",
   "speak.reply": "Meine Antwort",
