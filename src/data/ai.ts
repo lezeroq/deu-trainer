@@ -28,7 +28,7 @@ export interface Ai {
   key(provider: string): string | null;
   setKey(provider: string, key: string): boolean; // false: not a key (empty, spaces, too long) or storage failed
   deleteKey(provider: string): void;
-  usage(provider: string): { req: number; tok: number }; // today's, local real time
+  usage(provider: string, model: string): { req: number; tok: number }; // today's, local real time
 }
 
 export interface AiDeps {
@@ -49,9 +49,10 @@ export function createAi(d: AiDeps): Ai {
       return {};
     }
   }
-  function count(provider: string, tokens: number): void {
+  function count(conf: AiConf, tokens: number): void {
     try {
-      d.kv.setItem(USAGE_KEY, JSON.stringify(A.addUsage(readUsage(), provider, today(), tokens)));
+      const key = A.usageKey(conf.provider.id, conf.model);
+      d.kv.setItem(USAGE_KEY, JSON.stringify(A.addUsage(readUsage(), key, today(), tokens)));
     } catch {
       /* storage full or blocked: the count is lost, the answer is not */
     }
@@ -100,11 +101,11 @@ export function createAi(d: AiDeps): Ai {
         try {
           json = await res.json();
         } catch {
-          count(conf.provider.id, 0);
+          count(conf, 0);
           throw new A.AiError("ai.format");
         }
         const { tokens, value } = A.readAnswer(json, task.check);
-        count(conf.provider.id, tokens);
+        count(conf, tokens);
         if (value === null) throw new A.AiError("ai.format");
         return value;
       },
@@ -171,6 +172,6 @@ export function createAi(d: AiDeps): Ai {
         /* storage blocked: nothing was stored either */
       }
     },
-    usage: (provider) => A.usageOn(readUsage(), provider, today()),
+    usage: (provider, model) => A.usageOn(readUsage(), A.usageKey(provider, model), today()),
   };
 }

@@ -377,7 +377,7 @@ export const EN: Strings = {
   "ai.server": "The AI provider had an error.",
   "ai.format": "The AI answered in the wrong format.",
   "ai.aborted": "Request cancelled.",
-  "set.ai": "AI",
+  "set.ai": "AI keys",
   "set.ai.provider": "Provider",
   "set.ai.model": "Model",
   "set.ai.key": "Key",
@@ -389,4 +389,7 @@ export const EN: Strings = {
   "set.ai.ok": "The key works.",
   "set.ai.notKey": "That does not look like a key.",
   "set.ai.usage": "Today: {req} of {rpd} requests · {tok} of {tpd} tokens",
+  "set.ai.estimate": "An estimate: counted on this device only.",
+  "set.ai.left": "≈ {n}% left",
+  "set.ai.noKey": "no key set",
 };

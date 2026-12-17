@@ -1,15 +1,22 @@
 // The AI layer's pure parts (DESIGN 23.5): the providers as data, the request of a task, the reading of an answer, the
 // failures as codes and the usage per provider per day. The HTTP client is src/data/ai.ts.
 
+// A model offered, with its free tier a day: requests and tokens.
+export interface Model {
+  id: string;
+  title: string;
+  rpd: number;
+  tpd: number;
+}
+
 // A provider that speaks OpenAI's chat format (`POST <url>/chat/completions`, `Authorization: Bearer`): a new one is
-// one entry. `model` the default, `models` the ones offered in the field's list; `limits` its free tier a day.
+// one entry. `models` the ones offered (the only ones taken), `model` the default among them.
 export interface Provider {
   id: string;
   title: string;
   url: string;
-  models: readonly string[];
+  models: readonly Model[];
   model: string;
-  limits: { rpd: number; tpd: number };
 }
 
 export const PROVIDERS: readonly Provider[] = [
@@ -17,13 +24,21 @@ export const PROVIDERS: readonly Provider[] = [
     id: "groq",
     title: "Groq",
     url: "https://api.groq.com/openai/v1",
-    models: ["openai/gpt-oss-120b", "openai/gpt-oss-20b"],
+    // shortcut: models and limits copied by hand from console.groq.com/docs/rate-limits (2026-12); they may go stale,
+    // update this list when Groq changes them
+    models: [
+      { id: "openai/gpt-oss-120b", title: "GPT-OSS 120B", rpd: 1000, tpd: 200_000 },
+      { id: "openai/gpt-oss-20b", title: "GPT-OSS 20B", rpd: 1000, tpd: 200_000 },
+      { id: "llama-3.3-70b-versatile", title: "Llama 3.3 70B", rpd: 1000, tpd: 100_000 },
+    ],
     model: "openai/gpt-oss-120b",
-    limits: { rpd: 1000, tpd: 200_000 },
   },
 ];
 
 export const providerById = (id: string): Provider | undefined => PROVIDERS.find((p) => p.id === id);
+// The provider's model `id`; any other is its default.
+export const modelOf = (p: Provider, id: string): Model =>
+  p.models.find((m) => m.id === id) ?? p.models.find((m) => m.id === p.model)!;
 
 // What the app asks: the system and the user message, and the check of the parsed JSON answer (null: not usable).
 export interface AiTask<T> {
@@ -92,9 +107,10 @@ export function readAnswer<T>(json: unknown, check: (v: unknown) => T | null): {
   }
 }
 
-/* ---------------- usage per provider per local day ---------------- */
+/* ---------------- usage per provider and model per local day ---------------- */
 
-// provider id -> the day counted and its requests and tokens; another day starts from zero.
+// usageKey(provider, model) -> the day counted and its requests and tokens; another day starts from zero. Groq's limits
+// are per model.
 export type Usage = Record<string, { day: string; req: number; tok: number }>;
 
 const isCount = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0;
@@ -109,16 +125,24 @@ export const usageOf = (v: unknown): Usage =>
       )
     : {};
 
-// The requests and tokens of `provider` on `day`.
-export function usageOn(u: Usage, provider: string, day: string): { req: number; tok: number } {
-  const e = u[provider];
+export const usageKey = (provider: string, model: string): string => `${provider} ${model}`;
+
+// The requests and tokens of `key` (usageKey) on `day`.
+export function usageOn(u: Usage, key: string, day: string): { req: number; tok: number } {
+  const e = u[key];
   return e && e.day === day ? { req: e.req, tok: e.tok } : { req: 0, tok: 0 };
 }
 
 // One request more, with its tokens, on `day`: a new day starts the counts again.
-export function addUsage(u: Usage, provider: string, day: string, tokens: number): Usage {
-  const now = usageOn(u, provider, day);
-  return { ...u, [provider]: { day, req: now.req + 1, tok: now.tok + tokens } };
+export function addUsage(u: Usage, key: string, day: string, tokens: number): Usage {
+  const now = usageOn(u, key, day);
+  return { ...u, [key]: { day, req: now.req + 1, tok: now.tok + tokens } };
+}
+
+// What is left of today's free tier, in whole percent rounded down: the smaller of requests and tokens, 0 to 100.
+export function leftPercent(used: { req: number; tok: number }, m: { rpd: number; tpd: number }): number {
+  const left = (n: number, of: number): number => (of > 0 ? (1 - n / of) * 100 : 0);
+  return Math.max(0, Math.min(100, Math.floor(Math.min(left(used.req, m.rpd), left(used.tok, m.tpd)))));
 }
 
 /* ---------------- the stored AI settings (da1:v2:ai) ---------------- */
@@ -129,12 +153,9 @@ export interface AiSettings {
   model: string;
 }
 
-export const MODEL_MAX = 100;
-export const modelOk = (v: unknown): v is string =>
-  typeof v === "string" && v.trim() === v && v !== "" && v.length <= MODEL_MAX && !/\s/.test(v);
-
-// The stored settings as the app holds them: an unknown provider is the first one, a bad model the provider's default.
+// The stored settings as the app holds them: an unknown provider is the first one, a model not in its list the
+// provider's default.
 export function aiSettingsOf(v: unknown): AiSettings {
   const p = (isObj(v) && typeof v.provider === "string" && providerById(v.provider)) || PROVIDERS[0]!;
-  return { provider: p.id, model: isObj(v) && modelOk(v.model) ? v.model : p.model };
+  return { provider: p.id, model: modelOf(p, isObj(v) && typeof v.model === "string" ? v.model : p.model).id };
 }

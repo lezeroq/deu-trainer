@@ -175,10 +175,13 @@ test("Settings: the key is write-only (its last four shown), never in the export
   await h.app.ai.testKey();
   assert.equal(h.ai.calls[0]!.url, "https://api.groq.com/openai/v1/models");
   assert.deepEqual(ai().usage, { req: 0, tok: 0, rpd: 1000, tpd: 200_000 });
-  h.app.ai.setModel("openai/gpt-oss-20b");
-  assert.equal(h.S.ai.model, "openai/gpt-oss-20b");
-  h.app.ai.setModel("");
-  assert.equal(h.S.ai.model, "openai/gpt-oss-120b", "empty is the default");
+  assert.equal(ai().left, 100);
+  assert.deepEqual([ai().providerTitle, ai().modelTitle], ["Groq", "GPT-OSS 120B"]);
+  h.app.ai.setModel("llama-3.3-70b-versatile");
+  assert.equal(h.S.ai.model, "llama-3.3-70b-versatile");
+  assert.deepEqual(ai().usage, { req: 0, tok: 0, rpd: 1000, tpd: 100_000 }, "the model's own limits");
+  h.app.ai.setModel("not-a-model");
+  assert.equal(h.S.ai.model, "llama-3.3-70b-versatile", "only a model of the list");
   h.app.ai.deleteKey();
   assert.equal(ai().key, null);
 });

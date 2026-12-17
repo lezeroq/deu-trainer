@@ -1956,23 +1956,28 @@ Screens and app logic call one function and never see a provider:
 ask<T>(task: { system: string; user: string; check: (v: unknown) => T | null }, signal?): Promise<T>
 ```
 
-- **Providers** are data: `{ id, title, url, models, model, limits: { rpd, tpd } }`. All of them speak OpenAI's chat
-  format (`POST <url>/chat/completions`, `Authorization: Bearer`), so a new one (OpenRouter, Cerebras, Mistral,
-  Gemini's OpenAI endpoint) is one entry. Groq: `https://api.groq.com/openai/v1`, model `openai/gpt-oss-120b`,
-  free tier 1,000 requests and 200,000 tokens a day.
+- **Providers** are data: `{ id, title, url, models: { id, title, rpd, tpd }[], model }`, the free tier a day per
+  model (Groq's limits are per model). All of them speak OpenAI's chat format (`POST <url>/chat/completions`,
+  `Authorization: Bearer`), so a new one (OpenRouter, Cerebras, Mistral, Gemini's OpenAI endpoint) is one entry.
+  Groq: `https://api.groq.com/openai/v1`; models, copied by hand from console.groq.com/docs/rate-limits (they may go
+  stale): `openai/gpt-oss-120b` (the default) and `openai/gpt-oss-20b`, 1,000 requests and 200,000 tokens a day;
+  `llama-3.3-70b-versatile`, 1,000 requests and 100,000 tokens.
 - Request: `response_format: { type: "json_object" }`, `temperature: 0.2`, `reasoning_effort: "low"`,
   `max_tokens` 1500.
 - **Timeout** 30 s per attempt (AbortController). **Retries**: twice, after 1 s and 3 s, on a network error, a
   timeout, a 5xx, or JSON that fails `check`. No retry on 401/403 (the key), 400, or 429 (the limit: the message says
   so, with `retry-after` when the response gives it). The learner's leaving the card aborts the call.
-- **Usage**: every response's `usage.total_tokens` and the request are counted per provider per local day; Settings
-  shows "Сегодня: 34 из 1000 запросов · 61k из 200k токенов". Counted on the device, so another device using the key
-  is not seen.
+- **Usage**: every response's `usage.total_tokens` and the request are counted per provider and model per local
+  day; Settings shows what is left of the model's free tier, "осталось ≈ 92%" (the smaller of requests and tokens
+  left, rounded down), and opened "Сегодня: 20 из 1000 запросов · 15k из 200k токенов" with "Оценка: считается
+  только на этом устройстве": counted on the device, so another device using the key is not seen.
 - Errors are codes (i18n), never the response body, and never the key.
 
 ### 23.6 The key
 
-- Settings → **AI**: the provider (a list, Groq only today), the model (a field, its default filled), the key.
+- Settings → **Ключи ИИ / AI keys**: closed (the default, not stored) one line, "Groq · GPT-OSS 120B · осталось ≈
+  92%" ("ключ не задан" without a key); tapped, it opens: the provider (a list, Groq only today), the model (a
+  drop-down of the provider's models), the key, its check, today's usage with the note that it is an estimate.
 - The key field is write-only: after Save it shows "Ключ сохранён · …4f2a" with "Заменить" and "Удалить"; the key is
   never shown again. "Проверить ключ" calls `GET <url>/models` (no tokens) and says whether the key works.
 - Stored in localStorage under `da1:ai:key:<provider>`, outside `da1:v2:`, so it is never in a backup or an export,
@@ -2015,10 +2020,9 @@ most 60 characters is dropped, not a failure, and an entry stored before it has 
 
 Built on branch `lezeroq/YOLO-speaking` as specified above; the files:
 
-- `src/domain/ai.ts`: the providers as data (Groq only: `openai/gpt-oss-120b`, with `openai/gpt-oss-20b` offered in
-  the model list), the request body, a status as a code (`ai.key` 401/403, `ai.limit` 429, `ai.server` 5xx,
-  `ai.bad` any other), `retry-after` in seconds, reading the answer, the usage by provider and day, the AI settings'
-  check. `src/domain/speak.ts`: the card types, the prompts (one short English system prompt, three tasks: the AI's
+- `src/domain/ai.ts`: the providers as data (Groq only: three models with their daily limits, 23.5), the request
+  body, a status as a code (`ai.key` 401/403, `ai.limit` 429, `ai.server` 5xx, `ai.bad` any other), `retry-after` in
+  seconds, reading the answer, the usage by provider, model and day, the AI settings' check. `src/domain/speak.ts`: the card types, the prompts (one short English system prompt, three tasks: the AI's
   question, the check of the learner's question with `reply`, the check of an answer), `checkedOf` (23.8's check),
   the history and the day counts, the stored part's check.
 - `src/data/ai.ts`: the client over `Fetch` and two new ports in `src/data/ports.ts`, `Abort` (an
@@ -2065,6 +2069,11 @@ Decisions the spec left open:
   apart under the line, so nothing is lost. Struck words are red and struck through (colour is not the only sign);
   the fixes and the plain words stay tappable. Orange is the `--warn` token of the `fb.article` note. The day counts
   are unchanged.
+- Settings' AI block (named "Ключи ИИ"): `leftPercent` in `domain/ai.ts` (pure, tested: the smaller of requests and
+  tokens left, rounded down, clamped to 0–100); the usage is stored under `usageKey(provider, model)` in
+  `da1:ai:usage`, and an entry of the earlier per-provider shape is simply never read (usage is not backed up). A
+  stored model not in the provider's list is its default (`aiSettingsOf`, `modelOf`); `setModel` takes only a listed
+  one. The block's open state is the screen's own, not stored.
 - The AI settings (`da1:v2:ai`) are a stored part, not in the backup: a backup moves the progress, and the provider
   and model are worth nothing without the key, which never travels. The progress reset leaves speaking alone.
 - The turn counter passes on only when a card is checked: leaving a card does not skip a turn.

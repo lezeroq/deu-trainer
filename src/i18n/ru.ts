@@ -400,7 +400,7 @@ export const RU = {
   "ai.format": "AI ответил не в том формате.",
   "ai.aborted": "Запрос отменён.",
   // Settings → AI (DESIGN 23.6)
-  "set.ai": "AI",
+  "set.ai": "Ключи ИИ",
   "set.ai.provider": "Провайдер",
   "set.ai.model": "Модель",
   "set.ai.key": "Ключ",
@@ -412,6 +412,9 @@ export const RU = {
   "set.ai.ok": "Ключ работает.",
   "set.ai.notKey": "Это не похоже на ключ.",
   "set.ai.usage": "Сегодня: {req} из {rpd} запросов · {tok} из {tpd} токенов",
+  "set.ai.estimate": "Оценка: считается только на этом устройстве.",
+  "set.ai.left": "осталось ≈ {n}%",
+  "set.ai.noKey": "ключ не задан",
 } satisfies Record<string, string | Plural>;
 
 // A key of the interface text.

@@ -6,7 +6,7 @@ import test from "node:test";
 import { createAi, KEY_PREFIX, RETRY_MS, TIMEOUT_MS, USAGE_KEY } from "../../src/data/ai.ts";
 import type { AiConf } from "../../src/data/ai.ts";
 import type { FetchResponse } from "../../src/data/ports.ts";
-import { AiError, PROVIDERS } from "../../src/domain/ai.ts";
+import { AiError, aiSettingsOf, leftPercent, PROVIDERS } from "../../src/domain/ai.ts";
 import type { AiTask } from "../../src/domain/ai.ts";
 import { fakeKv } from "../test-helpers.ts";
 
@@ -108,7 +108,7 @@ test("a good answer: one call in the chat format, the key as a bearer, usage cou
   assert.equal(body.temperature, 0.2);
   assert.equal(body.reasoning_effort, "low");
   assert.equal(body.max_tokens, 1500);
-  assert.deepEqual(w.ai.usage("groq"), { req: 1, tok: 321 });
+  assert.deepEqual(w.ai.usage("groq", "openai/gpt-oss-120b"), { req: 1, tok: 321 });
   assert.equal(w.timers.length, 0, "the timeout is cancelled");
 });
 
@@ -122,7 +122,7 @@ test("network error, 5xx and a bad format are tried again after 1 s and 3 s; the
   await w.tick(RETRY_MS[1]!);
   assert.equal(w.calls.length, 3);
   assert.equal(await p, "ai.format");
-  assert.deepEqual(w.ai.usage("groq"), { req: 1, tok: 100 }, "only the answered call is counted");
+  assert.deepEqual(w.ai.usage("groq", "openai/gpt-oss-120b"), { req: 1, tok: 100 }, "only the answered call is counted");
 
   const w2 = world([{ status: 500 }, answer({ de: "ok" })]);
   const p2 = w2.ai.ask(conf, task);
@@ -175,19 +175,20 @@ test("leaving the card aborts the call, and the wait before a retry", async () =
   assert.equal(w2.calls.length, 1);
 });
 
-test("usage counts per provider per local day; a new day starts at zero", async () => {
+test("usage counts per provider and model per local day; a new day starts at zero", async () => {
   const w = world([answer({ de: "a" }, 1000), answer({ de: "b" }, 500), answer({ de: "c" }, 7)]);
   await w.ai.ask(conf, task);
   await w.ai.ask(conf, task);
-  assert.deepEqual(w.ai.usage("groq"), { req: 2, tok: 1500 });
-  assert.deepEqual(w.ai.usage("other"), { req: 0, tok: 0 });
+  assert.deepEqual(w.ai.usage("groq", "openai/gpt-oss-120b"), { req: 2, tok: 1500 });
+  assert.deepEqual(w.ai.usage("other", "openai/gpt-oss-120b"), { req: 0, tok: 0 });
   w.clock.now += 24 * 3600 * 1000;
-  assert.deepEqual(w.ai.usage("groq"), { req: 0, tok: 0 }, "the next day");
+  assert.deepEqual(w.ai.usage("groq", "openai/gpt-oss-120b"), { req: 0, tok: 0 }, "the next day");
   await w.ai.ask(conf, task);
-  assert.deepEqual(w.ai.usage("groq"), { req: 1, tok: 7 });
+  assert.deepEqual(w.ai.usage("groq", "openai/gpt-oss-120b"), { req: 1, tok: 7 });
+  assert.deepEqual(w.ai.usage("groq", "openai/gpt-oss-20b"), { req: 0, tok: 0 }, "another model: its own count");
   assert.ok(w.mem.get(USAGE_KEY));
   w.mem.set(USAGE_KEY, "{broken");
-  assert.deepEqual(w.ai.usage("groq"), { req: 0, tok: 0 });
+  assert.deepEqual(w.ai.usage("groq", "openai/gpt-oss-120b"), { req: 0, tok: 0 });
 });
 
 test("the key: its own storage key, trimmed, never empty or with spaces; testKey asks /models", async () => {
@@ -202,7 +203,32 @@ test("the key: its own storage key, trimmed, never empty or with spaces; testKey
   assert.equal(w.calls[0]!.url, "https://api.groq.com/openai/v1/models");
   assert.equal(await w.ai.testKey(PROVIDERS[0]!, "gsk_secret1234"), "ai.key");
   assert.equal(await w.ai.testKey(PROVIDERS[0]!, "gsk_secret1234"), "ai.net");
-  assert.deepEqual(w.ai.usage("groq"), { req: 0, tok: 0 }, "a key check costs nothing");
+  assert.deepEqual(w.ai.usage("groq", "openai/gpt-oss-120b"), { req: 0, tok: 0 }, "a key check costs nothing");
   w.ai.deleteKey("groq");
   assert.equal(w.ai.key("groq"), null);
+});
+
+test("what is left of the free tier: the smaller of requests and tokens, rounded down, 0 to 100", () => {
+  const m = { rpd: 1000, tpd: 200_000 };
+  assert.equal(leftPercent({ req: 0, tok: 0 }, m), 100);
+  assert.equal(leftPercent({ req: 20, tok: 15_000 }, m), 92, "tokens: 92.5 left, rounded down");
+  assert.equal(leftPercent({ req: 999, tok: 0 }, m), 0, "0.1 left of the requests");
+  assert.equal(leftPercent({ req: 1200, tok: 0 }, m), 0, "over the limit");
+  assert.equal(leftPercent({ req: 1, tok: 1 }, { rpd: 0, tpd: 0 }), 0);
+});
+
+test("the AI settings: the model one of the provider's, else its default", () => {
+  assert.deepEqual(aiSettingsOf({ provider: "groq", model: "llama-3.3-70b-versatile" }), {
+    provider: "groq",
+    model: "llama-3.3-70b-versatile",
+  });
+  assert.deepEqual(aiSettingsOf({ provider: "x", model: "my-model" }), { provider: "groq", model: "openai/gpt-oss-120b" });
+  assert.deepEqual(
+    PROVIDERS[0]!.models.map((x) => [x.id, x.rpd, x.tpd]),
+    [
+      ["openai/gpt-oss-120b", 1000, 200_000],
+      ["openai/gpt-oss-20b", 1000, 200_000],
+      ["llama-3.3-70b-versatile", 1000, 100_000],
+    ],
+  );
 });

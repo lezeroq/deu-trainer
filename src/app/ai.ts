@@ -1,6 +1,6 @@
 // The AI for the app (DESIGN 23.5, 23.6): `ask`, the one function the app's logic calls, with the provider, model and
 // key chosen in Settings; and Settings' AI block: the provider, the model, the key (write-only: only its last four
-// characters are ever shown), its check and today's usage.
+// characters are ever shown), its check, today's usage of the model and what is left of its free tier.
 import * as A from "../domain/ai.ts";
 import type { AiCode, AiTask } from "../domain/ai.ts";
 import type { Signal } from "../data/ports.ts";
@@ -24,22 +24,25 @@ export function askerOf(c: Ctx): Ask {
 
 export const hasKey = (c: Ctx): boolean => c.deps.ai.key(providerOf(c).id) !== null;
 
-// `key` the last four characters of the stored key (null: none); `test` the key check: running, worked, or why not.
+// `key` the last four characters of the stored key (null: none); `usage` today's of the model with its free tier,
+// `left` what is left of it in percent (leftPercent); `test` the key check: running, worked, or why not.
 export interface AiView {
   providers: { id: string; title: string }[];
   provider: string;
+  providerTitle: string;
   model: string;
-  models: readonly string[];
-  defaultModel: string;
+  modelTitle: string;
+  models: { id: string; title: string }[];
   key: string | null;
   usage: { req: number; tok: number; rpd: number; tpd: number };
+  left: number;
   test: "busy" | "ok" | AiCode | null;
 }
 
 export interface AiScreen {
   state: Readable<AiView>;
   setProvider(id: string): void;
-  setModel(model: string): void; // an empty field is the provider's default
+  setModel(model: string): void; // one of the provider's models
   saveKey(key: string): boolean; // false: not a key, or it could not be stored
   deleteKey(): void;
   testKey(): Promise<void>;
@@ -51,15 +54,19 @@ export function createAiScreen(c: Ctx): AiScreen {
 
   const view = hub.view((): AiView => {
     const p = providerOf(c);
+    const m = A.modelOf(p, S.ai.model);
     const key = deps.ai.key(p.id);
+    const used = deps.ai.usage(p.id, m.id);
     return {
       providers: A.PROVIDERS.map((x) => ({ id: x.id, title: x.title })),
       provider: p.id,
-      model: S.ai.model,
-      models: p.models,
-      defaultModel: p.model,
+      providerTitle: p.title,
+      model: m.id,
+      modelTitle: m.title,
+      models: p.models.map((x) => ({ id: x.id, title: x.title })),
       key: key === null ? null : key.slice(-4),
-      usage: { ...deps.ai.usage(p.id), ...p.limits },
+      usage: { ...used, rpd: m.rpd, tpd: m.tpd },
+      left: A.leftPercent(used, m),
       test: state.aiTest,
     };
   });
@@ -79,8 +86,8 @@ export function createAiScreen(c: Ctx): AiScreen {
       if (p && p.id !== S.ai.provider) store(() => (S.ai = { provider: p.id, model: p.model }));
     },
     setModel(model) {
-      const m = model.trim() || providerOf(c).model;
-      if (A.modelOk(m) && m !== S.ai.model) store(() => (S.ai = { ...S.ai, model: m }));
+      const m = providerOf(c).models.find((x) => x.id === model);
+      if (m && m.id !== S.ai.model) store(() => (S.ai = { ...S.ai, model: m.id }));
     },
     saveKey(key) {
       if (!shown()) return false;

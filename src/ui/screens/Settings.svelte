@@ -28,6 +28,8 @@
   let keyText = $state("");
   let replacing = $state(false);
   let keyBad = $state(false);
+  // the AI block: one line until tapped open (not stored)
+  let aiOpen = $state(false);
 
   function saveKey(): void {
     keyBad = !app.ai.saveKey(keyText);
@@ -133,6 +135,16 @@
 </section>
 <section class="group ai">
   <h2>{t("set.ai")}</h2>
+  <button type="button" class="ai-sum" data-act="ai-open" aria-expanded={aiOpen} onclick={() => (aiOpen = !aiOpen)}>
+    <span>
+      {$ai.providerTitle} · {$ai.modelTitle} · {$ai.key === null
+        ? t("set.ai.noKey")
+        : t("set.ai.left", { n: $ai.left })}
+    </span><Icon name="right" />
+  </button>
+  {#if aiOpen}{@render aiBlock()}{/if}
+</section>
+{#snippet aiBlock()}
   {#if $ai.providers.length > 1}<p class="label">{t("set.ai.provider")}</p>
     <div class="seg" role="group">
       {#each $ai.providers as p (p.id)}<button
@@ -147,20 +159,9 @@
         </button>{/each}
     </div>{:else}<p class="note">{t("set.ai.provider")}: {$ai.providers[0]?.title}</p>{/if}
   <label class="label" for="ai-model">{t("set.ai.model")}</label>
-  <input
-    id="ai-model"
-    class="field"
-    list="ai-models"
-    autocomplete="off"
-    autocapitalize="off"
-    spellcheck="false"
-    placeholder={$ai.defaultModel}
-    value={$ai.model}
-    onchange={(e) => app.ai.setModel(e.currentTarget.value)}
-  />
-  <datalist id="ai-models">
-    {#each $ai.models as m (m)}<option value={m}></option>{/each}
-  </datalist>
+  <select id="ai-model" class="field" value={$ai.model} onchange={(e) => app.ai.setModel(e.currentTarget.value)}>
+    {#each $ai.models as m (m.id)}<option value={m.id}>{m.title}</option>{/each}
+  </select>
   <label class="label" for="ai-key">{t("set.ai.key")}</label>
   {#if $ai.key !== null && !replacing}<p class="note" data-hook="ai-key-saved">
       {t("set.ai.saved", { tail: $ai.key })}
@@ -221,7 +222,8 @@
       tpd: kText($ai.usage.tpd),
     })}
   </p>
-</section>
+  <p class="note">{t("set.ai.estimate")}</p>
+{/snippet}
 <section class="group">
   <h2>{t("set.data")}</h2>
   <p class="note">{t("set.data.note")}</p>
@@ -320,6 +322,28 @@
     background: var(--surface);
     color: var(--ink);
     font: inherit;
+  }
+  .ai-sum {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--gap-m);
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    text-align: left;
+    font-weight: 700;
+  }
+  .ai-sum :global(svg) {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    color: var(--muted);
+    transition: transform 0.15s;
+  }
+  .ai-sum[aria-expanded="true"] :global(svg) {
+    transform: rotate(90deg);
   }
   .key-row {
     display: flex;

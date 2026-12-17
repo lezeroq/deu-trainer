@@ -4418,6 +4418,28 @@ const helperNames = (names, more) => {
   await shot("speak-result", true, p);
   await media(p, "dark");
   await shot("speak-result-dark", true, p);
+  await media(p);
+  // Settings' AI block: one line until opened; then the model list, the key, today's usage of the model (2 calls)
+  await p.evaluate(() => (location.hash = "settings"));
+  await p.waitForSelector('[data-act="ai-open"]');
+  check(
+    (await p.$eval('[data-act="ai-open"]', (el) => el.textContent.replace(/\s+/g, " ").trim())) ===
+      "Groq · GPT-OSS 120B · осталось ≈ 99%" && !(await p.$("#ai-model")),
+    "settings: the AI block closed is one line with what is left",
+  );
+  await p.$eval('[data-act="ai-open"]', (el) => el.scrollIntoView({ block: "start" }));
+  await shot("settings-ai", false, p);
+  await p.$eval('[data-act="ai-open"]', (el) => el.click());
+  await p.waitForSelector("select#ai-model");
+  check(
+    (await p.$$eval("#ai-model option", (os) => os.length)) === 3 &&
+      (await p.$eval(".group.ai", (el) => el.textContent)).includes("Сегодня: 2 из 1000 запросов"),
+    "settings: the AI block open has the model list and today's usage",
+  );
+  await p.$eval('[data-act="ai-open"]', (el) => el.scrollIntoView({ block: "start" }));
+  await shot("settings-ai-open", false, p);
+  await media(p, "dark");
+  await shot("settings-ai-open-dark", false, p);
   await p.close();
 }
 
