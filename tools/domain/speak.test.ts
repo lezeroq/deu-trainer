@@ -240,3 +240,41 @@ test("every card word is an A1 word: an answer or a plural of data/words.json", 
   );
   assert.equal(new Set(cards.topics.map((t) => t.id)).size, cards.topics.length, "topic ids are unique");
 });
+
+test("the learner's sentence marked: green when right, grammar mistakes' words red, only content ones orange", () => {
+  const c = (mistakes: SP.Mistake[]): SP.Checked => ({ ok: !mistakes.length, fixed: "-", ru: "", mistakes, tips: [] });
+  const m = (was: string, kind?: SP.MistakeKind): SP.Mistake => ({
+    was,
+    fix: "x",
+    why: "y",
+    ...(kind ? { kind } : {}),
+  });
+  const mine = "Wo wohnen Ihren Eltern?";
+  assert.deepEqual(SP.markMine(mine, c([])), [{ text: mine, mark: "ok" }]);
+  assert.deepEqual(SP.markMine(mine, c([m(mine, "content")])), [{ text: mine, mark: "warn" }]);
+  const bad = [
+    { text: "Wo wohnen ", mark: null },
+    { text: "Ihren", mark: "bad" },
+    { text: " Eltern?", mark: null },
+  ];
+  assert.deepEqual(SP.markMine(mine, c([m("ihren")])), bad, "no kind is grammar; case ignored");
+  assert.deepEqual(SP.markMine(mine, c([m("Ihren", "grammar"), m(mine, "content")])), bad, "both: only red");
+  assert.deepEqual(SP.markMine(mine, c([m("nicht da")])), [{ text: mine, mark: null }], "not found: not marked");
+  assert.deepEqual(
+    SP.markMine("das das", c([m("das"), m("das")])),
+    [
+      { text: "das", mark: "bad" },
+      { text: " ", mark: null },
+      { text: "das", mark: "bad" },
+    ],
+    "the first occurrence not marked yet",
+  );
+});
+
+test("a mistake's kind: kept when grammar or content, dropped otherwise; old entries without it pass", () => {
+  const v = (kind: unknown) => ({ ...good, mistakes: [{ ...good.mistakes[0], kind }] });
+  assert.equal(SP.checkedOf(v("content"), "ask", "x")?.mistakes[0]?.kind, "content");
+  assert.ok(!("kind" in SP.checkedOf(v("style"), "ask", "x")!.mistakes[0]!));
+  assert.ok(SP.checkedOf(good, "ask", "x"), "no kind");
+  assert.match(SP.askCheckTask({ id: "t", de: "x", ru: "x", words: [] }, "w", "x").user, /"kind" "content" for/);
+});

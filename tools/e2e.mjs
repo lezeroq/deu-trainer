@@ -4364,7 +4364,13 @@ const helperNames = (names, more) => {
                 ru: "Как сегодня ваша спина?",
                 gl: { Wie: "как", fühlt: "чувствует", sich: "себя", Ihr: "ваш", Rücken: "спина", heute: "сегодня" },
               }
-            : { ok: true, fixed: "-", ru: "Хорошо, спасибо.", mistakes: [], tips: [] };
+            : {
+                ok: false,
+                fixed: "Mir geht es heute gut.",
+                ru: "Сегодня у меня всё хорошо.",
+                mistakes: [{ was: "Mir geht", fix: "Mir geht es", why: "Нужно местоимение «es».", kind: "grammar" }],
+                tips: [],
+              };
           const body = { choices: [{ message: { content: JSON.stringify(content) } }], usage: { total_tokens: 50 } };
           return Promise.resolve(
             new Response(JSON.stringify(body), { headers: { "content-type": "application/json" } }),
@@ -4397,6 +4403,16 @@ const helperNames = (names, more) => {
     `speaking: a word in no set opens the sheet with the AI's gloss (${shown})`,
   );
   await shot("peek-gloss", false, p);
+  await p.$eval('.peek-top [data-act="peek-close"]', (el) => el.click());
+  // the learner's sentence in the result: a grammar mistake's words red and struck
+  await p.type(".speak-in", "Mir geht heute gut.");
+  await p.$eval('[data-act="speak-check"]', (el) => el.click());
+  await p.waitForSelector(".sres");
+  check(
+    (await p.$$eval(".sres .mine .m-bad", (els) => els.map((el) => el.textContent).join())) === "Mir geht",
+    "speaking: the learner's sentence marks the grammar mistake's words",
+  );
+  await shot("speak-result", true, p);
   await p.close();
 }
 

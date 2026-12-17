@@ -1925,7 +1925,9 @@ for Drills.
   history); the card shows which one it is.
   - *You ask*: "Задай вопрос со словом «Freunde»", a text field, "Проверить".
   - *It asks*: the AI's question (German, with the Russian under it), a text field, "Проверить".
-  - The result: ✓ or ✗; the corrected sentence (the learner's own when right) with its translation; each mistake as
+  - The result: ✓ or ✗; the learner's own sentence, coloured: green when right; with grammar mistakes, each
+    mistake's words red and struck through, the rest plain; with only content mistakes (a question without the card's
+    word or no question, an answer about something else), orange; then the corrected sentence (the learner's own when right) with its translation; each mistake as
     "was → fix" with the Russian why and, only when the mistake is in a form (a case or ending, an article, a verb's
     person), a small table of that word's own forms of the mistake's kind (its cases, its persons, the article's
     forms); the exam tips, only about this sentence and only when useful (none is normal); on *You ask* "Meine
@@ -1938,7 +1940,8 @@ for Drills.
 
 ### 23.4 Statistics
 
-Per day only three counts, `{ n, ok }` (wrong = n − ok; the percentage is computed when shown). A day shows in the
+Per day only three counts, `{ n, ok }` (wrong = n − ok; the percentage is computed when shown). A card is right only
+without any mistake: one with only content mistakes (orange) counts as wrong. A day shows in the
 statistics only with **n ≥ 5**. The Speak screen lists the last 14 shown days: date, n, ✓, ✗, %.
 Deleting history does not change the day counts; "Очистить всё" asks whether to clear the statistics too.
 
@@ -1989,13 +1992,15 @@ Check of a question or an answer:
 
 ```json
 { "ok": true, "fixed": "…", "ru": "…",
-  "mistakes": [{ "was": "mit Freunde", "fix": "mit Freunden", "why": "…",
+  "mistakes": [{ "was": "mit Freunde", "fix": "mit Freunden", "why": "…", "kind": "grammar",
                  "table": { "head": ["Падеж", "Ihr- (мн. ч.)"], "rows": [["Nominativ", "Ihre"], ["Dativ", "Ihren"]] } }],
   "tips": [{ "ru": "…", "de": "…" }],
   "reply": { "de": "In Berlin.", "ru": "В Берлине.", "gl": { "Berlin": "Берлин" } } }
 ```
 
-`ok` is true exactly when `mistakes` is empty; `fixed` is the learner's sentence with the mistakes fixed and nothing
+`kind` is "content" (a question without the card's word or no question, an answer about something else) or
+"grammar"; it is optional, and an absent or other `kind` is grammar (entries stored before it have none). `ok` is
+true exactly when `mistakes` is empty; `fixed` is the learner's sentence with the mistakes fixed and nothing
 else; `reply` only on *You ask*. A question for *It asks*:
 `{ "de": "Wie fühlt sich Ihr Körper?", "ru": "…", "gl": { "fühlt": "чувствует", "Körper": "тело" } }`.
 `gl` maps each word of that German as written (without punctuation) to its short Russian meaning there; trivial words
@@ -2050,6 +2055,10 @@ Decisions the spec left open:
   `At`; `peek.open` uses it only when no loaded word matches (the token as tapped, then lower case), as a
   `PeekView.gloss` the sheet draws as the word, its meaning and "перевод ИИ · слова нет в ваших наборах"; `knows`
   counts a glossed word as tappable.
+- The learner's sentence coloured: `markMine` in `speak.ts` (pure, unit-tested) splits it into parts; each grammar
+  mistake's `was` is found ignoring case, at its first occurrence not marked yet, and one not found is not marked.
+  `SpeakResult` shows the line on every result now (before, only on a wrong one), red parts also struck through so
+  colour is not the only sign. Orange is the `--warn` token of the `fb.article` note. The day counts are unchanged.
 - The AI settings (`da1:v2:ai`) are a stored part, not in the backup: a backup moves the progress, and the provider
   and model are worth nothing without the key, which never travels. The progress reset leaves speaking alone.
 - The turn counter passes on only when a card is checked: leaving a card does not skip a turn.

@@ -1,8 +1,10 @@
 <script lang="ts">
-  // The AI's check of a speaking card (DESIGN 23.3, 23.8): right or not, the sentence corrected (the learner's own when
-  // right) with its translation, each mistake as "was → fix" with why and a small table of the form, the exam tips,
-  // and on "You ask" the AI's own answer. Every German word of the AI is tappable (TapText).
+  // The AI's check of a speaking card (DESIGN 23.3, 23.8): right or not, the learner's own sentence marked
+  // (`markMine`), the sentence corrected (the learner's own when right) with its translation, each mistake as
+  // "was → fix" with why and a small table of the form, the exam tips, and on "You ask" the AI's own answer. Every
+  // German word of the AI is tappable (TapText).
   import type { Checked } from "../../domain/speak.ts";
+  import { markMine } from "../../domain/speak.ts";
   import { t } from "../i18n.svelte.ts";
   import Icon from "./Icon.svelte";
   import TapText from "./TapText.svelte";
@@ -19,7 +21,14 @@
   <p class="verdict" class:ok={result.ok}>
     <Icon name={result.ok ? "check" : "cross"} />{result.ok ? t("speak.right") : t("speak.wrong")}
   </p>
-  {#if !result.ok}<p class="note">{t("speak.mine")}: <span lang="de">{mine}</span></p>{/if}
+  <p class="note">
+    {t("speak.mine")}:
+    <span class="mine" lang="de">
+      {#each markMine(mine, result) as part, i (i)}{#if part.mark}<span class="m-{part.mark}">
+            {part.text}
+          </span>{:else}{part.text}{/if}{/each}
+    </span>
+  </p>
   <p class="fixed"><TapText text={result.fixed} /></p>
   {#if result.ru}<p class="ru" lang="ru">{result.ru}</p>{/if}
   {#if result.mistakes.length}<h3>{t("speak.mistakes")}</h3>
@@ -102,6 +111,18 @@
     display: flex;
     flex-direction: column;
     gap: 2px;
+  }
+  /* the learner's sentence: green when right, orange with only content mistakes, a grammar mistake's words red and
+     struck (not by colour alone) */
+  .mine .m-ok {
+    color: var(--ok);
+  }
+  .mine .m-warn {
+    color: var(--warn);
+  }
+  .mine .m-bad {
+    color: var(--bad);
+    text-decoration: line-through;
   }
   .fix s {
     color: var(--bad);

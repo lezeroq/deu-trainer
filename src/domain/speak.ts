@@ -32,10 +32,14 @@ export interface Table {
   head: string[];
   rows: string[][];
 }
+// `kind`: "content" for a question without the card's word or no question, an answer about something else;
+// "grammar" (also when absent: entries stored before it) for any other.
+export type MistakeKind = "grammar" | "content";
 export interface Mistake {
   was: string;
   fix: string;
   why: string;
+  kind?: MistakeKind;
   table?: Table;
 }
 export interface Tip {
@@ -125,7 +129,8 @@ export function tableOf(v: unknown): Table | null {
 function mistakeOf(v: unknown): Mistake | null {
   if (!isObj(v) || typeof v.was !== "string" || !isText(v.fix) || !isText(v.why)) return null;
   const table = tableOf(v.table);
-  return { was: v.was, fix: v.fix, why: v.why, ...(table ? { table } : {}) };
+  const kind: { kind?: MistakeKind } = v.kind === "grammar" || v.kind === "content" ? { kind: v.kind } : {};
+  return { was: v.was, fix: v.fix, why: v.why, ...kind, ...(table ? { table } : {}) };
 }
 
 const tipOf = (v: unknown): Tip | null =>
@@ -165,12 +170,12 @@ const CHECK_RULES = `Check the learner's German.
 - ok is true exactly when mistakes is empty.
 - fixed: the learner's sentence with only the mistakes fixed. Never restyle a correct sentence.
 - What would only sound better (Sie instead of du, "gerne", a fuller sentence) is a tip, never a mistake.
-- Each mistake: "was" the learner's wrong words, "fix" the right words, "why" a short explanation in Russian.
+- Each mistake: "was" the learner's wrong words, "fix" the right words, "why" a short explanation in Russian, "kind" "content" for a question without the card's word or no question, or an answer clearly about something else, else "grammar".
 - "table" only for a mistake in a form: a case or ending (also of a possessive or adjective), an article, or a verb's person form; never for word order, a missing word or anything else. Its kind matches the mistake (a case: that word's cases; a verb: that verb's persons; an article: the article's forms). It shows the forms of the learner's word itself: first column the case or person, then the form (more columns for gender or number if needed), the right form among the rows; at least 2 columns, at most 4 rows; head cells are Russian or German grammar terms. E.g. "Ihren Eltern" → "Ihre Eltern": {"head":["Падеж","Ihr- (мн. ч.)"],"rows":[["Nominativ","Ihre"],["Akkusativ","Ihre"],["Dativ","Ihren"]]}.
 - tips: at most 2, only about this sentence and only when really useful; an empty list is normal and preferred. Never generic advice, never a tip the sentence already follows, never an example unrelated to the card, never about punctuation or capital letters. "ru" the tip in Russian, "de" a German example.
 - "ru" of fixed (and of reply): its Russian translation.`;
 
-const CHECKED_JSON = `{"ok":true,"fixed":"…","ru":"перевод fixed","mistakes":[{"was":"…","fix":"…","why":"объяснение по-русски","table":{"head":["…","…"],"rows":[["…","…"]]}}],"tips":[{"ru":"совет по-русски","de":"…"}]`;
+const CHECKED_JSON = `{"ok":true,"fixed":"…","ru":"перевод fixed","mistakes":[{"was":"…","fix":"…","why":"объяснение по-русски","kind":"grammar","table":{"head":["…","…"],"rows":[["…","…"]]}}],"tips":[{"ru":"совет по-русски","de":"…"}]`;
 
 // The AI's fresh check only: a tip without a Cyrillic letter (not in Russian) and a table of fewer than 2 columns are
 // dropped. Not in `checkedOf`, which also checks stored entries and backups unchanged; a "why" not in Russian is kept
@@ -224,6 +229,44 @@ Learner: ${JSON.stringify(mine)}
 JSON: ${CHECKED_JSON}}`,
     check: (v) => freshChecked(checkedOf(v, "answer", mine)),
   };
+}
+
+/* ---------------- the learner's sentence marked ---------------- */
+
+// A piece of the learner's sentence: `ok` all of a right one, `warn` all of one with only content mistakes, `bad` the
+// `was` of a grammar mistake, null the rest.
+export interface MinePart {
+  text: string;
+  mark: "ok" | "bad" | "warn" | null;
+}
+
+// The learner's sentence as the result shows it: each grammar mistake's `was` found in it (ignoring case, the first
+// occurrence not marked yet; one not found is not marked).
+export function markMine(mine: string, c: Checked): MinePart[] {
+  if (!c.mistakes.length) return [{ text: mine, mark: "ok" }];
+  const grammar = c.mistakes.filter((m) => m.kind !== "content");
+  if (!grammar.length) return [{ text: mine, mark: "warn" }];
+  const low = mine.toLowerCase(); // shortcut: assumes lower case keeps the length (true of German letters), else index on code points
+  const spans: [number, number][] = [];
+  for (const m of grammar) {
+    const w = m.was.trim().toLowerCase();
+    if (!w) continue;
+    for (let i = low.indexOf(w); i >= 0; i = low.indexOf(w, i + 1))
+      if (!spans.some(([a, b]) => i < b && a < i + w.length)) {
+        spans.push([i, i + w.length]);
+        break;
+      }
+  }
+  spans.sort((x, y) => x[0] - y[0]);
+  const parts: MinePart[] = [];
+  let at = 0;
+  for (const [a, b] of spans) {
+    if (a > at) parts.push({ text: mine.slice(at, a), mark: null });
+    parts.push({ text: mine.slice(a, b), mark: "bad" });
+    at = b;
+  }
+  if (at < mine.length) parts.push({ text: mine.slice(at), mark: null });
+  return parts;
 }
 
 /* ---------------- the history and the days ---------------- */
