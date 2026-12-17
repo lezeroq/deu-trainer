@@ -1,6 +1,7 @@
 // Speaking (DESIGN 23): the exam cards, the AI's three tasks with their prompts and the checks of what it returns
 // (23.8), the stored part `speak` (23.7) with its history and the day counts (23.4). Pure.
 import type { AiTask } from "./ai.ts";
+import type { Rng } from "./types.ts";
 
 // data/speaking/cards.json (23.2): topics, each with its words.
 export interface CardWord {
@@ -90,6 +91,28 @@ export const emptySpeak = (): Speak => ({ turn: 0, history: [], days: {} });
 
 // The turn of the next card: they alternate, starting with the learner asking.
 export const modeOf = (turn: number): Mode => (turn % 2 === 0 ? "ask" : "answer");
+
+// The next random card (23.3), from the history alone: uniformly among the cards (topic and word) with the fewest
+// entries, never `last` (the card just done) unless it is the only one. So every card comes before any repeats, and a
+// cleared history starts over.
+export function nextCard(
+  cards: Cards,
+  history: readonly Entry[],
+  last: { topic: string; word: string } | null,
+  rng: Rng,
+): { topic: Topic; word: CardWord } | null {
+  const key = (topic: string, word: string): string => `${topic}\n${word}`;
+  const seen = new Map<string, number>();
+  for (const e of history) seen.set(key(e.topic, e.word), (seen.get(key(e.topic, e.word)) ?? 0) + 1);
+  const all = cards.topics.flatMap((topic) =>
+    topic.words.map((word) => ({ topic, word, n: seen.get(key(topic.id, word.w)) ?? 0 })),
+  );
+  const others = last && all.length > 1 ? all.filter((x) => x.topic.id !== last.topic || x.word.w !== last.word) : all;
+  const fewest = Math.min(...others.map((x) => x.n));
+  const pool = others.filter((x) => x.n === fewest);
+  const pick = pool[Math.floor(rng() * pool.length)];
+  return pick ? { topic: pick.topic, word: pick.word } : null;
+}
 
 /* ---------------- checks of what the AI returns (23.8) ---------------- */
 

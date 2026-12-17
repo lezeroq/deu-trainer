@@ -278,3 +278,29 @@ test("a mistake's kind: kept when grammar or content, dropped otherwise; old ent
   assert.ok(SP.checkedOf(good, "ask", "x"), "no kind");
   assert.match(SP.askCheckTask({ id: "t", de: "x", ru: "x", words: [] }, "w", "x").user, /"kind" "content" for/);
 });
+
+test("the next random card: every card before any repeats, never the card just done twice in a row", () => {
+  const cards = JSON.parse(
+    fs.readFileSync(new URL("../../data/speaking/cards.json", import.meta.url), "utf8"),
+  ) as Cards;
+  const total = cards.topics.reduce((n, t) => n + t.words.length, 0);
+  let seed = 7;
+  const rng = (): number => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+  const history: Entry[] = [];
+  const key = (x: { topic: string; word: string }): string => `${x.topic}/${x.word}`;
+  const done: string[] = [];
+  for (let round = 0; round < 2; round++)
+    for (let i = 0; i < total; i++) {
+      const last = history[0] ?? null;
+      const pick = SP.nextCard(cards, history, last, rng)!;
+      const k = key({ topic: pick.topic.id, word: pick.word.w });
+      assert.notEqual(k, last && key(last), "not the card just done");
+      done.push(k);
+      history.unshift({ ...entry(i, true), topic: pick.topic.id, word: pick.word.w });
+    }
+  assert.equal(new Set(done.slice(0, total)).size, total, "the first round: every card once");
+  assert.equal(new Set(done.slice(total)).size, total, "the second round too");
+  const one: Cards = { topics: [{ id: "t", de: "T", ru: "T", words: [{ w: "Haus", ru: "дом" }] }] };
+  assert.equal(SP.nextCard(one, [], { topic: "t", word: "Haus" }, rng)?.word.w, "Haus", "the only card");
+  assert.equal(SP.nextCard({ topics: [] }, [], null, rng), null);
+});

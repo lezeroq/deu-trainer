@@ -1919,8 +1919,10 @@ even when no drill topic is open, as speaking is always there. While the screen 
 for Drills.
 
 - **Speaking practice**: its header with the way back to Drills; the topics, each with its words as chips; a word
-  tapped opens its card. "Случайная карточка" opens a random one. Under the topics: the day-by-day statistics and a
-  link to the history. Without a key: a line with a link to Settings instead of the cards' check.
+  tapped opens its card. "Случайная карточка" opens a random one: one of the cards (topic and word) done least often
+  in the history, never the card just done, so every card comes before any repeats (a cleared history starts over).
+  Under the topics: the day-by-day statistics and a link to the history. Without a key: a line with a link to
+  Settings instead of the cards' check.
 - **A card**: topic and word on top, then the turn. The turn alternates from card to card (a counter stored with the
   history); the card shows which one it is.
   - *You ask*: "Задай вопрос со словом «Freunde»", a text field, "Проверить".
@@ -2065,6 +2067,10 @@ Decisions the spec left open:
 - On *It asks* the question is asked when the card opens (one call); without a key the card shows the Settings line
   and asks nothing.
 - "Следующая карточка" opens a random card (not the topic's next word); random never repeats the card just done.
+  The pick is `nextCard` in `speak.ts` (pure, `rng` passed in): it counts each card's entries in the history (no new
+  stored state) and draws uniformly among the cards with the fewest, without the card just done (the card on the
+  screen, else the history's newest) unless it is the only one. First a plain uniform draw (seen: "Körper" 3 times
+  in 10 cards of 93).
 - Leaving the speak screen aborts a running call and goes back to the topics; nothing is stored from an aborted
   call.
 - The usage counts every answered request (any 2xx, also one whose JSON then fails the check: the tokens are spent),

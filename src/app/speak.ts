@@ -181,12 +181,12 @@ export function createSpeak(c: Ctx): SpeakScreen {
     else hub.changed();
   }
 
+  // the card just done: the one on the screen, else the history's newest
   function random(): void {
-    const all = topics.flatMap((t) => t.words.map((w) => ({ t, w })));
     const now = state.speak.card;
-    const pool = all.length > 1 && now ? all.filter((x) => x.w.w !== now.word.w || x.t.id !== now.topic.id) : all;
-    const pick = pool[Math.floor(deps.rng() * pool.length)];
-    if (pick) open(pick.t, pick.w);
+    const last = now ? { topic: now.topic.id, word: now.word.w } : (S.speak.history[0] ?? null);
+    const pick = SP.nextCard(deps.cards, S.speak.history, last, deps.rng);
+    if (pick) open(pick.topic, pick.word);
   }
 
   return {
