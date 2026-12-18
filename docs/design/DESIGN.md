@@ -2025,24 +2025,25 @@ ask<T>(task: { system: string; user: string; check: (v: unknown) => T | null }, 
   verification is available and `getClientCapabilities()` (where there is one) does not say `extension:prf: false`;
   else a passphrase. One method per vault; no change of passphrase or method (a reset and a new setup do it).
 - **The passkey**: `rp: { name: "Deutsch Trainer" }` without an id (the page's host), user "AI keys" with a random
-  id, a discoverable credential with user verification, ES256 or RS256, PRF evaluated at create. No PRF at create but
-  PRF enabled: one sign-in (`get`, the new credential only) gets it. PRF not enabled: no vault; the setup turns to the
+  id, a discoverable credential with user verification, ES256 or RS256, PRF evaluated at create. No PRF output at
+  create but PRF enabled: a second step, its own button "Подтвердить Face ID", runs the sign-in (`get`, the new
+  credential only) that gives it; Safari wants a fresh tap for each WebAuthn call. No vault until it succeeds; a
+  cancel leaves none, and the key typed stays in memory. PRF not enabled: no vault; the setup turns to the
   passphrase and says that a passkey "AI keys" may have been saved and can be deleted in Passwords.
 - **The passphrase** form has the user "AI keys" (hidden, `autocomplete="username"`) and the passphrase twice
   (`new-password`), at least 12 characters, with one line of advice (the iPhone's suggested password, or 4–5 random
   words); the unlock asks for it as `current-password`.
 - **Setup**: the first key typed in Settings waits (in memory) for the vault: "Protect with Face ID", or the
   passphrase form. Then add, replace or remove a key needs the vault unlocked; removing the last one deletes the
-  vault. "Reset AI keys" (after a question) deletes the vault, every plain-text key and the keys in memory.
+  vault. "Reset AI keys" (after a question) deletes the vault and the keys in memory.
 - **In memory only**: the keys and the AES key, until an hour passes without use (a pointerdown or a key, or an AI
   request): a timer, and a check when the page becomes visible and before every request (a suspended page runs no
   timer). The real clock, not the ?debug one. A reload is locked. No "Lock now".
 - **Locked**: Settings shows "Keys: Groq · locked" with the unlock; the speak screen shows the unlock (Face ID, or
   the passphrase) where the key is needed and then goes on (the AI's question comes). No key at all: the old "add
   a key in Settings" line.
-- **A key from before the vault** (`da1:ai:key:<provider>`, plain text) keeps working; Settings and the speak screen
-  say it is unprotected, and the setup moves it into the vault and deletes every `da1:ai:key:*`. (An explicit
-  exception to "no backward compatibility": the owner's key is on the phone already.)
+- **A key from before the vault** (`da1:ai:key:<provider>`, plain text) is not used and not imported: the app start
+  deletes it (for the ids of `PROVIDERS`). The owner revoked that key. A shortcut, to be removed after 2027-01-31.
 - What this does not protect against, and is accepted: anyone with the unlocked device while the keys are unlocked;
   script running on the same origin while they are in memory. The vault needs WebCrypto, so a secure context
   (https or localhost): over plain http on the LAN the setup fails. The key's account is free, so the worst case is a
@@ -2096,7 +2097,7 @@ Built on branch `lezeroq/YOLO-speaking` as specified above; the files:
   the history and the day counts, the stored part's check.
 - `src/data/ai.ts`: the client over `Fetch` and two new ports in `src/data/ports.ts`, `Abort` (an
   `AbortController`) and `Delay` (a timer); `src/platform/fetch.ts` passes the request's method, headers, body and
-  signal through. The key at `da1:ai:key:<provider>`, the usage at `da1:ai:usage`, both outside `da1:v2:`.
+  signal through. The key in the vault (`da1:ai:vault`, 23.6), the usage at `da1:ai:usage`, both outside `da1:v2:`.
 - `src/app/ai.ts` (`ask` with the chosen provider, model and key; Settings' AI block) and `src/app/speak.ts` (the
   speak screen's pages and commands). `src/app/peek.ts` opens the sheet from a speaking card and a history entry too.
 - `src/ui/screens/Speak.svelte`, `src/ui/parts/SpeakResult.svelte`, `src/ui/parts/TapText.svelte`; the AI block in
@@ -2179,8 +2180,9 @@ Decisions the spec left open:
   more than its last four characters.
 - The AI keys' vault (23.6), as built: `data/keys.ts` (format, check, AAD, memory, the hour; tested with Node's real
   WebCrypto in `tools/data/keys.test.ts`), `platform/cipher.ts` (WebCrypto, behind the `Cipher` port: data may not
-  touch `crypto`) and `platform/passkey.ts` (WebAuthn, the `Passkey` port). Plain-text keys are found by the provider
-  ids (`PROVIDERS`), as KeyValue cannot list its keys. Removing the last key deletes the vault; the reset also deletes
-  the plain-text keys. The Face ID setup is its own tap ("Protect with Face ID"), so WebAuthn runs on a fresh user
-  gesture; the strings say Face ID on every device. The e2e test drives both methods in Chromium, the passkey through
-  a CDP virtual authenticator on `localhost` (with and without PRF).
+  touch `crypto`) and `platform/passkey.ts` (WebAuthn, the `Passkey` port). The old plain-text keys are found by the
+  provider ids (`PROVIDERS`), as KeyValue cannot list its keys. Removing the last key deletes the vault. The Face ID
+  setup is its own tap ("Protect with Face ID"), and so is its second step, so every WebAuthn call runs on a fresh
+  user gesture; the strings say Face ID on every device. The e2e test drives both methods in Chromium, the passkey
+  through a CDP virtual authenticator on `localhost` (with PRF, without, and with the PRF output hidden at create by
+  a page script, as CDP has no such option).

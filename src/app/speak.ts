@@ -7,7 +7,7 @@ import type { AiCode } from "../domain/ai.ts";
 import { AiError } from "../domain/ai.ts";
 import * as SP from "../domain/speak.ts";
 import type { CardWord, Checked, DeRu, Entry, Mode, Topic } from "../domain/speak.ts";
-import { askerOf, hasKey, lockedBy, unlockKeys, unprotected } from "./ai.ts";
+import { askerOf, hasKey, lockedBy, unlockKeys } from "./ai.ts";
 import type { KeysMsg } from "./ai.ts";
 import type { AppState, Ctx } from "./context.ts";
 import type { Readable } from "./observable.ts";
@@ -45,14 +45,13 @@ export function closeSpeak(state: AppState): void {
 }
 
 // `hasKey` a key is usable now; `locked` how the key, locked in the vault, opens (the screen's unlock), with the
-// unlock's `busy` and failure (`msg`); `unprotected` the key is still in plain text.
+// unlock's `busy` and failure (`msg`).
 export interface SpeakView {
   page: SpeakState["page"];
   hasKey: boolean;
   locked: Method | null;
   busy: boolean;
   msg: KeysMsg | null;
-  unprotected: boolean;
   topics: readonly Topic[];
   days: { day: string; n: number; ok: number; wrong: number }[];
   count: number; // entries in the history
@@ -107,7 +106,6 @@ export function createSpeak(c: Ctx): SpeakScreen {
       locked: lockedBy(c),
       busy: state.aiKeys.busy,
       msg: state.aiKeys.msg,
-      unprotected: unprotected(c),
       topics,
       days: SP.shownDays(S.speak.days),
       count: S.speak.history.length,

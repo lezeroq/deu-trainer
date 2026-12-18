@@ -231,8 +231,15 @@
       </button>
     </form>
     {#if keyBad}<p class="note bad">{t("set.ai.notKey")}</p>{/if}{/if}
-  {#if $ai.plain}<p class="note bad" data-hook="keys-plain">{t("keys.plain")}</p>{/if}
-  {#if $ai.setup === "passkey"}<button
+  {#if $ai.confirmPasskey}<button
+      type="button"
+      class="btn primary"
+      data-act="keys-confirm-passkey"
+      disabled={$ai.busy}
+      onclick={() => void app.ai.confirmPasskey()}
+    >
+      {t("keys.passkey.confirm")}
+    </button>{:else if $ai.setup === "passkey"}<button
       type="button"
       class="btn primary"
       data-act="keys-setup-passkey"

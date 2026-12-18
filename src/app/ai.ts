@@ -26,15 +26,13 @@ export function askerOf(c: Ctx): Ask {
   };
 }
 
-// The chosen provider's key is usable now (unlocked, or in plain text before the vault).
+// The chosen provider's key is usable now (in the unlocked vault).
 export const hasKey = (c: Ctx): boolean => c.deps.keys.key(providerOf(c).id) !== null;
 // How the chosen provider's key, in the locked vault, opens; null when it is not locked away.
 export function lockedBy(c: Ctx): Method | null {
   const k = c.deps.keys.state();
   return k.method && !k.open && k.names.includes(providerOf(c).id) ? k.method : null;
 }
-// The chosen provider's key is still in plain text: Settings and the speak screen ask to protect it.
-export const unprotected = (c: Ctx): boolean => c.deps.keys.state().plain.includes(providerOf(c).id);
 
 // The vault's setup and unlock as the screens show them: `method` the setup's (found at the start: a passkey where
 // the device has one, else a passphrase; a passphrase after a passkey without PRF), `pending` a key typed before
@@ -65,12 +63,13 @@ export async function unlockKeys(c: Ctx, passphrase?: string): Promise<boolean> 
   return ok;
 }
 
-// `key` the last four characters of the usable key (null: none, or locked); `stored` a key of the provider is stored
-// (plain or in the vault); `vault` the vault: its method (null: none), the titles of its providers, unlocked, not
-// readable; `plain` the key is in plain text; `setup` the setup to show (a key waits for a vault: typed or plain) by
-// its method; `pending` the last four of a key typed before the vault, which waits for it; `unlock` the unlock to
-// show (the vault is locked); `busy`, `msg`, `confirm` as in KeysUi; `usage` today's of the model with its free
-// tier, `left` what is left of it in percent (leftPercent); `test` the key check: running, worked, or why not.
+// `key` the last four characters of the usable key (null: none, or locked); `stored` a key of the provider is in the
+// vault; `vault` the vault: its method (null: none), the titles of its providers, unlocked, not readable; `setup` the
+// setup to show (a key typed waits for a vault) by its method; `confirmPasskey` the setup's second tap (the passkey
+// was made without its PRF output); `pending` the last four of a key typed before the vault, which waits for it;
+// `unlock` the unlock to show (the vault is locked); `busy`, `msg`, `confirm` as in KeysUi; `usage` today's of the
+// model with its free tier, `left` what is left of it in percent (leftPercent); `test` the key check: running,
+// worked, or why not.
 export interface AiView {
   providers: { id: string; title: string }[];
   provider: string;
@@ -81,7 +80,7 @@ export interface AiView {
   key: string | null;
   stored: boolean;
   vault: { method: Method | null; names: string; open: boolean; broken: boolean };
-  plain: boolean;
+  confirmPasskey: boolean;
   pending: string | null;
   setup: Method | null;
   unlock: Method | null;
@@ -114,6 +113,7 @@ export interface AiScreen {
   deleteKey(): Promise<void>;
   testKey(): Promise<void>;
   setupPasskey(): Promise<void>;
+  confirmPasskey(): Promise<void>; // the setup's second tap: Face ID again, for the passkey's PRF output
   setupPassphrase(passphrase: string, again: string): Promise<boolean>; // whether the vault was made
   unlock(passphrase?: string): Promise<boolean>;
   askReset(): void; // the reset's question, or closes it
@@ -130,7 +130,6 @@ export function createAiScreen(c: Ctx): AiScreen {
     const key = deps.keys.key(p.id);
     const k = deps.keys.state();
     const ui = state.aiKeys;
-    const plain = k.plain.includes(p.id);
     const used = deps.ai.usage(p.id, m.id);
     return {
       providers: A.PROVIDERS.map((x) => ({ id: x.id, title: x.title })),
@@ -140,16 +139,16 @@ export function createAiScreen(c: Ctx): AiScreen {
       modelTitle: m.title,
       models: p.models.map((x) => ({ id: x.id, title: x.title })),
       key: key === null ? null : key.slice(-4),
-      stored: plain || k.names.includes(p.id),
+      stored: k.names.includes(p.id),
       vault: {
         method: k.method,
         names: k.names.map((id) => A.providerById(id)?.title ?? id).join(", "),
         open: k.open,
         broken: k.broken,
       },
-      plain,
       pending: ui.pending === null ? null : ui.pending.slice(-4),
-      setup: !k.method && !k.broken && (ui.pending !== null || k.plain.length > 0) ? ui.method : null,
+      setup: !k.method && !k.broken && ui.pending !== null ? ui.method : null,
+      confirmPasskey: k.confirm && ui.pending !== null,
       unlock: k.method && !k.open ? k.method : null,
       busy: ui.busy,
       msg: ui.msg,
@@ -184,18 +183,20 @@ export function createAiScreen(c: Ctx): AiScreen {
     hub.changed();
   }
 
-  // The vault made with the plain-text keys and the key typed; a passkey without PRF turns the setup to a passphrase.
-  async function setup(how: "passkey" | { passphrase: string }): Promise<boolean> {
+  // The vault made with the key typed (`confirm`: the passkey's second tap); a passkey without PRF turns the setup to
+  // a passphrase.
+  async function setup(how: "passkey" | { passphrase: string } | "confirm"): Promise<boolean> {
     const ui = state.aiKeys;
+    if (ui.pending === null) return false;
     ui.busy = true;
     ui.msg = null;
     hub.changed();
-    const add = ui.pending === null ? undefined : { provider: providerOf(c).id, key: ui.pending };
-    const r = await deps.keys.setup(how, add);
+    const add = { provider: providerOf(c).id, key: ui.pending };
+    const r = await (how === "confirm" ? deps.keys.confirm(add) : deps.keys.setup(how, add));
     ui.busy = false;
     if (r === "ok") ui.pending = null;
     else if (r === "noPrf") ui.method = "passphrase";
-    ui.msg = r === "ok" ? null : r === "noPrf" ? "keys.noPrf" : "keys.setupFailed";
+    ui.msg = r === "ok" || r === "confirm" ? null : r === "noPrf" ? "keys.noPrf" : "keys.setupFailed";
     state.aiTest = null;
     hub.changed();
     return r === "ok";
@@ -229,8 +230,11 @@ export function createAiScreen(c: Ctx): AiScreen {
     },
     async deleteKey() {
       if (!shown()) return;
-      if (state.aiKeys.pending !== null) state.aiKeys.pending = null;
-      else await deps.keys.remove(providerOf(c).id);
+      if (state.aiKeys.pending === null) await deps.keys.remove(providerOf(c).id);
+      else {
+        state.aiKeys.pending = null;
+        if (deps.keys.state().confirm) deps.keys.reset(); // the passkey waiting for its PRF goes with it
+      }
       state.aiTest = null;
       hub.changed();
     },
@@ -249,6 +253,10 @@ export function createAiScreen(c: Ctx): AiScreen {
     async setupPasskey() {
       if (!shown() || state.aiKeys.busy) return;
       await setup("passkey");
+    },
+    async confirmPasskey() {
+      if (!shown() || state.aiKeys.busy || !deps.keys.state().confirm) return;
+      await setup("confirm");
     },
     async setupPassphrase(passphrase, again) {
       if (!shown() || state.aiKeys.busy) return false;

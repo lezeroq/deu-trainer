@@ -1,8 +1,8 @@
 <script lang="ts">
   // The speak screen (DESIGN 23), reached from Drills: the topics with their words and a random card, the day counts and the way to the
   // history; a card (the turn, the AI's question on "You answer", the field, the check and its result); the history
-  // newest first with its clearing question; one entry of it. Without an AI key a line leads to Settings, and so does
-  // one for a key not yet protected; a key locked in the vault shows its unlock (DESIGN 23.6).
+  // newest first with its clearing question; one entry of it. Without an AI key a line leads to Settings; a key
+  // locked in the vault shows its unlock (DESIGN 23.6).
   import { goTab } from "../actions/nav.ts";
   import { useUi } from "../context.ts";
   import { fmtDay, t } from "../i18n.svelte.ts";
@@ -173,11 +173,6 @@
         onunlock={(p) => void app.speak.unlock(p)}
       />{:else if !$s.hasKey}<p class="note" data-hook="speak-no-key">
         {t("speak.noKey")}
-        <button type="button" class="linkish" data-act="go" data-tab="settings" onclick={() => goTab(app, "settings")}>
-          {t("speak.toSettings")}
-        </button>
-      </p>{:else if $s.unprotected}<p class="note" data-hook="speak-plain">
-        {t("keys.plain")}
         <button type="button" class="linkish" data-act="go" data-tab="settings" onclick={() => goTab(app, "settings")}>
           {t("speak.toSettings")}
         </button>

@@ -1,10 +1,11 @@
 // The AI keys' vault (src/data/keys.ts, platform/cipher.ts; DESIGN 23.6) with the real WebCrypto of Node: the round
 // trip, a wrong passphrase, tampered plain-text fields, a new IV on every save, malformed items, the hour without
-// use (timer, and a page waking up), the plain-text keys moved in, a passkey with and without PRF. Synthetic keys only.
+// use (timer, and a page waking up), the old plain-text keys deleted, a passkey with PRF at create, on a second tap
+// or not at all. Synthetic keys only.
 // Usage: node --import ./tools/ts-register.mjs --test tools/data/keys.test.ts   (or `make test`)
 import assert from "node:assert/strict";
 import test from "node:test";
-import { aadOf, createKeys, IDLE_MS, ITER, PLAIN_PREFIX, VAULT_KEY, vaultOf } from "../../src/data/keys.ts";
+import { aadOf, createKeys, IDLE_MS, ITER, OLD_PREFIX, VAULT_KEY, vaultOf } from "../../src/data/keys.ts";
 import type { Vault } from "../../src/data/keys.ts";
 import { webCipher } from "../../src/platform/cipher.ts";
 import { queueTimers } from "../app/harness.ts";
@@ -20,6 +21,7 @@ function world(entries: Record<string, string> = {}, mode: Parameters<typeof fak
   const make = () => createKeys({ kv, cipher: webCipher, passkey: auth.passkey, timers, now: () => clock.now });
   return { keys: make(), make, mem, timers, clock, auth };
 }
+const ADD = { provider: "groq", key: "gsk_test_aaaa1111" };
 const stored = (mem: Map<string, string>): Vault => JSON.parse(mem.get(VAULT_KEY)!) as Vault;
 
 test("passphrase: sealed, unlocked after a reload, a wrong passphrase fails, a new IV on every save", async () => {
@@ -33,7 +35,7 @@ test("passphrase: sealed, unlocked after a reload, a wrong passphrase fails, a n
   assert.equal(await w.keys.setup({ passphrase: PASS }, { provider: "groq", key: "gsk_x" }), "failed", "one vault");
 
   const again = w.make(); // a reload: memory is empty
-  assert.deepEqual(again.state(), { method: "passphrase", names: ["groq"], open: false, broken: false, plain: [] });
+  assert.deepEqual(again.state(), { method: "passphrase", names: ["groq"], open: false, broken: false, confirm: false });
   assert.equal(again.key("groq"), null);
   assert.equal(await again.unlock("correct horse battery stapler"), false);
   assert.equal(await again.unlock(), false);
@@ -59,7 +61,7 @@ test("passphrase: sealed, unlocked after a reload, a wrong passphrase fails, a n
   assert.equal(await third.remove("groq"), true);
   assert.equal(await third.remove("other"), true);
   assert.equal(w.mem.get(VAULT_KEY), undefined, "the last key out: no vault");
-  assert.deepEqual(third.state(), { method: null, names: [], open: false, broken: false, plain: [] });
+  assert.deepEqual(third.state(), { method: null, names: [], open: false, broken: false, confirm: false });
 });
 
 test("tampered plain-text fields fail the unlock (the additional data); the codec checks the AAD and the tag", async () => {
@@ -120,14 +122,13 @@ test("a malformed item is no vault: broken, nothing crashes, the reset clears it
   ];
   for (const b of bad) assert.equal(vaultOf(b), null, JSON.stringify(b));
   for (const raw of ["{not json", JSON.stringify({ ...good, iter: 1 }), "null", JSON.stringify(good).slice(0, 30)]) {
-    const w = world({ [VAULT_KEY]: raw, [`${PLAIN_PREFIX}groq`]: "gsk_test_aaaa1111" });
-    assert.deepEqual(w.keys.state(), { method: null, names: [], open: false, broken: true, plain: [] }, raw);
-    assert.equal(w.keys.key("groq"), null, "a broken vault hides the plain key too");
+    const w = world({ [VAULT_KEY]: raw });
+    assert.deepEqual(w.keys.state(), { method: null, names: [], open: false, broken: true, confirm: false }, raw);
+    assert.equal(w.keys.key("groq"), null);
     assert.equal(await w.keys.unlock(PASS), false);
-    assert.equal(await w.keys.setup({ passphrase: PASS }), "failed", "not over it");
+    assert.equal(await w.keys.setup({ passphrase: PASS }, ADD), "failed", "not over it");
     w.keys.reset();
     assert.equal(w.mem.get(VAULT_KEY), undefined);
-    assert.equal(w.mem.get(`${PLAIN_PREFIX}groq`), undefined);
     assert.equal(w.keys.state().broken, false);
   }
   const w = world({ [VAULT_KEY]: JSON.stringify(good) }); // well-formed, but not sealed with this passphrase
@@ -169,29 +170,30 @@ test("the hour: the timer wipes unused keys; a use moves it; a page waking up af
   assert.equal(locks, 3, "no timer left behind");
 });
 
-test("migration: plain-text keys work until the setup moves them in and deletes them; reset deletes everything", async () => {
-  const w = world({ [`${PLAIN_PREFIX}groq`]: "gsk_test_aaaa1111", [`${PLAIN_PREFIX}nope`]: "x" });
-  assert.equal(w.keys.key("groq"), "gsk_test_aaaa1111");
-  assert.deepEqual(w.keys.state().plain, ["groq"]);
-  assert.equal(await w.keys.setup({ passphrase: "too short" }), "failed");
-  assert.equal(w.mem.get(`${PLAIN_PREFIX}groq`), "gsk_test_aaaa1111", "a failed setup keeps it");
-  assert.equal(await w.keys.setup({ passphrase: PASS }), "ok");
-  assert.equal(w.mem.get(`${PLAIN_PREFIX}groq`), undefined);
-  assert.deepEqual(stored(w.mem).names, ["groq"]);
-  assert.equal(w.keys.key("groq"), "gsk_test_aaaa1111");
-  w.mem.set(`${PLAIN_PREFIX}groq`, "gsk_test_zzzz9999"); // an old copy of the app writes one again
-  assert.equal(w.make().key("groq"), null, "with a vault a plain key is never used");
-  w.keys.reset();
-  assert.deepEqual([w.mem.get(VAULT_KEY), w.mem.get(`${PLAIN_PREFIX}groq`), w.keys.key("groq")], [undefined, undefined, null]);
-  assert.equal(await world().keys.setup({ passphrase: PASS }), "failed", "no key: nothing to seal");
+test("old plain-text keys are deleted at the start and never used", async () => {
+  const w = world({ [`${OLD_PREFIX}groq`]: "gsk_test_aaaa1111", [`${OLD_PREFIX}nope`]: "x" });
+  assert.equal(w.mem.get(`${OLD_PREFIX}groq`), undefined);
+  assert.equal(w.mem.get(`${OLD_PREFIX}nope`), "x", "only the providers' ids");
+  assert.equal(w.keys.key("groq"), null);
+  assert.equal(await w.keys.setup({ passphrase: "too short" }, ADD), "failed");
+  assert.equal(await w.keys.setup({ passphrase: PASS }, { provider: "groq", key: " " }), "failed", "nothing to seal");
+  assert.equal(w.mem.get(VAULT_KEY), undefined);
 });
 
-test("passkey: PRF at create or on a sign-in after it; without PRF no vault; a cancel fails; storage refusing fails", async () => {
+test("passkey: PRF at create or on a second tap after it; without PRF no vault; a cancel fails; storage refusing fails", async () => {
   for (const mode of ["prf", "late"] as const) {
-    const w = world({ [`${PLAIN_PREFIX}groq`]: "gsk_test_aaaa1111" }, mode);
+    const w = world({}, mode);
     assert.equal(await w.keys.canPasskey(), true);
-    assert.equal(await w.keys.setup("passkey"), "ok");
-    assert.equal(w.auth.log.gets, mode === "late" ? 1 : 0);
+    assert.equal(await w.keys.confirm(ADD), "failed", "nothing to confirm");
+    if (mode === "late") {
+      assert.equal(await w.keys.setup("passkey", ADD), "confirm");
+      assert.deepEqual([w.auth.log.gets, w.keys.state().confirm, w.mem.get(VAULT_KEY)], [0, true, undefined], "no get in the same tap");
+      w.auth.log.refuse = true;
+      assert.equal(await w.keys.confirm(ADD), "failed", "cancelled");
+      assert.deepEqual([w.keys.state().confirm, w.mem.get(VAULT_KEY)], [true, undefined], "no vault, still waiting");
+      assert.equal(await w.keys.confirm(ADD), "ok");
+      assert.deepEqual([w.auth.log.gets, w.keys.state().confirm], [2, false]);
+    } else assert.equal(await w.keys.setup("passkey", ADD), "ok");
     const v = stored(w.mem);
     assert.deepEqual([v.method, v.iter, typeof v.cred], ["passkey", undefined, "string"]);
     const again = w.make();
@@ -202,16 +204,19 @@ test("passkey: PRF at create or on a sign-in after it; without PRF no vault; a c
     w.mem.set(VAULT_KEY, JSON.stringify({ ...v, cred: "A".repeat(22) }));
     assert.equal(await w.make().unlock(), false, "another credential");
   }
-  const no = world({ [`${PLAIN_PREFIX}groq`]: "gsk_test_aaaa1111" }, "noPrf");
-  assert.equal(await no.keys.setup("passkey"), "noPrf");
+  const late = world({}, "late");
+  assert.equal(await late.keys.setup("passkey", ADD), "confirm");
+  late.keys.reset();
+  assert.equal(await late.keys.confirm(ADD), "failed", "the reset drops the waiting passkey");
+  const no = world({}, "noPrf");
+  assert.equal(await no.keys.setup("passkey", ADD), "noPrf");
   assert.equal(no.mem.get(VAULT_KEY), undefined);
-  assert.equal(no.mem.get(`${PLAIN_PREFIX}groq`), "gsk_test_aaaa1111", "the plain key stays until a vault holds it");
-  const none = world({ [`${PLAIN_PREFIX}groq`]: "gsk_test_aaaa1111" }, null);
+  const none = world({ [`${OLD_PREFIX}groq`]: "gsk_test_aaaa1111" }, null);
   assert.equal(await none.keys.canPasskey(), false);
-  assert.equal(await none.keys.setup("passkey"), "failed");
+  assert.equal(await none.keys.setup("passkey", ADD), "failed");
 
-  // storage full: the setup fails and the plain key stays
-  const mem = new Map([[`${PLAIN_PREFIX}groq`, "gsk_test_aaaa1111"]]);
+  // storage full: the setup fails, nothing is open
+  const mem = new Map<string, string>();
   const kv = {
     getItem: (k: string) => mem.get(k) ?? null,
     setItem: () => {
@@ -220,7 +225,6 @@ test("passkey: PRF at create or on a sign-in after it; without PRF no vault; a c
     removeItem: (k: string) => void mem.delete(k),
   };
   const keys = createKeys({ kv, cipher: webCipher, passkey: none.auth.passkey, timers: none.timers, now: () => 0 });
-  assert.equal(await keys.setup({ passphrase: PASS }), "failed");
-  assert.equal(mem.get(`${PLAIN_PREFIX}groq`), "gsk_test_aaaa1111");
+  assert.equal(await keys.setup({ passphrase: PASS }, ADD), "failed");
   assert.equal(keys.state().open, false);
 });

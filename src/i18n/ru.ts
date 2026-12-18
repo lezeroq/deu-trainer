@@ -418,7 +418,7 @@ export const RU = {
   "set.ai.noKey": "ключ не задан",
   "keys.open": "Ключи: {names} · открыты",
   "keys.closed": "Ключи: {names} · закрыты",
-  "keys.plain": "Ключ AI хранится без защиты.",
+  "keys.passkey.confirm": "Подтвердить Face ID",
   "keys.pending": "Ключ …{tail} ждёт защиты",
   "keys.passkey.setup": "Защитить с Face ID",
   "keys.passkey.unlock": "Открыть с Face ID",

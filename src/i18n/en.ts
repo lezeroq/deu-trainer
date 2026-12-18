@@ -395,7 +395,7 @@ export const EN: Strings = {
   "set.ai.noKey": "no key set",
   "keys.open": "Keys: {names} · unlocked",
   "keys.closed": "Keys: {names} · locked",
-  "keys.plain": "The AI key is stored unprotected.",
+  "keys.passkey.confirm": "Confirm with Face ID",
   "keys.pending": "Key …{tail} waits to be protected",
   "keys.passkey.setup": "Protect with Face ID",
   "keys.passkey.unlock": "Unlock with Face ID",
