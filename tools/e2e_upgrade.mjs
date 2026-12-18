@@ -30,6 +30,7 @@ import puppeteer from "puppeteer-core";
 import fs from "node:fs";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
+import { decodeDays } from "../src/data/stored.ts";
 import { shade } from "../src/domain/stats.ts";
 import { leftBehind, preparePage, serveFile, testServer, watch } from "./e2e_lib.mjs";
 
@@ -241,7 +242,7 @@ async function after(c, p, { stored, sets, tick, k }, reloaded, how = "the reloa
   // the stored days and settings, read by the new page: its state holds every stored day and setting as stored (the
   // settings it has no value for keep their defaults), Statistics' calendar shades each day it shows by the stored
   // days (stats.ts's shade), Settings shows the stored theme
-  const days = JSON.parse(stored["da1:v2:days"] ?? "{}");
+  const days = decodeDays(JSON.parse(stored["da1:v2:days"] ?? "{}")); // with the names the new page holds them by
   const settings = JSON.parse(stored["da1:v2:settings"] ?? "{}");
   const holds = (got, want) =>
     !!got && Object.keys(want).length > 0 && Object.entries(want).every(([x, v]) => isDeepStrictEqual(got[x], v));

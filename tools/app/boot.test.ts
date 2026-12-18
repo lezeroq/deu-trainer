@@ -103,7 +103,11 @@ test("a failing index or enabled set fails the start; a failing other set does n
 
 test("started on another tab, due words keep their day and nothing is written; home wakes them (boot, route, viewHome)", async () => {
   const id = "kurs-herbst:wohnung";
-  const learn = { tick: 3, last: null, progress: { [id]: word(5, { iv: 3, due: TODAY, ...memory(ago(3)) }) } };
+  const learn = {
+    tick: 3,
+    last: null,
+    progress: { [id]: word(5, { intervalDays: 3, due: TODAY, ...memory(ago(3)) }) },
+  };
   const storage = { "da1:v2:settings": '{"sets":{"kurs-herbst":true}}', "da1:v2:learn": JSON.stringify(learn) };
   for (const hash of ["#words", "#settings", "#sets", "#drills"]) {
     const h = await harness({ storage, hash });

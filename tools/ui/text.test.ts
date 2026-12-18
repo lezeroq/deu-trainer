@@ -268,7 +268,7 @@ test("today's accuracy on the statistics, a dash without an exercise (viewStats)
 });
 
 test("the note under the calendar: the picked day, a day without practice, the hint (viewStats)", () => {
-  const stats = { ms: 754000, ex: 40, ok: 37, new: 5, learned: 3, reviewed: 12 };
+  const stats = { timeMs: 754000, exercises: 40, ok: 37, new: 5, learned: 3, reviewed: 12 };
   assert.equal(
     calendarNoteText({ day: "2026-11-03", stats }),
     "3 ноября 2026 г.: 12 мин, упражнений: 40, выучено: 3, повторено: 12",

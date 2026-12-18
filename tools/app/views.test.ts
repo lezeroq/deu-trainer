@@ -20,11 +20,19 @@ import type { H } from "./harness.ts";
 
 const BOTH = { "da1:v2:settings": '{"sets":{"kurs-herbst":true,"verben-test":true}}' };
 const NOUNS = ["wohnung", "Vermieter", "Nebenkosten", "arbeit", "Feierabend"].map((w) => `kurs-herbst:${w}`);
-const day = (d: Partial<DayStats>): DayStats => ({ ms: 0, ex: 0, ok: 0, new: 0, learned: 0, reviewed: 0, ...d });
+const day = (d: Partial<DayStats>): DayStats => ({
+  timeMs: 0,
+  exercises: 0,
+  ok: 0,
+  new: 0,
+  learned: 0,
+  reviewed: 0,
+  ...d,
+});
 const counts = (c: Partial<Counts>): Counts => ({ fresh: 0, learning: 0, learned: 0, mastered: 0, total: 0, ...c });
 // a learned word resting until `due`, and one mastered (a rest of 21 days or more)
-const learned = (due = E.addDays(TODAY, 2)): WordState => word(5, { iv: 3, due, ...memory(ago(3)) });
-const mastered = (): WordState => word(5, { iv: 30, due: E.addDays(TODAY, 20), ...memory(ago(30)) });
+const learned = (due = E.addDays(TODAY, 2)): WordState => word(5, { intervalDays: 3, due, ...memory(ago(3)) });
+const mastered = (): WordState => word(5, { intervalDays: 30, due: E.addDays(TODAY, 20), ...memory(ago(30)) });
 
 // the domain's path of each of the harness's words, as the app asks it
 const trackOf =
@@ -58,20 +66,20 @@ test("home: today's numbers, the queue after waking, learn or done, RANDOM from 
   const h = await harness({ storage: BOTH });
   const order = h.app.debug!.order();
   assert.equal(order.length, 19);
-  h.S.days[TODAY] = day({ ms: 90_000, ex: 7, ok: 5, new: 2, learned: 1 });
-  h.S.days[ago(1)] = day({ ex: 3, ok: 3 });
+  h.S.days[TODAY] = day({ timeMs: 90_000, exercises: 7, ok: 5, new: 2, learned: 1 });
+  h.S.days[ago(1)] = day({ exercises: 3, ok: 3 });
   // nine learned words: the five nouns, two verbs (3 + 3 forms: the forms topic opens), and two more
   const verbs = ["verben-test:sein", "verben-test:haben"];
   for (const id of [...NOUNS, ...verbs]) h.S.learn.progress[id] = learned();
   h.S.learn.progress["kurs-herbst:mieten"] = learned();
   h.S.learn.progress["kurs-herbst:kündigen"] = mastered();
   const due = "verben-test:fahren";
-  h.S.learn.progress[due] = word(5, { iv: 3, due: TODAY, ...memory(ago(3)) }); // its day has come
+  h.S.learn.progress[due] = word(5, { intervalDays: 3, due: TODAY, ...memory(ago(3)) }); // its day has come
   h.app.shell.route("#learn");
   // the due word woke before the queue was counted (viewHome: E.wake, then queueSummary)
   assert.equal(h.S.learn.progress[due].due, null);
   const v = home(h);
-  assert.deepEqual(v.day, day({ ms: 90_000, ex: 7, ok: 5, new: 2, learned: 1 }));
+  assert.deepEqual(v.day, day({ timeMs: 90_000, exercises: 7, ok: 5, new: 2, learned: 1 }));
   assert.deepEqual(v.queue, E.queueSummary(h.S.learn, order, TODAY, trackOf(h), h.clock.shifted));
   assert.equal(v.queue.fresh, 9); // 19 words, 10 with progress
   assert.equal(v.queue.active, 1); // the woken word
@@ -104,7 +112,8 @@ test("home: today's numbers, the queue after waking, learn or done, RANDOM from 
 
   // done: nothing active and nothing new; learn is not offered, RANDOM is with any learned word
   const k = await harness();
-  for (const id of k.app.debug!.order()) k.S.learn.progress[id] = word(5, { iv: 0, due: E.addDays(TODAY, 1) });
+  for (const id of k.app.debug!.order())
+    k.S.learn.progress[id] = word(5, { intervalDays: 0, due: E.addDays(TODAY, 1) });
   k.S.learn.progress[NOUNS[1]!] = learned();
   k.app.shell.route("#learn");
   const w = home(k);
@@ -118,7 +127,7 @@ test("home: today's numbers, the queue after waking, learn or done, RANDOM from 
   assert.equal(run(k)!.ex!.id, NOUNS[1]);
   // done without a learned word: neither
   k.app.run.close();
-  k.S.learn.progress[NOUNS[1]!] = word(5, { iv: 0, due: E.addDays(TODAY, 1) });
+  k.S.learn.progress[NOUNS[1]!] = word(5, { intervalDays: 0, due: E.addDays(TODAY, 1) });
   k.app.shell.route("#learn");
   assert.equal(home(k).done, true);
   assert.equal(home(k).random, false);
@@ -154,12 +163,13 @@ test("done: the queue, RANDOM when anything is learned, the relearn note, the fi
   // RANDOM sends its one learned word back to learning: the run is done, with the note and no RANDOM
   const k = await harness();
   k.S.learn.progress[NOUNS[0]!] = learned();
-  for (const id of k.app.debug!.order().slice(1)) k.S.learn.progress[id] = word(5, { iv: 0, due: E.addDays(TODAY, 1) });
+  for (const id of k.app.debug!.order().slice(1))
+    k.S.learn.progress[id] = word(5, { intervalDays: 0, due: E.addDays(TODAY, 1) });
   k.app.shell.route("#learn");
   k.app.run.start("random");
   k.app.run.dontKnow();
   assert.equal(k.S.learn.progress[NOUNS[0]!]!.due, null); // back to learning
-  k.S.learn.progress[NOUNS[0]!]!.iv = 0; // no learned word is left (RANDOM keeps `iv`; only this ends the run)
+  k.S.learn.progress[NOUNS[0]!]!.intervalDays = 0; // no learned word is left (RANDOM keeps `iv`; only this ends the run)
   k.app.run.next();
   const w = done(k);
   assert.equal(run(k)!.relearned, 1);
@@ -214,9 +224,9 @@ test("the Drills screen: each topic with its words, the items last answered wron
   const h = await harness({ storage: BOTH });
   for (const id of NOUNS.slice(0, 4)) h.S.learn.progress[id] = learned();
   h.S.drills.articles = {
-    [NOUNS[0]!]: { n: 2, w: 1, d: ago(1), x: 1 },
-    [NOUNS[1]!]: { n: 1, w: 0, d: ago(1), x: 0 },
-    "kurs-herbst:kündigen": { n: 1, w: 1, d: ago(1), x: 1 }, // not an item: the word is not learned
+    [NOUNS[0]!]: { answers: 2, wrongAnswers: 1, lastDay: ago(1), lastWrong: 1 },
+    [NOUNS[1]!]: { answers: 1, wrongAnswers: 0, lastDay: ago(1), lastWrong: 0 },
+    "kurs-herbst:kündigen": { answers: 1, wrongAnswers: 1, lastDay: ago(1), lastWrong: 1 }, // not an item: the word is not learned
   };
   h.app.shell.route("#drills");
   assert.deepEqual(drills(h), {
@@ -250,13 +260,13 @@ test("statistics: today with accuracy, totals by enabled set, streaks, total tim
   assert.equal(v.totalMs, 0);
   assert.equal(v.selected, null);
 
-  h.S.days[TODAY] = day({ ms: 60_000, ex: 8, ok: 6, new: 3, learned: 2, reviewed: 1 });
-  h.S.days[ago(1)] = day({ ms: 30_000, ex: 2, ok: 2 });
-  h.S.days["2026-03-20"] = day({ ms: 5_000, ex: 1, ok: 1, reviewed: 1 });
+  h.S.days[TODAY] = day({ timeMs: 60_000, exercises: 8, ok: 6, new: 3, learned: 2, reviewed: 1 });
+  h.S.days[ago(1)] = day({ timeMs: 30_000, exercises: 2, ok: 2 });
+  h.S.days["2026-03-20"] = day({ timeMs: 5_000, exercises: 1, ok: 1, reviewed: 1 });
   h.S.learn.progress[NOUNS[0]!] = learned();
   h.S.learn.progress[NOUNS[1]!] = mastered();
   const due = "verben-test:sein";
-  h.S.learn.progress[due] = word(5, { iv: 3, due: TODAY, ...memory(ago(3)) });
+  h.S.learn.progress[due] = word(5, { intervalDays: 3, due: TODAY, ...memory(ago(3)) });
   h.app.shell.route("#stats");
   assert.equal(h.S.learn.progress[due].due, null); // viewStats wakes due words before the levels
   v = stats(h);
@@ -297,7 +307,10 @@ test("statistics: today with accuracy, totals by enabled set, streaks, total tim
 
   // a picked day: its numbers, or none; it stays picked across routes
   h.app.stats.select("2026-03-20");
-  assert.deepEqual(stats(h).selected, { day: "2026-03-20", stats: day({ ms: 5_000, ex: 1, ok: 1, reviewed: 1 }) });
+  assert.deepEqual(stats(h).selected, {
+    day: "2026-03-20",
+    stats: day({ timeMs: 5_000, exercises: 1, ok: 1, reviewed: 1 }),
+  });
   h.app.stats.select("2026-03-19");
   assert.deepEqual(stats(h).selected, { day: "2026-03-19", stats: null });
   h.app.shell.route("#learn");
@@ -331,11 +344,11 @@ test("statistics: today with accuracy, totals by enabled set, streaks, total tim
 test("the run's day line: the day's exercises and words learned (runTop)", async () => {
   const h = await harness();
   assert.equal(DAY_GOAL, 100);
-  h.S.days[TODAY] = day({ ex: 4, ok: 4, learned: 2 });
+  h.S.days[TODAY] = day({ exercises: 4, ok: 4, learned: 2 });
   h.app.run.start("learn");
-  assert.deepEqual(run(h)!.day, day({ ex: 4, ok: 4, learned: 2 }));
+  assert.deepEqual(run(h)!.day, day({ exercises: 4, ok: 4, learned: 2 }));
   h.app.run.cardNext();
-  assert.equal(run(h)!.day.ex, 5);
+  assert.equal(run(h)!.day.exercises, 5);
   assert.equal(run(h)!.day.learned, 2);
   h.app.run.knowNow();
   assert.equal(run(h)!.day.learned, 3);

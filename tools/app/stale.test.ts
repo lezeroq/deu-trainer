@@ -8,14 +8,15 @@ import type { AppState } from "../../src/app/context.ts";
 import * as M from "../../src/app/marks.ts";
 import type { RunState } from "../../src/app/run.ts";
 import type { Backup } from "../../src/domain/types.ts";
-import { ago, word } from "../test-helpers.ts";
+import { ago, storedWord, word } from "../test-helpers.ts";
 import type { SetFileJson } from "../test-helpers.ts";
 import { harness, settle } from "./harness.ts";
 import type { H } from "./harness.ts";
 
 const WOHNUNG = "kurs-herbst:wohnung";
 const toast = (h: H) => h.value(h.app.shell.state).toast;
-const learned = () => word(5, { iv: 3, due: "2099-01-01", n: 6, st: 5, df: 3, lr: ago(3) });
+const learned = () =>
+  word(5, { intervalDays: 3, due: "2099-01-01", answers: 6, stability: 5, difficulty: 3, lastReviewDay: ago(3) });
 const eigene = (words: SetFileJson["words"]): SetFileJson => ({ format: 1, id: "eigene", title: "Eigene", words });
 const BUDE: SetFileJson["words"][number] = { id: "bude", w: "Bude", ru: "квартира", pos: "noun", a: ["die"] };
 const TISCH: SetFileJson["words"][number] = { id: "tisch", w: "Tisch", ru: "стол", pos: "noun", a: ["der"] };
@@ -38,7 +39,7 @@ test("a run that starts ends the undo on offer: the word under the card is never
   h.app.run.start("learn");
   assert.equal(toast(h), null);
   h.app.words.undoReset();
-  assert.equal(h.S.learn.progress[WOHNUNG]?.iv ?? 0, 0, "still new");
+  assert.equal(h.S.learn.progress[WOHNUNG]?.intervalDays ?? 0, 0, "still new");
   // a one-off exercise and a drill too (drills.test.ts)
   h.app.run.close();
   await relearned(h);
@@ -103,7 +104,7 @@ function backup(): Backup {
     format: 2,
     exported: "2026-03-20T08:00:00.000Z",
     settings: { sets: { "kurs-herbst": true } },
-    learn: { tick: 4, last: null, progress: { [WOHNUNG]: word(2) } },
+    learn: { tick: 4, last: null, progress: { [WOHNUNG]: storedWord(2) } },
     days: {},
     drills: {},
     sets: [],

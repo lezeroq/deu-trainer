@@ -192,10 +192,10 @@ test("the order holds the enabled sets and groups only (computeOrder, wordOn, se
 
 test("words by state over the enabled groups (countWords, setCounts)", async () => {
   const progress: Progress = {
-    "kurs-herbst:wohnung": word(3, { iv: 0 }),
-    "kurs-herbst:mieten": word(5, { iv: 3 }),
-    "kurs-herbst:Vermieter": word(5, { iv: 30 }),
-    "kurs-herbst:arbeit": word(5, { iv: 3 }), // a group that is off
+    "kurs-herbst:wohnung": word(3, { intervalDays: 0 }),
+    "kurs-herbst:mieten": word(5, { intervalDays: 3 }),
+    "kurs-herbst:Vermieter": word(5, { intervalDays: 30 }),
+    "kurs-herbst:arbeit": word(5, { intervalDays: 3 }), // a group that is off
   };
   const { cat } = await make({
     storage: {

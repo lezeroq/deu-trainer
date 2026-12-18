@@ -5,6 +5,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { UPDATE_EVERY } from "../../src/app/shell.ts";
+import { encodeDays } from "../../src/data/stored.ts";
 import { ago, memory, TODAY, word } from "../test-helpers.ts";
 import { harness, NOON } from "./harness.ts";
 import type { H } from "./harness.ts";
@@ -27,19 +28,19 @@ test("an interaction adds the active gap to today; the days are saved with time 
     h.app.time.interacted();
   };
   at(0); // no interaction before: no time, nothing to save
-  assert.equal(h.S.days[TODAY]?.ms ?? 0, 0);
+  assert.equal(h.S.days[TODAY]?.timeMs ?? 0, 0);
   assert.deepEqual(h.writes, []);
   at(5); // 5 s after the last one: counted, and the first save
-  assert.equal(h.S.days[TODAY]!.ms, 5 * SEC);
+  assert.equal(h.S.days[TODAY]!.timeMs, 5 * SEC);
   assert.deepEqual(h.writes, ["da1:v2:days"]);
   at(9); // counted, not saved (4 s since the last save)
-  assert.equal(h.S.days[TODAY]!.ms, 9 * SEC);
+  assert.equal(h.S.days[TODAY]!.timeMs, 9 * SEC);
   assert.deepEqual(h.writes, ["da1:v2:days"]);
   at(70); // a pause over a minute: not counted; the 4 s before it are saved now
-  assert.equal(h.S.days[TODAY]!.ms, 9 * SEC);
+  assert.equal(h.S.days[TODAY]!.timeMs, 9 * SEC);
   assert.deepEqual(h.writes, ["da1:v2:days", "da1:v2:days"]);
   at(75); // counted, not saved (5 s since the last save)
-  assert.equal(h.S.days[TODAY]!.ms, 14 * SEC);
+  assert.equal(h.S.days[TODAY]!.timeMs, 14 * SEC);
   assert.deepEqual(h.writes, ["da1:v2:days", "da1:v2:days"]);
   assert.equal((JSON.parse(h.kv.get("da1:v2:days")!) as Record<string, { ms: number }>)[TODAY]!.ms, 9 * SEC);
   assert.equal(seen.count(), 0); // an interaction draws nothing
@@ -55,22 +56,22 @@ test("hiding the page saves the time not saved yet and starts a new gap; with no
   at(0);
   at(5); // saved
   at(8); // not saved yet
-  assert.equal(h.S.days[TODAY]!.ms, 8 * SEC);
+  assert.equal(h.S.days[TODAY]!.timeMs, 8 * SEC);
   h.writes.length = 0;
   const seen = notifications(h);
   h.app.shell.visibility(false);
   assert.deepEqual(h.writes, ["da1:v2:days"], "the days; learn was saved with every change");
-  assert.equal(h.kv.get("da1:v2:days"), JSON.stringify(h.S.days));
+  assert.equal(h.kv.get("da1:v2:days"), JSON.stringify(encodeDays(h.S.days)));
   assert.equal(seen.count(), 0); // hiding draws nothing
   seen.stop();
   at(13); // back 5 s later: the time away is not counted
-  assert.equal(h.S.days[TODAY]!.ms, 8 * SEC);
+  assert.equal(h.S.days[TODAY]!.timeMs, 8 * SEC);
   h.writes.length = 0;
   h.app.shell.visibility(false);
   assert.deepEqual(h.writes, [], "nothing changed since: nothing is written (DESIGN 21: two open copies)");
   at(15);
   at(17);
-  assert.equal(h.S.days[TODAY]!.ms, 10 * SEC);
+  assert.equal(h.S.days[TODAY]!.timeMs, 10 * SEC);
 });
 
 test("back in the foreground the service worker is asked at most once an hour of real time (DESIGN 10.6, checkForUpdate)", async () => {
@@ -113,7 +114,7 @@ test("back in the foreground the views are notified unless a run is open (visibi
   const h = await harness();
   const id = h.app.debug!.order()[0]!;
   const seen = notifications(h);
-  h.S.learn.progress[id] = word(5, { iv: 3, due: TODAY, ...memory(ago(3)) });
+  h.S.learn.progress[id] = word(5, { intervalDays: 3, due: TODAY, ...memory(ago(3)) });
   h.app.shell.visibility(true);
   assert.equal(seen.count(), 1);
   assert.equal(h.S.learn.progress[id].due, null); // home is drawn again: due words wake (viewHome)
@@ -124,7 +125,7 @@ test("back in the foreground the views are notified unless a run is open (visibi
   h.app.shell.route("#learn");
   h.app.run.start("learn");
   const n = seen.count();
-  h.S.learn.progress[id] = word(5, { iv: 3, due: TODAY, ...memory(ago(3)) });
+  h.S.learn.progress[id] = word(5, { intervalDays: 3, due: TODAY, ...memory(ago(3)) });
   h.app.shell.visibility(true);
   assert.equal(seen.count(), n);
   assert.equal(h.S.learn.progress[id].due, TODAY);

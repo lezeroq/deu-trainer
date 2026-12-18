@@ -32,7 +32,7 @@ const exOf = <S extends Exercise["screen"]>(h: H, screen: S): Of<S> => {
   return ex as Of<S>;
 };
 const wordOf = (h: H, id: string): Word => h.app.debug!.byId(id)!;
-const learned = (): WordState => word(7, { iv: 3, due: E.addDays(TODAY, 2), n: 8, ...memory(ago(3)) });
+const learned = (): WordState => word(7, { intervalDays: 3, due: E.addDays(TODAY, 2), answers: 8, ...memory(ago(3)) });
 
 // The right answer to the exercise on the screen, by its own commands.
 function answerRight(h: H): void {
@@ -110,20 +110,20 @@ test("a past card without irregular slots goes 0 → 1 → 2 → 3 → 4 → 7; 
     answerRight(h);
     const e = h.S.learn.progress[KAM]!;
     if (s === 0) {
-      assert.equal(e.s, 1);
+      assert.equal(e.step, 1);
       continue;
     }
     const v = view(h);
     assert.equal(v.fb!.correct, true, `step ${s}`);
     assert.equal(v.sheet!.compare, null);
-    if (s < 4) assert.equal(e.s, s + 1);
+    if (s < 4) assert.equal(e.step, s + 1);
     if (s === 4) {
-      assert.equal(e.s, 7, "no irregular slot: from level 4 straight to the sentences");
+      assert.equal(e.step, 7, "no irregular slot: from level 4 straight to the sentences");
       assert.deepEqual(v.sheet!.notes, [{ code: "fb.formsEntered" }]);
     }
     if (s === 7) {
-      assert.ok(e.iv >= 1, "learned");
-      assert.deepEqual(v.sheet!.notes, [{ code: "fb.completed", days: e.iv }]);
+      assert.ok(e.intervalDays >= 1, "learned");
+      assert.deepEqual(v.sheet!.notes, [{ code: "fb.completed", days: e.intervalDays }]);
     }
     assert.equal(h.spoken.at(-1), "kam, ist gekommen");
   }
@@ -158,8 +158,8 @@ test("a past card with an irregular slot: the sittings of 1a and 4a ask it, its 
     const e = h.S.learn.progress[FAND]!;
     if (s === 0) continue;
     assert.equal(view(h).fb!.correct, true, `step ${s}`);
-    if (s < 7) assert.equal(e.s, s + 1, `step ${s} → ${s + 1}`);
-    else assert.ok(e.iv >= 1);
+    if (s < 7) assert.equal(e.step, s + 1, `step ${s} → ${s + 1}`);
+    else assert.ok(e.intervalDays >= 1);
   }
   // the sitting's sheet: the Präteritum table with what was answered
   h.app.run.close();
@@ -179,7 +179,7 @@ test("step 7 asks Präteritum and Perfekt sentences in turn; a Perfekt has two g
   for (let right = 0; right < 10 && seen.size < 2; right++) {
     if (h.value(h.app.run.state)) h.app.run.close();
     h.app.debug!.setLevel(KAM, 7);
-    h.S.learn.progress[KAM] = { ...h.S.learn.progress[KAM]!, n: right, w: 0 };
+    h.S.learn.progress[KAM] = { ...h.S.learn.progress[KAM]!, answers: right, wrongAnswers: 0 };
     h.app.run.start("learn");
     const ex = exOf(h, "fs");
     seen.set(ex.tense!, ex);
@@ -195,7 +195,7 @@ test("step 7 asks Präteritum and Perfekt sentences in turn; a Perfekt has two g
   for (let right = 0; right < 10; right++) {
     if (h.value(h.app.run.state)) h.app.run.close();
     h.app.debug!.setLevel(KAM, 7);
-    h.S.learn.progress[KAM] = { ...h.S.learn.progress[KAM]!, n: right, w: 0 };
+    h.S.learn.progress[KAM] = { ...h.S.learn.progress[KAM]!, answers: right, wrongAnswers: 0 };
     h.app.run.start("learn");
     if (exOf(h, "fs").tense === "perf") break;
   }
@@ -216,7 +216,7 @@ test("step 7 of hieß: du hießest and hießt both right; a Präteritum sentence
   for (let right = 0; right < 10; right++) {
     if (h.value(h.app.run.state)) h.app.run.close();
     h.app.debug!.setLevel(HIESS, 7);
-    h.S.learn.progress[HIESS] = { ...h.S.learn.progress[HIESS]!, n: right, w: 0 };
+    h.S.learn.progress[HIESS] = { ...h.S.learn.progress[HIESS]!, answers: right, wrongAnswers: 0 };
     h.app.run.start("learn");
     ex = exOf(h, "fs");
     if (ex.targets[0] === "hießest") break;
@@ -226,7 +226,7 @@ test("step 7 of hieß: du hießest and hießt both right; a Präteritum sentence
   assert.equal(view(h).fb!.correct, true, "hießt for hießest, ß typed as ss");
   h.app.run.close();
   h.app.debug!.setLevel(HIESS, 7);
-  h.S.learn.progress[HIESS] = { ...h.S.learn.progress[HIESS]!, n: 0, w: 0 };
+  h.S.learn.progress[HIESS] = { ...h.S.learn.progress[HIESS]!, answers: 0, wrongAnswers: 0 };
   h.app.run.start("learn");
   const fs = exOf(h, "fs");
   h.app.run.dontKnow();
@@ -302,8 +302,8 @@ test("drills: the forms topic asks the Präteritum slots of a learned past card,
   h.app.run.submitSlot("findete");
   assert.equal(view(h).fb!.correct, false);
   assert.deepEqual(view(h).sheet!.table, { kind: "slot", need: slot, perf: false });
-  assert.deepEqual(h.S.drills.forms![`${FAND}|${slot}`], { n: 1, w: 1, d: TODAY, x: 1 });
-  assert.equal(h.S.learn.progress[FAND]?.n, 8, "a drill leaves learn as it is");
+  assert.deepEqual(h.S.drills.forms![`${FAND}|${slot}`], { answers: 1, wrongAnswers: 1, lastDay: TODAY, lastWrong: 1 });
+  assert.equal(h.S.learn.progress[FAND]?.answers, 8, "a drill leaves learn as it is");
 });
 
 test("tapping kam in a sentence leads to the past card; the helper does not", async () => {
@@ -355,7 +355,7 @@ function oneGap(h: H, id: string, tense: "pret" | null): Of<"fs"> {
   for (let right = 0; right < 10; right++) {
     if (h.value(h.app.run.state)) h.app.run.close();
     h.app.debug!.setLevel(id, 7);
-    h.S.learn.progress[id] = { ...h.S.learn.progress[id]!, n: right, w: 0 };
+    h.S.learn.progress[id] = { ...h.S.learn.progress[id]!, answers: right, wrongAnswers: 0 };
     h.app.run.start("learn");
     const ex = exOf(h, "fs");
     if (ex.sentence && ex.targets.length === 1 && ex.tense === tense) return ex;

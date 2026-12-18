@@ -10,17 +10,18 @@ import { checkBackup } from "../../src/data/backup.ts";
 import type { KeyValue } from "../../src/data/ports.ts";
 import { APP_ID, createStore, DEFAULT_SETTINGS, FORMAT } from "../../src/data/store.ts";
 import { emptySpeak } from "../../src/domain/speak.ts";
-import type { Backup, Drills, Progress } from "../../src/domain/types.ts";
+import { decodeDays, decodeDrills, decodeLearn } from "../../src/data/stored.ts";
+import type { Backup, StoredLearn } from "../../src/domain/types.ts";
 import { BUILT } from "../test-built.ts";
-import { fakeKv, fakeStorage, learnerBackup, loadStore, readFixture, TODAY, word } from "../test-helpers.ts";
+import { fakeKv, fakeStorage, learnerBackup, loadStore, readFixture, storedWord, TODAY, word } from "../test-helpers.ts";
 
 // Progress in the current shape (tools/fixtures/progress-v2.json) loads, saves and imports unchanged.
 test("stored progress loads unchanged, is not rewritten, saves and imports in the same shape", async () => {
   const fx = readFixture("progress-v2.json");
   const { mem, writes } = fakeStorage(fx.localStorage);
   const store = await loadStore();
-  assert.deepEqual(store.S.learn, fx.exported.learn);
-  assert.deepEqual(store.S.days, fx.exported.days);
+  assert.deepEqual(store.S.learn, decodeLearn(fx.exported.learn));
+  assert.deepEqual(store.S.days, decodeDays(fx.exported.days));
   assert.deepEqual(store.S.settings, fx.exported.settings);
   assert.deepEqual(writes, [], "loading writes nothing");
   store.save("learn", "days", "settings");
@@ -31,7 +32,7 @@ test("stored progress loads unchanged, is not rewritten, saves and imports in th
   store.applyBackup(fx.exported);
   assert.deepEqual(
     [store.S.learn, store.S.days, store.S.settings],
-    [fx.exported.learn, fx.exported.days, fx.exported.settings],
+    [decodeLearn(fx.exported.learn), decodeDays(fx.exported.days), fx.exported.settings],
   );
   const exp = store.exportData(fx.exported.sets, new Date(fx.exported.exported));
   assert.deepEqual(exp, fx.exported, "exported again: the same backup");
@@ -39,7 +40,7 @@ test("stored progress loads unchanged, is not rewritten, saves and imports in th
 
 test("first start by content: no progress and no stored choice for the default sets (DESIGN 10.6)", async () => {
   const settings = (o: object) => ({ "da1:v2:settings": JSON.stringify(o) });
-  const learn = (progress: Progress) => ({ "da1:v2:learn": JSON.stringify({ tick: 0, last: null, progress }) });
+  const learn = (progress: StoredLearn["progress"]) => ({ "da1:v2:learn": JSON.stringify({ tick: 0, last: null, progress }) });
   const cases: [string, Record<string, string>, boolean][] = [
     ["nothing stored", {}, true],
     ["progress saved while the window was open (app in the background)", learn({}), true],
@@ -47,8 +48,8 @@ test("first start by content: no progress and no stored choice for the default s
     ["a choice for another set only", settings({ sets: { "a1-extra": true } }), true],
     ["the window closed: A1 off", settings({ sets: { "a1-core": false } }), false],
     ["the window answered: A1 on", settings({ sets: { "a1-core": true } }), false],
-    ["progress", learn({ "a1-core:w0001": word(1) }), false],
-    ["progress of an added set", learn({ "kurs:wohnung": word(1) }), false],
+    ["progress", learn({ "a1-core:w0001": storedWord(1) }), false],
+    ["progress of an added set", learn({ "kurs:wohnung": storedWord(1) }), false],
   ];
   for (const [what, stored, want] of cases) {
     fakeStorage(stored);
@@ -57,10 +58,10 @@ test("first start by content: no progress and no stored choice for the default s
 });
 
 test("drills in storage: saved apart, exported when there are any, imported, cleared by a reset", async () => {
-  const drills: Drills = { forms: { "verben-test:sein|du": { n: 1, w: 1, d: TODAY, x: 1 } } };
+  const drills: NonNullable<Backup["drills"]> = { forms: { "verben-test:sein|du": { n: 1, w: 1, d: TODAY, x: 1 } } };
   const { mem } = fakeStorage({ "da1:v2:drills": JSON.stringify(drills) });
   const store = await loadStore();
-  assert.deepEqual(store.S.drills, drills);
+  assert.deepEqual(store.S.drills, decodeDrills(drills));
   const exp = JSON.parse(JSON.stringify(store.exportData([], new Date(0)))) as Backup;
   assert.deepEqual(exp.drills, drills);
   assert.deepEqual(checkBackup(exp, BUILT.builtinSets), []);
@@ -69,7 +70,7 @@ test("drills in storage: saved apart, exported when there are any, imported, cle
   assert.equal(mem.get("da1:v2:drills"), "{}");
   assert.ok(!("drills" in store.exportData([], new Date(0))), "none: the backup has no drills key");
   store.applyBackup(exp);
-  assert.deepEqual(store.S.drills, drills);
+  assert.deepEqual(store.S.drills, decodeDrills(drills));
   assert.equal(mem.get("da1:v2:drills"), JSON.stringify(drills));
   store.applyBackup(learnerBackup());
   assert.deepEqual(store.S.drills, {}, "a backup without drills has none");
@@ -182,7 +183,7 @@ test("stored parts that are not objects are read as empty, like missing ones (nu
   assert.deepEqual(Object.keys(store.S.days), ["2026-03-26"]);
   assert.deepEqual(store.S.drills, { articles: {} });
   const progress = createStore(
-    fakeKv({ "da1:v2:learn": JSON.stringify({ tick: 3, last: null, progress: { "a1-core:w0001": null, "a1-core:w0002": word(1) } }) }).kv,
+    fakeKv({ "da1:v2:learn": JSON.stringify({ tick: 3, last: null, progress: { "a1-core:w0001": null, "a1-core:w0002": storedWord(1) } }) }).kv,
   ).S.learn;
   assert.deepEqual(progress, { tick: 3, last: null, progress: { "a1-core:w0002": word(1) } });
 });
@@ -246,7 +247,7 @@ test("saving says whether every part was written; an import and a reset too", ()
   const store = createStore(quota);
   assert.equal(store.save("learn", "days"), true);
   full = true;
-  store.S.days[TODAY] = { ms: 1, ex: 1, ok: 1, new: 0, learned: 0, reviewed: 0 };
+  store.S.days[TODAY] = { timeMs: 1, exercises: 1, ok: 1, new: 0, learned: 0, reviewed: 0 };
   assert.equal(store.save("learn", "days"), false, "learn failed");
   assert.ok(mem.get("da1:v2:days")!.includes(TODAY), "the parts after the failing one are still written");
   assert.equal(store.save("days"), true);
@@ -261,7 +262,7 @@ test("reload: a part another copy of the app stored is read again; other keys ch
   const { kv, mem } = fakeKv({ "da1:v2:learn": JSON.stringify({ tick: 1, last: null, progress: {} }) });
   const store = createStore(kv);
   const S = store.S;
-  mem.set("da1:v2:learn", JSON.stringify({ tick: 9, last: "a1-core:w0001", progress: { "a1-core:w0001": word(4) } }));
+  mem.set("da1:v2:learn", JSON.stringify({ tick: 9, last: "a1-core:w0001", progress: { "a1-core:w0001": storedWord(4) } }));
   mem.set("da1:v2:settings", '{"lang":"en"}');
   assert.deepEqual(store.reload("da1:debug:shift"), []);
   assert.deepEqual(store.reload("other"), []);

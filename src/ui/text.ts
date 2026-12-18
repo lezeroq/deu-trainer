@@ -155,7 +155,13 @@ export function calendarNoteText(sel: StatsView["selected"]): string {
   const date = fmtDay(sel.day);
   const d = sel.stats;
   return d
-    ? t("stats.calendar.day", { date, time: fmtDuration(d.ms), ex: d.ex, learned: d.learned, reviewed: d.reviewed })
+    ? t("stats.calendar.day", {
+        date,
+        time: fmtDuration(d.timeMs),
+        ex: d.exercises,
+        learned: d.learned,
+        reviewed: d.reviewed,
+      })
     : t("stats.calendar.empty", { date });
 }
 

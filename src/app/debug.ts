@@ -5,7 +5,7 @@ import * as E from "../domain/engine.ts";
 import * as X from "../domain/exercises.ts";
 import * as F from "../domain/forms.ts";
 import type { Problem } from "../domain/sets.ts";
-import type { Backup, Conj, SetSource, Word } from "../domain/types.ts";
+import type { Backup, Conj, SetSource, Word, WordState } from "../domain/types.ts";
 import type { AddedEntry } from "./catalog.ts";
 import type { AppState, Ctx } from "./context.ts";
 import type { Exercise } from "./exercise.ts";
@@ -41,12 +41,12 @@ export interface DebugApi {
   updateChecks(back?: number): number; // the update checks made on returning to the foreground
   exportData(): Backup; // the backup as the export writes it, stamped with real time
   current(): Exercise | null; // the exercise on the screen
-  setLevel(id: string, s: number, p?: number): void; // the word at step `s` (a forms word at form `p`), next
+  setLevel(id: string, step: number, reviewBits?: number): void; // the word at `step` with `reviewBits`, next
   again(id: string): void; // the word next, its state otherwise as it is
   restAll(): void; // every enabled word learned today, resting until tomorrow: the next start is "done"
   setTranslations(data: Record<string, (string | null)[]>): void; // replaces the sentences' translations
   fakeHistory(): void; // six months of plausible days for the statistics
-  // The word card's debug buttons: the word put at step `s` (debug-level), its article exercise tried (debug-try).
+  // The word card's debug buttons: the word put at a step (debug-level), its article exercise tried (debug-try).
   level(id: string, s: number): void;
   tryArt(id: string): void;
 }
@@ -96,17 +96,17 @@ export function createDebug(
     updateChecks: (back) => updateCheck.checks(back),
     exportData: () => c.deps.store.exportData(catalog.addedRecords(), new Date(c.deps.realClock.now())),
     current: () => (state.run ? state.run.ex : null),
-    setLevel(id, s, p = 0) {
-      E.placeAt(S.learn, id, s);
-      S.learn.progress[id]!.p = p;
+    setLevel(id, step, reviewBits = 0) {
+      E.placeAt(S.learn, id, step);
+      S.learn.progress[id]!.reviewBits = reviewBits;
       c.save("learn");
       drawn();
     },
     // The word comes next, its state otherwise as it is (mistakes, right answers): a sitting or level 5 again. The
     // word shown last is forgotten, so the rule "never the word just shown" does not hold it back.
     again(id) {
-      const e = S.learn.progress[id]!; // a word with progress
-      e.at = Math.min(0, ...Object.values(S.learn.progress).map((x) => x.at)) - 1;
+      const state = S.learn.progress[id]!; // a word with progress
+      state.nextTick = Math.min(0, ...Object.values(S.learn.progress).map((x) => x.nextTick)) - 1;
       S.learn.last = null;
       c.save("learn");
       drawn();
@@ -117,15 +117,15 @@ export function createDebug(
       const today = c.today();
       const tomorrow = E.addDays(today, 1);
       for (const id of catalog.order) {
-        const e = {
+        const state: WordState = {
           ...E.fresh(0),
-          s: E.reviewOf(catalog.trackOf(id)),
-          iv: 1,
+          step: E.reviewOf(catalog.trackOf(id)),
+          intervalDays: 1,
           due: tomorrow,
-          n: 7,
-          t: c.deps.clock.now(),
+          answers: 7,
+          lastAnswerMs: c.deps.clock.now(),
         };
-        S.learn.progress[id] = E.learnFirst(e, today);
+        S.learn.progress[id] = E.learnFirst(state, today);
       }
       c.save("learn");
       hub.changed();
@@ -145,8 +145,8 @@ export function createDebug(
         const ex = E.randInt(rng, 5, 220);
         const learned = Math.floor((ex / 12) * rng());
         S.days[E.addDays(td, -i)] = {
-          ms: ex * E.randInt(rng, 5000, 12000),
-          ex,
+          timeMs: ex * E.randInt(rng, 5000, 12000),
+          exercises: ex,
           ok: Math.round(ex * (0.7 + 0.3 * rng())),
           new: Math.floor(ex / 10),
           learned,

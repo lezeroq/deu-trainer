@@ -63,31 +63,34 @@ test("dayKey is the local day: the day ends at local midnight, also on the 23 an
 
 test("correct at steps 0–4: one step up, f reset, back after 8–14 exercises", () => {
   for (let s = 0; s < 4; s++) {
-    const st = { tick: 100, last: null, progress: { a: word(s, { f: 1 }) } };
+    const st = { tick: 100, last: null, progress: { a: word(s, { mistakes: 1 }) } };
     const res = E.answer(st, "a", String(s) as ExerciseId, true, ctx(["a"]));
     const e = st.progress.a;
-    assert.equal(e.s, s + 1);
-    assert.equal(e.f, 0);
+    assert.equal(e.step, s + 1);
+    assert.equal(e.mistakes, 0);
     assert.equal(st.tick, 101);
-    assert.ok(between(e.at, E.GAP_OK, st.tick), `at ${e.at}`);
+    assert.ok(between(e.nextTick, E.GAP_OK, st.tick), `at ${e.nextTick}`);
     assert.equal(res.entered, false);
     assert.equal(st.last, "a");
   }
 });
 
 test("correct at step 4 enters the review stage with p = 0 and clean = true", () => {
-  const st = { tick: 5, last: null, progress: { a: word(4, { p: 3, clean: false }) } };
+  const st = { tick: 5, last: null, progress: { a: word(4, { reviewBits: 3, clean: false }) } };
   const res = E.answer(st, "a", "4", true, ctx(["a"]));
-  assert.deepEqual([st.progress.a.s, st.progress.a.p, st.progress.a.clean, res.entered], [5, 0, true, true]);
+  assert.deepEqual(
+    [st.progress.a.step, st.progress.a.reviewBits, st.progress.a.clean, res.entered],
+    [5, 0, true, true],
+  );
 });
 
 test("review stage: the first passed exercise sets its bit and schedules the other", () => {
   const st = { tick: 10, last: null, progress: { a: word(5) } };
   const res = E.answer(st, "a", "5", true, ctx(["a"]));
   const e = st.progress.a;
-  assert.equal(e.p, E.BIT_GAP);
+  assert.equal(e.reviewBits, E.BIT_GAP);
   assert.equal(res.completed, null);
-  assert.ok(between(e.at, E.GAP_OK, st.tick));
+  assert.ok(between(e.nextTick, E.GAP_OK, st.tick));
   assert.equal(E.exerciseFor(e, E.seeded(1)), "5a");
 });
 
@@ -99,126 +102,212 @@ test("learned for the first time: 5 and 5a passed; first('good') without a wrong
     [0, "good", 1, 0.5], // a target that is not offered: the default
   ];
   for (const [w, grade, want, target] of cases) {
-    const st = { tick: 0, last: null, progress: { a: word(5, { p: E.BIT_GAP, n: 9, w }) } };
+    const st = {
+      tick: 0,
+      last: null,
+      progress: { a: word(5, { reviewBits: E.BIT_GAP, answers: 9, wrongAnswers: w }) },
+    };
     const res = E.answer(st, "a", "5a", true, ctx(["a"], { target }));
     const e = st.progress.a;
     const first = FSRS.first(grade);
-    assert.deepEqual([e.st, e.df, e.lr], [r4(first.S), r4(first.D), TODAY], `${grade}: the state of the model`);
-    assert.equal(e.iv, want, `${grade} at ${target}`);
+    assert.deepEqual(
+      [e.stability, e.difficulty, e.lastReviewDay],
+      [r4(first.S), r4(first.D), TODAY],
+      `${grade}: the state of the model`,
+    );
+    assert.equal(e.intervalDays, want, `${grade} at ${target}`);
     assert.equal(e.due, E.addDays(TODAY, want));
-    assert.deepEqual([e.p, e.clean, res.completed], [0, true, "first"]);
+    assert.deepEqual([e.reviewBits, e.clean, res.completed], [0, true, "first"]);
     assert.ok(E.isResting(e, TODAY));
     assert.ok(!E.isResting(e, E.addDays(TODAY, want)), "awake on its day");
   }
   // one of the two is not enough the first time
   const st = { tick: 0, last: null, progress: { a: word(5) } };
   assert.equal(E.answer(st, "a", "5", true, ctx(["a"])).completed, null);
-  assert.equal(st.progress.a.st, undefined, "no memory before the word is learned");
+  assert.equal(st.progress.a.stability, undefined, "no memory before the word is learned");
 });
 
 test("a review of a learned word is one exercise, 5 or 5a: right at the first answer grows the rest (14.3)", () => {
   const lr = E.addDays(TODAY, -8);
   for (const ex of ["5", "5a"] as const) {
-    const st = { tick: 0, last: null, progress: { a: word(5, { iv: 8, st: 19.83, df: 2.12, lr, n: 20, w: 1 }) } };
+    const st = {
+      tick: 0,
+      last: null,
+      progress: {
+        a: word(5, {
+          intervalDays: 8,
+          stability: 19.83,
+          difficulty: 2.12,
+          lastReviewDay: lr,
+          answers: 20,
+          wrongAnswers: 1,
+        }),
+      },
+    };
     const res = E.answer(st, "a", ex, true, ctx(["a"]));
     const e = st.progress.a;
     const mem = FSRS.review({ S: 19.83, D: 2.12 }, 8, true);
     assert.equal(res.completed, "later");
-    assert.deepEqual([e.st, e.df, e.lr, e.p, e.clean], [r4(mem.S), r4(mem.D), TODAY, 0, true]);
+    assert.deepEqual(
+      [e.stability, e.difficulty, e.lastReviewDay, e.reviewBits, e.clean],
+      [r4(mem.S), r4(mem.D), TODAY, 0, true],
+    );
     const [lo, hi] = FSRS.fuzzRange(19)!; // the rest of 14.1 after 8 days, spread
-    assert.equal(FSRS.interval(e.st!, E.TARGET), 19);
-    assert.ok(e.iv >= lo && e.iv <= hi, `rest ${e.iv}`);
-    assert.equal(e.due, E.addDays(TODAY, e.iv));
+    assert.equal(FSRS.interval(e.stability!, E.TARGET), 19);
+    assert.ok(e.intervalDays >= lo && e.intervalDays <= hi, `rest ${e.intervalDays}`);
+    assert.equal(e.due, E.addDays(TODAY, e.intervalDays));
   }
   // a review done late counts for more (14.1: due after 8 days, still known after 30: 39 days, not 19)
   const st = {
     tick: 0,
     last: null,
-    progress: { a: word(5, { iv: 8, st: 19.83, df: 2.12, lr: E.addDays(TODAY, -30) }) },
+    progress: {
+      a: word(5, { intervalDays: 8, stability: 19.83, difficulty: 2.12, lastReviewDay: E.addDays(TODAY, -30) }),
+    },
   };
   E.answer(st, "a", "5", true, ctx(["a"]));
-  assert.equal(FSRS.interval(st.progress.a.st!, E.TARGET), 39);
+  assert.equal(FSRS.interval(st.progress.a.stability!, E.TARGET), 39);
 });
 
 test("a wrong first answer in a review: one wrong review of the model, the word stays until it is right (14.3)", () => {
   const lr = E.addDays(TODAY, -19);
-  const st = { tick: 0, last: null, progress: { a: word(5, { iv: 19, st: 48.2, df: 2.1, lr, n: 30, w: 2 }) } };
+  const st = {
+    tick: 0,
+    last: null,
+    progress: {
+      a: word(5, {
+        intervalDays: 19,
+        stability: 48.2,
+        difficulty: 2.1,
+        lastReviewDay: lr,
+        answers: 30,
+        wrongAnswers: 2,
+      }),
+    },
+  };
   E.answer(st, "a", "5a", false, ctx(["a"]));
   const e = st.progress.a;
   const mem = FSRS.review({ S: 48.2, D: 2.1 }, 19, false);
-  assert.deepEqual([e.st, e.df, e.lr, e.clean, e.s, e.due], [r4(mem.S), r4(mem.D), TODAY, false, 5, null]);
-  assert.ok(e.st! < 48.2 && e.df! > 2.1, "a wrong review cuts S and raises D");
+  assert.deepEqual(
+    [e.stability, e.difficulty, e.lastReviewDay, e.clean, e.step, e.due],
+    [r4(mem.S), r4(mem.D), TODAY, false, 5, null],
+  );
+  assert.ok(e.stability! < 48.2 && e.difficulty! > 2.1, "a wrong review cuts S and raises D");
   const res = E.answer(st, "a", "5", true, ctx(["a"]));
   assert.equal(res.completed, "later");
-  assert.deepEqual([e.st, e.df, e.lr], [r4(mem.S), r4(mem.D), TODAY], "the right answer after it changes nothing");
-  assert.equal(e.iv, FSRS.interval(e.st!, E.TARGET), "it rests interval(S) days");
+  assert.deepEqual(
+    [e.stability, e.difficulty, e.lastReviewDay],
+    [r4(mem.S), r4(mem.D), TODAY],
+    "the right answer after it changes nothing",
+  );
+  assert.equal(e.intervalDays, FSRS.interval(e.stability!, E.TARGET), "it rests interval(S) days");
 });
 
 test("the drop rule in a review keeps st and df: learned again through the steps, then a later review (14.3)", () => {
   const lr = E.addDays(TODAY, -8);
-  const st = { tick: 0, last: null, progress: { a: word(5, { iv: 8, st: 19.83, df: 2.12, lr, n: 30, w: 2 }) } };
+  const st = {
+    tick: 0,
+    last: null,
+    progress: {
+      a: word(5, {
+        intervalDays: 8,
+        stability: 19.83,
+        difficulty: 2.12,
+        lastReviewDay: lr,
+        answers: 30,
+        wrongAnswers: 2,
+      }),
+    },
+  };
   E.answer(st, "a", "5", false, ctx(["a"]));
-  const after = { st: st.progress.a.st, df: st.progress.a.df, lr: st.progress.a.lr };
+  const after = { st: st.progress.a.stability, df: st.progress.a.difficulty, lr: st.progress.a.lastReviewDay };
   const res = E.answer(st, "a", "5a", false, ctx(["a"]));
   const e = st.progress.a;
-  assert.deepEqual([res.dropped, e.s, e.iv, e.p], [true, 4, 0, 0]);
-  assert.deepEqual({ st: e.st, df: e.df, lr: e.lr }, after, "the second wrong answer of the waking changes nothing");
+  assert.deepEqual([res.dropped, e.step, e.intervalDays, e.reviewBits], [true, 4, 0, 0]);
+  assert.deepEqual(
+    { st: e.stability, df: e.difficulty, lr: e.lastReviewDay },
+    after,
+    "the second wrong answer of the waking changes nothing",
+  );
   assert.equal(E.wordStatus(e), "learning");
   E.answer(st, "a", "4", true, ctx(["a"]));
   assert.equal(E.exerciseFor(e, E.seeded(1)), "5", "both 5 and 5a again");
   assert.equal(E.answer(st, "a", "5", true, ctx(["a"])).completed, null);
   const done = E.answer(st, "a", "5a", true, ctx(["a"]));
   assert.equal(done.completed, "later", "not a newly learned word");
-  assert.deepEqual({ st: e.st, df: e.df, lr: e.lr }, after);
-  assert.equal(e.iv, FSRS.interval(e.st!, E.TARGET));
+  assert.deepEqual({ st: e.stability, df: e.difficulty, lr: e.lastReviewDay }, after);
+  assert.equal(e.intervalDays, FSRS.interval(e.stability!, E.TARGET));
 });
 
 test("wrong: f + 1, not clean, back after 20–30 exercises; the second wrong answer moves one level down", () => {
   const st = { tick: 50, last: null, progress: { a: word(3) } };
   let res = E.answer(st, "a", "3", false, ctx(["a"]));
   let e = st.progress.a;
-  assert.deepEqual([e.s, e.f, e.clean, e.w, res.dropped], [3, 1, false, 1, false]);
-  assert.ok(between(e.at, E.GAP_BAD, st.tick));
+  assert.deepEqual([e.step, e.mistakes, e.clean, e.wrongAnswers, res.dropped], [3, 1, false, 1, false]);
+  assert.ok(between(e.nextTick, E.GAP_BAD, st.tick));
   res = E.answer(st, "a", "3", false, ctx(["a"]));
   e = st.progress.a;
-  assert.deepEqual([e.s, e.f, res.dropped], [2, 0, true]);
-  assert.deepEqual([e.n, e.w], [2, 2]);
+  assert.deepEqual([e.step, e.mistakes, res.dropped], [2, 0, true]);
+  assert.deepEqual([e.answers, e.wrongAnswers], [2, 2]);
 });
 
 test("wrong twice at step 0 stays at step 0", () => {
   const st = { tick: 0, last: null, progress: { a: word(0) } };
   E.answer(st, "a", "0", false, ctx(["a"]));
   E.answer(st, "a", "0", false, ctx(["a"]));
-  assert.deepEqual([st.progress.a.s, st.progress.a.f], [0, 0]);
+  assert.deepEqual([st.progress.a.step, st.progress.a.mistakes], [0, 0]);
 });
 
 test("wrong twice in the review stage: back to step 4, passed bits and interval cleared", () => {
-  const st = { tick: 0, last: null, progress: { a: word(5, { p: E.BIT_GAP, iv: 3, ...memory(ago(3)) }) } };
+  const st = {
+    tick: 0,
+    last: null,
+    progress: { a: word(5, { reviewBits: E.BIT_GAP, intervalDays: 3, ...memory(ago(3)) }) },
+  };
   E.answer(st, "a", "5a", false, ctx(["a"]));
-  assert.deepEqual([st.progress.a.s, st.progress.a.p, st.progress.a.iv], [5, E.BIT_GAP, 3], "one wrong keeps all");
+  assert.deepEqual(
+    [st.progress.a.step, st.progress.a.reviewBits, st.progress.a.intervalDays],
+    [5, E.BIT_GAP, 3],
+    "one wrong keeps all",
+  );
   E.answer(st, "a", "5a", false, ctx(["a"]));
-  assert.deepEqual([st.progress.a.s, st.progress.a.p, st.progress.a.iv, st.progress.a.f], [4, 0, 0, 0]);
+  assert.deepEqual(
+    [st.progress.a.step, st.progress.a.reviewBits, st.progress.a.intervalDays, st.progress.a.mistakes],
+    [4, 0, 0, 0],
+  );
 });
 
 test("a waking is graded once: a woken word is clean, its first answer the review, the rest of the day not", () => {
-  const a = word(5, { iv: 3, due: TODAY, clean: false, st: 7.32, df: 2.11, lr: ago(3) });
+  const a = word(5, {
+    intervalDays: 3,
+    due: TODAY,
+    clean: false,
+    stability: 7.32,
+    difficulty: 2.11,
+    lastReviewDay: ago(3),
+  });
   const st = { tick: 0, last: null, progress: { a } };
   E.wake(st, TODAY, ["a"], null, 0);
   assert.equal(st.progress.a.clean, true);
   E.answer(st, "a", "5", false, ctx(["a"]));
-  const once = st.progress.a.st;
+  const once = st.progress.a.stability;
   assert.equal(once, r4(FSRS.review({ S: 7.32, D: 2.11 }, 3, false).S));
   E.answer(st, "a", "5", true, ctx(["a"]));
-  assert.equal(st.progress.a.st, once);
+  assert.equal(st.progress.a.stability, once);
 });
 
 test("exerciseFor: steps 0–4 are their level; review: 5 then 5a on the first pass, random later", () => {
   for (let s = 0; s < 5; s++) assert.equal(E.exerciseFor(word(s), E.seeded(1)), String(s));
   assert.equal(E.exerciseFor(word(5), E.seeded(1)), "5");
-  assert.equal(E.exerciseFor(word(5, { p: E.BIT_GAP }), E.seeded(1)), "5a");
-  assert.equal(E.exerciseFor(word(5, { p: E.BIT_RECALL, iv: 2, ...memory(ago(2)) }), E.seeded(1)), "5");
+  assert.equal(E.exerciseFor(word(5, { reviewBits: E.BIT_GAP }), E.seeded(1)), "5a");
+  assert.equal(
+    E.exerciseFor(word(5, { reviewBits: E.BIT_RECALL, intervalDays: 2, ...memory(ago(2)) }), E.seeded(1)),
+    "5",
+  );
   const rng = E.seeded(9);
-  const seen = new Set(Array.from({ length: 50 }, () => E.exerciseFor(word(5, { iv: 2, ...memory(ago(2)) }), rng)));
+  const seen = new Set(
+    Array.from({ length: 50 }, () => E.exerciseFor(word(5, { intervalDays: 2, ...memory(ago(2)) }), rng)),
+  );
   assert.deepEqual([...seen].sort(), ["5", "5a"]);
 });
 
@@ -227,13 +316,13 @@ test("a resting word wakes on its day at step 5 with p = 0, at = 0, clean = true
     tick: 300,
     last: null,
     progress: {
-      a: word(5, { iv: 2, due: TODAY, clean: false, at: 120, ...memory(ago(2)) }),
-      b: word(5, { iv: 2, due: E.addDays(TODAY, 1), ...memory(ago(1)) }),
+      a: word(5, { intervalDays: 2, due: TODAY, clean: false, nextTick: 120, ...memory(ago(2)) }),
+      b: word(5, { intervalDays: 2, due: E.addDays(TODAY, 1), ...memory(ago(1)) }),
     },
   };
   assert.equal(E.wake(st, TODAY, Object.keys(st.progress), null, 0), 1);
   assert.deepEqual(
-    [st.progress.a.s, st.progress.a.p, st.progress.a.at, st.progress.a.clean, st.progress.a.due],
+    [st.progress.a.step, st.progress.a.reviewBits, st.progress.a.nextTick, st.progress.a.clean, st.progress.a.due],
     [5, 0, 0, true, null],
   );
   assert.equal(st.progress.b.due, E.addDays(TODAY, 1));
@@ -242,8 +331,10 @@ test("a resting word wakes on its day at step 5 with p = 0, at = 0, clean = true
 test("waking is gradual: at most REVIEW_ROOM review-stage words in the queue, earliest day first", () => {
   const order = ids(E.REVIEW_ROOM + 10);
   const st: Learn = { tick: 0, last: null, progress: {} };
-  order.forEach((id, i) => (st.progress[id] = word(5, { iv: 2, due: ago(i % 3), ...memory(ago((i % 3) + 2)) })));
-  st.progress[order[0]!] = word(5, { iv: 1, ...memory(ago(1)) }); // already reviewing
+  order.forEach(
+    (id, i) => (st.progress[id] = word(5, { intervalDays: 2, due: ago(i % 3), ...memory(ago((i % 3) + 2)) })),
+  );
+  st.progress[order[0]!] = word(5, { intervalDays: 1, ...memory(ago(1)) }); // already reviewing
   assert.equal(E.wake(st, TODAY, order, null, 0), E.REVIEW_ROOM - 1);
   const woken = order.filter((id) => E.isActive(st.progress[id], 0));
   assert.equal(woken.length, E.REVIEW_ROOM);
@@ -262,7 +353,9 @@ test("waking never fills the queue beyond MAX_ACTIVE", () => {
   const order = ids(E.MAX_ACTIVE + 5);
   const st: Learn = { tick: 0, last: null, progress: {} };
   order.slice(0, E.MAX_ACTIVE - 2).forEach((id) => (st.progress[id] = word(1)));
-  order.slice(E.MAX_ACTIVE - 2).forEach((id) => (st.progress[id] = word(5, { iv: 1, due: TODAY, ...memory(ago(1)) })));
+  order
+    .slice(E.MAX_ACTIVE - 2)
+    .forEach((id) => (st.progress[id] = word(5, { intervalDays: 1, due: TODAY, ...memory(ago(1)) })));
   assert.equal(E.wake(st, TODAY, order, null, 0), 2);
 });
 
@@ -276,7 +369,7 @@ test("the first exercise introduces 10 new words in order, due one after another
   assert.equal(pick.id, order[0]);
   assert.equal(pick.ex, "0");
   assert.deepEqual(
-    order.slice(0, 10).map((id) => st.progress[id]!.at),
+    order.slice(0, 10).map((id) => st.progress[id]!.nextTick),
     [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
   );
   assert.equal(st.progress[order[10]!], undefined);
@@ -305,19 +398,19 @@ test("a beginner sees ten cards, then ten more mixed with the first ten one leve
 test("rule 1: new words come when fewer than LOW_WATER young words are active, not when there are enough", () => {
   const order = ids(40);
   const st: Learn = { tick: 100, last: null, progress: {} };
-  for (const id of order.slice(0, 4)) st.progress[id] = word(1, { at: 500 });
-  for (const id of order.slice(4, 10)) st.progress[id] = word(4, { at: 90 });
+  for (const id of order.slice(0, 4)) st.progress[id] = word(1, { nextTick: 500 });
+  for (const id of order.slice(4, 10)) st.progress[id] = word(4, { nextTick: 90 });
   const p = E.next(st, ctx(order));
   assert.equal(p.introduced.length, E.BATCH, "4 young words < 5");
   const st2: Learn = { tick: 100, last: null, progress: {} };
-  for (const id of order.slice(0, 5)) st2.progress[id] = word(2, { at: 90 });
+  for (const id of order.slice(0, 5)) st2.progress[id] = word(2, { nextTick: 90 });
   assert.equal(E.next(st2, ctx(order)).introduced.length, 0, "5 young words are enough");
 });
 
 test("rule 1 and 3: no new words while MAX_ACTIVE words are active", () => {
   const order = ids(E.MAX_ACTIVE + 20);
   const st: Learn = { tick: 10, last: null, progress: {} };
-  for (const id of order.slice(0, E.MAX_ACTIVE)) st.progress[id] = word(4, { at: 500 });
+  for (const id of order.slice(0, E.MAX_ACTIVE)) st.progress[id] = word(4, { nextTick: 500 });
   const p = E.next(st, ctx(order)) as Picked;
   assert.equal(p.introduced.length, 0);
   assert.ok(order.slice(0, E.MAX_ACTIVE).includes(p.id), "an active word is taken early");
@@ -326,17 +419,17 @@ test("rule 1 and 3: no new words while MAX_ACTIVE words are active", () => {
 test("rule 2: the eligible word with the smallest at, ties by order, never the word just shown", () => {
   const order = ids(8);
   const st: Learn = { tick: 100, last: "w0002", progress: {} };
-  order.forEach((id) => (st.progress[id] = word(3, { at: 200 })));
-  st.progress.w0005!.at = 95;
-  st.progress.w0003!.at = 95;
-  st.progress.w0002!.at = 10; // just shown: skipped although its at is the smallest
+  order.forEach((id) => (st.progress[id] = word(3, { nextTick: 200 })));
+  st.progress.w0005!.nextTick = 95;
+  st.progress.w0003!.nextTick = 95;
+  st.progress.w0002!.nextTick = 10; // just shown: skipped although its at is the smallest
   assert.equal((E.next(st, ctx(order)) as Picked).id, "w0003");
 });
 
 test("rule 3: nothing eligible, room left: a new batch starts", () => {
   const order = ids(30);
   const st: Learn = { tick: 100, last: null, progress: {} };
-  for (const id of order.slice(0, 10)) st.progress[id] = word(3, { at: 150 });
+  for (const id of order.slice(0, 10)) st.progress[id] = word(3, { nextTick: 150 });
   const p = E.next(st, ctx(order)) as Picked;
   assert.deepEqual(p.introduced, order.slice(10, 20));
   assert.equal(p.id, order[10]);
@@ -345,24 +438,28 @@ test("rule 3: nothing eligible, room left: a new batch starts", () => {
 test("rule 4: nothing eligible and no new words: the earliest word is taken early", () => {
   const order = ids(3);
   const st: Learn = { tick: 100, last: "w0001", progress: {} };
-  st.progress.w0001 = word(3, { at: 101 });
-  st.progress.w0002 = word(3, { at: 130 });
-  st.progress.w0003 = word(3, { at: 120 });
+  st.progress.w0001 = word(3, { nextTick: 101 });
+  st.progress.w0002 = word(3, { nextTick: 130 });
+  st.progress.w0003 = word(3, { nextTick: 120 });
   assert.equal((E.next(st, ctx(order)) as Picked).id, "w0003", "the word just shown is skipped");
-  const solo = { tick: 100, last: "w0001", progress: { w0001: word(3, { at: 101 }) } };
+  const solo = { tick: 100, last: "w0001", progress: { w0001: word(3, { nextTick: 101 }) } };
   assert.equal((E.next(solo, ctx(["w0001"])) as Picked).id, "w0001", "unless it is the only one");
 });
 
 test("rule 2 with only the last word eligible prefers another active word over a repeat", () => {
   const order = ids(2);
-  const st = { tick: 100, last: "w0001", progress: { w0001: word(3, { at: 90 }), w0002: word(3, { at: 140 }) } };
+  const st = {
+    tick: 100,
+    last: "w0001",
+    progress: { w0001: word(3, { nextTick: 90 }), w0002: word(3, { nextTick: 140 }) },
+  };
   assert.equal((E.next(st, ctx(order)) as Picked).id, "w0002");
 });
 
 test("rule 5: no active words and nothing new: done for today", () => {
   const order = ids(3);
   const st: Learn = { tick: 0, last: null, progress: {} };
-  for (const id of order) st.progress[id] = word(5, { iv: 1, due: E.addDays(TODAY, 1), ...memory(TODAY) });
+  for (const id of order) st.progress[id] = word(5, { intervalDays: 1, due: E.addDays(TODAY, 1), ...memory(TODAY) });
   const p = E.next(st, ctx(order));
   assert.equal(p.done, true);
   assert.equal(
@@ -376,7 +473,7 @@ test("words outside the enabled sets are neither shown nor introduced, and keep 
   const core = ids(3),
     extra = ids(3, 100);
   const st: Learn = { tick: 0, last: null, progress: {} };
-  for (const id of core) st.progress[id] = word(5, { iv: 1, due: E.addDays(TODAY, 1), ...memory(TODAY) });
+  for (const id of core) st.progress[id] = word(5, { intervalDays: 1, due: E.addDays(TODAY, 1), ...memory(TODAY) });
   st.progress[extra[0]!] = word(2);
   assert.equal(E.next(st, ctx(core)).done, true);
   assert.deepEqual(st.progress[extra[0]!], word(2));
@@ -387,8 +484,8 @@ test("words outside the enabled sets are neither shown nor introduced, and keep 
 test("woken reviews come before learning words (at = 0)", () => {
   const order = ids(12);
   const st: Learn = { tick: 500, last: null, progress: {} };
-  for (const id of order.slice(0, 10)) st.progress[id] = word(2, { at: 480 });
-  st.progress.w0012 = word(5, { iv: 2, due: TODAY, ...memory(ago(2)) });
+  for (const id of order.slice(0, 10)) st.progress[id] = word(2, { nextTick: 480 });
+  st.progress.w0012 = word(5, { intervalDays: 2, due: TODAY, ...memory(ago(2)) });
   const p = E.next(st, ctx(order)) as Picked;
   assert.equal(p.id, "w0012");
 });
@@ -398,8 +495,8 @@ test("woken reviews come before learning words (at = 0)", () => {
 test("RANDOM picks only learned words, avoids the last one, and offers 5 and 5a", () => {
   const order = ids(6);
   const st: Learn = { tick: 0, last: "w0001", progress: {} };
-  st.progress.w0001 = word(5, { iv: 1, due: E.addDays(TODAY, 1), ...memory(TODAY) });
-  st.progress.w0002 = word(5, { iv: 3, due: E.addDays(TODAY, 3), ...memory(TODAY) });
+  st.progress.w0001 = word(5, { intervalDays: 1, due: E.addDays(TODAY, 1), ...memory(TODAY) });
+  st.progress.w0002 = word(5, { intervalDays: 3, due: E.addDays(TODAY, 3), ...memory(TODAY) });
   st.progress.w0003 = word(3);
   const c = ctx(order, { rng: E.seeded(5) });
   const picks = Array.from({ length: 40 }, () => E.randomNext(st, c));
@@ -411,33 +508,48 @@ test("RANDOM picks only learned words, avoids the last one, and offers 5 and 5a"
 test("RANDOM: a correct answer changes nothing in the schedule; a wrong one sends the word back", () => {
   const due = E.addDays(TODAY, 2);
   const learned = FSRS.review(FSRS.first("good"), 1, true);
-  const mem = { st: r4(learned.S), df: r4(learned.D), lr: ago(1) };
-  const st = { tick: 20, last: null, progress: { a: word(5, { iv: 3, due, at: 3, n: 8, ...mem }) } };
+  const mem = { stability: r4(learned.S), difficulty: r4(learned.D), lastReviewDay: ago(1) };
+  const st = {
+    tick: 20,
+    last: null,
+    progress: { a: word(5, { intervalDays: 3, due, nextTick: 3, answers: 8, ...mem }) },
+  };
   const before = { ...st.progress.a };
   assert.equal(E.randomAnswer(st, "a", true, ctx(["a"])).relearn, false);
-  assert.deepEqual(st.progress.a, { ...before, n: 9 }, "only the exercise is counted");
+  assert.deepEqual(st.progress.a, { ...before, answers: 9 }, "only the exercise is counted");
   assert.equal(E.randomAnswer(st, "a", false, ctx(["a"])).relearn, true);
   const e = st.progress.a;
-  assert.deepEqual([e.s, e.due, e.p, e.f, e.clean, e.iv], [5, null, 0, 0, false, 3], "iv keeps the last rest");
-  assert.ok(between(e.at, E.GAP_BAD, st.tick));
-  const wrong = FSRS.review({ S: mem.st, D: mem.df }, E.daysBetween(mem.lr, TODAY), false);
-  assert.deepEqual([e.st, e.df, e.lr], [r4(wrong.S), r4(wrong.D), TODAY], "a wrong review of the model (14.3)");
+  assert.deepEqual(
+    [e.step, e.due, e.reviewBits, e.mistakes, e.clean, e.intervalDays],
+    [5, null, 0, 0, false, 3],
+    "iv keeps the last rest",
+  );
+  assert.ok(between(e.nextTick, E.GAP_BAD, st.tick));
+  const wrong = FSRS.review({ S: mem.stability, D: mem.difficulty }, E.daysBetween(mem.lastReviewDay, TODAY), false);
+  assert.deepEqual(
+    [e.stability, e.difficulty, e.lastReviewDay],
+    [r4(wrong.S), r4(wrong.D), TODAY],
+    "a wrong review of the model (14.3)",
+  );
   // back in the queue, graded for this waking: a mistake there does not count twice, a right answer rests it
   E.answer(st, "a", "5", false, ctx(["a"]));
-  assert.equal(e.st, r4(wrong.S));
+  assert.equal(e.stability, r4(wrong.S));
   E.answer(st, "a", "5a", true, ctx(["a"]));
-  assert.deepEqual([e.iv, e.st], [FSRS.interval(r4(wrong.S), E.TARGET), r4(wrong.S)]);
+  assert.deepEqual([e.intervalDays, e.stability], [FSRS.interval(r4(wrong.S), E.TARGET), r4(wrong.S)]);
 });
 
 /* ---------------- word card actions and summaries ---------------- */
 
 test("'I know this' learns a new word at once: first('easy') and its rest, no exercise (14.3)", () => {
-  const st: Learn = { tick: 77, last: "b", progress: { b: word(1, { at: 200 }) } };
+  const st: Learn = { tick: 77, last: "b", progress: { b: word(1, { nextTick: 200 }) } };
   const res = E.markLearned(st, "a", TODAY);
   const e = st.progress.a!;
-  assert.deepEqual([e.s, e.p, e.f, e.clean, e.iv, e.due], [5, 0, 0, true, 3, E.addDays(TODAY, 3)]);
-  assert.deepEqual([e.st, e.df, e.lr], [FSRS.W[3], 1, TODAY]);
-  assert.deepEqual([e.n, e.w, st.tick, st.last], [0, 0, 77, "b"], "no exercise is counted");
+  assert.deepEqual(
+    [e.step, e.reviewBits, e.mistakes, e.clean, e.intervalDays, e.due],
+    [5, 0, 0, true, 3, E.addDays(TODAY, 3)],
+  );
+  assert.deepEqual([e.stability, e.difficulty, e.lastReviewDay], [FSRS.W[3], 1, TODAY]);
+  assert.deepEqual([e.answers, e.wrongAnswers, st.tick, st.last], [0, 0, 77, "b"], "no exercise is counted");
   assert.deepEqual(res, { prev: null, counted: true, isNew: true, added: null });
   assert.equal(E.wordStatus(e), "learned");
   assert.ok(E.isResting(e, E.addDays(TODAY, 2)) && !E.isResting(e, E.addDays(TODAY, 3)), "back in 3 days");
@@ -447,27 +559,34 @@ test("'I know this' learns a new word at once: first('easy') and its rest, no ex
   for (let i = 1; i < 40; i++) {
     const s2: Learn = { tick: 0, last: null, progress: {} };
     E.markLearned(s2, "a", TODAY, "word", { rng: E.seeded(i), now: 0 });
-    days.add(s2.progress.a!.iv);
+    days.add(s2.progress.a!.intervalDays);
   }
   assert.deepEqual([...days].sort(), [2, 3, 4]);
   const s3: Learn = { tick: 0, last: null, progress: {} };
   E.markLearned(s3, "a", TODAY, "word", { target: 0.9, now: 0 });
-  assert.equal(s3.progress.a!.iv, 8);
+  assert.equal(s3.progress.a!.intervalDays, 8);
 });
 
 test("'I know this' on a word in learning keeps its totals; on a learned word it is not counted again", () => {
-  const st = { tick: 10, last: null, progress: { a: word(3, { f: 1, clean: false, n: 4, w: 1, at: 30 }) } };
+  const st = {
+    tick: 10,
+    last: null,
+    progress: { a: word(3, { mistakes: 1, clean: false, answers: 4, wrongAnswers: 1, nextTick: 30 }) },
+  };
   const res = E.markLearned(st, "a", TODAY);
   assert.equal(res.counted, true);
-  assert.deepEqual(res.prev, word(3, { f: 1, clean: false, n: 4, w: 1, at: 30 }));
-  assert.deepEqual([st.progress.a.n, st.progress.a.w, st.progress.a.iv, st.progress.a.st], [4, 1, 3, FSRS.W[3]]);
+  assert.deepEqual(res.prev, word(3, { mistakes: 1, clean: false, answers: 4, wrongAnswers: 1, nextTick: 30 }));
+  assert.deepEqual(
+    [st.progress.a.answers, st.progress.a.wrongAnswers, st.progress.a.intervalDays, st.progress.a.stability],
+    [4, 1, 3, FSRS.W[3]],
+  );
   assert.equal(E.markLearned(st, "a", TODAY).counted, false, "already learned");
-  const dropped = { tick: 0, last: null, progress: { a: word(4, { n: 9 }) } }; // fell out of review: iv = 0
+  const dropped = { tick: 0, last: null, progress: { a: word(4, { answers: 9 }) } }; // fell out of review: iv = 0
   assert.equal(E.markLearned(dropped, "a", TODAY).counted, true);
   const resting = {
     tick: 0,
     last: null,
-    progress: { a: word(5, { iv: 2, due: E.addDays(TODAY, 1), ...memory(ago(1)) }) },
+    progress: { a: word(5, { intervalDays: 2, due: E.addDays(TODAY, 1), ...memory(ago(1)) }) },
   };
   assert.equal(E.markLearned(resting, "a", TODAY).counted, false);
   assert.ok(resting.progress.a.due! > E.addDays(TODAY, 1), "it rests longer than before the mark");
@@ -475,43 +594,52 @@ test("'I know this' on a word in learning keeps its totals; on a learned word it
 
 test("'I know this' on a word with a memory state: an easy right review, never a shorter rest (14.3, 21)", () => {
   // a mastered word: its memory grows from where it was, it stays mastered and comes back later than it would have
-  const mem = { ...memory(ago(89)), st: 222.5, df: 3 };
+  const mem = { ...memory(ago(89)), stability: 222.5, difficulty: 3 };
   const st: Learn = {
     tick: 5,
     last: null,
-    progress: { a: word(5, { iv: 89, due: E.addDays(TODAY, 60), n: 12, ...mem, lr: ago(29) }) },
+    progress: {
+      a: word(5, { intervalDays: 89, due: E.addDays(TODAY, 60), answers: 12, ...mem, lastReviewDay: ago(29) }),
+    },
   };
   const res = E.markLearned(st, "a", TODAY);
   const e = st.progress.a!;
   const easy = FSRS.review({ S: 222.5, D: 3 }, 29, "easy");
-  assert.deepEqual([e.st, e.df, e.lr], [r4(easy.S), r4(easy.D), TODAY]);
-  assert.ok(e.st! > 222.5);
-  assert.equal(e.iv, FSRS.interval(r4(easy.S), E.TARGET, E.MAX_IV));
+  assert.deepEqual([e.stability, e.difficulty, e.lastReviewDay], [r4(easy.S), r4(easy.D), TODAY]);
+  assert.ok(e.stability! > 222.5);
+  assert.equal(e.intervalDays, FSRS.interval(r4(easy.S), E.TARGET, E.MAX_IV));
   assert.equal(E.wordStatus(e), "mastered");
   assert.ok(e.due! > E.addDays(TODAY, 60));
-  assert.deepEqual([res.counted, res.isNew, e.n], [false, false, 12]);
+  assert.deepEqual([res.counted, res.isNew, e.answers], [false, false, 12]);
   // marked on the day of its last review (t = 0, the rest spread shorter by the fuzz): its day stays where it was
   for (let i = 1; i < 30; i++) {
     const s2: Learn = {
       tick: 0,
       last: null,
-      progress: { a: word(5, { iv: 20, due: E.addDays(TODAY, 20), ...memory(TODAY) }) },
+      progress: { a: word(5, { intervalDays: 20, due: E.addDays(TODAY, 20), ...memory(TODAY) }) },
     };
-    s2.progress.a!.st = 50;
+    s2.progress.a!.stability = 50;
     E.markLearned(s2, "a", TODAY, "word", { rng: E.seeded(i), now: 0 });
     assert.ok(s2.progress.a!.due! >= E.addDays(TODAY, 20), `seed ${i}`);
-    assert.equal(s2.progress.a!.iv, E.daysBetween(TODAY, s2.progress.a!.due!));
+    assert.equal(s2.progress.a!.intervalDays, E.daysBetween(TODAY, s2.progress.a!.due!));
   }
   // a word that dropped out of its review stage keeps its memory too, and counts as learned again
-  const dropped: Learn = { tick: 0, last: null, progress: { a: word(4, { n: 9, w: 3, ...memory(ago(10)) }) } };
-  const before = dropped.progress.a!.st!;
+  const dropped: Learn = {
+    tick: 0,
+    last: null,
+    progress: { a: word(4, { answers: 9, wrongAnswers: 3, ...memory(ago(10)) }) },
+  };
+  const before = dropped.progress.a!.stability!;
   assert.deepEqual(E.markLearned(dropped, "a", TODAY).counted, true);
-  assert.equal(dropped.progress.a!.st, r4(FSRS.review({ S: before, D: memory(ago(10)).df! }, 10, "easy").S));
+  assert.equal(
+    dropped.progress.a!.stability,
+    r4(FSRS.review({ S: before, D: memory(ago(10)).difficulty! }, 10, "easy").S),
+  );
 });
 
 test("a word marked before its first answer is new on the day of the mark, not on its first review (21)", () => {
   // never answered, introduced or not: new now; the first answer later is not new
-  for (const prior of [undefined, word(0, { at: 3 })]) {
+  for (const prior of [undefined, word(0, { nextTick: 3 })]) {
     const st: Learn = { tick: 4, last: null, progress: prior ? { a: prior } : {} };
     assert.equal(E.markLearned(st, "a", TODAY).isNew, true);
     const later = E.addDays(TODAY, 3);
@@ -520,7 +648,7 @@ test("a word marked before its first answer is new on the day of the mark, not o
     assert.deepEqual([out.isNew, out.completed], [false, "later"]);
   }
   // answered before, or marked before: not new
-  const answered: Learn = { tick: 4, last: null, progress: { a: word(2, { n: 3 }) } };
+  const answered: Learn = { tick: 4, last: null, progress: { a: word(2, { answers: 3 }) } };
   assert.equal(E.markLearned(answered, "a", TODAY).isNew, false);
   assert.equal(E.markLearned(answered, "a", TODAY).isNew, false, "marked again");
   // a new word's first answer is new as before
@@ -529,7 +657,7 @@ test("a word marked before its first answer is new on the day of the mark, not o
 });
 
 test("undo of 'I know this' restores the previous state exactly, or makes the word new again", () => {
-  const before = word(2, { f: 1, at: 44, n: 3, w: 1 });
+  const before = word(2, { mistakes: 1, nextTick: 44, answers: 3, wrongAnswers: 1 });
   const st = { tick: 10, last: null, progress: { a: { ...before } } };
   const { prev } = E.markLearned(st, "a", TODAY);
   E.undoWord(st, "a", prev);
@@ -542,26 +670,27 @@ test("undo of 'I know this' restores the previous state exactly, or makes the wo
 test("'I know this' on a young word: the next new word takes its place at once, due now", () => {
   const order = ids(15);
   const ctx = { order, now: 0 };
-  const young = (n: number) => Object.fromEntries(order.slice(0, n).map((id, i) => [id, word(i % 3, { at: 20 + i })]));
+  const young = (n: number) =>
+    Object.fromEntries(order.slice(0, n).map((id, i) => [id, word(i % 3, { nextTick: 20 + i })]));
   // a young word of the queue: the next new word (w0011) comes in at step 0, due now
   let st = { tick: 30, last: null, progress: young(10) };
   let r = E.markLearned(st, "w0002", TODAY, "word", ctx);
   assert.equal(r.added, "w0011");
-  assert.deepEqual([st.progress.w0011!.s, st.progress.w0011!.at, st.progress.w0011!.n], [0, 30, 0]);
+  assert.deepEqual([st.progress.w0011!.step, st.progress.w0011!.nextTick, st.progress.w0011!.answers], [0, 30, 0]);
   assert.equal(
-    order.filter((id) => E.isActive(st.progress[id], 0) && st.progress[id]!.s <= 2).length,
+    order.filter((id) => E.isActive(st.progress[id], 0) && st.progress[id]!.step <= 2).length,
     10,
     "as many young words as before",
   );
   // not for a word at step 3 or higher, a learned or resting word, or one never introduced
   st = { tick: 30, last: null, progress: { ...young(10), w0003: word(3) } };
   assert.equal(E.markLearned(st, "w0003", TODAY, "word", ctx).added, null, "step 3");
-  st = { tick: 30, last: null, progress: { ...young(10), w0003: word(1, { iv: 2, ...memory(ago(9)) }) } };
+  st = { tick: 30, last: null, progress: { ...young(10), w0003: word(1, { intervalDays: 2, ...memory(ago(9)) }) } };
   assert.equal(E.markLearned(st, "w0003", TODAY, "word", ctx).added, null, "learned once");
   st = {
     tick: 30,
     last: null,
-    progress: { ...young(10), w0003: word(5, { iv: 2, due: E.addDays(TODAY, 1), ...memory(ago(1)) }) },
+    progress: { ...young(10), w0003: word(5, { intervalDays: 2, due: E.addDays(TODAY, 1), ...memory(ago(1)) }) },
   };
   assert.equal(E.markLearned(st, "w0003", TODAY, "word", ctx).added, null, "resting");
   st = { tick: 30, last: null, progress: young(10) };
@@ -587,7 +716,7 @@ test("'I know this' on a young word: the next new word takes its place at once, 
   r = E.markLearned(st, "w0002", TODAY, "word", ctx);
   E.answer(st, r.added!, "0", true, { today: TODAY, rng: E.seeded(1) });
   E.undoWord(st, "w0002", r.prev, r.added ? [r.added] : []);
-  assert.ok(st.progress.w0011 && st.progress.w0011.n === 1, "an answered replacement stays");
+  assert.ok(st.progress.w0011 && st.progress.w0011.answers === 1, "an answered replacement stays");
   st = { tick: 30, last: null, progress: young(10) };
   r = E.markLearned(st, "w0002", TODAY, "word", ctx);
   E.undoWord(st, "w0002", r.prev, r.added ? [r.added] : [], r.added);
@@ -595,24 +724,31 @@ test("'I know this' on a young word: the next new word takes its place at once, 
 });
 
 test("'learn again' makes the word new", () => {
-  const st = { tick: 0, last: "a", progress: { a: word(5, { iv: 3, ...memory(ago(3)) }) } };
+  const st = { tick: 0, last: "a", progress: { a: word(5, { intervalDays: 3, ...memory(ago(3)) }) } };
   E.resetWord(st, "a");
   assert.deepEqual([st.progress.a, st.last], [undefined, null]);
 });
 
 test("undo of 'learn again' restores the entry exactly and the word shown last", () => {
-  const before = word(5, { iv: 3, due: E.addDays(TODAY, 2), p: 1, n: 9, w: 2, ...memory(ago(3)) });
+  const before = word(5, {
+    intervalDays: 3,
+    due: E.addDays(TODAY, 2),
+    reviewBits: 1,
+    answers: 9,
+    wrongAnswers: 2,
+    ...memory(ago(3)),
+  });
   const st = { tick: 7, last: "a", progress: { a: structuredClone(before), b: word(1) } };
   const saved = E.resetWord(st, "a");
   assert.deepEqual([st.progress.a, st.last], [undefined, null]);
-  st.progress.b.n = 4; // other words change meanwhile and keep their change
+  st.progress.b.answers = 4; // other words change meanwhile and keep their change
   E.restoreWord(st, "a", saved);
   assert.deepEqual(st.progress.a, before);
   assert.equal(st.last, "a");
-  assert.equal(st.progress.b.n, 4);
+  assert.equal(st.progress.b.answers, 4);
   // the restored entry is a copy: changing it leaves the saved one (a second undo) as it was
-  st.progress.a.n = 99;
-  assert.equal(saved.prev!.n, 9);
+  st.progress.a.answers = 99;
+  assert.equal(saved.prev!.answers, 9);
   // not the word shown last: it stays as it is; another word shown since: that one stays last
   const st2 = { tick: 0, last: "b", progress: { a: word(2), b: word(1) } };
   E.restoreWord(st2, "a", E.resetWord(st2, "a"));
@@ -633,10 +769,14 @@ test("queueSummary counts new, by step, due, resting and mastered words of the e
   const st: Learn = { tick: 0, last: null, progress: {} };
   st.progress.w0001 = word(0);
   st.progress.w0002 = word(3);
-  st.progress.w0003 = word(5, { iv: 2, ...memory(ago(2)) }); // reviewing
+  st.progress.w0003 = word(5, { intervalDays: 2, ...memory(ago(2)) }); // reviewing
   // mastered: a rest of 21 days; learned: 20
-  st.progress.w0004 = word(5, { iv: E.MATURE_IV, due: E.addDays(TODAY, 1), ...memory(ago(E.MATURE_IV - 1)) });
-  st.progress.w0005 = word(5, { iv: E.MATURE_IV - 1, due: E.addDays(TODAY, 3), ...memory(ago(E.MATURE_IV - 4)) });
+  st.progress.w0004 = word(5, { intervalDays: E.MATURE_IV, due: E.addDays(TODAY, 1), ...memory(ago(E.MATURE_IV - 1)) });
+  st.progress.w0005 = word(5, {
+    intervalDays: E.MATURE_IV - 1,
+    due: E.addDays(TODAY, 3),
+    ...memory(ago(E.MATURE_IV - 4)),
+  });
   st.progress.w0999 = word(2); // not in the enabled sets
   const q = E.queueSummary(st, order, TODAY, null, 0);
   assert.deepEqual(q.steps, [1, 0, 0, 1, 0, 1]);
@@ -656,12 +796,14 @@ test("put off: snooze sets sn = now + an hour and nothing else; no tick, no answ
   const st: Learn = {
     tick: 40,
     last: "b",
-    progress: { a: word(3, { f: 1, at: 30, n: 7, w: 3, t: 5, ...memory(ago(2)) }) },
+    progress: {
+      a: word(3, { mistakes: 1, nextTick: 30, answers: 7, wrongAnswers: 3, lastAnswerMs: 5, ...memory(ago(2)) }),
+    },
   };
   const before = structuredClone(st);
   const prev = E.snooze(st, "a", NOW);
   assert.deepEqual(prev, before.progress.a, "the state before, for the undo");
-  assert.deepEqual(st, { ...before, progress: { a: { ...before.progress.a!, sn: NOW + E.SNOOZE_MS } } });
+  assert.deepEqual(st, { ...before, progress: { a: { ...before.progress.a!, snoozedUntilMs: NOW + E.SNOOZE_MS } } });
   assert.equal(E.SNOOZE_MS, 3_600_000);
   assert.ok(E.isPutOff(st.progress.a, NOW) && E.isPutOff(st.progress.a, LATER - 1));
   assert.ok(!E.isPutOff(st.progress.a, LATER) && !E.isActive(st.progress.a, NOW) && E.isActive(st.progress.a, LATER));
@@ -674,9 +816,9 @@ test("put off: snooze sets sn = now + an hour and nothing else; no tick, no answ
 test("put off: never chosen, the only word left included; after the hour it is back with its step and at", () => {
   const order = ids(3);
   const st: Learn = { tick: 100, last: null, progress: {} };
-  st.progress.w0001 = word(3, { at: 10, f: 1 }); // the earliest: it would come next
-  st.progress.w0002 = word(3, { at: 50 });
-  st.progress.w0003 = word(3, { at: 60 });
+  st.progress.w0001 = word(3, { nextTick: 10, mistakes: 1 }); // the earliest: it would come next
+  st.progress.w0002 = word(3, { nextTick: 50 });
+  st.progress.w0003 = word(3, { nextTick: 60 });
   E.snooze(st, "w0001", NOW);
   const kept = { ...st.progress.w0001 };
   for (let i = 0; i < 20; i++) {
@@ -684,7 +826,7 @@ test("put off: never chosen, the only word left included; after the hour it is b
     assert.notEqual(p.id, "w0001");
     st.last = p.id;
   }
-  const solo: Learn = { tick: 100, last: null, progress: { w0001: word(3, { at: 10, sn: LATER }) } };
+  const solo: Learn = { tick: 100, last: null, progress: { w0001: word(3, { nextTick: 10, snoozedUntilMs: LATER }) } };
   assert.equal(E.next(solo, ctx(["w0001"], { now: NOW })).done, true, "the only active word put off: done");
   st.last = null;
   const back = E.next(st, ctx(order, { now: LATER })) as Picked;
@@ -695,7 +837,7 @@ test("put off: never chosen, the only word left included; after the hour it is b
 test("put off: not counted towards MAX_ACTIVE or LOW_WATER, so a new batch comes in", () => {
   const order = ids(E.MAX_ACTIVE + 20);
   const full: Learn = { tick: 10, last: null, progress: {} };
-  for (const id of order.slice(0, E.MAX_ACTIVE)) full.progress[id] = word(4, { at: 500 });
+  for (const id of order.slice(0, E.MAX_ACTIVE)) full.progress[id] = word(4, { nextTick: 500 });
   const off = order[3]!;
   E.snooze(full, off, NOW);
   const p = E.next(full, ctx(order, { now: NOW })) as Picked;
@@ -703,13 +845,13 @@ test("put off: not counted towards MAX_ACTIVE or LOW_WATER, so a new batch comes
   assert.notEqual(p.id, off);
   // the same queue an hour later is full again: nothing comes in
   const again: Learn = { tick: 10, last: null, progress: {} };
-  for (const id of order.slice(0, E.MAX_ACTIVE)) again.progress[id] = word(4, { at: 500 });
+  for (const id of order.slice(0, E.MAX_ACTIVE)) again.progress[id] = word(4, { nextTick: 500 });
   E.snooze(again, off, NOW);
   assert.equal(E.next(again, ctx(order, { now: LATER })).introduced.length, 0);
 
   const young = ids(40);
   const st: Learn = { tick: 100, last: null, progress: {} };
-  for (const id of young.slice(0, E.LOW_WATER)) st.progress[id] = word(2, { at: 90 });
+  for (const id of young.slice(0, E.LOW_WATER)) st.progress[id] = word(2, { nextTick: 90 });
   E.snooze(st, young[0]!, NOW);
   const q = E.next(st, ctx(young, { now: NOW })) as Picked;
   assert.equal(q.introduced.length, E.BATCH, "LOW_WATER young words, one of them put off: too few");
@@ -733,9 +875,9 @@ test("put off with a backlog of due reviews: the place it frees goes to new word
     const fresh = ids(50, 900);
     const order = [...verbs, ...words, ...due, ...fresh];
     const st: Learn = { tick: 1000, last: null, progress: {} };
-    verbs.forEach((id, i) => (st.progress[id] = word(i < atSeven ? 7 : i % 2 ? 6 : 5, { at: 1100 + i })));
-    words.forEach((id, i) => (st.progress[id] = word(i < 2 ? 2 : 3 + (i % 2), { at: 1050 + i })));
-    for (const id of due) st.progress[id] = word(5, { iv: 3, due: TODAY, ...memory(ago(3)) });
+    verbs.forEach((id, i) => (st.progress[id] = word(i < atSeven ? 7 : i % 2 ? 6 : 5, { nextTick: 1100 + i })));
+    words.forEach((id, i) => (st.progress[id] = word(i < 2 ? 2 : 3 + (i % 2), { nextTick: 1050 + i })));
+    for (const id of due) st.progress[id] = word(5, { intervalDays: 3, due: TODAY, ...memory(ago(3)) });
     const c = ctx(order, { track, now: NOW });
     const what = `backlog ${backlog}, ${atSeven} verbs at step 7`;
     assert.equal(E.next(structuredClone(st), c).introduced.length, 0, `${what}: the full queue takes nothing new`);
@@ -751,8 +893,8 @@ test("put off with a backlog of due reviews: the place it frees goes to new word
   // waking still has the room the queue has besides the put-off card
   const order = [...ids(30), ...ids(2, 500)];
   const st: Learn = { tick: 10, last: null, progress: {} };
-  for (const id of order.slice(0, 30)) st.progress[id] = word(3, { at: 500 });
-  for (const id of ids(2, 500)) st.progress[id] = word(5, { iv: 3, due: TODAY, ...memory(ago(3)) });
+  for (const id of order.slice(0, 30)) st.progress[id] = word(3, { nextTick: 500 });
+  for (const id of ids(2, 500)) st.progress[id] = word(5, { intervalDays: 3, due: TODAY, ...memory(ago(3)) });
   E.snooze(st, order[0]!, NOW);
   assert.equal(E.wake(st, TODAY, order, null, NOW), 1, "29 active + 1 put off: one place for a review");
 });
@@ -760,15 +902,15 @@ test("put off with a backlog of due reviews: the place it frees goes to new word
 test("put off: an sn more than an hour ahead of now counts as passed (a clock set back, a bad backup)", () => {
   const order = ids(2);
   const st: Learn = { tick: 100, last: null, progress: {} };
-  st.progress.w0001 = word(3, { at: 10, sn: NOW + E.SNOOZE_MS });
-  st.progress.w0002 = word(3, { at: 50 });
+  st.progress.w0001 = word(3, { nextTick: 10, snoozedUntilMs: NOW + E.SNOOZE_MS });
+  st.progress.w0002 = word(3, { nextTick: 50 });
   assert.ok(E.isPutOff(st.progress.w0001, NOW), "exactly an hour ahead: put off");
   assert.equal((E.next(st, ctx(order, { now: NOW })) as Picked).id, "w0002");
   st.last = null;
-  st.progress.w0001.sn = NOW + E.SNOOZE_MS + 1;
+  st.progress.w0001.snoozedUntilMs = NOW + E.SNOOZE_MS + 1;
   assert.ok(!E.isPutOff(st.progress.w0001, NOW) && E.isActive(st.progress.w0001, NOW));
   assert.equal((E.next(st, ctx(order, { now: NOW })) as Picked).id, "w0001", "further ahead: back in the queue");
-  st.progress.w0001.sn = NOW + 400 * 864e5;
+  st.progress.w0001.snoozedUntilMs = NOW + 400 * 864e5;
   assert.equal(E.queueSummary(st, order, TODAY, null, NOW).active, 2);
 });
 
@@ -776,8 +918,8 @@ test("put off: not counted towards REVIEW_ROOM, so a due word wakes; a put-off w
   const order = ids(E.REVIEW_ROOM + 1);
   const make = (): Learn => {
     const st: Learn = { tick: 0, last: null, progress: {} };
-    for (const id of order.slice(0, E.REVIEW_ROOM)) st.progress[id] = word(5, { at: 50 });
-    st.progress[order[E.REVIEW_ROOM]!] = word(5, { iv: 2, due: TODAY, ...memory(ago(2)) });
+    for (const id of order.slice(0, E.REVIEW_ROOM)) st.progress[id] = word(5, { nextTick: 50 });
+    st.progress[order[E.REVIEW_ROOM]!] = word(5, { intervalDays: 2, due: TODAY, ...memory(ago(2)) });
     return st;
   };
   assert.equal(E.wake(make(), TODAY, order, null, NOW), 0, "the review room is full");
@@ -793,8 +935,8 @@ test("put off: not counted towards REVIEW_ROOM, so a due word wakes; a put-off w
 test("put off: RANDOM skips it", () => {
   const order = ids(3);
   const st: Learn = { tick: 0, last: null, progress: {} };
-  st.progress.w0001 = word(5, { iv: 3, due: E.addDays(TODAY, 3), ...memory(TODAY) });
-  st.progress.w0002 = word(5, { iv: 2, ...memory(ago(2)), sn: LATER }); // in its review, put off
+  st.progress.w0001 = word(5, { intervalDays: 3, due: E.addDays(TODAY, 3), ...memory(TODAY) });
+  st.progress.w0002 = word(5, { intervalDays: 2, ...memory(ago(2)), snoozedUntilMs: LATER }); // in its review, put off
   const c = ctx(order, { rng: E.seeded(5), now: NOW });
   for (let i = 0; i < 40; i++) assert.equal(E.randomNext(st, c).id, "w0001");
   const both = new Set(Array.from({ length: 40 }, () => E.randomNext(st, { ...c, now: LATER }).id));
@@ -804,24 +946,24 @@ test("put off: RANDOM skips it", () => {
 });
 
 test("put off: an answer (any kind) or a mark removes sn", () => {
-  const on = (e: WordState) => ({ tick: 10, last: null, progress: { a: { ...e, sn: LATER } } }) as Learn;
+  const on = (e: WordState) => ({ tick: 10, last: null, progress: { a: { ...e, snoozedUntilMs: LATER } } }) as Learn;
   const right = on(word(2));
   E.answer(right, "a", "2", true, ctx(["a"], { now: NOW }));
-  assert.equal("sn" in right.progress.a!, false, "a right answer");
+  assert.equal("snoozedUntilMs" in right.progress.a!, false, "a right answer");
   const wrong = on(word(2));
   E.answer(wrong, "a", "2", false, ctx(["a"], { now: NOW }));
-  assert.equal("sn" in wrong.progress.a!, false, "a wrong answer");
+  assert.equal("snoozedUntilMs" in wrong.progress.a!, false, "a wrong answer");
   const forms = on(word(5));
   E.answerSlot(forms, "a", false, ctx(["a"], { now: NOW, track: () => "forms" }));
-  assert.equal("sn" in forms.progress.a!, false, "a question of a sitting");
-  const random = on(word(5, { iv: 3, ...memory(ago(3)) }));
+  assert.equal("snoozedUntilMs" in forms.progress.a!, false, "a question of a sitting");
+  const random = on(word(5, { intervalDays: 3, ...memory(ago(3)) }));
   E.randomAnswer(random, "a", true, ctx(["a"], { now: NOW }));
-  assert.equal("sn" in random.progress.a!, false, "a RANDOM answer");
+  assert.equal("snoozedUntilMs" in random.progress.a!, false, "a RANDOM answer");
   const known = on(word(1));
   const res = E.markLearned(known, "a", TODAY, "word", { order: ["a"], now: NOW });
-  assert.equal("sn" in known.progress.a!, false, '"I know this"');
+  assert.equal("snoozedUntilMs" in known.progress.a!, false, '"I know this"');
   E.undoWord(known, "a", res.prev);
-  assert.equal(known.progress.a!.sn, LATER, "its undo puts it back");
+  assert.equal(known.progress.a!.snoozedUntilMs, LATER, "its undo puts it back");
   // a young word marked while put off held no place in the queue: nothing replaces it; once the hour is over it did
   const order = ["a", "b"];
   const offNow = on(word(1));
@@ -830,7 +972,7 @@ test("put off: an answer (any kind) or a mark removes sn", () => {
   assert.equal(E.markLearned(over, "a", TODAY, "word", { order, now: LATER }).added, "b");
   const placed = on(word(1));
   E.placeAt(placed, "a", 3);
-  assert.equal("sn" in placed.progress.a!, false, "debug: a word put at a level comes next");
+  assert.equal("snoozedUntilMs" in placed.progress.a!, false, "debug: a word put at a level comes next");
 });
 
 // The card's last answers `wr` (DESIGN 17): "W" wrong, "R" right, oldest first.
@@ -848,8 +990,8 @@ test("last answers: wr shifts in each answer at bit 0 and keeps the last SNOOZE_
   assert.equal(E.shiftWrong(0b101, false), 0b1010);
   assert.equal(E.shiftWrong(127, false), 126, "the oldest of seven drops out");
   assert.equal(E.shiftWrong(0b1000000, false), 0, "a wrong answer eight answers back is gone");
-  assert.equal(answers("WRWW").wr, 0b1011);
-  assert.equal(answers("WWWWWWWWWW").wr, 127, "never more than seven bits");
+  assert.equal(answers("WRWW").recentWrongBits, 0b1011);
+  assert.equal(answers("WWWWWWWWWW").recentWrongBits, 127, "never more than seven bits");
   assert.deepEqual([0, 1, 0b1011, 127, 128, 0b10000011].map(E.wrongOfLast), [0, 1, 3, 7, 0, 2]);
   assert.equal(E.wrongOfLast(undefined), 0, "absent is 0");
 });
@@ -869,45 +1011,53 @@ test("last answers: the card may be put off with SNOOZE_AFTER wrong of its last 
 
 test("last answers: wr is absent when 0 and read by nothing of the schedule", () => {
   const e = answers("W");
-  assert.equal(e.wr, 1);
+  assert.equal(e.recentWrongBits, 1);
   answers("RRRRRR", e);
-  assert.equal(e.wr, 64);
+  assert.equal(e.recentWrongBits, 64);
   answers("R", e);
-  assert.equal("wr" in e, false, "seven right answers: removed");
+  assert.equal("recentWrongBits" in e, false, "seven right answers: removed");
   // the same answers with and without wr give the same state otherwise
   const order = ids(3);
-  const plain: Learn = { tick: 5, last: null, progress: { w0001: word(2), w0002: word(3, { at: 9 }) } };
+  const plain: Learn = { tick: 5, last: null, progress: { w0001: word(2), w0002: word(3, { nextTick: 9 }) } };
   const marked = structuredClone(plain);
-  marked.progress.w0001!.wr = 0b1011;
+  marked.progress.w0001!.recentWrongBits = 0b1011;
   for (const st of [plain, marked]) {
     E.answer(st, "w0001", "2", false, ctx(order, { rng: E.seeded(4) }));
     E.answer(st, "w0001", "1", true, ctx(order, { rng: E.seeded(4) }));
   }
-  delete marked.progress.w0001!.wr;
+  delete marked.progress.w0001!.recentWrongBits;
   assert.deepEqual(marked, plain);
   assert.deepEqual(E.queueSummary(marked, order, TODAY, null, 0), E.queueSummary(plain, order, TODAY, null, 0));
 });
 
 test('last answers: putting off and "I know this" clear wr; their undo gives it back; reset takes it with the state', () => {
-  const st: Learn = { tick: 10, last: null, progress: { a: word(2, { wr: 0b1011 }), b: word(1, { wr: 7 }) } };
+  const st: Learn = {
+    tick: 10,
+    last: null,
+    progress: { a: word(2, { recentWrongBits: 0b1011 }), b: word(1, { recentWrongBits: 7 }) },
+  };
   const prev = E.snooze(st, "a", NOW)!;
-  assert.equal("wr" in st.progress.a!, false, "put off: wr removed");
-  assert.equal(prev.wr, 0b1011);
+  assert.equal("recentWrongBits" in st.progress.a!, false, "put off: wr removed");
+  assert.equal(prev.recentWrongBits, 0b1011);
   E.undoWord(st, "a", prev);
-  assert.equal(st.progress.a!.wr, 0b1011, "the undo restores it");
+  assert.equal(st.progress.a!.recentWrongBits, 0b1011, "the undo restores it");
   const known = E.markLearned(st, "a", TODAY, "word", { now: NOW });
-  assert.equal("wr" in st.progress.a!, false, '"I know this": wr removed');
+  assert.equal("recentWrongBits" in st.progress.a!, false, '"I know this": wr removed');
   E.undoWord(st, "a", known.prev);
-  assert.equal(st.progress.a!.wr, 0b1011, "its undo restores it");
+  assert.equal(st.progress.a!.recentWrongBits, 0b1011, "its undo restores it");
   const saved = E.resetWord(st, "b");
   assert.equal(st.progress.b, undefined, '"Learn again": the state is gone, wr with it');
   E.restoreWord(st, "b", saved);
-  assert.equal(st.progress.b!.wr, 7);
+  assert.equal(st.progress.b!.recentWrongBits, 7);
   // RANDOM's answers leave it
-  const r: Learn = { tick: 0, last: null, progress: { c: word(5, { iv: 3, ...memory(ago(3)), wr: 5 }) } };
+  const r: Learn = {
+    tick: 0,
+    last: null,
+    progress: { c: word(5, { intervalDays: 3, ...memory(ago(3)), recentWrongBits: 5 }) },
+  };
   E.randomAnswer(r, "c", false, ctx(["c"]));
   E.randomAnswer(r, "c", true, ctx(["c"]));
-  assert.equal(r.progress.c!.wr, 5, "RANDOM does not touch wr");
+  assert.equal(r.progress.c!.recentWrongBits, 5, "RANDOM does not touch wr");
 });
 
 /* ---------------- sentence cards (DESIGN 15.2) ---------------- */
@@ -923,7 +1073,11 @@ test("sentence: steps 0–5, one exercise each (card, choice, order, blanks, hin
   const asked = [0, 1, 2, 3, 4, 5].map((s) => E.exerciseFor(word(s), rng, "sentence"));
   assert.deepEqual(asked, ["0", "sc", "so", "sg", "sh", "sw"]);
   for (let i = 0; i < 20; i++)
-    assert.equal(E.exerciseFor(word(5, { iv: 4, ...memory(ago(4)) }), rng, "sentence"), "sw", "a review asks sw");
+    assert.equal(
+      E.exerciseFor(word(5, { intervalDays: 4, ...memory(ago(4)) }), rng, "sentence"),
+      "sw",
+      "a review asks sw",
+    );
   assert.equal(E.isFormsTrack("sentence"), false);
 });
 
@@ -954,76 +1108,96 @@ test("sentence: right answers go up a step; the second wrong answer at a step go
   const exs: ExerciseId[] = ["0", "sc", "so", "sg"];
   for (const [s, ex] of exs.entries()) {
     const r = E.answer(st, "s1", ex, true, SCTX(["s1"]));
-    assert.deepEqual([st.progress.s1.s, st.progress.s1.f, r.entered], [s + 1, 0, false]);
+    assert.deepEqual([st.progress.s1.step, st.progress.s1.mistakes, r.entered], [s + 1, 0, false]);
   }
   let r = E.answer(st, "s1", "sh", false, SCTX(["s1"]));
-  assert.deepEqual([st.progress.s1.s, st.progress.s1.f, r.dropped], [4, 1, false]);
+  assert.deepEqual([st.progress.s1.step, st.progress.s1.mistakes, r.dropped], [4, 1, false]);
   r = E.answer(st, "s1", "sh", false, SCTX(["s1"]));
-  assert.deepEqual([st.progress.s1.s, st.progress.s1.f, r.dropped], [3, 0, true], "DROP_AFTER = 2");
+  assert.deepEqual([st.progress.s1.step, st.progress.s1.mistakes, r.dropped], [3, 0, true], "DROP_AFTER = 2");
   E.answer(st, "s1", "sg", true, SCTX(["s1"]));
-  st.progress.s1.p = 1; // nothing left over from before
+  st.progress.s1.reviewBits = 1; // nothing left over from before
   r = E.answer(st, "s1", "sh", true, SCTX(["s1"]));
-  assert.deepEqual([st.progress.s1.s, st.progress.s1.p, st.progress.s1.clean, r.entered], [5, 0, true, true]);
+  assert.deepEqual(
+    [st.progress.s1.step, st.progress.s1.reviewBits, st.progress.s1.clean, r.entered],
+    [5, 0, true, true],
+  );
 });
 
 test("sentence: one right answer at step 5 learns it and rests it; a review is one sw (14.3)", () => {
-  const st = { tick: 0, last: null, progress: { s1: word(5, { n: 6 }) } };
+  const st = { tick: 0, last: null, progress: { s1: word(5, { answers: 6 }) } };
   let r = E.answer(st, "s1", "sw", true, SCTX(["s1"]));
   const e = st.progress.s1;
   const first = FSRS.first("good");
-  assert.deepEqual([r.completed, e.p, e.f, e.clean, e.st, e.lr], ["first", 0, 0, true, r4(first.S), TODAY]);
-  assert.ok(e.iv >= 1 && E.isResting(e, TODAY));
+  assert.deepEqual(
+    [r.completed, e.reviewBits, e.mistakes, e.clean, e.stability, e.lastReviewDay],
+    ["first", 0, 0, true, r4(first.S), TODAY],
+  );
+  assert.ok(e.intervalDays >= 1 && E.isResting(e, TODAY));
   // a waking: the review is one sw; right at once grows the rest
   E.wake(st, e.due!, ["s1"], SCTX(["s1"]).track ?? null, 0);
-  assert.deepEqual([e.s, e.p, e.due, e.clean], [5, 0, null, true]);
-  const day = E.addDays(TODAY, e.iv);
+  assert.deepEqual([e.step, e.reviewBits, e.due, e.clean], [5, 0, null, true]);
+  const day = E.addDays(TODAY, e.intervalDays);
   assert.equal((E.next(st, SCTX(["s1"], { today: day })) as Picked).ex, "sw");
   r = E.answer(st, "s1", "sw", true, SCTX(["s1"], { today: day }));
   assert.equal(r.completed, "later");
-  assert.ok(e.iv > 1 && e.due !== null);
+  assert.ok(e.intervalDays > 1 && e.due !== null);
 });
 
 test("sentence: two wrong answers in a review drop it to step 4 (hints), learned again with one sw", () => {
   const lr = ago(5);
-  const st = { tick: 0, last: null, progress: { s1: word(5, { iv: 5, st: 12.5, df: 3, lr }) } };
+  const st = {
+    tick: 0,
+    last: null,
+    progress: { s1: word(5, { intervalDays: 5, stability: 12.5, difficulty: 3, lastReviewDay: lr }) },
+  };
   E.answer(st, "s1", "sw", false, SCTX(["s1"]));
   const r = E.answer(st, "s1", "sw", false, SCTX(["s1"]));
   const e = st.progress.s1;
-  assert.deepEqual([r.dropped, e.s, e.iv, e.p], [true, 4, 0, 0]);
+  assert.deepEqual([r.dropped, e.step, e.intervalDays, e.reviewBits], [true, 4, 0, 0]);
   assert.equal(E.exerciseFor(e, E.seeded(1), "sentence"), "sh");
   E.answer(st, "s1", "sh", true, SCTX(["s1"]));
   assert.equal(E.answer(st, "s1", "sw", true, SCTX(["s1"])).completed, "later");
 });
 
 test("sentence: RANDOM asks sw; a mistake sends it back to step 5; 'I know this' rests it at step 5", () => {
-  const st = { tick: 3, last: null, progress: { s1: word(5, { iv: 3, due: E.addDays(TODAY, 2), ...memory(ago(1)) }) } };
+  const st = {
+    tick: 3,
+    last: null,
+    progress: { s1: word(5, { intervalDays: 3, due: E.addDays(TODAY, 2), ...memory(ago(1)) }) },
+  };
   for (let i = 0; i < 20; i++)
     assert.deepEqual(E.randomNext(st, SCTX(["s1"], { rng: E.seeded(i) })), { id: "s1", ex: "sw" });
   E.randomAnswer(st, "s1", false, { rng: E.seeded(1), track: SCTX([]).track, today: TODAY });
-  assert.deepEqual([st.progress.s1.s, st.progress.s1.due, st.progress.s1.p, st.progress.s1.clean], [5, null, 0, false]);
+  assert.deepEqual(
+    [st.progress.s1.step, st.progress.s1.due, st.progress.s1.reviewBits, st.progress.s1.clean],
+    [5, null, 0, false],
+  );
   const st2: Learn = { tick: 0, last: null, progress: {} };
   E.markLearned(st2, "s2", TODAY, "sentence");
-  assert.deepEqual([st2.progress.s2!.s, st2.progress.s2!.p, st2.progress.s2!.iv >= 1], [5, 0, true]);
+  assert.deepEqual(
+    [st2.progress.s2!.step, st2.progress.s2!.reviewBits, st2.progress.s2!.intervalDays >= 1],
+    [5, 0, true],
+  );
 });
 
 test("sentence: a stored state from another path is fitted (a step 6 or 7 of a verb, review counts and bits)", () => {
   // [stored, s, p, f]: a step lowered onto the path starts its mistakes again; a step kept keeps them
   const cases: [Partial<ReturnType<typeof word>>, number, number, number][] = [
-    [{ s: 7, p: 1 }, 5, 0, 0],
-    [{ s: 6, p: 0, f: 2 }, 5, 0, 0],
-    [{ s: 7, p: 1, f: 1 }, 5, 0, 0],
-    [{ s: 5, p: 3 }, 5, 0, 0],
-    [{ s: 5, p: 2 }, 5, 0, 0],
-    [{ s: 5, p: 1, f: 1 }, 5, 0, 1],
-    [{ s: 3, p: 0, f: 1 }, 3, 0, 1],
+    [{ step: 7, reviewBits: 1 }, 5, 0, 0],
+    [{ step: 6, reviewBits: 0, mistakes: 2 }, 5, 0, 0],
+    [{ step: 7, reviewBits: 1, mistakes: 1 }, 5, 0, 0],
+    [{ step: 5, reviewBits: 3 }, 5, 0, 0],
+    [{ step: 5, reviewBits: 2 }, 5, 0, 0],
+    [{ step: 5, reviewBits: 1, mistakes: 1 }, 5, 0, 1],
+    [{ step: 3, reviewBits: 0, mistakes: 1 }, 3, 0, 1],
   ];
   for (const [state, s, p, f] of cases) {
-    const e = E.fit(word(state.s!, state), "sentence");
-    assert.deepEqual([e.s, e.p, e.f], [s, p, f], JSON.stringify(state));
+    const e = E.fit(word(state.step!, state), "sentence");
+    assert.deepEqual([e.step, e.reviewBits, e.mistakes], [s, p, f], JSON.stringify(state));
   }
   // next() fits it before it asks: a verb's step 7 turned into a sentence asks sw
-  const st = { tick: 5, last: null, progress: { s1: word(7, { at: 0 }) } };
-  assert.deepEqual([(E.next(st, SCTX(["s1"])) as Picked).ex, st.progress.s1.s], ["sw", 5]);
+  const st = { tick: 5, last: null, progress: { s1: word(7, { nextTick: 0 }) } };
+  assert.deepEqual([(E.next(st, SCTX(["s1"])) as Picked).ex, st.progress.s1.step], ["sw", 5]);
 });
 
 test("sentence: counted in the queue summary by its level", () => {

@@ -67,8 +67,8 @@ export function createFlow(c: Ctx): Flow {
     if (S.settings.tr && s?.ru) state.hints.add(hintKey(ex.id, s.idx));
     return ex;
   };
-  // A judged answer of the learning run into the card's stored last answers `wr` (DESIGN 17), saved with the answer.
-  // The level-0 card is no question and leaves them; RANDOM, a drill and a one-off exercise never get here.
+  // A judged answer of the learning run into the card's last answers `recentWrongBits` (DESIGN 17), saved with the
+  // answer. The level-0 card is no question and leaves them; RANDOM, a drill and a one-off exercise never get here.
   const tally = (r: RunState, ex: Exercise, correct: boolean): void => {
     const e = S.learn.progress[ex.id];
     if (r.mode === "learn" && ex.level !== "0" && e) E.noteAnswer(e, !correct);

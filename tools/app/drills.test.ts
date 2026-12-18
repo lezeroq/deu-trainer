@@ -20,8 +20,16 @@ import type { H, HarnessOptions } from "./harness.ts";
 const BOTH = { "da1:v2:settings": '{"sets":{"kurs-herbst":true,"verben-test":true},"autoplay":true}' };
 const NOUNS = ["wohnung", "Vermieter", "Nebenkosten", "arbeit", "Feierabend"].map((w) => `kurs-herbst:${w}`);
 const SEIN = "verben-test:sein"; // a verb with every person irregular: five items of the forms topic
-const day = (d: Partial<DayStats>): DayStats => ({ ms: 0, ex: 0, ok: 0, new: 0, learned: 0, reviewed: 0, ...d });
-const learned = (): WordState => word(5, { iv: 3, due: E.addDays(TODAY, 2), ...memory(ago(3)) });
+const day = (d: Partial<DayStats>): DayStats => ({
+  timeMs: 0,
+  exercises: 0,
+  ok: 0,
+  new: 0,
+  learned: 0,
+  reviewed: 0,
+  ...d,
+});
+const learned = (): WordState => word(5, { intervalDays: 3, due: E.addDays(TODAY, 2), ...memory(ago(3)) });
 
 const view = (h: H): RunView | null => h.value(h.app.run.state);
 const ex = (h: H): Exercise => view(h)!.ex!;
@@ -101,8 +109,8 @@ test("a right answer: no sheet, the item's record and the day, never learn; the 
   assert.equal(v.fb!.correct, true);
   assert.equal(v.fb!.quiet, true);
   assert.equal(v.canKnow, false);
-  assert.deepEqual(h.S.drills.articles![id], { n: 1, w: 0, d: TODAY, x: 0 });
-  assert.deepEqual(h.S.days[TODAY], day({ ex: 1, ok: 1 }));
+  assert.deepEqual(h.S.drills.articles![id], { answers: 1, wrongAnswers: 0, lastDay: TODAY, lastWrong: 0 });
+  assert.deepEqual(h.S.days[TODAY], day({ exercises: 1, ok: 1 }));
   assert.deepEqual(h.S.learn, learn);
   assert.deepEqual(h.writes, ["da1:v2:drills", "da1:v2:days"]);
   assert.deepEqual(h.spoken.slice(spoken), [h.app.debug!.byId(id)!.a[0] + " " + h.app.debug!.byId(id)!.w]);
@@ -173,8 +181,8 @@ test("a wrong answer: the sheet waits for next, with the form table for a verb (
     },
     notes: [],
   });
-  assert.deepEqual(h.S.drills.forms![`${SEIN}|${slot}`], { n: 1, w: 1, d: TODAY, x: 1 });
-  assert.deepEqual(h.S.days[TODAY], day({ ex: 1 }));
+  assert.deepEqual(h.S.drills.forms![`${SEIN}|${slot}`], { answers: 1, wrongAnswers: 1, lastDay: TODAY, lastWrong: 1 });
+  assert.deepEqual(h.S.days[TODAY], day({ exercises: 1 }));
   assert.deepEqual(h.S.learn, learn);
   // a drill is no sitting: nothing is collected, the right form is not shown in place
   assert.deepEqual(x.sit.results, []);
@@ -201,7 +209,7 @@ test("a wrong answer: the sheet waits for next, with the form table for a verb (
   assert.equal(s.head, "fb.wrong");
   assert.equal(s.compare!.right, `${a.word.a[0]} ${a.word.w}`);
   assert.equal(s.table, null);
-  assert.deepEqual(k.S.drills.articles![a.id], { n: 1, w: 1, d: TODAY, x: 1 });
+  assert.deepEqual(k.S.drills.articles![a.id], { answers: 1, wrongAnswers: 1, lastDay: TODAY, lastWrong: 1 });
 });
 
 test('"?" in a drill is wrong, in the forms topic too (dont-know, sitAnswer)', async () => {
@@ -214,7 +222,7 @@ test('"?" in a drill is wrong, in the forms topic too (dont-know, sitAnswer)', a
   assert.equal(v.fb!.unknown, true);
   assert.equal(v.sheet!.head, "fb.unknown");
   assert.equal(v.sheet!.compare, null);
-  assert.deepEqual(h.S.drills.articles![id], { n: 1, w: 1, d: TODAY, x: 1 });
+  assert.deepEqual(h.S.drills.articles![id], { answers: 1, wrongAnswers: 1, lastDay: TODAY, lastWrong: 1 });
   same(h, () => h.app.run.dontKnow()); // the sheet is open
 
   const k = await drills([SEIN]);
@@ -226,8 +234,8 @@ test('"?" in a drill is wrong, in the forms topic too (dont-know, sitAnswer)', a
   assert.equal(v.fb!.wrongForm, false);
   assert.equal(v.sheet!.head, "fb.unknown");
   assert.deepEqual(v.sheet!.table, { kind: "slot", need: slot, perf: false });
-  assert.deepEqual(k.S.drills.forms![`${SEIN}|${slot}`], { n: 1, w: 1, d: TODAY, x: 1 });
-  assert.deepEqual(k.S.days[TODAY], day({ ex: 1 }));
+  assert.deepEqual(k.S.drills.forms![`${SEIN}|${slot}`], { answers: 1, wrongAnswers: 1, lastDay: TODAY, lastWrong: 1 });
+  assert.deepEqual(k.S.days[TODAY], day({ exercises: 1 }));
 });
 
 test('the badge is the topic\'s name, also for the article exercise; no "I know this" (badge)', async () => {
@@ -263,7 +271,7 @@ test("the forms topic asks one slot, typed (buildExercise with item)", async () 
   h.app.run.submitSlot(x.target);
   assert.equal(view(h)!.fb!.quiet, true);
   assert.deepEqual(h.spoken.slice(spoken), [x.target]);
-  assert.deepEqual(h.S.drills.forms![first.key], { n: 1, w: 0, d: TODAY, x: 0 });
+  assert.deepEqual(h.S.drills.forms![first.key], { answers: 1, wrongAnswers: 0, lastDay: TODAY, lastWrong: 0 });
   same(h, () => h.app.run.submitSlot(x.target)); // the field is locked until the next item
 });
 

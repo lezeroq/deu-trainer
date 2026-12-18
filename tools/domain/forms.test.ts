@@ -471,15 +471,15 @@ test("forms word: the exercise of each step; steps 0–4 go up on a right answer
   for (const s of [0, 1, 2, 3, 4]) {
     const st = { tick: 10, last: null, progress: { v1: word(s) } };
     E.answer(st, "v1", exs[s]!, true, FCTX());
-    assert.equal(st.progress.v1.s, s + 1, `step ${s} right`);
+    assert.equal(st.progress.v1.step, s + 1, `step ${s} right`);
     const st2 = { tick: 10, last: null, progress: { v1: word(s) } };
     E.answer(st2, "v1", exs[s]!, false, FCTX());
     const r = E.answer(st2, "v1", exs[s]!, false, FCTX());
-    assert.equal(st2.progress.v1.s, Math.max(0, s - 1), `step ${s} wrong twice`);
+    assert.equal(st2.progress.v1.step, Math.max(0, s - 1), `step ${s} wrong twice`);
     assert.equal(r.dropped, true);
   }
   // the next() pick gives a forms word its exercise
-  const st = { tick: 5, last: null, progress: { v1: word(5, { at: 0 }), w1: word(2, { at: 1 }) } };
+  const st = { tick: 5, last: null, progress: { v1: word(5, { nextTick: 0 }), w1: word(2, { nextTick: 1 }) } };
   const ctx = { order: ["v1", "w1"], ...FCTX() };
   assert.deepEqual([(E.next(st, ctx) as Picked).ex], ["fc"]);
 });
@@ -488,14 +488,14 @@ test("a verb without irregular forms: from step 4 straight to the sentences, and
   assert.deepEqual(E.TRACKS.formsRegular.steps, [0, 1, 2, 3, 4, 7]);
   const st = { tick: 0, last: null, progress: { r1: word(4) } };
   const r = E.answer(st, "r1", "5a", true, FCTX());
-  assert.deepEqual([r.entered, st.progress.r1.s, st.progress.r1.clean], [true, 7, true]);
+  assert.deepEqual([r.entered, st.progress.r1.step, st.progress.r1.clean], [true, 7, true]);
   assert.equal(E.exerciseFor(st.progress.r1, E.seeded(1), "formsRegular"), "fs");
   for (let i = 0; i < 3; i++) E.answer(st, "r1", "fs", false, FCTX());
-  assert.equal(st.progress.r1.s, 4, "three wrong sentences: back to step 4");
+  assert.equal(st.progress.r1.step, 4, "three wrong sentences: back to step 4");
   // the right answers to learn it: 4 (steps 1–4, the card is no answer) + 1 sentence, and the card
   const st2: Learn = { tick: 0, last: null, progress: {} };
   let rights = 0;
-  for (let i = 0; i < 30 && !st2.progress.r2?.iv; i++) {
+  for (let i = 0; i < 30 && !st2.progress.r2?.intervalDays; i++) {
     const e = st2.progress.r2 || E.fresh(0);
     const res = E.answer(st2, "r2", E.exerciseFor(e, E.seeded(1), "formsRegular"), true, FCTX());
     rights++;
@@ -503,9 +503,9 @@ test("a verb without irregular forms: from step 4 straight to the sentences, and
   }
   assert.equal(rights, 6, "a regular verb: 6 right answers (card included)");
   // fit: a stored step the path does not have falls back to the one before
-  const x = word(6, { f: 2 });
+  const x = word(6, { mistakes: 2 });
   E.fit(x, "formsRegular");
-  assert.deepEqual([x.s, x.f], [4, 0]);
+  assert.deepEqual([x.step, x.mistakes], [4, 0]);
 });
 
 test("right answers until a verb is learned: regular 6, fahren 8 (a → ä: du only), sein 16", () => {
@@ -537,7 +537,7 @@ test("right answers until a verb is learned: regular 6, fahren 8 (a → ä: du o
 });
 
 test("forms sitting: the irregular persons once; all right passes the step, mistakes add up, the third goes back", () => {
-  const st = { tick: 20, last: null, progress: { v1: word(5, { at: 3 }) } };
+  const st = { tick: 20, last: null, progress: { v1: word(5, { nextTick: 3 }) } };
   const e = () => st.progress.v1;
   // a clean sitting of five questions: five exercises, then one step up
   for (let i = 0; i < 5; i++) assert.deepEqual(E.answerSlot(st, "v1", true, FCTX()).dropped, false);
@@ -548,32 +548,35 @@ test("forms sitting: the irregular persons once; all right passes the step, mist
     true,
     FCTX(),
   );
-  assert.deepEqual([r.passed, e().s, e().f, e().n], [true, 6, 0, 5]);
-  assert.ok(between(e().at, E.GAP_OK, 25));
+  assert.deepEqual([r.passed, e().step, e().mistakes, e().answers], [true, 6, 0, 5]);
+  assert.ok(between(e().nextTick, E.GAP_OK, 25));
   // step 6: a sitting with one mistake is repeated later; its mistake stays counted
   E.answerSlot(st, "v1", true, FCTX());
   r = E.answerSlot(st, "v1", false, FCTX());
-  assert.deepEqual([r.dropped, e().f, e().w, e().clean], [false, 1, 1, false]);
+  assert.deepEqual([r.dropped, e().mistakes, e().wrongAnswers, e().clean], [false, 1, 1, false]);
   E.answerSlot(st, "v1", true, FCTX());
   r = E.endSitting(st, "v1", false, FCTX());
-  assert.deepEqual([r.passed, e().s, e().f], [false, 6, 1]);
-  assert.ok(between(e().at, E.GAP_BAD, st.tick));
+  assert.deepEqual([r.passed, e().step, e().mistakes], [false, 6, 1]);
+  assert.ok(between(e().nextTick, E.GAP_BAD, st.tick));
   // the next sitting: two more mistakes; the third of the step moves the word back at once
   E.answerSlot(st, "v1", false, FCTX());
-  assert.equal(e().f, 2);
+  assert.equal(e().mistakes, 2);
   r = E.answerSlot(st, "v1", false, FCTX());
-  assert.deepEqual([r.dropped, e().s, e().f], [true, 5, 0]);
+  assert.deepEqual([r.dropped, e().step, e().mistakes], [true, 5, 0]);
   // three mistakes at step 5: back to step 4
   for (let i = 0; i < 3; i++) r = E.answerSlot(st, "v1", false, FCTX());
-  assert.deepEqual([r.dropped, e().s], [true, 4]);
+  assert.deepEqual([r.dropped, e().step], [true, 4]);
   // passing step 6 enters step 7 with a clean slate (`p` means nothing on the path: cleared)
-  const st2 = { tick: 0, last: null, progress: { v1: word(6, { p: 4, clean: false }) } };
+  const st2 = { tick: 0, last: null, progress: { v1: word(6, { reviewBits: 4, clean: false }) } };
   r = E.endSitting(st2, "v1", true, FCTX());
-  assert.deepEqual([r.entered, st2.progress.v1.s, st2.progress.v1.p, st2.progress.v1.clean], [true, 7, 0, true]);
+  assert.deepEqual(
+    [r.entered, st2.progress.v1.step, st2.progress.v1.reviewBits, st2.progress.v1.clean],
+    [true, 7, 0, true],
+  );
   // answer() on a sitting step is a sitting of one question
   const st3 = { tick: 0, last: null, progress: { v1: word(6) } };
   r = E.answer(st3, "v1", "ft", true, FCTX());
-  assert.deepEqual([r.entered, st3.progress.v1.s, st3.tick], [true, 7, 1]);
+  assert.deepEqual([r.entered, st3.progress.v1.step, st3.tick], [true, 7, 1]);
 });
 
 test("forms step 7: one right answer makes the word learned; wrong ones before it; three send it to step 6", () => {
@@ -581,15 +584,21 @@ test("forms step 7: one right answer makes the word learned; wrong ones before i
   const e = () => st.progress.v1;
   E.answer(st, "v1", "fs", false, FCTX());
   E.answer(st, "v1", "fs", false, FCTX());
-  assert.deepEqual([e().s, e().p, e().f, e().clean], [7, 0, 2, false], "two wrong: still at step 7");
+  assert.deepEqual([e().step, e().reviewBits, e().mistakes, e().clean], [7, 0, 2, false], "two wrong: still at step 7");
   const r = E.answer(st, "v1", "fs", true, FCTX());
   assert.equal(r.completed, "first");
-  assert.deepEqual([e().iv, e().due, e().p, e().f, e().s], [1, E.addDays(TODAY, 1), 0, 0, 7]);
+  assert.deepEqual(
+    [e().intervalDays, e().due, e().reviewBits, e().mistakes, e().step],
+    [1, E.addDays(TODAY, 1), 0, 0, 7],
+  );
   // three wrong answers: back to step 6
   const st2 = { tick: 0, last: null, progress: { v1: word(7) } };
   for (let i = 0; i < 2; i++) assert.equal(E.answer(st2, "v1", "fs", false, FCTX()).dropped, false);
   const d = E.answer(st2, "v1", "fs", false, FCTX());
-  assert.deepEqual([d.dropped, st2.progress.v1.s, st2.progress.v1.p, st2.progress.v1.f], [true, 6, 0, 0]);
+  assert.deepEqual(
+    [d.dropped, st2.progress.v1.step, st2.progress.v1.reviewBits, st2.progress.v1.mistakes],
+    [true, 6, 0, 0],
+  );
 });
 
 test("forms word reviews: one sentence; right grows the rest, a mistake is one wrong review, three relearn", () => {
@@ -599,14 +608,21 @@ test("forms word reviews: one sentence; right grows the rest, a mistake is one w
     tick: 50,
     last: null,
     progress: {
-      v1: word(7, { iv: 2, due: TODAY, p: 0, st: r4(learned.S), df: r4(learned.D), lr: ago(2) }),
-      w1: word(5, { iv: 2, due: TODAY, ...memory(ago(2)) }),
+      v1: word(7, {
+        intervalDays: 2,
+        due: TODAY,
+        reviewBits: 0,
+        stability: r4(learned.S),
+        difficulty: r4(learned.D),
+        lastReviewDay: ago(2),
+      }),
+      w1: word(5, { intervalDays: 2, due: TODAY, ...memory(ago(2)) }),
     },
   };
   const ctx = { order: ["v1", "w1"], ...FCTX() };
   E.wake(st, TODAY, ctx.order, ctx.track, 0);
   assert.deepEqual(
-    [st.progress.v1.s, st.progress.w1.s, st.progress.v1.due],
+    [st.progress.v1.step, st.progress.w1.step, st.progress.v1.due],
     [7, 5, null],
     "each wakes at its last step",
   );
@@ -616,32 +632,39 @@ test("forms word reviews: one sentence; right grows the rest, a mistake is one w
   let r = E.answer(st, "v1", "fs", true, FCTX());
   const mem = FSRS.review({ S: r4(learned.S), D: r4(learned.D) }, 2, true);
   assert.equal(r.completed, "later");
-  assert.deepEqual([st.progress.v1.st, st.progress.v1.lr], [r4(mem.S), TODAY]);
+  assert.deepEqual([st.progress.v1.stability, st.progress.v1.lastReviewDay], [r4(mem.S), TODAY]);
   const [lo, hi] = FSRS.fuzzRange(FSRS.interval(r4(mem.S), E.TARGET))!;
-  assert.ok(st.progress.v1.iv >= lo && st.progress.v1.iv <= hi && st.progress.v1.iv > 2);
+  assert.ok(st.progress.v1.intervalDays >= lo && st.progress.v1.intervalDays <= hi && st.progress.v1.intervalDays > 2);
   // a mistake, then right: one wrong review, then it rests interval(S)
   const lr = E.addDays(TODAY, -6);
-  st.progress.v1 = word(7, { iv: 6, st: 16.13, df: 2.1, lr });
+  st.progress.v1 = word(7, { intervalDays: 6, stability: 16.13, difficulty: 2.1, lastReviewDay: lr });
   E.answer(st, "v1", "fs", false, FCTX());
   E.answer(st, "v1", "fs", false, FCTX());
   const wrong = FSRS.review({ S: 16.13, D: 2.1 }, 6, false);
-  assert.deepEqual([st.progress.v1.st, st.progress.v1.s], [r4(wrong.S), 7], "two mistakes: one wrong review");
+  assert.deepEqual([st.progress.v1.stability, st.progress.v1.step], [r4(wrong.S), 7], "two mistakes: one wrong review");
   r = E.answer(st, "v1", "fs", true, FCTX());
-  assert.deepEqual([r.completed, st.progress.v1.iv], ["later", FSRS.interval(r4(wrong.S), E.TARGET)]);
+  assert.deepEqual([r.completed, st.progress.v1.intervalDays], ["later", FSRS.interval(r4(wrong.S), E.TARGET)]);
   // three mistakes in a review: back to step 6, learned again (one right sentence), the memory kept
-  st.progress.v1 = word(7, { iv: 6, st: 16.13, df: 2.1, lr });
+  st.progress.v1 = word(7, { intervalDays: 6, stability: 16.13, difficulty: 2.1, lastReviewDay: lr });
   for (let i = 0; i < 3; i++) r = E.answer(st, "v1", "fs", false, FCTX());
-  assert.deepEqual([r.dropped, st.progress.v1.s, st.progress.v1.iv, st.progress.v1.st], [true, 6, 0, r4(wrong.S)]);
+  assert.deepEqual(
+    [r.dropped, st.progress.v1.step, st.progress.v1.intervalDays, st.progress.v1.stability],
+    [true, 6, 0, r4(wrong.S)],
+  );
 });
 
 test("forms word: RANDOM asks a form in a sentence; a mistake sends it back to step 7; 'I know this' rests it there", () => {
-  const st = { tick: 9, last: null, progress: { v1: word(7, { iv: 3, due: E.addDays(TODAY, 2), ...memory(ago(1)) }) } };
+  const st = {
+    tick: 9,
+    last: null,
+    progress: { v1: word(7, { intervalDays: 3, due: E.addDays(TODAY, 2), ...memory(ago(1)) }) },
+  };
   const pick = E.randomNext(st, { order: ["v1"], rng: E.seeded(2), track: FCTX().track, now: 0 });
   assert.deepEqual(pick, { id: "v1", ex: "fs" });
   const regular = {
     tick: 9,
     last: null,
-    progress: { r1: word(7, { iv: 2, due: E.addDays(TODAY, 1), ...memory(ago(1)) }) },
+    progress: { r1: word(7, { intervalDays: 2, due: E.addDays(TODAY, 1), ...memory(ago(1)) }) },
   };
   assert.deepEqual(
     E.randomNext(regular, { order: ["r1"], rng: E.seeded(2), track: () => "formsRegular", now: 0 }),
@@ -649,11 +672,17 @@ test("forms word: RANDOM asks a form in a sentence; a mistake sends it back to s
     "a regular verb too",
   );
   E.randomAnswer(st, "v1", false, { rng: E.seeded(1), track: FCTX().track, today: TODAY });
-  assert.deepEqual([st.progress.v1.s, st.progress.v1.iv, st.progress.v1.due, st.progress.v1.p], [7, 3, null, 0]);
-  assert.deepEqual([st.progress.v1.lr, st.progress.v1.clean], [TODAY, false]);
+  assert.deepEqual(
+    [st.progress.v1.step, st.progress.v1.intervalDays, st.progress.v1.due, st.progress.v1.reviewBits],
+    [7, 3, null, 0],
+  );
+  assert.deepEqual([st.progress.v1.lastReviewDay, st.progress.v1.clean], [TODAY, false]);
   const st2: Learn = { tick: 0, last: null, progress: {} };
   E.markLearned(st2, "r1", TODAY, "formsRegular");
-  assert.deepEqual([st2.progress.r1!.s, st2.progress.r1!.iv, st2.progress.r1!.st], [7, 3, FSRS.W[3]]);
+  assert.deepEqual(
+    [st2.progress.r1!.step, st2.progress.r1!.intervalDays, st2.progress.r1!.stability],
+    [7, 3, FSRS.W[3]],
+  );
 });
 
 test("levels shown: six, 0–5; a verb's forms choice is 1a and its forms typing 4a, both counted under 4", () => {
@@ -675,17 +704,21 @@ test("tracks: forms words in the six level buckets of the queue summary; a state
   const st = {
     tick: 0,
     last: null,
-    progress: { v1: word(6), v2: word(7, { iv: 1, ...memory(ago(1)) }), w1: word(5), w2: word(7) },
+    progress: { v1: word(6), v2: word(7, { intervalDays: 1, ...memory(ago(1)) }), w1: word(5), w2: word(7) },
   };
   const q = E.queueSummary(st, ["v1", "v2", "w1", "w2"], TODAY, FCTX().track, 0);
   assert.deepEqual(q.steps, [0, 0, 0, 0, 1, 3], "4a in bucket 4; w2 (step 7 on the word track) in its review stage");
   assert.equal(q.due, 1);
-  const x = word(7, { p: 1 });
+  const x = word(7, { reviewBits: 1 });
   E.fit(x, "word");
-  assert.deepEqual([x.s, x.p], [5, 0], "a verb whose set lost its forms: the review stage, its count cleared");
-  const y = word(5, { p: 3 });
+  assert.deepEqual(
+    [x.step, x.reviewBits],
+    [5, 0],
+    "a verb whose set lost its forms: the review stage, its count cleared",
+  );
+  const y = word(5, { reviewBits: 3 });
   E.fit(y, "forms");
-  assert.deepEqual([y.s, y.p], [5, 0], "`p` means nothing on the forms path: cleared");
+  assert.deepEqual([y.step, y.reviewBits], [5, 0], "`p` means nothing on the forms path: cleared");
 });
 
 test("verbs at their sentence count in the queue limit like every other word (DESIGN 6.3)", () => {
@@ -695,7 +728,7 @@ test("verbs at their sentence count in the queue limit like every other word (DE
   const st = {
     tick: 100,
     last: null,
-    progress: Object.fromEntries(order.slice(0, E.MAX_ACTIVE).map((id, i) => [id, word(7, { at: 200 + i })])),
+    progress: Object.fromEntries(order.slice(0, E.MAX_ACTIVE).map((id, i) => [id, word(7, { nextTick: 200 + i })])),
   };
   assert.equal(E.next(st, ctx).introduced.length, 0, "a full queue of verbs at their sentence: nothing new");
 });
@@ -704,7 +737,7 @@ test("debug placeAt: the word placed comes next, also right after a sentence of 
   const st = {
     tick: 50,
     last: "v1",
-    progress: { v1: word(7, { at: 60 }), v2: word(3, { at: 70 }), w0001: word(3, { at: 20 }) },
+    progress: { v1: word(7, { nextTick: 60 }), v2: word(3, { nextTick: 70 }), w0001: word(3, { nextTick: 20 }) },
   };
   E.placeAt(st, "v2", 7);
   assert.equal((E.next(st, { order: ["v1", "v2", "w0001"], ...FCTX() }) as Picked).id, "v2");
@@ -714,7 +747,7 @@ test("after a sentence of a verb the earliest due word comes, another sentence t
   const st = {
     tick: 50,
     last: "v1",
-    progress: { v1: word(7, { at: 60 }), v2: word(7, { at: 10 }), w0001: word(3, { at: 20 }) },
+    progress: { v1: word(7, { nextTick: 60 }), v2: word(7, { nextTick: 10 }), w0001: word(3, { nextTick: 20 }) },
   };
   assert.equal((E.next(st, { order: ["v1", "v2", "w0001"], ...FCTX() }) as Picked).id, "v2");
 });
@@ -933,26 +966,26 @@ test("past card path: card, Präteritum and Perfekt choice and typing, the sitti
   for (const s of [1, 2, 3, 4]) {
     const st = { tick: 10, last: null, progress: { p1: word(s) } };
     E.answer(st, "p1", exs[s]!, true, PCTX());
-    assert.equal(st.progress.p1.s, s + 1, `step ${s} right`);
+    assert.equal(st.progress.p1.step, s + 1, `step ${s} right`);
     const st2 = { tick: 10, last: null, progress: { p1: word(s) } };
     E.answer(st2, "p1", exs[s]!, false, PCTX());
     assert.equal(E.answer(st2, "p1", exs[s]!, false, PCTX()).dropped, true);
-    assert.equal(st2.progress.p1.s, s - 1, `step ${s} wrong twice`);
+    assert.equal(st2.progress.p1.step, s - 1, `step ${s} wrong twice`);
   }
   // a regular past card: from step 4 to the sentences, and three wrong sentences back to step 4
   const st = { tick: 0, last: null, progress: { q1: word(4) } };
   const r = E.answer(st, "q1", "pf", true, PCTX());
-  assert.deepEqual([r.entered, st.progress.q1.s], [true, 7]);
+  assert.deepEqual([r.entered, st.progress.q1.step], [true, 7]);
   for (let i = 0; i < 3; i++) E.answer(st, "q1", "fs", false, PCTX());
-  assert.equal(st.progress.q1.s, 4);
+  assert.equal(st.progress.q1.step, 4);
   // a sitting at step 5 of a past card with irregular slots: two slots right, then step 6
   const st2 = { tick: 0, last: null, progress: { p2: word(5) } };
   E.answerSlot(st2, "p2", true, PCTX());
   E.answerSlot(st2, "p2", true, PCTX());
-  assert.deepEqual([E.endSitting(st2, "p2", true, PCTX()).passed, st2.progress.p2.s], [true, 6]);
+  assert.deepEqual([E.endSitting(st2, "p2", true, PCTX()).passed, st2.progress.p2.step], [true, 6]);
   // three mistakes of a sitting step: one step back
   for (let i = 0; i < 3; i++) E.answerSlot(st2, "p2", false, PCTX());
-  assert.equal(st2.progress.p2.s, 5);
+  assert.equal(st2.progress.p2.step, 5);
 });
 
 test("right answers until a past card is learned: 6 without an irregular slot, 1 + 4 + 2n + 1 with n", () => {
@@ -970,7 +1003,7 @@ test("right answers until a past card is learned: 6 without an irregular slot, 1
       } else {
         rights++;
         const res = E.answer(st, "x", ex, true, ctx);
-        if (res.completed) return [rights, res.completed, st.progress.x.s, st.progress.x.iv > 0];
+        if (res.completed) return [rights, res.completed, st.progress.x.step, st.progress.x.intervalDays > 0];
       }
     }
     return null;
@@ -980,28 +1013,32 @@ test("right answers until a past card is learned: 6 without an irregular slot, 1
 });
 
 test("past card: RANDOM and reviews ask a sentence; 'I know this' rests it at step 7; other paths' states fitted", () => {
-  const st = { tick: 9, last: null, progress: { p1: word(7, { iv: 3, due: E.addDays(TODAY, 2), ...memory(ago(1)) }) } };
+  const st = {
+    tick: 9,
+    last: null,
+    progress: { p1: word(7, { intervalDays: 3, due: E.addDays(TODAY, 2), ...memory(ago(1)) }) },
+  };
   assert.deepEqual(E.randomNext(st, { order: ["p1"], rng: E.seeded(2), track: PCTX().track, now: 0 }), {
     id: "p1",
     ex: "fs",
   });
-  const due = { tick: 50, last: null, progress: { q1: word(7, { iv: 2, due: TODAY, ...memory(ago(2)) }) } };
+  const due = { tick: 50, last: null, progress: { q1: word(7, { intervalDays: 2, due: TODAY, ...memory(ago(2)) }) } };
   E.wake(due, TODAY, ["q1"], PCTX().track, 0);
-  assert.equal(due.progress.q1.s, 7, "wakes at step 7");
+  assert.equal(due.progress.q1.step, 7, "wakes at step 7");
   assert.equal((E.next(due, { order: ["q1"], ...PCTX() }) as Picked).ex, "fs");
   const st2: Learn = { tick: 0, last: null, progress: {} };
   E.markLearned(st2, "q1", TODAY, "pastRegular");
-  assert.deepEqual([st2.progress.q1!.s, st2.progress.q1!.iv > 0], [7, true]);
+  assert.deepEqual([st2.progress.q1!.step, st2.progress.q1!.intervalDays > 0], [7, true]);
   // a word's review stage with both bits, read on a past path: its count cut to one right answer
-  const a = word(5, { p: 3 });
+  const a = word(5, { reviewBits: 3 });
   E.fit(a, "past");
-  assert.deepEqual([a.s, a.p], [5, 0]);
-  const b = word(5, { p: 3, f: 1 });
+  assert.deepEqual([a.step, a.reviewBits], [5, 0]);
+  const b = word(5, { reviewBits: 3, mistakes: 1 });
   E.fit(b, "pastRegular");
-  assert.deepEqual([b.s, b.f], [4, 0], "a step the path has not: the one before");
-  const c = word(7, { p: 1 });
+  assert.deepEqual([b.step, b.mistakes], [4, 0], "a step the path has not: the one before");
+  const c = word(7, { reviewBits: 1 });
   E.fit(c, "sentence");
-  assert.deepEqual([c.s, c.p], [5, 0], "a past card's step 7 read as a sentence card");
+  assert.deepEqual([c.step, c.reviewBits], [5, 0], "a past card's step 7 read as a sentence card");
 });
 
 test("past card head line and right answers: kam · ist gekommen; other words keep their article", () => {

@@ -17,7 +17,7 @@
   // left out of the content and read when the screen is drawn.
   const screen = drawn(
     () => $s,
-    () => JSON.stringify({ ...$s, day: { ...$s.day, ms: 0 } }),
+    () => JSON.stringify({ ...$s, day: { ...$s.day, timeMs: 0 } }),
   );
   const v = $derived(screen.view);
   // the folder cards' tabs, left and right in turn: the sets, the levels, the queue
@@ -29,9 +29,9 @@
 
 <ScreenHeader title={t("tab.learn")}>
   <div class="kpis">
-    <div><b>{fmtDuration(v.day.ms)}</b><span class="vh">{t("kpi.time")}</span></div>
+    <div><b>{fmtDuration(v.day.timeMs)}</b><span class="vh">{t("kpi.time")}</span></div>
     <div>
-      <b>{v.day.ex}</b>
+      <b>{v.day.exercises}</b>
       <span aria-hidden="true">{t("kpi.exercises.short")}</span><span class="vh">{t("kpi.exercises")}</span>
     </div>
     <div>

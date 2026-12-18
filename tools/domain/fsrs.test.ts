@@ -106,7 +106,11 @@ test("DESIGN 14.1: the rests at 95 % without fuzz come out of fsrs.ts", () => {
 
 test("DESIGN 14.4: mastered is a rest of MATURE_IV = 21 days or more; MAX_IV is 180", () => {
   assert.deepEqual([E.MATURE_IV, E.MAX_IV, E.TARGET, E.TARGETS], [21, 180, 0.95, [0.95, 0.93, 0.9]]);
-  assert.equal(E.wordStatus(word(5, { iv: 20, ...memory(ago(20)) })), "learned");
-  assert.equal(E.wordStatus(word(5, { iv: 21, ...memory(ago(21)) })), "mastered");
-  assert.equal(E.wordStatus(word(4, { iv: 0, st: 50, df: 3, lr: TODAY })), "learning", "dropped out: learning");
+  assert.equal(E.wordStatus(word(5, { intervalDays: 20, ...memory(ago(20)) })), "learned");
+  assert.equal(E.wordStatus(word(5, { intervalDays: 21, ...memory(ago(21)) })), "mastered");
+  assert.equal(
+    E.wordStatus(word(4, { intervalDays: 0, stability: 50, difficulty: 3, lastReviewDay: TODAY })),
+    "learning",
+    "dropped out: learning",
+  );
 });

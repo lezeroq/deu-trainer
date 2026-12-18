@@ -8,6 +8,7 @@ import type { PeekView } from "../../src/app/peek.ts";
 import { PEEK_MAX } from "../../src/app/peek.ts";
 import { LIST_PAGE } from "../../src/app/words.ts";
 import type { WordCard, WordsView } from "../../src/app/words.ts";
+import { encodeLearn } from "../../src/data/stored.ts";
 import * as E from "../../src/domain/engine.ts";
 import type { Word, WordState } from "../../src/domain/types.ts";
 import { ago, formsSet, memory, sample, TODAY, word } from "../test-helpers.ts";
@@ -28,8 +29,8 @@ const card = (h: H): WordCard => view(h).card!;
 const rowIds = (h: H): string[] => view(h).rows.map((r) => r.word.id);
 const toast = (h: H): unknown => h.value(h.app.shell.state).toast;
 const peek = (h: H): PeekView | null => h.value(h.app.peek.state);
-const learned = (due = E.addDays(TODAY, 2)): WordState => word(5, { iv: 3, due, ...memory(ago(3)) });
-const mastered = (): WordState => word(5, { iv: 30, due: E.addDays(TODAY, 20), ...memory(ago(30)) });
+const learned = (due = E.addDays(TODAY, 2)): WordState => word(5, { intervalDays: 3, due, ...memory(ago(3)) });
+const mastered = (): WordState => word(5, { intervalDays: 30, due: E.addDays(TODAY, 20), ...memory(ago(30)) });
 // What a command must leave as it is when its button is not there (Decision 10).
 const same = (h: H, fn: () => unknown): void => {
   const before = JSON.stringify([h.S, h.writes, view(h), h.value(h.app.shell.state), peek(h)]);
@@ -82,7 +83,7 @@ test("the list: the enabled words in order, by state, searched in German without
   // learned word back in learning
   h.S.learn.progress[WOHNUNG] = word(2);
   h.S.learn.progress[VERMIETER] = learned();
-  h.S.learn.progress[MIETEN] = word(3, { iv: 2, due: null, ...memory(ago(5)) });
+  h.S.learn.progress[MIETEN] = word(3, { intervalDays: 2, due: null, ...memory(ago(5)) });
   h.app.words.search("");
   h.app.words.filter("learning");
   assert.deepEqual(rowIds(h), [WOHNUNG]);
@@ -260,12 +261,12 @@ test("the status: new, resting with its day (mastered or learned), learning at a
   // its day has come (due today): no longer resting
   assert.deepEqual(status(WOHNUNG, learned(TODAY)), { kind: "learning", level: "5", learned: true });
   // learned, back in the queue at the review stage; dropped below it: learning again
-  assert.deepEqual(status(WOHNUNG, word(5, { iv: 3, due: null, ...memory(ago(3)) })), {
+  assert.deepEqual(status(WOHNUNG, word(5, { intervalDays: 3, due: null, ...memory(ago(3)) })), {
     kind: "learning",
     level: "5",
     learned: true,
   });
-  assert.deepEqual(status(WOHNUNG, word(4, { iv: 3, due: null, ...memory(ago(3)) })), {
+  assert.deepEqual(status(WOHNUNG, word(4, { intervalDays: 3, due: null, ...memory(ago(3)) })), {
     kind: "learning",
     level: "4",
     learned: false,
@@ -273,12 +274,12 @@ test("the status: new, resting with its day (mastered or learned), learning at a
   // a verb: its optional levels, its review stage at step 7
   assert.deepEqual(status(SEIN, word(5)), { kind: "learning", level: "1a", learned: false });
   assert.deepEqual(status(SEIN, word(6)), { kind: "learning", level: "4a", learned: false });
-  assert.deepEqual(status(SEIN, word(7, { iv: 3, due: null, ...memory(ago(3)) })), {
+  assert.deepEqual(status(SEIN, word(7, { intervalDays: 3, due: null, ...memory(ago(3)) })), {
     kind: "learning",
     level: "5",
     learned: true,
   });
-  assert.deepEqual(status(SEIN, word(6, { iv: 3, due: null, ...memory(ago(3)) })), {
+  assert.deepEqual(status(SEIN, word(6, { intervalDays: 3, due: null, ...memory(ago(3)) })), {
     kind: "learning",
     level: "4a",
     learned: false,
@@ -305,7 +306,10 @@ test("the dots: none for a new word, all for a learned one, else the level's buc
   assert.deepEqual(dots(WOHNUNG, word(5)), { filled: 5, done: false });
   assert.deepEqual(dots(WOHNUNG, learned()), { filled: 6, done: true });
   // learned and back in learning low down: still all
-  assert.deepEqual(dots(WOHNUNG, word(2, { iv: 3, due: null, ...memory(ago(3)) })), { filled: 6, done: true });
+  assert.deepEqual(dots(WOHNUNG, word(2, { intervalDays: 3, due: null, ...memory(ago(3)) })), {
+    filled: 6,
+    done: true,
+  });
   // a verb at 1a or 4a counts as 4; at its review stage 5
   assert.deepEqual(dots(SEIN, word(5)), { filled: 4, done: false });
   assert.deepEqual(dots(SEIN, word(6)), { filled: 4, done: false });
@@ -327,12 +331,12 @@ test('"I know this" and "Learn again" on the card, each with an undo (know, rele
   h.writes.length = 0;
   h.app.words.markKnown(WOHNUNG);
   const e = h.S.learn.progress[WOHNUNG]!;
-  assert.ok(e.iv >= 1 && e.due! > TODAY);
+  assert.ok(e.intervalDays >= 1 && e.due! > TODAY);
   assert.equal(h.S.days[TODAY]!.learned, 1);
   assert.equal(h.S.days[TODAY]!.new, 1, "never answered: a new word today (DESIGN 21)");
   assert.deepEqual(h.writes, ["da1:v2:learn", "da1:v2:days"]);
-  assert.equal(h.kv.get("da1:v2:learn"), JSON.stringify(h.S.learn));
-  assert.deepEqual(toast(h), { code: "known.toast", word: "die Wohnung", days: e.iv, undo: "known" });
+  assert.equal(h.kv.get("da1:v2:learn"), JSON.stringify(encodeLearn(h.S.learn)));
+  assert.deepEqual(toast(h), { code: "known.toast", word: "die Wohnung", days: e.intervalDays, undo: "known" });
   assert.deepEqual(card(h).status, { kind: "resting", mastered: false, due: e.due });
   assert.deepEqual(card(h).dots, { filled: 6, done: true });
   assert.equal(card(h).relearn, true);
@@ -343,13 +347,13 @@ test('"I know this" and "Learn again" on the card, each with an undo (know, rele
   assert.deepEqual(h.S.learn, before);
   assert.deepEqual([h.S.days[TODAY]!.learned, h.S.days[TODAY]!.new], [0, 0]);
   assert.deepEqual(h.writes, ["da1:v2:learn", "da1:v2:days"]);
-  assert.equal(h.kv.get("da1:v2:learn"), JSON.stringify(h.S.learn));
+  assert.equal(h.kv.get("da1:v2:learn"), JSON.stringify(encodeLearn(h.S.learn)));
   assert.equal(toast(h), null);
   assert.equal(card(h).relearn, false);
   same(h, () => h.app.words.undoKnown()); // once
 
   // "Learn again" (relearnWord): the word is new; only learn is saved; the toast with its undo
-  const prev = word(3, { n: 6, w: 1 });
+  const prev = word(3, { answers: 6, wrongAnswers: 1 });
   h.S.learn.progress[WOHNUNG] = prev;
   h.S.learn.last = WOHNUNG;
   h.writes.length = 0;
@@ -357,7 +361,7 @@ test('"I know this" and "Learn again" on the card, each with an undo (know, rele
   assert.equal(h.S.learn.progress[WOHNUNG], undefined);
   assert.equal(h.S.learn.last, null);
   assert.deepEqual(h.writes, ["da1:v2:learn"]);
-  assert.equal(h.kv.get("da1:v2:learn"), JSON.stringify(h.S.learn));
+  assert.equal(h.kv.get("da1:v2:learn"), JSON.stringify(encodeLearn(h.S.learn)));
   assert.deepEqual(toast(h), { code: "card.reset.toast", word: "die Wohnung", undo: "reset" });
   assert.deepEqual(card(h).status, { kind: "new" });
   assert.equal(card(h).relearn, false);
@@ -368,7 +372,7 @@ test('"I know this" and "Learn again" on the card, each with an undo (know, rele
   assert.deepEqual(h.S.learn.progress[WOHNUNG], prev);
   assert.equal(h.S.learn.last, WOHNUNG);
   assert.deepEqual(h.writes, ["da1:v2:learn"]);
-  assert.equal(h.kv.get("da1:v2:learn"), JSON.stringify(h.S.learn));
+  assert.equal(h.kv.get("da1:v2:learn"), JSON.stringify(encodeLearn(h.S.learn)));
   assert.equal(toast(h), null);
   assert.equal(card(h).relearn, true);
   same(h, () => h.app.words.undoReset()); // once
@@ -419,9 +423,9 @@ test("a swipe: left marks learned, right relearns only a word with progress (swi
   // left: "I know this"; the row leaves the list of new words
   h.app.words.swipe(WOHNUNG, "know");
   const e = h.S.learn.progress[WOHNUNG]!;
-  assert.ok(e.iv >= 1);
+  assert.ok(e.intervalDays >= 1);
   assert.equal(h.S.days[TODAY]!.learned, 1);
-  assert.deepEqual(toast(h), { code: "known.toast", word: "die Wohnung", days: e.iv, undo: "known" });
+  assert.deepEqual(toast(h), { code: "known.toast", word: "die Wohnung", days: e.intervalDays, undo: "known" });
   assert.ok(!rowIds(h).includes(WOHNUNG));
   assert.deepEqual([view(h).filter, view(h).term], ["new", "n"]);
   h.app.words.undoKnown();
@@ -434,7 +438,7 @@ test("a swipe: left marks learned, right relearns only a word with progress (swi
   // right on a word with progress: new again, with its undo; the row shows its new dots
   h.app.words.filter("all");
   h.app.words.search("");
-  const prev = word(4, { n: 9 });
+  const prev = word(4, { answers: 9 });
   h.S.learn.progress[VERMIETER] = prev;
   h.writes.length = 0;
   h.app.words.swipe(VERMIETER, "reset");
@@ -558,7 +562,7 @@ test("a tapped word: its own word first, enabled ones preferred, up to six; none
   assert.equal(peek(h), null);
   same(h, () => h.app.words.undoKnown());
   same(h, () => h.app.run.undoKnown());
-  assert.ok(h.S.learn.progress["eins:a2"]!.iv >= 1);
+  assert.ok(h.S.learn.progress["eins:a2"]!.intervalDays >= 1);
 });
 
 test("a tapped word's card: set, group when the set has several, off when not enabled (peekWordHTML)", async () => {

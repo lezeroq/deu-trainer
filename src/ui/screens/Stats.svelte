@@ -22,11 +22,11 @@
   // without a draw (today's square too, on its first tap; a day picked shows its time), so it is left out of the
   // content. The calendar goes to its end at each draw, unless a day is picked.
   const quietDay = (d: DayStats | null): DayStats | null =>
-    d && Object.entries(d).some(([k, n]) => k !== "ms" && n) ? { ...d, ms: 0 } : null;
+    d && Object.entries(d).some(([k, n]) => k !== "timeMs" && n) ? { ...d, timeMs: 0 } : null;
   const contentOf = (view: StatsView, voice: boolean): string =>
     JSON.stringify({
       ...view,
-      today: { ...view.today, ms: 0 },
+      today: { ...view.today, timeMs: 0 },
       totalMs: 0,
       calendar: view.calendar.map((w) => w.days.map((x) => x && (x.today ? x.day : `${x.day}:${x.shade}`))),
       selected: view.selected && { day: view.selected.day, stats: quietDay(view.selected.stats) },
@@ -50,8 +50,8 @@
 <section class="group">
   <h2>{t("stats.today")}</h2>
   <div class="kpis inset five">
-    <div><b>{fmtDuration(v.today.ms)}</b><span>{t("kpi.time")}</span></div>
-    <div><b>{v.today.ex}</b><span>{t("kpi.exercises")}</span></div>
+    <div><b>{fmtDuration(v.today.timeMs)}</b><span>{t("kpi.time")}</span></div>
+    <div><b>{v.today.exercises}</b><span>{t("kpi.exercises")}</span></div>
     <div><b>{accuracyText(v.accuracy)}</b><span>{t("stats.accuracy")}</span></div>
     <div><b>{v.today.new}</b><span>{t("stats.new")}</span></div>
     <div><b>{v.today.learned}</b><span>{t("stats.learned")}</span></div>

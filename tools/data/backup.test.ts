@@ -11,9 +11,21 @@ import { APP_ID, createStore, DEFAULT_SETTINGS } from "../../src/data/store.ts";
 import * as E from "../../src/domain/engine.ts";
 import * as SE from "../../src/domain/sets.ts";
 import * as SP from "../../src/domain/speak.ts";
-import type { Backup, DrillRecord, Learn, Settings, WordState } from "../../src/domain/types.ts";
+import { decodeLearn } from "../../src/data/stored.ts";
+import type { Backup, Settings, StoredDrillRecord, StoredLearn, StoredWordState } from "../../src/domain/types.ts";
 import { BUILT } from "../test-built.ts";
-import { fakeKv, fakeStorage, learnerBackup, loadStore, memory, sample, TODAY, word } from "../test-helpers.ts";
+import {
+  fakeKv,
+  fakeStorage,
+  learnerBackup,
+  loadStore,
+  memory,
+  sample,
+  storedMemory,
+  storedWord,
+  TODAY,
+  word,
+} from "../test-helpers.ts";
 
 // A breaker writes what the types forbid through one of these.
 type Loose = Record<string, unknown>;
@@ -26,7 +38,7 @@ test("a learner's backup imports: 60 words with the same states under <set>:<id>
   const store = await loadStore();
   assert.deepEqual(checkBackup(fx, BUILT.builtinSets), []);
   store.applyBackup(fx);
-  const learn = JSON.parse(mem.get("da1:v2:learn")!) as Learn;
+  const learn = JSON.parse(mem.get("da1:v2:learn")!) as StoredLearn;
   assert.equal(Object.keys(learn.progress).length, 60);
   for (const [key, state] of Object.entries(fx.learn.progress))
     assert.equal(JSON.stringify(learn.progress[key]), JSON.stringify(state), key);
@@ -51,7 +63,7 @@ test("a learner's backup imports: 60 words with the same states under <set>:<id>
       `${k} is a word of the built set`,
     );
   }
-  const st = structuredClone(learn);
+  const st = decodeLearn(learn);
   const pick = E.next(st, { order, today: "2026-11-25", rng: E.seeded(5), now: 0 });
   assert.ok(
     !pick.done && order.includes(pick.id) && st.progress[pick.id],
@@ -90,9 +102,9 @@ function backup(): Backup {
       tick: 12,
       last: "kurs-herbst:wohnung",
       progress: {
-        "a1-core:w0001": word(5, { iv: 1, due: "2026-03-28", n: 9, w: 2, ...memory(TODAY, 2) }),
-        "kurs-herbst:wohnung": word(2),
-        "gone:x": word(1),
+        "a1-core:w0001": storedWord(5, { iv: 1, due: "2026-03-28", n: 9, w: 2, ...storedMemory(TODAY, 2) }),
+        "kurs-herbst:wohnung": storedWord(2),
+        "gone:x": storedWord(1),
       },
     },
     days: { [TODAY]: { ms: 60000, ex: 12, ok: 10, new: 2, learned: 1, reviewed: 0 } },
@@ -109,8 +121,8 @@ function backup(): Backup {
 test("checkBackup accepts a backup, with the progress of sets that are not there", () => {
   assert.deepEqual(checkBackup(backup(), BUILTIN), []);
   const forms = backup();
-  forms.learn.progress["verben-test:sein"] = word(7, { f: 2 }); // a forms word at its sentence step
-  forms.learn.progress["verben-test:fahren"] = word(7, { iv: 2, due: "2026-03-29", ...memory(TODAY) }); // learned
+  forms.learn.progress["verben-test:sein"] = storedWord(7, { f: 2 }); // a forms word at its sentence step
+  forms.learn.progress["verben-test:fahren"] = storedWord(7, { iv: 2, due: "2026-03-29", ...storedMemory(TODAY) }); // learned
   forms.learn.progress["kurs-herbst:wohnung"]!.p = E.BIT_GAP | E.BIT_RECALL;
   assert.deepEqual(checkBackup(forms, BUILTIN), [], "steps up to 7 and p up to 3 for every word (DESIGN 11.5)");
   const fileSource = backup();
@@ -121,15 +133,15 @@ test("checkBackup accepts a backup, with the progress of sets that are not there
   assert.deepEqual(checkBackup(none, BUILTIN), []);
   // the review schedule (DESIGN 14.2, 14.5): st, df and lr, rests up to MAX_IV, the target one of three
   const withMemory = backup();
-  withMemory.learn.progress["a1-core:w0002"] = word(5, {
+  withMemory.learn.progress["a1-core:w0002"] = storedWord(5, {
     iv: E.MAX_IV,
     due: "2026-09-23",
     st: 451.2,
     df: 10,
     lr: TODAY,
   });
-  withMemory.learn.progress["a1-core:w0003"] = word(5, { iv: 21, st: 0.001, df: 1, lr: TODAY, n: 5 });
-  withMemory.learn.progress["a1-core:w0004"] = word(4, { st: 3.2, df: 5.5, lr: TODAY, n: 9 }); // dropped: memory kept
+  withMemory.learn.progress["a1-core:w0003"] = storedWord(5, { iv: 21, st: 0.001, df: 1, lr: TODAY, n: 5 });
+  withMemory.learn.progress["a1-core:w0004"] = storedWord(4, { st: 3.2, df: 5.5, lr: TODAY, n: 9 }); // dropped: memory kept
   for (const retention of E.TARGETS) {
     withMemory.settings.retention = retention;
     assert.deepEqual(checkBackup(withMemory, BUILTIN), [], `retention ${retention}`);
@@ -191,8 +203,8 @@ test("checkBackup rejects broken backups", () => {
     "unknown setting": (b) => ((b.settings as Loose).extra = true),
     "bad group key": (b) => (b.settings.groupsOff!["kurs-herbst"] = true),
     "group switched off as false": (b) => ((b.settings.groupsOff as Loose)["kurs-herbst:woche-01"] = false),
-    "bare word id": (b) => (b.learn.progress.w0001 = word(1)),
-    "bad set id in a key": (b) => (b.learn.progress["Kurs:x"] = word(1)),
+    "bare word id": (b) => (b.learn.progress.w0001 = storedWord(1)),
+    "bad set id in a key": (b) => (b.learn.progress["Kurs:x"] = storedWord(1)),
     "bare last word": (b) => (b.learn.last = "w0001"),
     "step out of range": (b) => (b.learn.progress["a1-core:w0001"]!.s = 8),
     "right answers out of range": (b) => (b.learn.progress["a1-core:w0001"]!.p = 4),
@@ -220,7 +232,7 @@ test("checkBackup rejects broken backups", () => {
     "last answers not an integer": (b) => (b.learn.progress["a1-core:w0001"]!.wr = 1.5),
     "last answers as text": (b) => ((b.learn.progress["a1-core:w0001"] as unknown as Loose).wr = "3"),
     "last answers null": (b) => ((b.learn.progress["a1-core:w0001"] as unknown as Loose).wr = null),
-    "missing field": (b) => delete (b.learn.progress["kurs-herbst:wohnung"] as Partial<WordState>).clean,
+    "missing field": (b) => delete (b.learn.progress["kurs-herbst:wohnung"] as Partial<StoredWordState>).clean,
     "extra field": (b) => ((b.learn.progress["kurs-herbst:wohnung"] as unknown as Loose).x = 1),
     "more wrong than answers": (b) => (b.learn.progress["a1-core:w0001"]!.w = 99),
     "tick as text": (b) => ((b.learn as unknown as Loose).tick = "12"),
@@ -245,13 +257,13 @@ test("checkBackup rejects broken backups", () => {
 });
 
 test("checkBackup knows one shape of progress: this app, steps 0–7, p 0–3, st, df and lr together (DESIGN 10.2)", () => {
-  type Change = (b: Backup, e: WordState, young: WordState) => unknown;
+  type Change = (b: Backup, e: StoredWordState, young: StoredWordState) => unknown;
   const problems = (change: Change) => {
     const b = backup();
     change(b, b.learn.progress["a1-core:w0001"]!, b.learn.progress["kurs-herbst:wohnung"]!);
     return checkBackup(b, BUILTIN);
   };
-  const without = (e: Partial<WordState>, ...keys: (keyof WordState)[]) => keys.forEach((k) => delete e[k]);
+  const without = (e: Partial<StoredWordState>, ...keys: (keyof StoredWordState)[]) => keys.forEach((k) => delete e[k]);
   const cases: [string, Change, string][] = [
     ["another app", (b) => ((b as unknown as Loose).app = "an-earlier-name"), 'app "an-earlier-name" is not deu-trainer'],
     ["step 8", (b, e) => (e.s = 8), "progress a1-core:w0001 has step 8, not 0..7"],
@@ -322,7 +334,7 @@ test("checkBackup: drills are optional, any topic id, every record checked stric
     "a bad set id": (b) => (b.drills!.forms!["Kurs:x|du"] = rec(b)),
     "a bad set id before a part": (b) => (b.drills!.forms!["Kurs:x|du"] = rec(b)),
     "a word id with a control character": (b) => (b.drills!.forms!["kurs:x\u0001|du"] = rec(b)),
-    "a missing field": (b) => delete (rec(b) as Partial<DrillRecord>).d,
+    "a missing field": (b) => delete (rec(b) as Partial<StoredDrillRecord>).d,
     "an extra field": (b) => ((rec(b) as unknown as Loose).t = 1),
     "no answer": (b) => Object.assign(rec(b), { n: 0, w: 0, x: 0 }),
     "more wrong than answers": (b) => (rec(b).w = 3),
@@ -389,10 +401,10 @@ test("export → import of a word id with \"|\": its drill records pass the chec
   ];
   assert.ok(SE.checkSet(set).set, "the set passes its check");
   const store = createStore(fakeKv({}).kv);
-  store.S.learn.progress["kurs-pipe:an|aus"] = word(5, { iv: 3, due: "2026-03-30", ...memory(TODAY) });
+  store.S.learn.progress["kurs-pipe:an|aus"] = word(5, { intervalDays: 3, due: "2026-03-30", ...memory(TODAY) });
   store.S.drills = {
-    forms: { "kurs-pipe:an|aus|du": { n: 2, w: 1, d: TODAY, x: 0 } },
-    articles: { "kurs-pipe:Herr|Frau": { n: 1, w: 0, d: TODAY, x: 0 } },
+    forms: { "kurs-pipe:an|aus|du": { answers: 2, wrongAnswers: 1, lastDay: TODAY, lastWrong: 0 } },
+    articles: { "kurs-pipe:Herr|Frau": { answers: 1, wrongAnswers: 0, lastDay: TODAY, lastWrong: 0 } },
   };
   const source = { kind: "file" as const, name: "pipe.json" };
   const file = JSON.parse(JSON.stringify(store.exportData([{ id: "kurs-pipe", file: set, source }], new Date(0)))) as Backup;

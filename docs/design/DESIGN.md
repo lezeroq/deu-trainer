@@ -119,7 +119,7 @@ Anything that groups or counts words by level has exactly six buckets, 0 to 5. A
 
 Counters used to move a word on (the mistakes on a level, the persons passed) are never shown as numbers.
 
-Internally a word has a step `s`, its index on its path (6.1). The pure function `levelOf(track, s)` in `src/domain/engine.ts` turns it into `{ label, bucket }`, and every screen uses it.
+Internally a word has a step `s` (`step` in code), its index on its path (6.1). The pure function `levelOf(track, step)` in `src/domain/engine.ts` turns it into `{ label, bucket }`, and every screen uses it.
 
 ### Rules of each exercise
 
@@ -166,26 +166,29 @@ The learning rules here decide which word comes next, when it comes back and whe
 
 ### 6.1 State of a word
 
-Progress is stored per word, as `progress[id]`:
+Progress is stored per word, as `progress[id]`. The stored keys are short; the code reads them under longer names
+(`src/data/stored.ts` renames them on reading and writing, so the stored JSON stays the same). This document uses
+the stored keys.
 
 ```jsonc
 { "s": 3, "f": 0, "at": 412, "p": 0, "iv": 0, "due": null, "clean": true, "n": 12, "w": 2, "t": 1730000000000 }
 ```
 
-| Field   | Meaning                                                                                                                                                                                      |
-| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `s`     | The step on the word's path. Steps 0–4 are levels 0–4, and step 5 is the review stage (levels 5 and 5a). A verb with forms has steps 0–7 (11.2). `levelOf()` shows a step as a level (section 5) |
-| `f`     | Wrong answers at the current step since it was entered                                                                                                                                       |
-| `at`    | The exercise counter at which the word may be shown again                                                                                                                                    |
-| `p`     | Review stage only: bit 1 = level 5 passed, bit 2 = level 5a passed                                                                                                                           |
-| `iv`    | The days of the current or last rest, 1 to 180. 0 means the word is in learning and has no rest                                                                                              |
-| `due`   | `"YYYY-MM-DD"`. The word is hidden until this day. Set when the review stage is completed                                                                                                    |
-| `clean` | True while the word has had no wrong answer since its review stage was last entered or since it woke (14.3)                                                                                  |
-| `n`     | Total answers                                                                                                                                                                                |
-| `w`     | Total wrong answers                                                                                                                                                                          |
-| `t`     | When the word was last seen                                                                                                                                                                  |
+| Field   | In code        | Meaning                                                                                                                                                                                          |
+| ------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `s`     | `step`         | The step on the word's path. Steps 0–4 are levels 0–4, and step 5 is the review stage (levels 5 and 5a). A verb with forms has steps 0–7 (11.2). `levelOf()` shows a step as a level (section 5) |
+| `f`     | `mistakes`     | Wrong answers at the current step since it was entered                                                                                                                                           |
+| `at`    | `nextTick`     | The exercise counter at which the word may be shown again                                                                                                                                        |
+| `p`     | `reviewBits`   | Review stage only: bit 1 = level 5 passed, bit 2 = level 5a passed                                                                                                                               |
+| `iv`    | `intervalDays` | The days of the current or last rest, 1 to 180. 0 means the word is in learning and has no rest                                                                                                  |
+| `due`   | `due`          | `"YYYY-MM-DD"`. The word is hidden until this day. Set when the review stage is completed                                                                                                        |
+| `clean` | `clean`        | True while the word has had no wrong answer since its review stage was last entered or since it woke (14.3)                                                                                      |
+| `n`     | `answers`      | Total answers                                                                                                                                                                                    |
+| `w`     | `wrongAnswers` | Total wrong answers                                                                                                                                                                              |
+| `t`     | `lastAnswerMs` | When the word was last seen                                                                                                                                                                      |
 
-A learned word also has `st`, `df` and `lr` (14.2).
+A learned word also has `st`, `df` and `lr` (14.2; in code `stability`, `difficulty`, `lastReviewDay`). A card put
+off has `sn` and a card with recent wrong answers `wr` (17; in code `snoozedUntilMs`, `recentWrongBits`).
 
 The names of a word's states:
 
@@ -284,14 +287,14 @@ Design:
 
 Statistics are stored per day, as `days["YYYY-MM-DD"] = { ms, ex, ok, new, learned, reviewed }`:
 
-| Field      | Meaning                                                    |
-| ---------- | ---------------------------------------------------------- |
-| `ms`       | Active time                                                |
-| `ex`       | Exercises answered                                         |
-| `ok`       | Correct answers                                            |
-| `new`      | New words started                                          |
-| `learned`  | Words that completed the review stage for the first time   |
-| `reviewed` | Words that completed a later review                        |
+| Field      | In code     | Meaning                                                    |
+| ---------- | ----------- | ---------------------------------------------------------- |
+| `ms`       | `timeMs`    | Active time                                                |
+| `ex`       | `exercises` | Exercises answered                                         |
+| `ok`       | `ok`        | Correct answers                                            |
+| `new`      | `new`       | New words started                                          |
+| `learned`  | `learned`   | Words that completed the review stage for the first time   |
+| `reviewed` | `reviewed`  | Words that completed a later review                        |
 
 The page shows:
 
@@ -681,7 +684,7 @@ Learning (section 6) decides what comes next. A drill is the learner's own choic
 
 ### 12.2 What is asked next
 
-A drill is endless and can be left at any time. Each item has a record `{ n, w, d, x }`: the answers, the wrong answers, the day of the last answer, and `x = 1` when the last answer was wrong.
+A drill is endless and can be left at any time. Each item has a record `{ n, w, d, x }`: the answers, the wrong answers, the day of the last answer, and `x = 1` when the last answer was wrong (in code `answers`, `wrongAnswers`, `lastDay`, `lastWrong`).
 
 1. An item answered wrong comes back after 3 to 6 other items, again and again until it is answered right.
 2. Otherwise an item is drawn at random by weight. The weight is 1, times 4 if its last answer in an earlier run was wrong (`x`), times 2 if it was never asked (`n = 0`), and times 3 for an irregular slot of the `forms` topic.
@@ -1003,7 +1006,7 @@ A typed sentence (or a typed blank) is compared word by word with the right one:
   (`lastBlanks` in the app state), so after a reload any blanks may come.
 - **Levels 4 and 5 (`sh`, `sw`).** The Russian, at level 4 the first letters in a monospace line, and a field that
   wraps (a textarea). Enter checks (it never makes a new line).
-- **Badge.** "Уровень n · <name>" with `n` from `levelOf("sentence", s)`, as for a verb. RANDOM shows level 5. The
+- **Badge.** "Уровень n · <name>" with `n` from `levelOf("sentence", step)`, as for a verb. RANDOM shows level 5. The
   names are Карточка, Перевод, Порядок слов, Пропуски, Первые буквы and Предложение.
 - **Sheet.**
   - After a wrong answer: what was given against the sentence. At level 1 that is the Russian pick against the
@@ -1216,22 +1219,22 @@ it off for an hour; later the same day changed to three wrong of the card's last
 
 ### 17.1 As built
 
-- **Engine.** `sn` on the word state, `SNOOZE_MS` (one hour), `isPutOff(e, now)`: `sn > now` and at most `SNOOZE_MS`
-  ahead, so a further `sn` counts as passed. `isActive(e, now)` is false for a word put off. `now` is a required
-  argument of every function that reads `sn`: `next`, `randomNext`, `wake`, `queueSummary`, `isPutOff`, `isActive`,
+- **Engine.** `snoozedUntilMs` (stored `sn`) on the word state, `SNOOZE_MS` (one hour), `isPutOff(e, now)`:
+  `snoozedUntilMs > now` and at most `SNOOZE_MS` ahead, so a further one counts as passed. `isActive(e, now)` is false
+  for a word put off. `now` is a required argument of every function that reads `snoozedUntilMs`: `next`, `randomNext`, `wake`, `queueSummary`, `isPutOff`, `isActive`,
   and `markLearned`'s context (the young word's replacement). A put-off word counts towards none of `LOW_WATER`,
   `MAX_ACTIVE` (rule 1) and `REVIEW_ROOM`, and is in no level of the queue summary (home and the levels of
   Statistics). `wake` alone still counts it towards `MAX_ACTIVE`, so with due reviews waiting the place goes to a new
-  batch. `snooze(state, id, now)` sets `sn` and returns the state before. `undoWord(state, id, prev, added, onScreen)`
+  batch. `snooze(state, id, now)` sets `snoozedUntilMs` and returns the state before. `undoWord(state, id, prev, added, onScreen)`
   puts it back and takes back every word of `added` that is unanswered and not `onScreen`. "Уже знаю" passes its one
   replacement, the put-off the words introduced right after it. `answer`, `answerSlot`, `randomAnswer`, `markLearned`
-  and the debug `placeAt` remove `sn`.
-- **Last answers.** `wr` on the word state, with the rule in the engine: `SNOOZE_AFTER` is 3 and `SNOOZE_WINDOW` 7;
-  `shiftWrong(wr, wrong)` is `((wr << 1) | wrong) & 127`, `wrongOfLast(wr)` counts its ones, `mayPutOff(e)` is
-  `wrongOfLast(e.wr) >= SNOOZE_AFTER`, and `noteAnswer(e, wrong)` shifts one answer in and removes `wr` when it is 0.
-  `snooze` and `markLearned` remove `wr`; `resetWord` and a reset take it with the whole state; `undoWord` and
-  `restoreWord` put back the state before, `wr` included. Nothing of the schedule, the levels or the statistics reads
-  `wr`: `answer`, `answerSlot` and `randomAnswer` leave it as it is.
+  and the debug `placeAt` remove `snoozedUntilMs`.
+- **Last answers.** `recentWrongBits` (stored `wr`) on the word state, with the rule in the engine: `SNOOZE_AFTER` is
+  3 and `SNOOZE_WINDOW` 7; `shiftWrong(bits, wrong)` is `((bits << 1) | wrong) & 127`, `wrongOfLast(bits)` counts its
+  ones, `mayPutOff(e)` is `wrongOfLast(e.recentWrongBits) >= SNOOZE_AFTER`, and `noteAnswer(e, wrong)` shifts one
+  answer in and removes `recentWrongBits` when it is 0. `snooze` and `markLearned` remove it; `resetWord` and a reset
+  take it with the whole state; `undoWord` and `restoreWord` put back the state before, it included. Nothing of the
+  schedule, the levels or the statistics reads it: `answer`, `answerSlot` and `randomAnswer` leave it as it is.
 - **App.** `tally` in `run.ts` calls `noteAnswer` from `finish` and `sitAnswer` (each question of a sitting), in mode
   `"learn"` only and not for the level-0 card, before the answer's own `save("learn", "days")`, so `wr` is stored
   with the answer and is there after a restart. RANDOM goes through `randomAnswer`, a drill through `drillAnswer` and

@@ -6,14 +6,15 @@
 // Engine state:  { tick, last, progress }
 //   tick      global exercise counter, +1 for every answered exercise
 //   last      id of the word answered last (never shown twice in a row if anything else can be shown)
-//   progress  id -> word state (see fresh() below and DESIGN 6.1); a learned word also has st, df, lr (14.2)
+//   progress  id -> word state (see fresh() below and DESIGN 6.1); a learned word also has stability, difficulty
+//             and lastReviewDay (14.2)
 // Context:       { order, today, rng, track, target }
 //   order     ids of the enabled courses in learning order (rank); words outside it are ignored
 //   track     id -> "word" | "forms" | "formsRegular" | "sentence" | "past" | "pastRegular": the path a word follows
 //             (TRACKS below); absent: "word"
 //   target    the chance of recall at which a rest ends (DESIGN 14.1, one of TARGETS); absent: TARGET
-//   now       the clock (ms): an answer stores it in `t` (absent: 0); the functions that read a word's `sn` (DESIGN
-//             17: next, randomNext, wake, queueSummary, markLearned's replacement) require it
+//   now       the clock (ms): an answer stores it in `lastAnswerMs` (absent: 0); the functions that read a word's
+//             `snoozedUntilMs` (DESIGN 17: next, randomNext, wake, queueSummary, markLearned's replacement) require it
 import type { ExerciseId } from "./exercises.ts";
 import * as FS from "./fsrs.ts";
 import type { Learn, Rng, WordState } from "./types.ts";
@@ -36,12 +37,12 @@ export interface EngineCtx {
   order: readonly string[];
   today: string;
   rng: Rng;
-  now?: number; // the clock (ms): the word's `t` after an answer (absent: 0), the put-off words (DESIGN 17)
+  now?: number; // the clock (ms): the word's `lastAnswerMs` after an answer (absent: 0), the put-off words (DESIGN 17)
   track?: TrackOf | null;
   target?: number;
 }
 // A word state with a memory (hasMemory).
-type Memorized = WordState & { st: number; df: number; lr: string };
+type Memorized = WordState & { stability: number; difficulty: number; lastReviewDay: string };
 // What an answer did, for the statistics (answer, answerSlot).
 export interface Outcome {
   isNew: boolean;
@@ -78,7 +79,7 @@ export const BIT_GAP = 1; // review stage: exercise 5 passed
 export const BIT_RECALL = 2; // review stage: exercise 5a passed
 export const SNOOZE_MS = 3_600_000; // how long a card put off is out of the queue (DESIGN 17): an hour
 export const SNOOZE_AFTER = 3; // wrong answers of the card's last SNOOZE_WINDOW before it may be put off (DESIGN 17)
-export const SNOOZE_WINDOW = 7; // the card's last judged answers that `wr` keeps (DESIGN 17)
+export const SNOOZE_WINDOW = 7; // the card's last judged answers that `recentWrongBits` keeps (DESIGN 17)
 
 export const FORMS_DROP = 3; // mistakes (over the sittings of a step, or at step 7) that move a forms word down
 export const FORMS_REVIEW = 7; // the last step of a forms word: form in a sentence, reviews
@@ -99,7 +100,7 @@ const SENTENCE_EX: readonly ExerciseId[] = ["0", "sc", "so", "sg", "sh"];
 // The paths of a word (DESIGN 6 and 11.2). `steps`: the steps in order (a word goes up and down along them);
 // `ex(s)`: the exercise of a step before the last; `review`: the last step (where a word is learned and where
 // reviews happen); `reviewEx`: the one exercise of the last step, also in RANDOM (null: a word's two, 5 and 5a, whose
-// bits `p` holds); `sittings`: steps that ask the irregular forms of a verb in one sitting (answerSlot /
+// bits `reviewBits` holds); `sittings`: steps that ask the irregular forms of a verb in one sitting (answerSlot /
 // endSitting); `drop(s)`: wrong answers at a step that move the word one step down.
 //   word          a word without forms: steps 0–5 (5 = exercises 5 and 5a)
 //   forms         a verb with irregular forms: steps 0–7
@@ -108,8 +109,9 @@ const SENTENCE_EX: readonly ExerciseId[] = ["0", "sc", "so", "sg", "sh"];
 //   past          a past card (DESIGN 16) with irregular Präteritum persons: steps 0–7, the sittings and drops of
 //                 "forms", its own exercises on steps 1–4
 //   pastRegular   a past card whose every Präteritum person is regular: steps 0–4, then 7
-// A forms word keeps the stored shape of a "word": `s` goes up to 7, and `p` is 0, since one right answer completes
-// step 7 (no bits of exercises 5 and 5a); a past card's state is a forms word's. A sentence does the same at step 5.
+// A forms word keeps the stored shape of a "word": `step` goes up to 7, and `reviewBits` is 0, since one right answer
+// completes step 7 (no bits of exercises 5 and 5a); a past card's state is a forms word's. A sentence does the same at
+// step 5.
 export const TRACKS: Record<Track, TrackDef> = {
   word: {
     steps: [0, 1, 2, 3, 4, 5],
@@ -177,7 +179,7 @@ export function stepDown(track: Track, s: number): number {
 // What the learner sees of a step (DESIGN 5, 6.1, 11.2): every word has six levels, 0–5; a step that is an
 // optional extra of a path carries a letter (a verb's forms choice "1a", its forms typing "4a"). `label`: the
 // level shown; `bucket`: the main level (0–5) the word is counted under in lists, the home screen and the
-// statistics, the one it has last passed on its path (a verb at 1a or 4a is in 4). The internal step `s` stays
+// statistics, the one it has last passed on its path (a verb at 1a or 4a is in 4). The internal step `step` stays
 // the index on the path. The review stage of a word is "5" (its exercises are named 5 and 5a by the screen).
 const LEVELS: Record<Track, Record<number, [string, number]>> = {
   word: { 0: ["0", 0], 1: ["1", 1], 2: ["2", 2], 3: ["3", 3], 4: ["4", 4], 5: ["5", 5] },
@@ -188,54 +190,56 @@ const LEVELS: Record<Track, Record<number, [string, number]>> = {
   pastRegular: { 0: ["0", 0], 1: ["1", 1], 2: ["2", 2], 3: ["3", 3], 4: ["4", 4], 7: ["5", 5] },
 };
 export const LEVEL_BUCKETS = 6;
-export function levelOf(track: Track, s: number): { label: string; bucket: number } {
+export function levelOf(track: Track, step: number): { label: string; bucket: number } {
   const map = LEVELS[track] || LEVELS.word;
   const steps = (TRACKS[track] || TRACKS.word).steps;
-  const at = steps.includes(s) ? s : Math.max(...steps.filter((x) => x <= Math.max(0, s)), steps[0]!);
+  const at = steps.includes(step) ? step : Math.max(...steps.filter((x) => x <= Math.max(0, step)), steps[0]!);
   const [label, bucket] = map[Math.min(at, steps.at(-1)!)] || map[steps.at(-1)!]!;
   return { label, bucket };
 }
 
 // A stored state read on another path (a set gained or lost `conj`, a verb's forms changed, a word became a
 // sentence card): a step beyond the path's last step is its last step, a step the path does not have is the one
-// before it (either way with its mistakes cleared), and review bits that mean nothing there are cleared: `p` holds the
-// 5/5a bits of a word's review stage only (a forms word and a sentence card complete theirs with one right answer).
+// before it (either way with its mistakes cleared), and review bits that mean nothing there are cleared: `reviewBits`
+// holds the 5/5a bits of a word's review stage only (a forms word and a sentence card complete theirs with one right
+// answer).
 // Changes `e`.
 export function fit(e: WordState, track: Track = "word"): WordState {
   const T = TRACKS[track] || TRACKS.word;
-  if (e.s > T.review) Object.assign(e, { s: T.review, p: 0, f: 0 });
-  if (!T.steps.includes(e.s)) Object.assign(e, { s: Math.max(...T.steps.filter((x) => x < e.s)), f: 0 });
-  if (T.reviewEx || e.p > (BIT_GAP | BIT_RECALL)) e.p = 0;
+  if (e.step > T.review) Object.assign(e, { step: T.review, reviewBits: 0, mistakes: 0 });
+  if (!T.steps.includes(e.step))
+    Object.assign(e, { step: Math.max(...T.steps.filter((x) => x < e.step)), mistakes: 0 });
+  if (T.reviewEx || e.reviewBits > (BIT_GAP | BIT_RECALL)) e.reviewBits = 0;
   return e;
 }
 
 /* ---------------- the memory of a word (DESIGN 14) ---------------- */
 
-// A learned word has a stability `st`, a difficulty `df` and the day `lr` of the answer that last set them.
+// A learned word has a `stability`, a `difficulty` and the day `lastReviewDay` of the answer that last set them.
 export const hasMemory = (e: WordState | null | undefined): e is Memorized =>
-  !!e && e.st! > 0 && e.df! >= 1 && typeof e.lr === "string";
-const memOf = (e: Memorized): FS.Memory => ({ S: e.st, D: e.df });
+  !!e && e.stability! > 0 && e.difficulty! >= 1 && typeof e.lastReviewDay === "string";
+const memOf = (e: Memorized): FS.Memory => ({ S: e.stability, D: e.difficulty });
 const r4 = (x: number): number => Math.round(x * 1e4) / 1e4;
 const targetOf = (ctx: Pick<EngineCtx, "target"> | null | undefined): number =>
   TARGETS.includes(ctx?.target as number) ? ctx!.target! : TARGET;
 function remember(e: WordState, mem: FS.Memory, day: string): void {
-  Object.assign(e, { st: r4(mem.S), df: r4(mem.D), lr: day });
+  Object.assign(e, { stability: r4(mem.S), difficulty: r4(mem.D), lastReviewDay: day });
 }
-// A review of a word with a memory state: right or wrong, the days since `lr` enter the formula.
+// A review of a word with a memory state: right or wrong, the days since `lastReviewDay` enter the formula.
 function reviewMemory(e: Memorized, right: boolean, today: string | null | undefined): void {
-  const t = today && e.lr ? daysBetween(e.lr, today) : 0;
-  remember(e, FS.review(memOf(e), t, right), today || e.lr);
+  const t = today && e.lastReviewDay ? daysBetween(e.lastReviewDay, today) : 0;
+  remember(e, FS.review(memOf(e), t, right), today || e.lastReviewDay);
 }
 // The word rests until recall falls to the target; a rest of 3 days or more is spread (fuzz) when `rng` is given.
 function rest(e: WordState, today: string, ctx: Partial<Pick<EngineCtx, "rng" | "target">> | null | undefined): void {
-  const days = FS.interval(e.st!, targetOf(ctx), MAX_IV);
-  e.iv = ctx?.rng ? FS.fuzz(days, ctx.rng, MAX_IV) : days;
-  e.due = addDays(today, e.iv);
+  const days = FS.interval(e.stability!, targetOf(ctx), MAX_IV);
+  e.intervalDays = ctx?.rng ? FS.fuzz(days, ctx.rng, MAX_IV) : days;
+  e.due = addDays(today, e.intervalDays);
 }
 // The memory of a word learned for the first time on `day` (DESIGN 14.3): first("good") without a wrong answer,
 // else first("hard"). Changes `e`.
 export function learnFirst(e: WordState, day: string): WordState {
-  remember(e, FS.first(e.w === 0 ? "good" : "hard"), day);
+  remember(e, FS.first(e.wrongAnswers === 0 ? "good" : "hard"), day);
   return e;
 }
 
@@ -282,43 +286,55 @@ export function newState(): Learn {
   return { tick: 0, last: null, progress: {} };
 }
 
-export function fresh(at: number): WordState {
-  return { s: 0, f: 0, at, p: 0, iv: 0, due: null, clean: true, n: 0, w: 0, t: 0 };
+export function fresh(nextTick: number): WordState {
+  return {
+    step: 0,
+    mistakes: 0,
+    nextTick,
+    reviewBits: 0,
+    intervalDays: 0,
+    due: null,
+    clean: true,
+    answers: 0,
+    wrongAnswers: 0,
+    lastAnswerMs: 0,
+  };
 }
 
-// Put off (DESIGN 17): out of the queue until the time `sn`. Its other fields stay as they were. An `sn` more than
-// SNOOZE_MS ahead of `now` (a clock set back, a bad backup) counts as passed.
+// Put off (DESIGN 17): out of the queue until the time `snoozedUntilMs`. Its other fields stay as they were. A time
+// more than SNOOZE_MS ahead of `now` (a clock set back, a bad backup) counts as passed.
 export const isPutOff = (e: WordState | null | undefined, now: number): boolean =>
-  !!e && e.sn !== undefined && e.sn > now && e.sn - now <= SNOOZE_MS;
+  !!e && e.snoozedUntilMs !== undefined && e.snoozedUntilMs > now && e.snoozedUntilMs - now <= SNOOZE_MS;
 // in the queue: not resting and not put off
 export const isActive = (e: WordState | null | undefined, now: number): boolean =>
   !!e && e.due === null && !isPutOff(e, now);
 export const isResting = (e: WordState | null | undefined, today: string): boolean => !!e && !!e.due && e.due > today; // hidden until its day
 export const isDue = (e: WordState | null | undefined, today: string): boolean => !!e && !!e.due && e.due <= today; // its day has come, waiting to wake
-export const isLearned = (e: WordState | null | undefined): boolean => !!e && e.iv >= 1;
+export const isLearned = (e: WordState | null | undefined): boolean => !!e && e.intervalDays >= 1;
 
-// The card's last SNOOZE_WINDOW judged answers (DESIGN 17): `wr`, bit 0 the latest, 1 for wrong; absent is 0.
+// The card's last SNOOZE_WINDOW judged answers (DESIGN 17): `recentWrongBits`, bit 0 the latest, 1 for wrong;
+// absent is 0.
 const WR_MASK = (1 << SNOOZE_WINDOW) - 1;
-// `wr` after one more judged answer: shifted, the answer in bit 0, older ones beyond the window dropped.
-export const shiftWrong = (wr: number, wrong: boolean): number => ((wr << 1) | (wrong ? 1 : 0)) & WR_MASK;
-// The wrong answers among the card's last SNOOZE_WINDOW (the ones of `wr`).
-export function wrongOfLast(wr: number | undefined): number {
+// `recentWrongBits` after one more judged answer: shifted, the answer in bit 0, older ones beyond the window dropped.
+export const shiftWrong = (bits: number, wrong: boolean): number => ((bits << 1) | (wrong ? 1 : 0)) & WR_MASK;
+// The wrong answers among the card's last SNOOZE_WINDOW (the ones of `recentWrongBits`).
+export function wrongOfLast(bits: number | undefined): number {
   let n = 0;
-  for (let x = (wr ?? 0) & WR_MASK; x; x &= x - 1) n++;
+  for (let x = (bits ?? 0) & WR_MASK; x; x &= x - 1) n++;
   return n;
 }
 // Whether the card may be put off: SNOOZE_AFTER or more wrong of its last SNOOZE_WINDOW answers.
-export const mayPutOff = (e: WordState | null | undefined): boolean => wrongOfLast(e?.wr) >= SNOOZE_AFTER;
-// One judged answer of the learning run into the card's `wr` (the app calls it: only mode "learn", never the level-0
-// card). Read by nothing of the schedule. Stored absent when 0. Changes `e`.
+export const mayPutOff = (e: WordState | null | undefined): boolean => wrongOfLast(e?.recentWrongBits) >= SNOOZE_AFTER;
+// One judged answer of the learning run into the card's `recentWrongBits` (the app calls it: only mode "learn", never
+// the level-0 card). Read by nothing of the schedule. Stored absent when 0. Changes `e`.
 export function noteAnswer(e: WordState, wrong: boolean): void {
-  const wr = shiftWrong(e.wr ?? 0, wrong);
-  if (wr) e.wr = wr;
-  else delete e.wr;
+  const bits = shiftWrong(e.recentWrongBits ?? 0, wrong);
+  if (bits) e.recentWrongBits = bits;
+  else delete e.recentWrongBits;
 }
 
 // A resting word whose day has come re-enters the queue at the review stage, before everything else
-// (at = 0). Waking is gradual: only while fewer than REVIEW_ROOM review-stage words are active, the earliest
+// (nextTick = 0). Waking is gradual: only while fewer than REVIEW_ROOM review-stage words are active, the earliest
 // day first, so a backlog of reviews cannot crowd out new words (see docs/design/IMPLEMENTATION.md). A word put off
 // at `now` (DESIGN 17) is not counted towards REVIEW_ROOM but still is towards MAX_ACTIVE: the place it frees goes
 // to new words (next(), rule 1), not to a waiting review.
@@ -327,7 +343,7 @@ export function wake(st: Learn, today: string, order: readonly string[], track: 
   const last = (id: string): number => reviewOf(trackOf({ track }, id));
   const active = activeIds(st, order, now);
   const putOff = order.filter((id) => st.progress[id]?.due === null && isPutOff(st.progress[id], now)).length;
-  const reviewing = active.filter((id) => st.progress[id]!.s >= last(id)).length;
+  const reviewing = active.filter((id) => st.progress[id]!.step >= last(id)).length;
   const room = Math.min(REVIEW_ROOM - reviewing, MAX_ACTIVE - active.length - putOff);
   if (room <= 0) return 0;
   const due = order.filter((id) => isDue(st.progress[id], today));
@@ -339,7 +355,15 @@ export function wake(st: Learn, today: string, order: readonly string[], track: 
         : pos.get(a)! - pos.get(b)!,
   );
   const woken = due.slice(0, room);
-  for (const id of woken) Object.assign(st.progress[id]!, { due: null, s: last(id), p: 0, at: 0, clean: true, f: 0 });
+  for (const id of woken)
+    Object.assign(st.progress[id]!, {
+      due: null,
+      step: last(id),
+      reviewBits: 0,
+      nextTick: 0,
+      clean: true,
+      mistakes: 0,
+    });
   return woken.length;
 }
 
@@ -372,24 +396,24 @@ export function introduce(st: Learn, order: readonly string[]): string[] {
 // A sentence card: the exercise of its step, "sw" (the whole sentence typed) at step 5, reviews included.
 export function exerciseFor(e: WordState, rng: Rng, track: Track = "word"): ExerciseId {
   const T = TRACKS[track] || TRACKS.word;
-  if (T.reviewEx) return e.s < T.review ? T.ex(e.s) : T.reviewEx;
-  if (e.s < REVIEW) return String(e.s) as ExerciseId;
-  const gapDone = (e.p & BIT_GAP) !== 0,
-    recallDone = (e.p & BIT_RECALL) !== 0;
+  if (T.reviewEx) return e.step < T.review ? T.ex(e.step) : T.reviewEx;
+  if (e.step < REVIEW) return String(e.step) as ExerciseId;
+  const gapDone = (e.reviewBits & BIT_GAP) !== 0,
+    recallDone = (e.reviewBits & BIT_RECALL) !== 0;
   if (gapDone && !recallDone) return "5a";
   if (recallDone && !gapDone) return "5";
-  if (e.iv === 0) return "5";
+  if (e.intervalDays === 0) return "5";
   return rng() < 0.5 ? "5" : "5a";
 }
 
-// Smallest `at` first; ties go to the word earlier in the learning order.
+// Smallest `nextTick` first; ties go to the word earlier in the learning order.
 function earliest(ids: readonly string[], st: Learn, pos: Map<string, number>): string | null {
   let best: string | null = null;
   for (const id of ids) {
     if (
       best === null ||
-      st.progress[id]!.at < st.progress[best]!.at ||
-      (st.progress[id]!.at === st.progress[best]!.at && pos.get(id)! < pos.get(best)!)
+      st.progress[id]!.nextTick < st.progress[best]!.nextTick ||
+      (st.progress[id]!.nextTick === st.progress[best]!.nextTick && pos.get(id)! < pos.get(best)!)
     )
       best = id;
   }
@@ -421,7 +445,7 @@ export function next(
   const hasNew = () => order.some((id) => !st.progress[id]);
 
   // 1. Keep the young part of the queue filled.
-  const young = active.filter((id) => st.progress[id]!.s <= 2).length;
+  const young = active.filter((id) => st.progress[id]!.step <= 2).length;
   const room = () => activeIds(st, order, now).length < MAX_ACTIVE;
   if (young < LOW_WATER && room() && hasNew()) {
     introduced.push(...introduce(st, order));
@@ -435,7 +459,7 @@ export function next(
   };
 
   // 2. The earliest eligible word, never the one just shown.
-  const eligible = others.filter((id) => st.progress[id]!.at <= st.tick);
+  const eligible = others.filter((id) => st.progress[id]!.nextTick <= st.tick);
   if (eligible.length) return pick(earliest(eligible, st, pos)!);
 
   // 3. Nothing is due yet: bring in new words if there is room.
@@ -458,8 +482,8 @@ export function next(
 // statistics: { isNew, entered, completed: null | "first" | "later", dropped }. A sitting step of a forms word
 // answered here counts as a sitting of one question.
 // Review stage: a word learned for the first time needs 5 and 5a (a forms word one sentence, a sentence card one
-// sw) and gets first("good"), or first("hard") after any wrong answer; a learned word (iv >= 1) is reviewed with
-// one exercise.
+// sw) and gets first("good"), or first("hard") after any wrong answer; a learned word (intervalDays >= 1) is reviewed
+// with one exercise.
 // The first answer of a waking (clean) is the model's review; after a wrong one the word stays in the queue until
 // an answer is right. A word that dropped out keeps its memory: completing the stage again is a later review.
 export function answer(
@@ -475,52 +499,52 @@ export function answer(
   let e = st.progress[id];
   if (!e) e = st.progress[id] = fresh(st.tick);
   fit(e, tr);
-  if (T.sittings.includes(e.s)) {
+  if (T.sittings.includes(e.step)) {
     const out = answerSlot(st, id, correct, ctx);
     return out.dropped ? out : { ...out, ...endSitting(st, id, correct, ctx) };
   }
   const out = count(st, id, e, ctx);
 
   if (correct) {
-    if (e.s < T.review) {
-      e.s = stepUp(tr, e.s);
-      e.f = 0;
-      e.at = st.tick + randInt(rng, ...GAP_OK);
-      if (e.s === T.review) {
-        e.p = 0;
+    if (e.step < T.review) {
+      e.step = stepUp(tr, e.step);
+      e.mistakes = 0;
+      e.nextTick = st.tick + randInt(rng, ...GAP_OK);
+      if (e.step === T.review) {
+        e.reviewBits = 0;
         e.clean = true;
         out.entered = true;
       }
     } else {
       // one right answer completes a last step of one exercise (a forms word, a sentence card: DESIGN 11.2, 15.2); a
       // word needs 5 and 5a the first time, either of them in a review
-      if (!T.reviewEx) e.p |= ex === "5a" ? BIT_RECALL : BIT_GAP;
-      const done = !!T.reviewEx || (e.iv >= 1 ? e.p !== 0 : e.p === (BIT_GAP | BIT_RECALL));
+      if (!T.reviewEx) e.reviewBits |= ex === "5a" ? BIT_RECALL : BIT_GAP;
+      const done = !!T.reviewEx || (e.intervalDays >= 1 ? e.reviewBits !== 0 : e.reviewBits === (BIT_GAP | BIT_RECALL));
       if (done) {
-        out.completed = e.iv === 0 && !hasMemory(e) ? "first" : "later";
+        out.completed = e.intervalDays === 0 && !hasMemory(e) ? "first" : "later";
         if (!hasMemory(e)) learnFirst(e, today);
-        else if (e.iv >= 1 && e.clean) reviewMemory(e, true, today);
+        else if (e.intervalDays >= 1 && e.clean) reviewMemory(e, true, today);
         rest(e, today, ctx);
-        e.p = 0;
-        e.f = 0;
+        e.reviewBits = 0;
+        e.mistakes = 0;
         e.clean = true;
       } else {
-        e.at = st.tick + randInt(rng, ...GAP_OK);
+        e.nextTick = st.tick + randInt(rng, ...GAP_OK);
       }
     }
   } else {
-    if (e.s === T.review && e.iv >= 1 && e.clean && hasMemory(e)) reviewMemory(e, false, today);
-    e.w += 1;
-    e.f += 1;
+    if (e.step === T.review && e.intervalDays >= 1 && e.clean && hasMemory(e)) reviewMemory(e, false, today);
+    e.wrongAnswers += 1;
+    e.mistakes += 1;
     e.clean = false;
-    e.at = st.tick + randInt(rng, ...GAP_BAD);
-    if (e.f >= T.drop(e.s)) {
-      if (e.s === T.review) {
-        e.p = 0;
-        e.iv = 0;
+    e.nextTick = st.tick + randInt(rng, ...GAP_BAD);
+    if (e.mistakes >= T.drop(e.step)) {
+      if (e.step === T.review) {
+        e.reviewBits = 0;
+        e.intervalDays = 0;
       }
-      e.s = stepDown(tr, e.s);
-      e.f = 0;
+      e.step = stepDown(tr, e.step);
+      e.mistakes = 0;
       out.dropped = true;
     }
   }
@@ -530,12 +554,12 @@ export function answer(
 // One answered exercise of a word: the counters every answer moves. An answer ends a put-off (DESIGN 17).
 function count(st: Learn, id: string, e: WordState, { now = 0 }: Pick<EngineCtx, "now">): Outcome {
   // a word marked "I know this" before its first answer was counted new on the day of the mark (21)
-  const out: Outcome = { isNew: e.n === 0 && !hasMemory(e), entered: false, completed: null, dropped: false };
+  const out: Outcome = { isNew: e.answers === 0 && !hasMemory(e), entered: false, completed: null, dropped: false };
   st.tick += 1;
   st.last = id;
-  e.n += 1;
-  e.t = now;
-  delete e.sn;
+  e.answers += 1;
+  e.lastAnswerMs = now;
+  delete e.snoozedUntilMs;
   return out;
 }
 
@@ -555,13 +579,13 @@ export function answerSlot(
   fit(e, tr);
   const out = count(st, id, e, ctx);
   if (correct) return out;
-  e.w += 1;
-  e.f += 1;
+  e.wrongAnswers += 1;
+  e.mistakes += 1;
   e.clean = false;
-  e.at = st.tick + randInt(ctx.rng, ...GAP_BAD);
-  if (e.f >= TRACKS[tr].drop(e.s)) {
-    e.s = stepDown(tr, e.s);
-    e.f = 0;
+  e.nextTick = st.tick + randInt(ctx.rng, ...GAP_BAD);
+  if (e.mistakes >= TRACKS[tr].drop(e.step)) {
+    e.step = stepDown(tr, e.step);
+    e.mistakes = 0;
     out.dropped = true;
   }
   return out;
@@ -580,13 +604,13 @@ export function endSitting(
   const e = fit(st.progress[id]!, tr);
   const out = { passed: !!allRight, entered: false };
   if (!allRight) {
-    e.at = st.tick + randInt(ctx.rng, ...GAP_BAD);
+    e.nextTick = st.tick + randInt(ctx.rng, ...GAP_BAD);
     return out;
   }
-  e.s = stepUp(tr, e.s);
-  e.f = 0;
-  e.at = st.tick + randInt(ctx.rng, ...GAP_OK);
-  if (e.s === TRACKS[tr].review) {
+  e.step = stepUp(tr, e.step);
+  e.mistakes = 0;
+  e.nextTick = st.tick + randInt(ctx.rng, ...GAP_OK);
+  if (e.step === TRACKS[tr].review) {
     e.clean = true;
     out.entered = true;
   }
@@ -617,7 +641,7 @@ export function randomNext(
 
 // A correct answer changes nothing in the schedule; a wrong one is a wrong review of the model (DESIGN 14.3) and
 // sends the word back to the review stage, graded for this waking (clean = false): its next right answer rests
-// it. `iv` keeps the days of the last rest.
+// it. `intervalDays` keeps the days of the last rest.
 export function randomAnswer(
   st: Learn,
   id: string,
@@ -627,19 +651,19 @@ export function randomAnswer(
   const e = st.progress[id]!;
   st.tick += 1;
   st.last = id;
-  e.n += 1;
-  e.t = now;
-  delete e.sn;
+  e.answers += 1;
+  e.lastAnswerMs = now;
+  delete e.snoozedUntilMs;
   if (correct) return { relearn: false };
   if (hasMemory(e)) reviewMemory(e, false, today);
-  e.w += 1;
+  e.wrongAnswers += 1;
   Object.assign(e, {
-    s: reviewOf(trackOf({ track }, id)),
+    step: reviewOf(trackOf({ track }, id)),
     due: null,
-    p: 0,
-    f: 0,
+    reviewBits: 0,
+    mistakes: 0,
     clean: false,
-    at: st.tick + randInt(rng, ...GAP_BAD),
+    nextTick: st.tick + randInt(rng, ...GAP_BAD),
   });
   return { relearn: true };
 }
@@ -648,13 +672,13 @@ export function randomAnswer(
 
 // "I know this" (exercise screens and the word card): the word is learned at once, without an answer, and rests
 // (DESIGN 14.3). A word without a memory state gets first("easy"); one with it keeps it, graded as an "easy" right
-// review for the days since `lr`, and a resting word's day never comes sooner (21). No exercise is counted (tick, n,
-// w unchanged).
+// review for the days since `lastReviewDay`, and a resting word's day never comes sooner (21). No exercise is counted
+// (tick, answers, wrongAnswers unchanged).
 // A young word of the queue (introduced, steps 0–2, never learned) marked as known gives its place to the next
 // new word in learning order at once, at step 0 and due now, when new words are left and the queue has room by
 // the rule of next() (DESIGN 6.2). `ctx.order` is needed for that; without it no word replaces.
 // `ctx.rng` spreads the rest (fuzz) and `ctx.target` sets it, as for any rest. A mark ends a put-off and clears the
-// last answers `wr` (DESIGN 17).
+// last answers `recentWrongBits` (DESIGN 17).
 // Returns { prev, counted, isNew, added }: the previous entry (null if the word was new) for undoWord(), whether it
 // counts as a newly learned word in the statistics (not if it was already learned), whether it counts as a new word
 // started (never answered and no memory state: its first answer later is not new, 21), and the id of the word
@@ -669,34 +693,35 @@ export function markLearned(
   const old = st.progress[id];
   const prev = old ? { ...old } : null;
   const e = old || fresh(st.tick);
-  Object.assign(e, { s: reviewOf(track), p: 0, f: 0, clean: true });
-  delete e.sn;
-  delete e.wr;
-  if (hasMemory(e)) remember(e, FS.review(memOf(e), Math.max(0, daysBetween(e.lr, today)), "easy"), today);
+  Object.assign(e, { step: reviewOf(track), reviewBits: 0, mistakes: 0, clean: true });
+  delete e.snoozedUntilMs;
+  delete e.recentWrongBits;
+  if (hasMemory(e)) remember(e, FS.review(memOf(e), Math.max(0, daysBetween(e.lastReviewDay, today)), "easy"), today);
   else remember(e, FS.first("easy"), today);
   rest(e, today, ctx);
-  if (prev?.due && e.due! < prev.due) Object.assign(e, { due: prev.due, iv: daysBetween(today, prev.due) });
+  if (prev?.due && e.due! < prev.due) Object.assign(e, { due: prev.due, intervalDays: daysBetween(today, prev.due) });
   st.progress[id] = e;
   let added: string | null = null;
-  if (ctx?.order && !!prev && isActive(prev, ctx.now) && prev.s <= 2 && prev.iv === 0) {
+  if (ctx?.order && !!prev && isActive(prev, ctx.now) && prev.step <= 2 && prev.intervalDays === 0) {
     const [next] = newIds(st, ctx.order, 1);
     if (next !== undefined && activeIds(st, ctx.order, ctx.now).length < MAX_ACTIVE) {
       st.progress[next] = fresh(st.tick);
       added = next;
     }
   }
-  return { prev, counted: !isLearned(prev), isNew: !prev || (prev.n === 0 && !hasMemory(prev)), added };
+  return { prev, counted: !isLearned(prev), isNew: !prev || (prev.answers === 0 && !hasMemory(prev)), added };
 }
 
-// Put off for an hour (DESIGN 17): the word is out of the queue until `now` + SNOOZE_MS, and its last answers (`wr`)
-// start afresh; nothing else changes (no answer, no tick, no memory state). Returns its state before, for
-// undoWord(), which gives `wr` back too; null for a word without progress, which is left as it is.
+// Put off for an hour (DESIGN 17): the word is out of the queue until `now` + SNOOZE_MS, and its last answers
+// (`recentWrongBits`) start afresh; nothing else changes (no answer, no tick, no memory state). Returns its state
+// before, for undoWord(), which gives `recentWrongBits` back too; null for a word without progress, which is left as
+// it is.
 export function snooze(st: Learn, id: string, now: number): WordState | null {
   const e = st.progress[id];
   if (!e) return null;
   const prev = { ...e };
-  e.sn = now + SNOOZE_MS;
-  delete e.wr;
+  e.snoozedUntilMs = now + SNOOZE_MS;
+  delete e.recentWrongBits;
   return prev;
 }
 
@@ -711,7 +736,7 @@ export function undoWord(
 ): void {
   if (prev) st.progress[id] = { ...prev };
   else delete st.progress[id];
-  for (const a of added) if (a !== onScreen && st.progress[a]?.n === 0) delete st.progress[a];
+  for (const a of added) if (a !== onScreen && st.progress[a]?.answers === 0) delete st.progress[a];
 }
 
 // "Learn again": the word becomes new. Returns what restoreWord() needs to put it back (undo).
@@ -735,9 +760,9 @@ export function restoreWord(st: Learn, id: string, saved: { prev: WordState | nu
 // put-off (DESIGN 17) ends.
 export function placeAt(st: Learn, id: string, s: number): void {
   const e = st.progress[id] || fresh(st.tick);
-  const lowest = Math.min(0, ...Object.values(st.progress).map((x) => x.at));
-  Object.assign(e, { s, f: 0, p: 0, due: null, clean: true, at: lowest - 1 });
-  delete e.sn;
+  const lowest = Math.min(0, ...Object.values(st.progress).map((x) => x.nextTick));
+  Object.assign(e, { step: s, mistakes: 0, reviewBits: 0, due: null, clean: true, nextTick: lowest - 1 });
+  delete e.snoozedUntilMs;
   st.progress[id] = e;
   st.last = null;
 }
@@ -747,8 +772,8 @@ export function placeAt(st: Learn, id: string, s: number): void {
 // Word state for lists and statistics: new | learning | learned | mastered (a rest of MATURE_IV days or more).
 export function wordStatus(e: WordState | null | undefined): "new" | "learning" | "learned" | "mastered" {
   if (!e) return "new";
-  if (e.iv >= MATURE_IV) return "mastered";
-  if (e.iv >= 1) return "learned";
+  if (e.intervalDays >= MATURE_IV) return "mastered";
+  if (e.intervalDays >= 1) return "learned";
   return "learning";
 }
 
@@ -770,7 +795,7 @@ export function queueSummary(
       r.fresh++;
       continue;
     }
-    if (e.iv >= 1) r.learned++;
+    if (e.intervalDays >= 1) r.learned++;
     if (wordStatus(e) === "mastered") r.mastered++;
     if (e.due && e.due > today) {
       r.resting++;
@@ -779,8 +804,8 @@ export function queueSummary(
       r.due++; // its day has come, it wakes when the queue has room
     } else if (!isPutOff(e, now)) {
       const last = reviewOf(trackOf({ track }, id));
-      r.steps[levelOf(trackOf({ track }, id), Math.min(e.s, last)).bucket]!++;
-      if (e.s >= last && e.iv >= 1) r.due++;
+      r.steps[levelOf(trackOf({ track }, id), Math.min(e.step, last)).bucket]!++;
+      if (e.step >= last && e.intervalDays >= 1) r.due++;
     }
   }
   r.active = r.steps.reduce((a, b) => a + b, 0);

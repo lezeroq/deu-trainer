@@ -35,13 +35,14 @@ before it reaches `main`: `docs/design/REVIEW.md` (when, the loop, the reviewer'
 | `src/domain/engine.ts`                                  | Learning rules (DESIGN 6, 11.2, 14–17): word state, the paths (`TRACKS`), sittings, next exercise, RANDOM. Pure  |
 | `src/domain/fsrs.ts`                                    | The review schedule's memory model (DESIGN 14.1): a port of the FSRS 6 formulas of py-fsrs (MIT). Pure           |
 | `src/domain/exercises.ts`                               | Building exercises (choice, vowels, tiles, gap, `art`, sentence cards); judging answers and marks; spelling      |
-| `src/domain/types.ts`                                   | Types of the stored data (`learn`, `days`, `settings`, `drills`), of a checked set file and of a word            |
+| `src/domain/types.ts`                                   | Types of the data (`learn`, `days`, `settings`, `drills`), in code and as stored (`Stored*`); a set file, a word |
 | `src/domain/forms.ts`                                   | Verbs with forms (DESIGN 11) and past cards (16): tables, regular patterns, step-7 sentences, word lookup. Pure  |
 | `src/domain/drills.ts`                                  | Drills by topic (DESIGN 12): the topic registry, items of a topic, what is asked next, the record update. Pure   |
 | `src/domain/stats.ts`                                   | Per-day statistics, streaks, calendar grid. Pure                                                                 |
 | `src/domain/ai.ts`, `speak.ts`                          | The AI's providers, request, statuses, usage (DESIGN 23.5); speaking's prompts, checks, history, day counts      |
 | `src/domain/sets.ts`                                    | Word sets (DESIGN 10): set file check, learning order, what changed, links. Pure                                 |
 | `src/data/store.ts`                                     | The stored progress: `localStorage` `da1:v2:` through `KeyValue` (`ports.ts`), checked on load; export, import   |
+| `src/data/stored.ts`                                    | The stored records' short keys (`s`, `iv`, `ms`, `n`…) to the code's names and back: decode, encode, same JSON   |
 | `src/data/backup.ts`                                    | `checkBackup`: the strict check of a backup (format 2) before import, `readBackup`; `SETTING_CHECKS` of settings |
 | `src/data/addedSets.ts`                                 | The added sets through `RecordStore` (`ports.ts`): IndexedDB `deu-trainer`, store `sets`, in the order added     |
 | `src/data/setFiles.ts`                                  | Set files through `Fetch` (`ports.ts`): built-in index and files (checked), a set link; a failure as a code      |
@@ -163,9 +164,9 @@ make format     # black, isort, eslint --fix, prettier
   the one rule for it (the catalog, `tools/simulate.mjs` and the tests; no copies): "forms" (a verb with irregular
   persons to drill, `forms.drillSlots`: a vowel-change verb (`forms.vowelChange`) only du, or du and er),
   "formsRegular" (none: steps 0–4 and 7) or "word"; a word without `conj`
-  follows exactly the rules of DESIGN 6. A forms word keeps the stored shape: `s` goes up to 7 and `p` is 0 (one
-  right answer completes step 7; `p` holds only a word's 5/5a bits). The e2e test reaches every step with
-  `da1.setLevel(id, step, p)` and repeats a sitting with `da1.again(id)`.
+  follows exactly the rules of DESIGN 6. A forms word keeps the stored shape: `step` (stored `s`) goes up to 7 and
+  `reviewBits` (stored `p`) is 0 (one right answer completes step 7; `reviewBits` holds only a word's 5/5a bits). The
+  e2e test reaches every step with `da1.setLevel(id, step, reviewBits)` and repeats a sitting with `da1.again(id)`.
 - Past cards (DESIGN 16): `pos: "past"` alone makes a past card (never a set id, a group or a word id), and `isPast`
   is asked before anything else. `track(id)` is "past" (irregular Präteritum slots, `forms.pretIrregularSlots`:
   steps 0–7, exercises `0`, `pc`, `pp`, `pt`, `pf`, `fc`, `ft`, `fs`) or "pastRegular" (steps 0–4 and 7). The
@@ -177,7 +178,7 @@ make format     # black, isort, eslint --fix, prettier
   `tools/fixtures/past-set.json`.
 - Sentence cards (DESIGN 15): `pos: "sentence"` alone makes a word a sentence card (never a set id, a group or a
   word id). `track(id)` is "sentence" (steps 0–5, exercises `0`, `sc`, `so`, `sg`, `sh`, then `sw` at step 5 and in
-  every review); its level is `levelOf("sentence", s)`, as for any word. The catalog drops its `a`, `pl`, `fem`,
+  every review); its level is `levelOf("sentence", step)`, as for any word. The catalog drops its `a`, `pl`, `fem`,
   `forms`, `conj` and `ex`, keeps it out of the tapped-word lookup and out of a word's level-1 options; its level 1
   takes the other enabled sentence cards (other enabled words fill up to three options); level 3's last blanks are
   kept in memory only (`lastBlanks`). Typed answers go through `exercises.checkSentence`: a pass with typos is
@@ -188,11 +189,11 @@ make format     # black, isort, eslint --fix, prettier
   `conj`, and every Präteritum slot of a learned past card, `ft`). The drill run (mode `"drill"`, `src/app/flow.ts`) builds
   whatever exercise `exercise(item)` names with `buildExercise(id, ex, item)`, and its answers go through
   `flow.record` / `flow.recordSlot` to `drillAnswer()`: the item's record (`drills`, a fourth stored part, optional in the
-  backup) and the day's statistics, never `learn` (no tick, no `n`/`w`, no queue).
-- Put off for an hour (DESIGN 17): a word with `sn > now` is out of the queue. Count active, young or review-stage
-  words only through `engine.isActive(e, now)` with the clock (the context's `now`), never by `due === null` alone. A
-  card's last seven answers (`wr`, optional in its stored state, `engine.noteAnswer`) move only in mode `"learn"`,
-  never with the level-0 card, and nothing of the schedule reads them.
+  backup) and the day's statistics, never `learn` (no tick, no `answers`/`wrongAnswers`, no queue).
+- Put off for an hour (DESIGN 17): a word with `snoozedUntilMs > now` (stored `sn`) is out of the queue. Count active,
+  young or review-stage words only through `engine.isActive(e, now)` with the clock (the context's `now`), never by
+  `due === null` alone. A card's last seven answers (`recentWrongBits`, stored `wr`, optional, `engine.noteAnswer`)
+  move only in mode `"learn"`, never with the level-0 card, and nothing of the schedule reads them.
 - The translation stays on (DESIGN 18): `settings.tr` (optional) is changed only by the bulb of a sentence a word is
   put into (`run.gapHint` on level 5, `run.formsHint` on step 7); `run.hint` (the card, the sheet) never touches it.
   A new exercise opens its sentence's translation in `build` (`src/app/flow.ts`), for every mode.
@@ -204,14 +205,15 @@ make format     # black, isort, eslint --fix, prettier
   backward compatibility" below: `checkBackup` still accepts it (true or false) and the store drops it at the start
   and on import.
 - Levels (DESIGN 5): the learner only ever sees levels 0–5 with letters for optional ones (5a, a verb's 1a and
-  4a), counted in six buckets. Show a word's level only through `engine.levelOf(track, s)`; never print the
-  internal step `s` or a counter (right sentences, mistakes) on a learner's screen.
+  4a), counted in six buckets. Show a word's level only through `engine.levelOf(track, step)`; never print the
+  internal `step` or a counter (right sentences, mistakes) on a learner's screen.
 - The review schedule (DESIGN 14): `src/domain/fsrs.ts` holds only the formulas of the reference (py-fsrs, FSRS 6,
   default parameters) and is tested against `tools/fixtures/fsrs-vectors.json`, which `tools/fsrs_vectors.py` makes
-  from the reference package (its header has the command; run it only when the port changes). The engine owns what
-  the app adds: the target from the context (`settings.retention`, absent = 0.95), `MAX_IV = 180`,
-  `MATURE_IV = 21` (mastered: count words by `wordStatus`, never by `iv` directly) and the state of 14.2 (`st`,
-  `df`, `lr`: a learned word always has them). A drill answer never touches `st`, `df` or `lr`.
+  from the reference package (its header has the command; run it only when the port changes). The engine owns what the
+  app adds: the target from the context (`settings.retention`, absent = 0.95), `MAX_IV = 180`, `MATURE_IV = 21`
+  (mastered: count words by `wordStatus`, never by `intervalDays` directly) and the state of 14.2 (`stability`,
+  `difficulty`, `lastReviewDay`, stored `st`, `df`, `lr`: a learned word always has them). A drill answer never
+  touches them.
 - The article exercise (DESIGN 13, exercise id `art`, `exercises.hasArticleExercise`) is no level: its badge is
   "Артикль" (in a drill the topic's name), and its answer never reaches `engine.ts` or `learn`. It runs through
   the normal exercise screen: `buildExercise(id, "art")` builds it, `flow.record` takes the answer. It is the

@@ -8,6 +8,7 @@ import type { Toast } from "../../src/app/codes.ts";
 import type { AppState } from "../../src/app/context.ts";
 import { createToaster, TOAST_ACTION_MS, TOAST_MS } from "../../src/app/shell.ts";
 import { speakStart } from "../../src/app/speak.ts";
+import { encodeLearn } from "../../src/data/stored.ts";
 import * as E from "../../src/domain/engine.ts";
 import type { Settings } from "../../src/domain/types.ts";
 import { ago, formsSet, memory, sample, TODAY, word } from "../test-helpers.ts";
@@ -38,7 +39,7 @@ test("shiftDays moves today and the queue, not real time (da1.shiftDays)", async
   const h = await harness();
   const id = h.app.debug!.order()[0]!;
   const tomorrow = E.addDays(TODAY, 1);
-  h.S.learn.progress[id] = word(5, { iv: 3, due: tomorrow, ...memory(ago(2)) });
+  h.S.learn.progress[id] = word(5, { intervalDays: 3, due: tomorrow, ...memory(ago(2)) });
   h.app.shell.route("#learn");
   assert.equal(h.S.learn.progress[id].due, tomorrow);
   h.app.debug!.shiftDays(1);
@@ -205,7 +206,7 @@ test("speak: a word heading's or an example sentence's button speaks its text, n
 test("routing to home or the statistics wakes due words and saves that; another tab does not (viewHome, viewStats)", async () => {
   const h = await harness();
   const id = h.app.debug!.order()[0]!;
-  const due = () => word(5, { iv: 3, due: TODAY, ...memory(ago(3)) });
+  const due = () => word(5, { intervalDays: 3, due: TODAY, ...memory(ago(3)) });
   for (const [hash, woken] of [
     ["#words", false],
     ["#settings", false],
@@ -220,7 +221,7 @@ test("routing to home or the statistics wakes due words and saves that; another 
     assert.equal(h.S.learn.progress[id].due, woken ? null : TODAY, hash);
     assert.deepEqual(h.writes, woken ? ["da1:v2:learn"] : [], `${hash}: saved with the waking`);
   }
-  assert.equal(h.kv.get("da1:v2:learn"), JSON.stringify(h.S.learn));
+  assert.equal(h.kv.get("da1:v2:learn"), JSON.stringify(encodeLearn(h.S.learn)));
 });
 
 test("a change signal that is no command (the toast's end) wakes nothing (Decision 9: the views only read)", async () => {
@@ -230,7 +231,7 @@ test("a change signal that is no command (the toast's end) wakes nothing (Decisi
   h.app.settings.askReset();
   h.app.settings.reset(); // a toast
   h.app.shell.route("#learn");
-  h.S.learn.progress[id] = word(5, { iv: 3, due: TODAY, ...memory(ago(3)) });
+  h.S.learn.progress[id] = word(5, { intervalDays: 3, due: TODAY, ...memory(ago(3)) });
   h.writes.length = 0;
   h.timers.advance(5000); // the toast ends: a change signal
   assert.equal(h.value(h.app.shell.state).toast, null);

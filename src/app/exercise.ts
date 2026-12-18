@@ -103,7 +103,7 @@ export function buildExercise(c: Ctx, id: string, level: ExerciseId, item: Drill
     id,
     level,
     word,
-    step: e ? e.s : 0,
+    step: e ? e.step : 0,
     forms: F.isFormsWord(word) || F.isPast(word),
     askArticle: false,
     article: null,
@@ -257,8 +257,8 @@ function buildFormGap(c: Ctx, base: ExerciseBase, e: WordState | undefined): Exe
   const conj = conjOf(word);
   const list = c.catalog.examples[id] || [];
   const opts = {
-    right: e ? e.n - e.w : 0,
-    mistakes: e ? e.f : 0,
+    right: e ? e.answers - e.wrongAnswers : 0,
+    mistakes: e ? e.mistakes : 0,
     seed: F.hashSeed(id),
     avoid: c.state.lastSentence.get(id) ?? -1,
   };

@@ -82,12 +82,12 @@ export interface Words {
 
 // The level a learner sees for a word's state (levelFor).
 const levelFor = (e: WordState, track: Track): { label: string; bucket: number } =>
-  E.levelOf(track, Math.min(e.s, E.reviewOf(track)));
+  E.levelOf(track, Math.min(e.step, E.reviewOf(track)));
 
 // dotsHTML
 export function dotsOf(e: WordState | undefined, track: Track): Dots {
-  const filled = !e ? 0 : e.iv >= 1 ? E.LEVEL_BUCKETS : levelFor(e, track).bucket;
-  return { filled, done: !!e && e.iv >= 1 };
+  const filled = !e ? 0 : e.intervalDays >= 1 ? E.LEVEL_BUCKETS : levelFor(e, track).bucket;
+  return { filled, done: !!e && e.intervalDays >= 1 };
 }
 
 // statusText
@@ -95,15 +95,15 @@ export function statusOf(e: WordState | undefined, track: Track, today: string):
   if (!e) return { kind: "new" };
   if (E.isResting(e, today)) return { kind: "resting", mastered: E.wordStatus(e) === "mastered", due: e.due! };
   const level = levelFor(e, track).label;
-  return { kind: "learning", level, learned: e.iv >= 1 && e.s >= E.reviewOf(track) };
+  return { kind: "learning", level, learned: e.intervalDays >= 1 && e.step >= E.reviewOf(track) };
 }
 
 // wordMatches: the filter by state, then the term in the German word (umlauts may be spelled out; a past card's head
 // line, both forms) or the gloss.
 function wordMatches(e: WordState | undefined, w: Word, term: string, filter: Filter): boolean {
   if (filter === "new" && e) return false;
-  if (filter === "learning" && !(e && e.iv === 0)) return false;
-  if (filter === "learned" && !(e && e.iv >= 1)) return false;
+  if (filter === "learning" && !(e && e.intervalDays === 0)) return false;
+  if (filter === "learned" && !(e && e.intervalDays >= 1)) return false;
   if (!term) return true;
   const de = F.isPast(w) ? F.pastHead(w) : w.w;
   return X.fold(de).includes(X.fold(term)) || w.ru.toLowerCase().includes(term.toLowerCase());

@@ -1,8 +1,8 @@
 // Statistics per day (DESIGN section 8). Pure: the caller passes the days object and "today".
 //
-// days["YYYY-MM-DD"] = { ms, ex, ok, new, learned, reviewed }
-//   ms        active time in milliseconds
-//   ex, ok    exercises answered, correct answers
+// days["YYYY-MM-DD"] = { timeMs, exercises, ok, new, learned, reviewed }   (stored as { ms, ex, ... })
+//   timeMs         active time in milliseconds
+//   exercises, ok  exercises answered, correct answers
 //   new       new words started
 //   learned   words that completed the review stage for the first time
 //   reviewed  words that completed a later review
@@ -28,7 +28,7 @@ export interface CalendarWeek {
 export const IDLE_MS = 60_000; // a pause longer than this without interaction is not counted
 export const CAL_WEEKS = 26;
 
-export const emptyDay = (): DayStats => ({ ms: 0, ex: 0, ok: 0, new: 0, learned: 0, reviewed: 0 });
+export const emptyDay = (): DayStats => ({ timeMs: 0, exercises: 0, ok: 0, new: 0, learned: 0, reviewed: 0 });
 
 export function dayOf(days: Days, day: string): DayStats {
   if (!days[day]) days[day] = emptyDay();
@@ -38,7 +38,7 @@ export function dayOf(days: Days, day: string): DayStats {
 // Counts one answered exercise. `res` is what engine.answer() returned (or { } for RANDOM).
 export function countAnswer(days: Days, day: string, correct: boolean, res: Counted = {}): DayStats {
   const d = dayOf(days, day);
-  d.ex += 1;
+  d.exercises += 1;
   if (correct) d.ok += 1;
   if (res.isNew) d.new += 1;
   if (res.completed === "first") d.learned += 1;
@@ -64,16 +64,16 @@ export function activeGap(prev: number, now: number): number {
 }
 
 export function addTime(days: Days, day: string, ms: number): void {
-  if (ms > 0) dayOf(days, day).ms += ms;
+  if (ms > 0) dayOf(days, day).timeMs += ms;
 }
 
-const isActive = (d: DayStats | null | undefined): boolean => !!d && (d.ex > 0 || d.ms > 0);
+const isActive = (d: DayStats | null | undefined): boolean => !!d && (d.exercises > 0 || d.timeMs > 0);
 
 // Current streak (ending today, or yesterday if nothing was done today yet) and longest streak of days with
 // at least one exercise.
 export function streaks(days: Days, today: string): { current: number; longest: number } {
   const active = Object.keys(days)
-    .filter((k) => days[k]!.ex > 0)
+    .filter((k) => days[k]!.exercises > 0)
     .sort();
   let longest = 0,
     run = 0,
@@ -85,8 +85,8 @@ export function streaks(days: Days, today: string): { current: number; longest: 
   }
   let current = 0;
   // a day without statistics: `undefined > 0` is false
-  let d = (days[today]?.ex as number) > 0 ? today : addDays(today, -1);
-  while ((days[d]?.ex as number) > 0) {
+  let d = (days[today]?.exercises as number) > 0 ? today : addDays(today, -1);
+  while ((days[d]?.exercises as number) > 0) {
     current++;
     d = addDays(d, -1);
   }

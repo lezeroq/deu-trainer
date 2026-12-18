@@ -6,9 +6,10 @@ import test from "node:test";
 import type { SettingsView } from "../../src/app/settings.ts";
 import { TOAST_MS } from "../../src/app/shell.ts";
 import { DEFAULT_SETTINGS } from "../../src/data/store.ts";
+import { decodeDays, decodeDrills, decodeLearn, encodeDays, encodeDrills, encodeLearn } from "../../src/data/stored.ts";
 import * as E from "../../src/domain/engine.ts";
 import type { AddedSet, Backup } from "../../src/domain/types.ts";
-import { ago, formsSet, sample, TODAY, word } from "../test-helpers.ts";
+import { ago, formsSet, sample, storedWord, TODAY, word } from "../test-helpers.ts";
 import type { SetFileJson } from "../test-helpers.ts";
 import { harness, NOON, settle } from "./harness.ts";
 import type { H } from "./harness.ts";
@@ -48,7 +49,11 @@ function backup(sets: Backup["sets"] = [entry("eigene")]): Backup {
     learn: {
       tick: 4,
       last: "kurs-herbst:wohnung",
-      progress: { "kurs-herbst:wohnung": word(2), "kurs-herbst:mieten": word(1), "eigene:bude": word(3) },
+      progress: {
+        "kurs-herbst:wohnung": storedWord(2),
+        "kurs-herbst:mieten": storedWord(1),
+        "eigene:bude": storedWord(3),
+      },
     },
     days: { [ago(1)]: { ms: 60000, ex: 3, ok: 2, new: 1, learned: 0, reviewed: 0 } },
     drills: { articles: { "kurs-herbst:wohnung": { n: 2, w: 1, d: ago(1), x: 1 } } },
@@ -179,8 +184,8 @@ test("reset asks first; it clears learn, days and drills, and says so; routing c
   const h = await harness();
   h.S.learn.progress["kurs-herbst:wohnung"] = word(3);
   h.S.learn.tick = 7;
-  h.S.days[TODAY] = { ms: 1000, ex: 2, ok: 1, new: 1, learned: 0, reviewed: 0 };
-  h.S.drills = { articles: { "kurs-herbst:wohnung": { n: 1, w: 0, d: TODAY, x: 0 } } };
+  h.S.days[TODAY] = { timeMs: 1000, exercises: 2, ok: 1, new: 1, learned: 0, reviewed: 0 };
+  h.S.drills = { articles: { "kurs-herbst:wohnung": { answers: 1, wrongAnswers: 0, lastDay: TODAY, lastWrong: 0 } } };
   h.app.shell.route("#settings");
   same(h, () => h.app.settings.reset()); // "yes" shows with the question only
   same(h, () => h.app.settings.cancelReset());
@@ -229,16 +234,16 @@ test("export: named by the shifted day, stamped with real time, with the added s
     format: 2,
     exported: new Date(NOON + 4321).toISOString(),
     settings: h.S.settings,
-    learn: h.S.learn,
-    days: h.S.days,
+    learn: encodeLearn(h.S.learn),
+    days: encodeDays(h.S.days),
     sets: [{ id: "eigene", file: own("eigene", "Eigene"), source: { kind: "file", name: "eigene.json" } }],
   };
   assert.equal(json, JSON.stringify(want));
   assert.deepEqual(h.app.debug!.exportData(), want, "da1.exportData");
   // the drills are there once there are records
-  h.S.drills = { articles: { "kurs-herbst:wohnung": { n: 1, w: 0, d: TODAY, x: 0 } } };
+  h.S.drills = { articles: { "kurs-herbst:wohnung": { answers: 1, wrongAnswers: 0, lastDay: TODAY, lastWrong: 0 } } };
   const withDrills = JSON.parse(h.app.settings.exportFile().json) as Backup;
-  assert.deepEqual(withDrills.drills, h.S.drills);
+  assert.deepEqual(withDrills.drills, encodeDrills(h.S.drills));
   assert.deepEqual(Object.keys(withDrills), [
     "app",
     "format",
@@ -297,7 +302,10 @@ test("import: the backup's sets stored with real-time stamps, then its progress;
     ["kurs-herbst", "verben-test", "eigene", "zweite"],
   );
   // the progress, statistics and drills as they are; the settings over the defaults
-  assert.deepEqual([h.S.learn, h.S.days, h.S.drills], [b.learn, b.days, b.drills]);
+  assert.deepEqual(
+    [h.S.learn, h.S.days, h.S.drills],
+    [decodeLearn(b.learn), decodeDays(b.days), decodeDrills(b.drills!)],
+  );
   assert.equal(h.kv.get("da1:v2:settings"), JSON.stringify({ ...DEFAULT_SETTINGS, ...b.settings }));
   assert.equal(h.kv.get("da1:v2:learn"), JSON.stringify(b.learn));
   assert.ok(h.app.debug!.order().includes("eigene:bude"));
@@ -309,7 +317,7 @@ test("import: the backup's sets stored with real-time stamps, then its progress;
   none.app.shell.route("#settings");
   await none.app.settings.importBackup(JSON.stringify(b));
   assert.deepEqual(toast(none), { code: "set.import.noDb" });
-  assert.deepEqual(none.S.learn, b.learn);
+  assert.deepEqual(none.S.learn, decodeLearn(b.learn));
   assert.deepEqual(
     none.app.debug!.sets().map((s) => s.id),
     ["kurs-herbst", "verben-test"],
@@ -365,7 +373,7 @@ test("import: the first-start window closes and the enabled sets load (importBac
   assert.deepEqual(h.app.debug!.order(), []);
   const b = backup([]);
   b.settings.sets = { "verben-test": true }; // kurs-herbst: on by default
-  b.learn.progress["verben-test:sein"] = word(2);
+  b.learn.progress["verben-test:sein"] = storedWord(2);
   h.app.shell.route("#settings");
   await h.app.settings.importBackup(JSON.stringify(b));
   assert.equal(h.value(h.app.shell.state).welcome, null);
@@ -390,7 +398,7 @@ test("import: a built-in set that fails to load is left for later (importBackup)
   await h.app.settings.importBackup(JSON.stringify(b));
   await settle();
   assert.deepEqual(toast(h), { code: "set.import.ok" });
-  assert.deepEqual(h.S.learn, b.learn);
+  assert.deepEqual(h.S.learn, decodeLearn(b.learn));
   assert.deepEqual(
     h.app.debug!.sets().map((s) => [s.id, s.loaded]),
     [
@@ -449,5 +457,5 @@ test("a backup file that breaks off while it is read is no backup; nothing chang
   const text = JSON.stringify(backup([]));
   await h.app.settings.importFile({ name: "b.json", size: text.length, text: () => Promise.resolve(text) });
   assert.deepEqual(toast(h), { code: "set.import.ok" });
-  assert.deepEqual(h.S.learn, backup([]).learn);
+  assert.deepEqual(h.S.learn, decodeLearn(backup([]).learn));
 });

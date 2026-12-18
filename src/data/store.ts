@@ -6,15 +6,29 @@
 //   drills     the records of the drills (drills.ts, DESIGN 12.4): topic id -> item key -> { n, w, d, x }
 //   speak      speaking (speak.ts, DESIGN 23.7): { turn, history, days }
 //   ai         the AI's provider and model (ai.ts, DESIGN 23.6); the key and the usage are not here (data/ai.ts)
+// learn, days and drills are stored with short keys (types.ts: StoredLearn, StoredDayStats, StoredDrillRecord) and
+// held with the names of types.ts (Learn, DayStats, DrillRecord): stored.ts decodes them after reading and checking,
+// and encodes them for writing and the export.
 // The backup is exported and imported here; its check is in backup.ts, which also checks each stored setting. The
 // added sets are in IndexedDB (addedSets.ts).
 import { aiSettingsOf } from "../domain/ai.ts";
 import type { AiSettings } from "../domain/ai.ts";
 import { emptySpeak, speakOf } from "../domain/speak.ts";
 import type { Speak } from "../domain/speak.ts";
-import type { Backup, BackupSet, Days, DrillRecord, Drills, Learn, Settings } from "../domain/types.ts";
+import type {
+  Backup,
+  BackupSet,
+  Days,
+  Drills,
+  Learn,
+  Settings,
+  StoredDayStats,
+  StoredDrillRecord,
+  StoredLearn,
+} from "../domain/types.ts";
 import { APP_ID, FORMAT, isCount, isObj, settingProblems } from "./backup.ts";
 import type { KeyValue } from "./ports.ts";
+import { decodeDays, decodeDrills, decodeLearn, encodeDays, encodeDrills, encodeLearn } from "./stored.ts";
 
 export { APP_ID, FORMAT };
 const NS = "da1:v2:";
@@ -35,7 +49,7 @@ export const DEFAULT_SETTINGS: DefaultSettings = {
   autoplay: false,
   theme: "system",
 };
-const emptyLearn = (): Learn => ({ tick: 0, last: null, progress: {} });
+const emptyLearn = () => ({ tick: 0, last: null, progress: {} });
 
 // The settings from storage or a backup over the defaults, each one through its check (backup.ts: SETTING_CHECKS):
 // a value that fails it is the default, or absent when there is none; anything that is no object is no settings.
@@ -58,7 +72,7 @@ const objectsIn = <T>(v: unknown): Record<string, T> =>
 
 // The stored parts as the app holds them, whatever storage gave: a part, or a field of one, that is no object (null,
 // a number) is read as empty, as a missing one is. What is stored by the app passes unchanged.
-const learnOf = (v: unknown): Learn =>
+const learnOf = (v: unknown): StoredLearn =>
   isObj(v)
     ? {
         tick: isCount(v.tick) ? v.tick : 0,
@@ -66,8 +80,8 @@ const learnOf = (v: unknown): Learn =>
         progress: objectsIn(v.progress),
       }
     : emptyLearn();
-const drillsOf = (v: unknown): Drills =>
-  Object.fromEntries(Object.entries(objectsIn(v)).map(([topic, recs]) => [topic, objectsIn<DrillRecord>(recs)]));
+const drillsOf = (v: unknown): Record<string, Record<string, StoredDrillRecord>> =>
+  Object.fromEntries(Object.entries(objectsIn(v)).map(([topic, recs]) => [topic, objectsIn<StoredDrillRecord>(recs)]));
 
 // The stored parts, as the app holds them.
 export interface Stored {
@@ -118,9 +132,9 @@ export function createStore(kv: KeyValue): Store {
 
   const readPart = {
     settings: () => settingsOf(read("settings")),
-    learn: () => learnOf(read("learn")),
-    days: (): Days => objectsIn(read("days")),
-    drills: () => drillsOf(read("drills")),
+    learn: () => decodeLearn(learnOf(read("learn"))),
+    days: (): Days => decodeDays(objectsIn<StoredDayStats>(read("days"))),
+    drills: () => decodeDrills(drillsOf(read("drills"))),
     speak: () => speakOf(read("speak")),
     ai: () => aiSettingsOf(read("ai")),
   } satisfies { [K in keyof Stored]: () => Stored[K] };
@@ -148,9 +162,19 @@ export function createStore(kv: KeyValue): Store {
     return Object.keys(S.learn.progress).length === 0 && defaultIds.every((id) => !(id in sets));
   }
 
+  // A part as it is stored: learn, days and drills with their short keys.
+  const storedPart = (k: keyof Stored): unknown =>
+    k === "learn"
+      ? encodeLearn(S.learn)
+      : k === "days"
+        ? encodeDays(S.days)
+        : k === "drills"
+          ? encodeDrills(S.drills)
+          : S[k];
+
   function save(...keys: (keyof Stored)[]): boolean {
     let ok = true;
-    for (const k of keys) ok = write(k, S[k]) && ok;
+    for (const k of keys) ok = write(k, storedPart(k)) && ok;
     return ok;
   }
 
@@ -163,9 +187,9 @@ export function createStore(kv: KeyValue): Store {
       format: FORMAT,
       exported: now.toISOString(),
       settings: S.settings,
-      learn: S.learn,
-      days: S.days,
-      ...(Object.keys(S.drills).length ? { drills: S.drills } : {}), // optional (DESIGN 12.4)
+      learn: encodeLearn(S.learn),
+      days: encodeDays(S.days),
+      ...(Object.keys(S.drills).length ? { drills: encodeDrills(S.drills) } : {}), // optional (DESIGN 12.4)
       ...(S.speak.turn || S.speak.history.length || Object.keys(S.speak.days).length ? { speak: S.speak } : {}), // optional (DESIGN 23.7)
       sets: addedSets.map((r) => ({ id: r.id, file: r.file, source: r.source })),
     };
@@ -176,9 +200,9 @@ export function createStore(kv: KeyValue): Store {
   // is async).
   function applyBackup(obj: Backup): boolean {
     S.settings = settingsOf(obj.settings);
-    S.learn = obj.learn;
-    S.days = obj.days;
-    S.drills = obj.drills || {};
+    S.learn = decodeLearn(obj.learn);
+    S.days = decodeDays(obj.days);
+    S.drills = decodeDrills(obj.drills || {});
     S.speak = obj.speak || emptySpeak();
     return save("settings", "learn", "days", "drills", "speak");
   }

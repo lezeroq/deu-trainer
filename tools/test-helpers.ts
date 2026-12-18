@@ -6,7 +6,8 @@ import { createStore } from "../src/data/store.ts";
 import type { Store } from "../src/data/store.ts";
 import * as E from "../src/domain/engine.ts";
 import type { ProblemCode } from "../src/domain/sets.ts";
-import type { Article, Backup, Conj, Title, WordState } from "../src/domain/types.ts";
+import { encodeWord } from "../src/data/stored.ts";
+import type { Article, Backup, Conj, StoredWordState, Title, WordState } from "../src/domain/types.ts";
 
 export const TODAY = "2026-03-27";
 
@@ -25,12 +26,26 @@ export type Picked = Extract<ReturnType<typeof E.next>, { id: string }>;
 export const codes = (res: { problems: readonly { code: ProblemCode }[] }): ProblemCode[] =>
   res.problems.map((p) => p.code);
 
-export const word = (s: number, extra: Partial<WordState> = {}): WordState => ({ ...E.fresh(0), s, ...extra });
+export const word = (step: number, extra: Partial<WordState> = {}): WordState => ({ ...E.fresh(0), step, ...extra });
 
 // Every learned word has a memory state (DESIGN 14.2): here that of a word learned for the first time on `day`.
-export const memory = (day: string, w = 0): Pick<WordState, "st" | "df" | "lr"> => {
-  const { st, df, lr } = E.learnFirst({ w } as WordState, day);
-  return { st, df, lr };
+export const memory = (
+  day: string,
+  wrongAnswers = 0,
+): Pick<WordState, "stability" | "difficulty" | "lastReviewDay"> => {
+  const { stability, difficulty, lastReviewDay } = E.learnFirst({ wrongAnswers } as WordState, day);
+  return { stability, difficulty, lastReviewDay };
+};
+
+// The same two as stored (short keys, src/data/stored.ts): for stored progress and backups.
+export const storedWord = (s: number, extra: Partial<StoredWordState> = {}): StoredWordState => ({
+  ...encodeWord(E.fresh(0)),
+  s,
+  ...extra,
+});
+export const storedMemory = (day: string, w = 0): Pick<StoredWordState, "st" | "df" | "lr"> => {
+  const m = memory(day, w);
+  return { st: m.stability, df: m.difficulty, lr: m.lastReviewDay };
 };
 
 // A set file as written (docs/SET_FORMAT.md), before the check fills in the defaults.

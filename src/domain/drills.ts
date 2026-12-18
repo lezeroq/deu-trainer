@@ -2,9 +2,9 @@
 // nothing here touches the learning state. Pure: no DOM, storage or clock; randomness comes in as `rng`.
 //
 // A topic is one entry of TOPICS: { id, items(words, progress), exercise(item) }.
-//   items(words, progress)  what can be asked: [{ key, id, weight, ... }] over the learned words (`iv >= 1`) of
-//                           `words` (the enabled words as the app builds them: { id, w, a, conj, ... }), by
-//                           their state in `progress` (engine.ts). key: the item's record key, the word's progress
+//   items(words, progress)  what can be asked: [{ key, id, weight, ... }] over the learned words
+//                           (`intervalDays >= 1`) of `words` (the enabled words as the app builds them:
+//                           { id, w, a, conj, ... }), by their state in `progress` (engine.ts). key: the item's record key, the word's progress
 //                           key ("<set id>:<word id>"), for `forms` plus "|<slot>" (a slot of the present, or of
 //                           a past card's Präteritum); id: the word; weight: the
 //                           topic's own factor in the draw (12.2), 1 when absent. Further fields belong to the
@@ -14,8 +14,8 @@
 //                           item, so it can ask that item.
 // The name a topic is shown with is "drill.<id>" in src/i18n/; no other code names a topic id.
 //
-// Records, stored per topic and key (src/data/store.ts, part "drills"): { n, w, d, x }: answers, wrong answers, the
-// day of the last answer, x = 1 when the last answer was wrong.
+// Records, stored per topic and key (src/data/store.ts, part "drills"): { answers, wrongAnswers, lastDay, lastWrong }
+// (stored as { n, w, d, x }), lastWrong = 1 when the last answer was wrong.
 import { isLearned, randInt } from "./engine.ts";
 import { ART, hasArticleExercise } from "./exercises.ts";
 import type { ExerciseId } from "./exercises.ts";
@@ -108,7 +108,7 @@ export function summary(
   return {
     items: items.length,
     words: new Set(items.map((it) => it.id)).size,
-    missed: items.filter((it) => records[it.key]?.x === 1).length,
+    missed: items.filter((it) => records[it.key]?.lastWrong === 1).length,
     open: items.length >= DRILL_MIN,
   };
 }
@@ -121,7 +121,7 @@ export const newRun = (): DrillRun => ({ pos: 0, last: null, back: [] });
 
 // Rule 2: 1, ×4 when the last answer (of an earlier run) was wrong, ×2 when never asked, × the topic's weight.
 export function weightOf(item: DrillItem, rec: DrillRecord | null | undefined): number {
-  return (item.weight ?? 1) * (rec?.x === 1 ? MISSED : 1) * (!rec || rec.n === 0 ? FRESH : 1);
+  return (item.weight ?? 1) * (rec?.lastWrong === 1 ? MISSED : 1) * (!rec || rec.answers === 0 ? FRESH : 1);
 }
 
 function draw<T extends DrillItem>(pool: readonly T[], records: Records, rng: Rng): T {
@@ -176,7 +176,12 @@ export function noteAnswer(run: DrillRun, item: DrillItem, correct: boolean, rng
 // Updates the record of an item in `drills` (the stored part: topic id -> key -> record) and returns it.
 export function record(drills: Drills, topicId: string, key: string, correct: boolean, day: string): DrillRecord {
   const recs = drills[topicId] || (drills[topicId] = {});
-  const r = recs[key] || { n: 0, w: 0, d: day, x: 0 };
-  recs[key] = { n: r.n + 1, w: r.w + (correct ? 0 : 1), d: day, x: correct ? 0 : 1 };
+  const r = recs[key] || { answers: 0, wrongAnswers: 0, lastDay: day, lastWrong: 0 };
+  recs[key] = {
+    answers: r.answers + 1,
+    wrongAnswers: r.wrongAnswers + (correct ? 0 : 1),
+    lastDay: day,
+    lastWrong: correct ? 0 : 1,
+  };
   return recs[key];
 }

@@ -129,7 +129,7 @@
   >
     {t("dontKnow")}
   </button>{/snippet}
-{#if $r}{#key $r.day.ex}<div class="focus-top">
+{#if $r}{#key $r.day.exercises}<div class="focus-top">
       <button
         type="button"
         class="icon-btn close-disc"
@@ -144,14 +144,14 @@
         role="progressbar"
         aria-valuemin="0"
         aria-valuemax={DAY_GOAL}
-        aria-valuenow={Math.min($r.day.ex, DAY_GOAL)}
+        aria-valuenow={Math.min($r.day.exercises, DAY_GOAL)}
       >
-        <span style="width:{pct($r.day.ex)}%"></span>
+        <span style="width:{pct($r.day.exercises)}%"></span>
       </div>
       <p class="run-meta">
         <span aria-hidden="true">
-          {$r.day.ex}&nbsp;{t("kpi.exercises.short")} · {$r.day.learned}&nbsp;{t("kpi.learnedToday.short")}
-        </span><span class="vh">{t("run.progress", { ex: $r.day.ex, learned: $r.day.learned })}</span>
+          {$r.day.exercises}&nbsp;{t("kpi.exercises.short")} · {$r.day.learned}&nbsp;{t("kpi.learnedToday.short")}
+        </span><span class="vh">{t("run.progress", { ex: $r.day.exercises, learned: $r.day.learned })}</span>
       </p>
     </div>{/key}
   {#if $r.done}<Done view={$r} />{:else if $r.ex}{#key drawn($r)}{@const Screen = SCREENS[$r.ex.screen]}{@const bar =

@@ -22,6 +22,7 @@ import puppeteer from "puppeteer-core";
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
+import { encodeDays, encodeLearn } from "../src/data/stored.ts";
 import { orderedWords } from "../src/domain/sets.ts";
 import { STR } from "../src/i18n/i18n.ts";
 import { loadBuiltinSets } from "./builtin_sets.mjs";
@@ -367,12 +368,12 @@ const noOverflow = async (where) => {
   check(!bad.length, `nothing sticks out of the screen: ${where}${bad.length ? " " + bad.join(" ") : ""}`);
 };
 // Puts a word at a level and opens the exercise screen with it.
-const exerciseFor = async (id, s, p = 0) => {
+const exerciseFor = async (id, step, reviewBits = 0) => {
   if (await page.$('[data-act="close-run"]')) await click('[data-act="close-run"]');
-  await page.evaluate((a, b, c) => window.da1.setLevel(a, b, c), id, s, p);
+  await page.evaluate((a, b, c) => window.da1.setLevel(a, b, c), id, step, reviewBits);
   await click('[data-act="start"][data-mode="learn"]');
   const ex = await current();
-  check(ex && ex.id === id, `exercise for ${id} at step ${s}`);
+  check(ex && ex.id === id, `exercise for ${id} at step ${step}`);
   return ex;
 };
 const levelIs = async (lv) => check((await text(".badge.lv")).includes(lv), `badge shows level ${lv}`);
@@ -516,7 +517,10 @@ const day = await page.evaluate(() => window.da1.today());
 const learnedToday = () => page.evaluate((d) => window.da1.state.days[d]?.learned ?? 0, day);
 const progressOf = (id) => page.evaluate((i) => window.da1.state.learn.progress[i] ?? null, id);
 const known = ex.id;
-const dayBefore = { learned: await learnedToday(), ex: await page.evaluate((d) => window.da1.state.days[d].ex, day) };
+const dayBefore = {
+  learned: await learnedToday(),
+  ex: await page.evaluate((d) => window.da1.state.days[d].exercises, day),
+};
 const entryBefore = await progressOf(known);
 // young words of the queue (introduced, levels 0–2, never learned)
 const youngCount = () =>
@@ -524,7 +528,7 @@ const youngCount = () =>
     () =>
       window.da1.order().filter((id) => {
         const e = window.da1.state.learn.progress[id];
-        return e && e.due === null && e.s <= 2 && e.iv === 0;
+        return e && e.due === null && e.step <= 2 && e.intervalDays === 0;
       }).length,
   );
 const youngBefore = await youngCount();
@@ -541,14 +545,22 @@ check(
 );
 check((await current()).id === replacement[0] && (await current()).level === "0", "… and its card comes next");
 check(
-  after.iv >= 2 && after.iv <= 4 && after.s === 5 && after.due > day && after.st === 8.2956 && after.lr === day,
-  `I know this: learned with first("easy") and its rest of 3 days, spread (${after.iv})`,
+  after.intervalDays >= 2 &&
+    after.intervalDays <= 4 &&
+    after.step === 5 &&
+    after.due > day &&
+    after.stability === 8.2956 &&
+    after.lastReviewDay === day,
+  `I know this: learned with first("easy") and its rest of 3 days, spread (${after.intervalDays})`,
 );
 check((await learnedToday()) === dayBefore.learned + 1, "counted as a learned word of the day");
-check((await page.evaluate((d) => window.da1.state.days[d].ex, day)) === dayBefore.ex, "not counted as an exercise");
+check(
+  (await page.evaluate((d) => window.da1.state.days[d].exercises, day)) === dayBefore.ex,
+  "not counted as an exercise",
+);
 check((await current()).id !== known, "the session moves straight on");
 await page.waitForSelector('#toast.show [data-act="undo-known"]');
-check((await text("#toast")).includes(`вернётся через ${after.iv} дн`), "the toast says the real rest");
+check((await text("#toast")).includes(`вернётся через ${after.intervalDays} дн`), "the toast says the real rest");
 await shot("level0-know-toast");
 await click('#toast [data-act="undo-known"]');
 check(
@@ -583,7 +595,7 @@ check(!!(await progressOf(replacement[0])), "the word that took its place stays:
   await page.waitForSelector('#toast.show [data-act="undo-known"]');
   await click('#toast [data-act="undo-known"]');
   check(
-    !(await progressOf(added[0])) && (await progressOf(youngId)).s === 0,
+    !(await progressOf(added[0])) && (await progressOf(youngId)).step === 0,
     "undo: the word back at its level, the replacement out of the queue again",
   );
   // the toast has gone and another tab is shown: its undo has gone with it, and the keyboard finds no button there
@@ -591,14 +603,14 @@ check(!!(await progressOf(replacement[0])), "the word that took its place stays:
   const young = await progressOf(youngId);
   const today = await page.evaluate((d) => ({ ...window.da1.state.days[d] }), day);
   await click('[data-act="know"]');
-  check((await progressOf(youngId)).iv >= 1, "word page: marked as known again");
+  check((await progressOf(youngId)).intervalDays >= 1, "word page: marked as known again");
   const replaced = (await page.evaluate(() => Object.keys(window.da1.state.learn.progress))).filter(
     (id) => !keys.includes(id),
   );
   await toastGone();
   await click('[data-act="go"][data-tab="settings"]');
   check(!(await keyToToast("undo-known")), "a toast that has gone leaves no undo for the keyboard");
-  check((await progressOf(youngId)).iv >= 1, "… and the word stays learned");
+  check((await progressOf(youngId)).intervalDays >= 1, "… and the word stays learned");
   // the young word and the day back as they were for the rest of the test, as the undo would have put them
   await page.evaluate(
     (id, prev, gone, d, stats) => {
@@ -886,7 +898,10 @@ await page.waitForSelector(".sheet.good");
 check(await noFocus(), "“check” pressed with Enter keeps no focus");
 check((await text(".sheet")).includes("вернётся через 1 день"), "both exercises of the first time done: rests 1 day");
 const strasseLearned = await progressOf(strasse.id);
-check(strasseLearned.iv === 1 && strasseLearned.st === 2.3065, 'learned for the first time: first("good")');
+check(
+  strasseLearned.intervalDays === 1 && strasseLearned.stability === 2.3065,
+  'learned for the first time: first("good")',
+);
 await shot("level5a-right");
 await page.keyboard.press("Enter");
 check(await sheetGone(), "… and Enter goes on from the sheet");
@@ -901,7 +916,17 @@ await page.evaluate((id) => {
   d.setUTCDate(d.getUTCDate() - 8);
   const lr = d.toISOString().slice(0, 10);
   const e = window.da1.state.learn.progress[id];
-  Object.assign(e, { s: 5, p: 0, f: 0, clean: true, iv: 8, due: null, st: 19.83, df: 2.12, lr });
+  Object.assign(e, {
+    step: 5,
+    reviewBits: 0,
+    mistakes: 0,
+    clean: true,
+    intervalDays: 8,
+    due: null,
+    stability: 19.83,
+    difficulty: 2.12,
+    lastReviewDay: lr,
+  });
   window.da1.again(id);
 }, strasse.id);
 await click('[data-act="start"][data-mode="learn"]');
@@ -915,10 +940,13 @@ await page.keyboard.press("Enter");
 await page.waitForSelector(".sheet.good");
 const reviewed = await progressOf(strasse.id);
 check(
-  reviewed.due !== null && reviewed.iv >= 16 && reviewed.iv <= 22 && reviewed.lr === reviewDay,
-  `one right answer: the review is done, the word rests ${reviewed.iv} days`,
+  reviewed.due !== null &&
+    reviewed.intervalDays >= 16 &&
+    reviewed.intervalDays <= 22 &&
+    reviewed.lastReviewDay === reviewDay,
+  `one right answer: the review is done, the word rests ${reviewed.intervalDays} days`,
 );
-check((await text(".sheet")).includes(`вернётся через ${reviewed.iv} д`), "the sheet says the real rest");
+check((await text(".sheet")).includes(`вернётся через ${reviewed.intervalDays} д`), "the sheet says the real rest");
 await shot("review-right");
 await click("#fb-next");
 
@@ -941,12 +969,12 @@ await click('[data-act="close-run"]');
 
 /* ---------------- put off for an hour (DESIGN 17) ---------------- */
 
-// the card's last answers (`wr`) emptied here (the answers above counted); the plain card leaves them, then W R W W:
+// the card's last answers (`recentWrongBits`, stored as `wr`) emptied here (the answers above counted); the plain card leaves them, then W R W W:
 // the third wrong of the last seven brings the button, the right answer between them or not
 await exerciseFor(name.id, 0);
-await page.evaluate((id) => delete window.da1.state.learn.progress[id].wr, name.id);
+await page.evaluate((id) => delete window.da1.state.learn.progress[id].recentWrongBits, name.id);
 await click('[data-act="card-next"]');
-check((await progressOf(name.id)).wr === undefined, "the plain card leaves the last answers as they are");
+check((await progressOf(name.id)).recentWrongBits === undefined, "the plain card leaves the last answers as they are");
 const putOffSeq = "WRWW";
 for (let i = 0; i < putOffSeq.length; i++) {
   ex = await exerciseFor(name.id, 1);
@@ -975,24 +1003,27 @@ check(await noFocus(), "the sheet with “Отложить на час”: no bu
 await noOverflow("the sheet with “Отложить на час”");
 await shot("snooze-offered");
 const snoozedBefore = await progressOf(name.id);
-const todayEx = () => page.evaluate(() => window.da1.state.days[window.da1.today()].ex);
+const todayEx = () => page.evaluate(() => window.da1.state.days[window.da1.today()].exercises);
 const exSnooze = await todayEx();
 await click('.sheet [data-act="snooze"]');
 await page.waitForSelector('#toast.show [data-act="undo-snooze"]');
 const snoozed = await progressOf(name.id);
 check(
-  snoozed.sn > (await page.evaluate(() => Date.now())) &&
-    snoozed.wr === undefined &&
-    JSON.stringify({ ...snoozed, sn: undefined }) ===
-      JSON.stringify({ ...snoozedBefore, sn: undefined, wr: undefined }),
-  "put off: sn in an hour, wr gone, the rest of the word's state as it was",
+  snoozed.snoozedUntilMs > (await page.evaluate(() => Date.now())) &&
+    snoozed.recentWrongBits === undefined &&
+    JSON.stringify({ ...snoozed, snoozedUntilMs: undefined }) ===
+      JSON.stringify({ ...snoozedBefore, snoozedUntilMs: undefined, recentWrongBits: undefined }),
+  "put off: snoozedUntilMs in an hour, recentWrongBits gone, the rest of the word's state as it was",
 );
 check((await todayEx()) === exSnooze, "putting off is no exercise of the day");
 check((await current()).id !== name.id, "the run moves on to another card");
 check((await text("#toast")).includes("Отложено на час"), "the toast says the card is put off");
 await shot("snooze-toast");
 await click('#toast [data-act="undo-snooze"]');
-check(JSON.stringify(await progressOf(name.id)) === JSON.stringify(snoozedBefore), "undo restores the card, wr too");
+check(
+  JSON.stringify(await progressOf(name.id)) === JSON.stringify(snoozedBefore),
+  "undo restores the card, recentWrongBits too",
+);
 // dark: one more wrong answer, four of the last seven (the undo gave them back); Enter goes on and puts nothing off
 await click('[data-act="close-run"]');
 await pickTheme("dark");
@@ -1003,7 +1034,7 @@ await page.waitForSelector('.sheet.bad [data-act="snooze"]');
 await shot("dark-snooze-offered");
 await page.keyboard.press("Enter");
 check(await sheetGone(), "Enter on the sheet with “Отложить на час” is “Дальше”");
-check((await progressOf(name.id)).sn === undefined, "… and puts nothing off");
+check((await progressOf(name.id)).snoozedUntilMs === undefined, "… and puts nothing off");
 await click('[data-act="close-run"]');
 await pickTheme("system");
 await click('[data-act="go"][data-tab="learn"]');
@@ -1059,8 +1090,11 @@ check((await text(".qrows")).includes("Отдыхают"), "queue summary on the
   // the learned words carry the memory of the review schedule, which a drill must leave as it is (DESIGN 14.9)
   check(
     await page.evaluate(() => {
-      const learned = Object.values(window.da1.state.learn.progress).filter((e) => e.iv >= 1);
-      return learned.length > 100 && learned.every((e) => e.st > 0 && e.df >= 1 && typeof e.lr === "string");
+      const learned = Object.values(window.da1.state.learn.progress).filter((e) => e.intervalDays >= 1);
+      return (
+        learned.length > 100 &&
+        learned.every((e) => e.stability > 0 && e.difficulty >= 1 && typeof e.lastReviewDay === "string")
+      );
     }),
     "the learned words have st, df and lr before the drill",
   );
@@ -1113,7 +1147,7 @@ check((await text(".qrows")).includes("Отдыхают"), "queue summary on the
     "a right answer: no sheet, the form shown in place",
   );
   await snap("drill-right");
-  check((await recordOf(keyOf(cur)))?.x === 0, "the item's record: answered right");
+  check((await recordOf(keyOf(cur)))?.lastWrong === 0, "the item's record: answered right");
   await page.waitForFunction(() => !document.querySelector(".drill-tap"), { timeout: 2000 });
   const second = await current();
   check(second.id !== cur.id, `the next exercise came by itself, another verb (${second.id} ${second.slot})`);
@@ -1136,23 +1170,26 @@ check((await text(".qrows")).includes("Отдыхают"), "queue summary on the
   );
   check(!!(await page.$(".sheet .ftable tr.need")), "the sheet has the table of forms with the person marked");
   await shot("drill-wrong");
-  check((await recordOf(keyOf(cur)))?.x === 1, "the item's record: answered wrong");
+  check((await recordOf(keyOf(cur)))?.lastWrong === 1, "the item's record: answered wrong");
   await click("#fb-next");
   // "?" counts as wrong
   const unknown = await current();
   await click('[data-act="dont-know"]');
   await page.waitForSelector(".sheet.bad");
-  check((await recordOf(keyOf(unknown)))?.w === 1, "“?” is a wrong answer");
+  check((await recordOf(keyOf(unknown)))?.wrongAnswers === 1, "“?” is a wrong answer");
   await click("#fb-next");
 
   const dayAfter = await dayOf();
   check(
-    dayAfter.ex === dayBefore.ex + 4 && dayAfter.ok === dayBefore.ok + 2,
+    dayAfter.exercises === dayBefore.exercises + 4 && dayAfter.ok === dayBefore.ok + 2,
     "the day counts four exercises, two right",
   );
-  check((await learnNow()) === learnBefore, "the learning state, st, df and lr included, is unchanged by the drill");
   check(
-    await page.evaluate(() => localStorage.getItem("da1:v2:drills") === JSON.stringify(window.da1.state.drills)),
+    (await learnNow()) === learnBefore,
+    "the learning state, stability, difficulty and lastReviewDay included, is unchanged by the drill",
+  );
+  check(
+    await page.evaluate(() => localStorage.getItem("da1:v2:drills") === JSON.stringify(window.da1.exportData().drills)),
     "the records are stored at once",
   );
   await click('[data-act="close-run"]');
@@ -1196,9 +1233,22 @@ check((await text(".qrows")).includes("Отдыхают"), "queue summary on the
       window.da1.setLevel(id, 7);
       // learned today without a wrong answer: first("good")
       const lr = window.da1.today();
-      Object.assign(window.da1.state.learn.progress[id], { iv: 1, n: 6, st: 2.3065, df: 2.1181, lr });
+      Object.assign(window.da1.state.learn.progress[id], {
+        intervalDays: 1,
+        answers: 6,
+        stability: 2.3065,
+        difficulty: 2.1181,
+        lastReviewDay: lr,
+      });
       window.da1.setLevel(out, 6);
-      Object.assign(window.da1.state.learn.progress[out], { iv: 0, n: 20, w: 3, st: 9.4, df: 4.2, lr: "2026-01-05" });
+      Object.assign(window.da1.state.learn.progress[out], {
+        intervalDays: 0,
+        answers: 20,
+        wrongAnswers: 3,
+        stability: 9.4,
+        difficulty: 4.2,
+        lastReviewDay: "2026-01-05",
+      });
       location.hash = "drills";
     },
     verb.id,
@@ -1256,7 +1306,7 @@ check((await text(".qrows")).includes("Отдыхают"), "queue summary on the
     "articles drill, right: the article in the gap, its button green, no sheet",
   );
   await snap("drill-articles-right");
-  check((await recordOf(cur.id))?.x === 0, "articles drill: the record of the noun, answered right");
+  check((await recordOf(cur.id))?.lastWrong === 0, "articles drill: the record of the noun, answered right");
   await page.waitForFunction(() => !document.querySelector(".drill-tap"), { timeout: 2000 });
   const next = await current();
   check(next.screen === "art" && next.id !== cur.id, `articles drill: the next noun came by itself (${next.id})`);
@@ -1272,13 +1322,13 @@ check((await text(".qrows")).includes("Отдыхают"), "queue summary on the
     "articles drill, wrong: the sheet with the tapped article, the pick red",
   );
   await shot("drill-articles-wrong");
-  check((await recordOf(cur.id))?.x === 1, "articles drill: the record of the noun, answered wrong");
+  check((await recordOf(cur.id))?.lastWrong === 1, "articles drill: the record of the noun, answered wrong");
   await click("#fb-next");
   // "?" is wrong too
   cur = await current();
   await click('[data-act="dont-know"]');
   await page.waitForSelector(".sheet.bad");
-  check((await recordOf(cur.id))?.w === 1, "articles drill: “?” is a wrong answer");
+  check((await recordOf(cur.id))?.wrongAnswers === 1, "articles drill: “?” is a wrong answer");
   await click("#fb-next");
 
   // the close button during the pause after a right answer closes the run (a real tap, through the overlay)
@@ -1388,7 +1438,7 @@ await page.click('[data-act="know"]');
 await sleep(60);
 const sehensKnown = await progressOf(sehens.id);
 check(
-  sehensKnown.iv >= 2 && sehensKnown.iv <= 4 && sehensKnown.st === 8.2956,
+  sehensKnown.intervalDays >= 2 && sehensKnown.intervalDays <= 4 && sehensKnown.stability === 8.2956,
   "I know this on the word card does the same",
 );
 // the tapped button keeps no focus (the card is drawn anew): Enter does not mark the word again with a new
@@ -1404,8 +1454,8 @@ check((await text(".wcard")).includes("выучено · отдыхает до")
 await page.evaluate((id) => {
   const d = new Date(window.da1.today() + "T12:00:00Z");
   d.setUTCDate(d.getUTCDate() + 21);
-  Object.assign(window.da1.state.learn.progress[id], { iv: 21, due: d.toISOString().slice(0, 10) });
-  localStorage.setItem("da1:v2:learn", JSON.stringify(window.da1.state.learn)); // stored as the app stores it
+  Object.assign(window.da1.state.learn.progress[id], { intervalDays: 21, due: d.toISOString().slice(0, 10) });
+  localStorage.setItem("da1:v2:learn", JSON.stringify(window.da1.exportData().learn)); // stored as the app stores it
 }, sehens.id);
 await click('[data-act="close-word"]');
 await click('[data-act="open-word"]');
@@ -1484,7 +1534,7 @@ await click('[data-act="close-word"]');
       .slice(-30);
     const saved = Object.fromEntries(ids.map((id) => [id, learn.progress[id]]));
     for (const id of ids) delete learn.progress[id];
-    localStorage.setItem("da1:v2:learn", JSON.stringify(learn));
+    localStorage.setItem("da1:v2:learn", JSON.stringify(window.da1.exportData().learn));
     return saved;
   });
   await toastGone(); // the card toast
@@ -1513,7 +1563,7 @@ await click('[data-act="close-word"]');
   // a tap on the button marks the word learned; the row leaves the "new" list, the list keeps its place
   await tapOn(knowBtn);
   const knownEntry = await progressOf(fresh);
-  check(knownEntry?.iv >= 1, "swipe: a tap on Уже знаю marks the word learned");
+  check(knownEntry?.intervalDays >= 1, "swipe: a tap on Уже знаю marks the word learned");
   await page.waitForSelector('#toast.show [data-act="undo-known"]');
   check(
     !(await exists(row(fresh))) && (await count()) !== countBefore,
@@ -1546,7 +1596,7 @@ await click('[data-act="close-word"]');
     const stateBefore = await stateOf();
     await swipeRow(first, -320);
     await page.waitForSelector('#toast.show [data-act="undo-known"]');
-    check((await progressOf(first))?.iv >= 1, "swipe: a full swipe left marks the word learned");
+    check((await progressOf(first))?.intervalDays >= 1, "swipe: a full swipe left marks the word learned");
     // on window, capturing: before any listener of the page
     await page.evaluate((id) => {
       addEventListener(
@@ -1574,7 +1624,7 @@ await click('[data-act="close-word"]');
       );
     const swipedFirst = await page.evaluate(() => window.e2eSwipedAtTap);
     const [undone, kept] = swipedFirst ? [second, first] : [first, second];
-    const ok = settled && (await progressOf(undone)) === null && (await progressOf(kept))?.iv >= 1;
+    const ok = settled && (await progressOf(undone)) === null && (await progressOf(kept))?.intervalDays >= 1;
     check(
       ok,
       `swipe: the toast's undo clicked as a full swipe ends takes back the toast's word (${swipedFirst ? "the swipe's" : "the one before"}), the swipe acts`,
@@ -1591,8 +1641,9 @@ await click('[data-act="close-word"]');
           ids.forEach((id, i) => (entries[i] ? (S.learn.progress[id] = entries[i]) : delete S.learn.progress[id]));
           for (const d of Object.keys(S.days)) delete S.days[d];
           Object.assign(S.days, days);
-          localStorage.setItem("da1:v2:learn", JSON.stringify(S.learn));
-          localStorage.setItem("da1:v2:days", JSON.stringify(S.days));
+          const stored = window.da1.exportData(); // learn and days with their stored keys
+          localStorage.setItem("da1:v2:learn", JSON.stringify(stored.learn));
+          localStorage.setItem("da1:v2:days", JSON.stringify(stored.days));
         },
         [first, second],
         stateBefore,
@@ -1858,7 +1909,7 @@ await click('[data-act="close-word"]');
   await page.evaluate((saved) => {
     const learn = window.da1.state.learn;
     for (const [id, e] of Object.entries(saved)) learn.progress[id] ??= e;
-    localStorage.setItem("da1:v2:learn", JSON.stringify(learn));
+    localStorage.setItem("da1:v2:learn", JSON.stringify(window.da1.exportData().learn));
   }, madeNew);
 
   // A full swipe deep in the list (all words, scrolled well down): the list keeps its rows, so what is in view does not
@@ -1937,12 +1988,12 @@ await click('[data-act="close-word"]');
   // progress and the day's counts, in memory and as stored (active time is counted on any key press: left out)
   const stored = () =>
     page.evaluate(() => {
-      const counts = (days) => JSON.stringify(days, (k, v) => (k === "ms" ? undefined : v));
+      const counts = (days, time) => JSON.stringify(days, (k, v) => (k === time ? undefined : v));
       return {
         learn: JSON.stringify(window.da1.state.learn),
-        days: counts(window.da1.state.days),
+        days: counts(window.da1.state.days, "timeMs"),
         savedLearn: localStorage.getItem("da1:v2:learn"),
-        savedDays: counts(JSON.parse(localStorage.getItem("da1:v2:days") || "{}")),
+        savedDays: counts(JSON.parse(localStorage.getItem("da1:v2:days") || "{}"), "ms"),
       };
     });
   const openArt = async (w) => {
@@ -2127,7 +2178,7 @@ async function timeStays(name, tab, ready, heading) {
   await p.waitForFunction(() => document.querySelector("#modal").hidden && window.da1.order().length > 0);
   const ids = await p.evaluate(() => window.da1.order().slice(0, 3));
   const td = await p.evaluate(() => window.da1.today());
-  const setTime = (ms) => p.evaluate((d, v) => (window.da1.state.days[d].ms = v), td, ms);
+  const setTime = (ms) => p.evaluate((d, v) => (window.da1.state.days[d].timeMs = v), td, ms);
   const timeText = () => p.$eval(".kpis b", (el) => el.textContent.trim());
   let r = null;
   for (const id of ids) {
@@ -2145,7 +2196,7 @@ async function timeStays(name, tab, ready, heading) {
     await setTime(59_800);
     await sleep(500);
     await (await p.$(heading)).tap();
-    const ms = await p.evaluate((d) => window.da1.state.days[d].ms, td);
+    const ms = await p.evaluate((d) => window.da1.state.days[d].timeMs, td);
     r = { drawn, ms, showing: !!(await p.$("#toast.show")) };
     await p.waitForFunction(() => !document.querySelector("#toast.show"), { timeout: 8000 });
     if (r.showing) break;
@@ -2468,7 +2519,7 @@ await shot("sets-extra-on", true);
 const FX = JSON.parse(fs.readFileSync(new URL("fixtures/forms-set.json", import.meta.url)));
 const V = (id) => `${FX.id}:${id}`;
 const conjOf = (id) => FX.words.find((w) => w.id === id).conj;
-const dayEx = () => page.evaluate((d) => window.da1.state.days[d]?.ex ?? 0, day);
+const dayEx = () => page.evaluate((d) => window.da1.state.days[d]?.exercises ?? 0, day);
 // The word comes next with its state as it is (mistakes and right answers kept).
 const again = async (id) => {
   if (await page.$('[data-act="close-run"]')) await click('[data-act="close-run"]');
@@ -2557,7 +2608,7 @@ check(
 );
 await shot("forms-card-regular");
 await click('[data-act="card-next"]');
-check((await progressOf(V("arbeiten"))).s === 1, "the card leads to step 1");
+check((await progressOf(V("arbeiten"))).step === 1, "the card leads to step 1");
 
 // Letters the regular form would have (ha|b|st, kann|e|, wird|t|): drawn struck through above the join; the
 // word itself is not moved by a pixel and the letters do not reach the row above.
@@ -2669,7 +2720,7 @@ ex = await exerciseFor(V("sein"), 1);
 check(ex.level === "1" && ex.options.some((o) => o.text === "sein"), "step 1: choice of the infinitive");
 await click(`[data-act="choose"][data-i="${ex.options.findIndex((o) => o.ok)}"]`);
 await page.waitForSelector(".sheet.good");
-check((await progressOf(V("sein"))).s === 2, "step 1 passed: vowels next (no early forms choice)");
+check((await progressOf(V("sein"))).step === 2, "step 1 passed: vowels next (no early forms choice)");
 await click("#fb-next");
 check(
   (await exerciseFor(V("sein"), 2)).level === "2" && (await exerciseFor(V("sein"), 4)).level === "5a",
@@ -2685,7 +2736,7 @@ await page.keyboard.press("Enter");
 await page.waitForSelector(".sheet.good");
 let pr = await progressOf(V("arbeiten"));
 check(
-  pr.s === 7 && (await text(".sheet")).includes("формы в предложениях") && !/\d+ из 10/.test(await text(".sheet")),
+  pr.step === 7 && (await text(".sheet")).includes("формы в предложениях") && !/\d+ из 10/.test(await text(".sheet")),
   "a regular verb skips the forms levels: level 5, the count of sentences hidden",
 );
 await click("#fb-next");
@@ -2709,7 +2760,7 @@ for (let i = 0; i < 5; i++) {
 }
 await page.waitForSelector(".sheet.good");
 check((await text(".sheet .fb")).includes("Все формы верно"), "all right: the sitting is passed");
-check((await progressOf(V("sein"))).s === 6, "… and the word is at step 6");
+check((await progressOf(V("sein"))).step === 6, "… and the word is at step 6");
 check((await dayEx()) === exBefore + 5, "each question counts as an exercise");
 await shot("forms-choice-done");
 await click("#fb-next");
@@ -2748,7 +2799,7 @@ await page.waitForSelector(".sheet.bad");
 check((await text(".sheet .fb")).includes("Не все формы верно"), "one mistake: the sitting is not passed");
 check(!/\d+ из \d+/.test(await text(".sheet")), "no counters on the sheet");
 pr = await progressOf(V("haben"));
-check(pr.s === 5 && pr.f === 1, "still step 5, one mistake counted");
+check(pr.step === 5 && pr.mistakes === 1, "still step 5, one mistake counted");
 check((await page.$$(".sheet .ftable tr.missed")).length === 1, "the table marks the missed person");
 check((await page.$$(".sheet .ftable tr")).length === 5, "… in the whole table of forms");
 await shot("forms-choice-again");
@@ -2761,7 +2812,7 @@ ex = await current();
 await click(`[data-act="fchoose"][data-i="${ex.options.findIndex((o) => !o.ok)}"]`);
 await page.waitForSelector(".sheet.bad");
 pr = await progressOf(V("haben"));
-check(pr.s === 4 && pr.f === 0, "the third mistake at step 5: back to step 4");
+check(pr.step === 4 && pr.mistakes === 0, "the third mistake at step 5: back to step 4");
 check((await text(".sheet")).includes("уровень ниже"), "… and the sheet says so");
 await click("#fb-next");
 
@@ -2801,7 +2852,7 @@ for (let i = 0; i < 5; i++) {
 }
 await page.waitForSelector(".sheet.good");
 pr = await progressOf(V("sein"));
-check(pr.s === 7 && pr.p === 0, "step 6 passed: step 7, no right answers yet");
+check(pr.step === 7 && pr.reviewBits === 0, "step 6 passed: step 7, no right answers yet");
 check((await text(".sheet")).includes("формы в предложениях"), "the sheet says what comes next");
 await click("#fb-next");
 
@@ -2827,7 +2878,7 @@ await page.type(".gap-in[data-i='1']", ex.targets[1]);
 await page.keyboard.press("Enter");
 await page.waitForSelector(".sheet.good");
 pr = await progressOf(V("aufstehen"));
-check(pr.iv === 1 && pr.due > day && pr.p === 0, "one right answer: learned, rests until tomorrow");
+check(pr.intervalDays === 1 && pr.due > day && pr.reviewBits === 0, "one right answer: learned, rests until tomorrow");
 check((await text(".sheet")).includes("вернётся"), "the sheet says when it comes back");
 await shot("forms-gap2-right");
 await click(".sheet .tw");
@@ -2873,7 +2924,7 @@ check(
   new Set(slotsAsked).size === 5 && new Set(sentencesAsked).size === 5,
   `five right answers: five persons, five sentences (${slotsAsked.join(" ")})`,
 );
-check((await progressOf(V("sein"))).iv >= 1, "each right sentence learned it");
+check((await progressOf(V("sein"))).intervalDays >= 1, "each right sentence learned it");
 await shot("forms-gap1");
 // a wrong answer keeps the count; another form of the verb is wrong too; the next time another sentence
 const asked = ex.sentence.idx;
@@ -2883,7 +2934,7 @@ await page.keyboard.press("Enter");
 await page.waitForSelector(".sheet.bad");
 check((await text(".sheet")).includes("форма того же глагола"), "step 7: another form is wrong, with a note");
 pr = await progressOf(V("sein"));
-check(pr.p === 0 && pr.f === 1 && pr.s === 7, "a wrong answer: still at step 7, one mistake");
+check(pr.reviewBits === 0 && pr.mistakes === 1 && pr.step === 7, "a wrong answer: still at step 7, one mistake");
 check(!/\d+ из 10/.test(await text(".sheet")), "the count of right sentences is hidden");
 // a wrong sentence: the whole table of forms on the sheet, the row of the person asked marked
 const neededRow = () =>
@@ -3348,7 +3399,7 @@ await shot("stats-levels-forms");
       await page.evaluate(
         (a, n) => {
           window.da1.setLevel(a, 7);
-          Object.assign(window.da1.state.learn.progress[a], { n, w: 0 });
+          Object.assign(window.da1.state.learn.progress[a], { answers: n, wrongAnswers: 0 });
         },
         id,
         k,
@@ -3875,9 +3926,12 @@ const storageOf = (p) => p.evaluate(() => ({ ...localStorage }));
   );
   // learn as the app holds it: the home screen woke the due words (DESIGN 6.2) and saved that
   const state = await p.evaluate(() => JSON.parse(JSON.stringify(window.da1.state)));
-  check(stored["da1:v2:learn"] === JSON.stringify(state.learn), "stored progress: the woken words are saved");
   check(
-    JSON.stringify(state.days) === JSON.stringify(fixture.exported.days) &&
+    stored["da1:v2:learn"] === JSON.stringify(encodeLearn(state.learn)),
+    "stored progress: the woken words are saved",
+  );
+  check(
+    JSON.stringify(encodeDays(state.days)) === JSON.stringify(fixture.exported.days) &&
       JSON.stringify(state.settings) === JSON.stringify(fixture.exported.settings),
     "stored progress: days and settings load unchanged",
   );
@@ -3904,7 +3958,7 @@ const storageOf = (p) => p.evaluate(() => ({ ...localStorage }));
   );
   check(learn.tick === fx.learn.tick && learn.last === fx.learn.last, "backup import: tick and last");
   check(
-    JSON.stringify(state.days) === JSON.stringify(fx.days) &&
+    JSON.stringify(encodeDays(state.days)) === JSON.stringify(fx.days) &&
       JSON.stringify(state.settings) === JSON.stringify(fx.settings),
     "backup import: days and settings identical",
   );

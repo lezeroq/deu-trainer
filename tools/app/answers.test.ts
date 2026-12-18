@@ -91,7 +91,7 @@ test("typed: a form or a synonym gets one retry with the field cleared, the seco
   assert.equal(view(h).fb!.correct, false);
   assert.equal(view(h).fb!.given, `die ${APARTMENT}`);
   assert.equal(ex(h, "5a").typed, APARTMENT);
-  assert.equal(h.S.learn.progress[WOHNUNG]!.w, 1);
+  assert.equal(h.S.learn.progress[WOHNUNG]!.wrongAnswers, 1);
 
   const s = await open();
   s.startOne(WOHNUNG, "5a", "learn");
@@ -204,7 +204,7 @@ test("a drill never forgives a wrong article (DESIGN 20.1)", async (t) => {
   h.app.run.article("das");
   h.app.run.submitTyped("Wohnung");
   assert.deepEqual([view(h).fb!.correct, view(h).fb!.forgiven], [false, undefined]);
-  assert.equal(Object.values(h.S.drills[topic.id]!)[0]!.w, 1);
+  assert.equal(Object.values(h.S.drills[topic.id]!)[0]!.wrongAnswers, 1);
 });
 
 test("vowels: a letter fills the selected blank and the selection moves on; a filled blank tapped is cleared and selected; Backspace clears the one before; check judges once (fillVowel, vblank, clearVowel, checkVowels)", async () => {
@@ -320,7 +320,7 @@ test("level 2 of a word without letters is asked with level 3's tiles, and no ar
   rightTiles(h);
   h.app.run.checkTiles();
   assert.deepEqual([view(h).fb!.correct, view(h).badge], [true, { kind: "level", random: false, n: "2", name: "2" }]);
-  assert.equal(h.S.learn.progress[id]!.n, 1);
+  assert.equal(h.S.learn.progress[id]!.answers, 1);
   // a wrong digit is wrong
   h.startOne(id, "2", "learn");
   const t = ex(h, "3").tiles;
@@ -394,7 +394,11 @@ test("a wrong article forgiven (DESIGN 20): the word right counts as right, with
   assert.deepEqual([sheet.tone, sheet.head, sheet.compare], ["good", "fb.right", null]);
   assert.deepEqual(sheet.notes[0], { code: "fb.article", word: "die Wohnung" }, "the note first");
   const e = h.S.learn.progress[WOHNUNG]!;
-  assert.deepEqual([e.n, e.w, e.wr], [1, 0, undefined], "counted right: no mistake, none of the last seven");
+  assert.deepEqual(
+    [e.answers, e.wrongAnswers, e.recentWrongBits],
+    [1, 0, undefined],
+    "counted right: no mistake, none of the last seven",
+  );
   assert.equal(h.S.days[TODAY]!.ok, 1);
 
   // level 3: the letters right, the article wrong
@@ -440,7 +444,7 @@ test("a wrong article forgiven (DESIGN 20): the word right counts as right, with
   rightTiles(off);
   off.app.run.checkTiles();
   assert.deepEqual([view(off).fb!.correct, view(off).fb!.forgiven], [false, undefined]);
-  assert.equal(off.S.learn.progress[WOHNUNG]!.w, 1);
+  assert.equal(off.S.learn.progress[WOHNUNG]!.wrongAnswers, 1);
 });
 
 test("the article exercise: the tap is the answer; either article of a noun with two (art-answer)", async () => {
@@ -518,7 +522,7 @@ test("forms typing: another form of the verb is wrong with a note, empty is a no
 test("the gaps: Enter moves to an empty later gap, a gap left empty is a note, a pair is judged together, a wrong form is marked, another verb gets a retry (submitGaps)", async () => {
   // the du slot of aufstehen: "Wann [[stehst]] du [[auf]]?"
   const h = await open();
-  h.S.learn.progress[AUF] = word(7, { n: 3 });
+  h.S.learn.progress[AUF] = word(7, { answers: 3 });
   h.startOne(AUF, "fs", "learn");
   const x = ex(h, "fs");
   assert.deepEqual(x.targets, ["stehst", "auf"]);
@@ -538,7 +542,7 @@ test("the gaps: Enter moves to an empty later gap, a gap left empty is a note, a
 
   // the right pair
   const r = await open();
-  r.S.learn.progress[AUF] = word(7, { n: 3 });
+  r.S.learn.progress[AUF] = word(7, { answers: 3 });
   r.startOne(AUF, "fs", "learn");
   r.app.run.submitGaps(["Stehst", "auf"], -1);
   assert.equal(view(r).fb!.correct, true);
@@ -546,7 +550,7 @@ test("the gaps: Enter moves to an empty later gap, a gap left empty is a note, a
 
   // another verb in the gaps: one retry, the translation open and the bulb at its first stage
   const o = await open();
-  o.S.learn.progress[AUF] = word(7, { n: 3 });
+  o.S.learn.progress[AUF] = word(7, { answers: 3 });
   o.startOne(AUF, "fs", "learn");
   const y = ex(o, "fs");
   assert.deepEqual(o.app.run.submitGaps(["fährst", "zurück"], 1), { keep: false, focus: 0 });
@@ -560,7 +564,7 @@ test("the gaps: Enter moves to an empty later gap, a gap left empty is a note, a
   assert.equal(view(o).fb!.wrongForm, false);
   // a part of this verb is no other verb: judged at once
   const p = await open();
-  p.S.learn.progress[AUF] = word(7, { n: 3 });
+  p.S.learn.progress[AUF] = word(7, { answers: 3 });
   p.startOne(AUF, "fs", "learn");
   assert.equal(p.app.run.submitGaps(["fährst", "auf"], 1), null);
   assert.equal(ex(p, "fs").retried, false);

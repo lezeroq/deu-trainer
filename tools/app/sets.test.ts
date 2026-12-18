@@ -8,6 +8,7 @@ import type { SetsMessage } from "../../src/app/codes.ts";
 import type { PickedFile } from "../../src/app/ports.ts";
 import type { SetBlock, SetsView } from "../../src/app/sets.ts";
 import type { FetchedSet } from "../../src/data/setFiles.ts";
+import { encodeDrills } from "../../src/data/stored.ts";
 import * as SE from "../../src/domain/sets.ts";
 import type { AddedSet, SetSource } from "../../src/domain/types.ts";
 import { formsSet, sample, word } from "../test-helpers.ts";
@@ -85,14 +86,18 @@ async function onSets(o: HarnessOptions = {}): Promise<H> {
 }
 
 test("the screen: each set with its line, source and switch, its groups by order, built-in files' addresses, the actions of an added set; presets not on the device; without IndexedDB adding is off (viewSets, setBlock, presetBlocks)", async () => {
-  const learned = word(5, { iv: 3 });
+  const learned = word(5, { intervalDays: 3 });
   const h = await onSets({
     storage: {
       "da1:v2:settings": JSON.stringify({ sets: { "kurs-herbst": true }, groupsOff: { "kurs-herbst:woche-02": true } }),
       "da1:v2:learn": JSON.stringify({
         tick: 0,
         last: null,
-        progress: { "kurs-herbst:wohnung": learned, "kurs-herbst:arbeit": word(1), "eigene:bude": word(6, { iv: 30 }) },
+        progress: {
+          "kurs-herbst:wohnung": learned,
+          "kurs-herbst:arbeit": word(1),
+          "eigene:bude": word(6, { intervalDays: 30 }),
+        },
       }),
     },
     added: [
@@ -747,7 +752,7 @@ test("routing closes the confirmations, and the message outside Sets (route)", a
 });
 
 test("delete with its progress drops the set's drill records too; keeping the progress keeps them (DESIGN 21)", async () => {
-  const rec = { n: 2, w: 1, d: "2026-03-26", x: 1 as const };
+  const rec = { answers: 2, wrongAnswers: 1, lastDay: "2026-03-26", lastWrong: 1 as const };
   const drills = {
     articles: { "eigene:bude": rec, "kurs-herbst:wohnung": rec, "eigene-zwei:bude": rec },
     forms: { "eigene:sein|du": rec, "eigene:a|b|er": rec, "kurs-herbst:sein|du": rec },
@@ -756,7 +761,7 @@ test("delete with its progress drops the set's drill records too; keeping the pr
     onSets({
       storage: {
         "da1:v2:settings": '{"sets":{"kurs-herbst":true}}',
-        "da1:v2:drills": JSON.stringify(drills),
+        "da1:v2:drills": JSON.stringify(encodeDrills(drills)),
       },
       added: [record(own(), "eigene", fromLink(LINK), 5)],
     });
@@ -768,7 +773,7 @@ test("delete with its progress drops the set's drill records too; keeping the pr
     forms: { "kurs-herbst:sein|du": rec },
   };
   assert.deepEqual(h.S.drills, left);
-  assert.equal(h.kv.get("da1:v2:drills"), JSON.stringify(left));
+  assert.equal(h.kv.get("da1:v2:drills"), JSON.stringify(encodeDrills(left)));
   const k = await start();
   k.app.sets.askDelete("eigene");
   await k.app.sets.delete(true);

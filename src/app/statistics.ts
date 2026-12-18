@@ -45,13 +45,13 @@ export function createStatistics(c: Ctx): Statistics {
     const sd = sel ? S.days[sel] : undefined;
     return {
       today: { ...d },
-      accuracy: d.ex ? Math.round((d.ok / d.ex) * 100) : null,
+      accuracy: d.exercises ? Math.round((d.ok / d.exercises) * 100) : null,
       sets: catalog.enabledSets().map((e) => {
         const counts = catalog.setCounts(e);
         return { id: e.id, title: e.title, total: counts.total, counts };
       }),
       streaks: ST.streaks(S.days, td),
-      totalMs: ST.totals(S.days).ms,
+      totalMs: ST.totals(S.days).timeMs,
       calendar,
       months: calendar.map((w, i) => {
         const first = w.days.find((x) => x && x.day.endsWith("-01")) || (i === 0 ? w.days[0] : null);

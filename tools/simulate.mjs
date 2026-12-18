@@ -137,8 +137,8 @@ const ctxOf = (day) => ({ order, today: day, rng, track, target: TARGET, now: 0 
 // the memory of DESIGN 14.7, every other answer by the accuracy of its level.
 function answers(id, ex, day) {
   const e = st.progress[id];
-  if (!(e.iv >= 1 && e.clean && E.hasMemory(e))) return learner() < acc[ex];
-  const right = learner() < FS.recall(E.daysBetween(e.lr, day), e.st * FORGET);
+  if (!(e.intervalDays >= 1 && e.clean && E.hasMemory(e))) return learner() < acc[ex];
+  const right = learner() < FS.recall(E.daysBetween(e.lastReviewDay, day), e.stability * FORGET);
   reviewsAsked++;
   if (right) reviewsRight++;
   return right;
@@ -170,7 +170,7 @@ for (let d = 0; d < DAYS; d++) {
     const pick = E.next(st, ctxOf(day));
     if (pick.done) break;
     const { id, ex } = pick;
-    const newLeft = order.some((w) => !st.progress[w] || st.progress[w].n === 0);
+    const newLeft = order.some((w) => !st.progress[w] || st.progress[w].answers === 0);
     const act = activeCount();
     // repeats within 5 exercises
     if (lastShown.has(id) && exIdx - lastShown.get(id) <= 5) {
@@ -179,7 +179,7 @@ for (let d = 0; d < DAYS; d++) {
       if (exIdx - lastShown.get(id) === 1) backToBack++;
     }
     lastShown.set(id, exIdx);
-    const isNew = st.progress[id].n === 0;
+    const isNew = st.progress[id].answers === 0;
     if (newLeft) {
       exWhileLeft++;
       activeSizes.push(act);
@@ -194,11 +194,11 @@ for (let d = 0; d < DAYS; d++) {
       fresh++;
     }
     if (exercisesOf.has(id)) exercisesOf.set(id, exercisesOf.get(id) + 1);
-    if (st.progress[id].iv >= 1) reviews++; // an exercise of a learned word: a review or its repeat after a mistake
+    if (st.progress[id].intervalDays >= 1) reviews++; // an exercise of a learned word: a review or its repeat after a mistake
     if (ex === "fs") {
       sentences++;
       // distance between two sentences of one verb while it is learned (not in a review)
-      if (st.progress[id].iv === 0) {
+      if (st.progress[id].intervalDays === 0) {
         if (lastSentence.has(id)) sentenceGaps.push(exIdx - lastSentence.get(id));
         lastSentence.set(id, exIdx);
       }
@@ -343,7 +343,7 @@ if (formsWords.length) {
   const learned = order.map((id) => st.progress[id]).filter(E.isLearned);
   const byRest = BUCKETS.slice(0, -1).map((lo, i) => {
     const hi = BUCKETS[i + 1] - 1;
-    return `${lo}–${hi}: ${learned.filter((e) => e.iv >= lo && e.iv <= hi).length}`;
+    return `${lo}–${hi}: ${learned.filter((e) => e.intervalDays >= lo && e.intervalDays <= hi).length}`;
   });
   console.log(`learned words by their rest in days at the end: ${byRest.join("  ")}`);
 }

@@ -26,38 +26,93 @@ export type Slot = "ich" | "du" | "er" | "wir" | "ihr";
 // The present tense of a forms word by person (checkSet: `conj`, at least MIN_SLOTS of the SLOTS).
 export type Conj = Partial<Record<Slot, string>>;
 
-// One entry of learn.progress (checkBackup: WORD_KEYS, MEMORY_KEYS all three or none, `sn` and `wr` optional, as
-// wordProblem says).
+// A word's learning state as the code holds it (engine.ts). Stored as StoredWordState, with short keys (src/data/
+// stored.ts turns one into the other); each field below names its stored key.
 export interface WordState {
-  s: number; // the step: 0..5, a forms word 0..7
-  f: number; // mistakes
-  at: number; // the tick of the last answer
-  p: number; // the review bits (BIT_GAP, BIT_RECALL), a forms word at step 7 its right answers
-  iv: number; // the rest in days, 0..MAX_IV
-  due: string | null; // the day the rest ends
-  clean: boolean;
-  n: number; // answers
-  w: number; // wrong answers, at most n
-  t: number; // time spent, in ms
-  st?: number; // the memory state of DESIGN 14.2: stability (days)
-  df?: number; // difficulty, 1..10
-  lr?: string; // the day of the last review
-  sn?: number; // put off until this time, ms since the epoch (DESIGN 17); gone with the next answer or mark
-  wr?: number; // the last 7 judged answers of the learning run, bit 0 the latest, 1 wrong (DESIGN 17); absent: 0
+  step: number; // `s`: the step on the word's path: 0..5, a forms word or a past card 0..7
+  mistakes: number; // `f`: wrong answers at this step since it was reached (a drop clears them)
+  nextTick: number; // `at`: the learn.tick from which the word may be asked again (the queue's order)
+  reviewBits: number; // `p`: the review stage's exercises passed, BIT_GAP (5) and BIT_RECALL (5a); 0 on other paths
+  intervalDays: number; // `iv`: the rest in days, 0..MAX_IV (0: never learned, or dropped out of the review stage)
+  due: string | null; // `due`: the day the rest ends
+  clean: boolean; // `clean`: no wrong answer since the word last woke, rested or reached its last step
+  answers: number; // `n`: answers
+  wrongAnswers: number; // `w`: wrong answers, at most `answers`
+  lastAnswerMs: number; // `t`: the clock (ms since the epoch) at the last answer; 0 before one
+  stability?: number; // `st`: the memory state of DESIGN 14.2: stability (days)
+  difficulty?: number; // `df`: difficulty, 1..10
+  lastReviewDay?: string; // `lr`: the day of the answer that last set stability and difficulty
+  // `sn`: put off until this time, ms since the epoch (DESIGN 17); gone with the next answer or mark
+  snoozedUntilMs?: number;
+  // `wr`: the last 7 judged answers of the learning run, bit 0 the latest, 1 wrong (DESIGN 17); absent: 0
+  recentWrongBits?: number;
 }
 
-// learn.progress (checkBackup): progress key "<set id>:<word id>" -> the word's state.
+// learn.progress: progress key "<set id>:<word id>" -> the word's state.
 export type Progress = Record<string, WordState>;
 
-// The stored part `learn` (checkBackup: exactly tick, last, progress).
+// The part `learn` as the code holds it (stored as StoredLearn).
 export interface Learn {
   tick: number;
   last: string | null;
   progress: Progress;
 }
 
-// The statistics of one day (checkBackup: DAY_KEYS, all counts).
+// The statistics of one day as the code holds them (stored as StoredDayStats).
 export interface DayStats {
+  timeMs: number; // `ms`: time spent
+  exercises: number; // `ex`: exercises answered
+  ok: number;
+  new: number;
+  learned: number;
+  reviewed: number;
+}
+
+// The part `days`: day "YYYY-MM-DD" -> its statistics.
+export type Days = Record<string, DayStats>;
+
+// The record of one drill item as the code holds it (stored as StoredDrillRecord).
+export interface DrillRecord {
+  answers: number; // `n`: at least 1
+  wrongAnswers: number; // `w`: at most `answers`
+  lastDay: string; // `d`: the day of the last answer
+  lastWrong: 0 | 1; // `x`: 1 when the last answer was wrong
+}
+
+// The part `drills`: topic id -> item key -> record.
+export type Drills = Record<string, Record<string, DrillRecord>>;
+
+/* ---------------- the stored shape: short keys, as localStorage "da1:v2:*" and a backup hold them ---------------- */
+
+// One entry of the stored learn.progress (checkBackup: WORD_KEYS, MEMORY_KEYS all three or none, `sn` and `wr`
+// optional, as wordProblem says). The names in code: WordState.
+export interface StoredWordState {
+  s: number;
+  f: number;
+  at: number;
+  p: number;
+  iv: number;
+  due: string | null;
+  clean: boolean;
+  n: number;
+  w: number;
+  t: number;
+  st?: number;
+  df?: number;
+  lr?: string;
+  sn?: number;
+  wr?: number;
+}
+
+// The stored part `learn` (checkBackup: exactly tick, last, progress).
+export interface StoredLearn {
+  tick: number;
+  last: string | null;
+  progress: Record<string, StoredWordState>;
+}
+
+// The stored statistics of one day (checkBackup: DAY_KEYS, all counts). The names in code: DayStats.
+export interface StoredDayStats {
   ms: number;
   ex: number;
   ok: number;
@@ -66,19 +121,13 @@ export interface DayStats {
   reviewed: number;
 }
 
-// The stored part `days` (checkBackup): day "YYYY-MM-DD" -> its statistics.
-export type Days = Record<string, DayStats>;
-
-// The record of one drill item (checkBackup: DRILL_KEYS, drillRecordOk).
-export interface DrillRecord {
-  n: number; // answers, at least 1
-  w: number; // wrong answers, at most n
-  d: string; // the day of the last answer
-  x: 0 | 1; // 1 when the last answer was wrong
+// The stored record of one drill item (checkBackup: DRILL_KEYS, drillRecordOk). The names in code: DrillRecord.
+export interface StoredDrillRecord {
+  n: number;
+  w: number;
+  d: string;
+  x: 0 | 1;
 }
-
-// The stored part `drills` (checkBackup): topic id -> item key -> record.
-export type Drills = Record<string, Record<string, DrillRecord>>;
 
 // The stored part `settings` (src/data/: DEFAULT_SETTINGS and SETTING_KEYS; the values as checkBackup checks them).
 export interface Settings {
@@ -117,9 +166,9 @@ export interface Backup {
   format: 2;
   exported: string;
   settings: BackupSettings;
-  learn: Learn;
-  days: Days;
-  drills?: Drills;
+  learn: StoredLearn;
+  days: Record<string, StoredDayStats>;
+  drills?: Record<string, Record<string, StoredDrillRecord>>;
   speak?: Speak;
   sets: BackupSet[];
 }

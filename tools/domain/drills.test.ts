@@ -18,7 +18,8 @@ import { formsSet, TODAY, word } from "../test-helpers.ts";
 // The verbs of tools/fixtures/forms-set.json as the app builds its words, and a learned state for some of them.
 const drillWords = () =>
   formsSet().words.map((x) => ({ id: `verben-test:${x.id}`, w: x.w, a: x.a ?? [], conj: x.conj ?? null }));
-const learnedAs = (iv: number, extra: Partial<WordState> = {}) => word(E.REVIEW, { iv, n: 6, ...extra });
+const learnedAs = (iv: number, extra: Partial<WordState> = {}) =>
+  word(E.REVIEW, { intervalDays: iv, answers: 6, ...extra });
 const formsTopic = () => D.topicById("forms")!;
 const deepFreeze = <T>(o: T): T => {
   if (o && typeof o === "object") for (const v of Object.values(Object.freeze(o))) deepFreeze(v);
@@ -95,9 +96,16 @@ test("drills, forms: every slot of a learned verb, regular ones too; an irregula
     "verben-test:arbeiten": learnedAs(2, { due: E.addDays(TODAY, 2) }), // resting: still learned
     "verben-test:fahren": learnedAs(5),
     "verben-test:haben": word(3), // on its first way through the levels: not learned
-    "verben-test:lesen": word(E.FORMS_REVIEW, { iv: 0 }), // at its sentence, never learned
+    "verben-test:lesen": word(E.FORMS_REVIEW, { intervalDays: 0 }), // at its sentence, never learned
     // dropped out of its review stage (DESIGN 14.3): iv = 0, its memory kept; out until it is learned again
-    "verben-test:nehmen": word(6, { iv: 0, st: 9.4, df: 4.2, lr: TODAY, n: 20, w: 3 }),
+    "verben-test:nehmen": word(6, {
+      intervalDays: 0,
+      stability: 9.4,
+      difficulty: 4.2,
+      lastReviewDay: TODAY,
+      answers: 20,
+      wrongAnswers: 3,
+    }),
   };
   const items = formsTopic().items(words, progress);
   assert.deepEqual(
@@ -158,8 +166,8 @@ test("drills, forms: the Präteritum slots of a learned past card, its irregular
 test("drills: a topic opens with DRILL_MIN items; the screen counts words and items last answered wrong", () => {
   const items = formsTopic().items(drillWords(), { "verben-test:sein": learnedAs(1) });
   const recs: Record<string, DrillRecord> = {
-    "verben-test:sein|du": { n: 2, w: 1, d: TODAY, x: 1 },
-    "verben-test:sein|er": { n: 1, w: 1, d: TODAY, x: 0 },
+    "verben-test:sein|du": { answers: 2, wrongAnswers: 1, lastDay: TODAY, lastWrong: 1 },
+    "verben-test:sein|er": { answers: 1, wrongAnswers: 1, lastDay: TODAY, lastWrong: 0 },
   };
   assert.deepEqual(D.summary(items, recs), { items: 5, words: 1, missed: 1, open: true });
   assert.equal(D.DRILL_MIN, 5);
@@ -173,11 +181,11 @@ test("drills: a topic opens with DRILL_MIN items; the screen counts words and it
 test("drills rule 2: weight 1, ×4 after a wrong last answer, ×2 when never asked, ×3 for an irregular slot", () => {
   const it = { key: "k", id: "a", weight: 1 };
   const irr = { key: "i", id: "a", weight: 3 };
-  assert.equal(D.weightOf(it, { n: 3, w: 0, d: TODAY, x: 0 }), 1);
-  assert.equal(D.weightOf(it, { n: 3, w: 1, d: TODAY, x: 1 }), 4);
+  assert.equal(D.weightOf(it, { answers: 3, wrongAnswers: 0, lastDay: TODAY, lastWrong: 0 }), 1);
+  assert.equal(D.weightOf(it, { answers: 3, wrongAnswers: 1, lastDay: TODAY, lastWrong: 1 }), 4);
   assert.equal(D.weightOf(it, undefined), 2);
-  assert.equal(D.weightOf(irr, { n: 1, w: 0, d: TODAY, x: 0 }), 3);
-  assert.equal(D.weightOf(irr, { n: 1, w: 1, d: TODAY, x: 1 }), 12);
+  assert.equal(D.weightOf(irr, { answers: 1, wrongAnswers: 0, lastDay: TODAY, lastWrong: 0 }), 3);
+  assert.equal(D.weightOf(irr, { answers: 1, wrongAnswers: 1, lastDay: TODAY, lastWrong: 1 }), 12);
   assert.equal(D.weightOf(irr, undefined), 6);
   assert.equal(D.weightOf({ key: "k", id: "a" }, undefined), 2, "no weight of the topic: 1");
   // drawn by weight: over many first picks of a run the shares follow 1 : 3 : 4 : 2
@@ -188,9 +196,9 @@ test("drills rule 2: weight 1, ×4 after a wrong last answer, ×2 when never ask
     { key: "d", id: "d", weight: 1 },
   ];
   const recs: Record<string, DrillRecord> = {
-    a: { n: 2, w: 0, d: TODAY, x: 0 },
-    b: { n: 2, w: 0, d: TODAY, x: 0 },
-    c: { n: 2, w: 1, d: TODAY, x: 1 },
+    a: { answers: 2, wrongAnswers: 0, lastDay: TODAY, lastWrong: 0 },
+    b: { answers: 2, wrongAnswers: 0, lastDay: TODAY, lastWrong: 0 },
+    c: { answers: 2, wrongAnswers: 1, lastDay: TODAY, lastWrong: 1 },
   };
   const rng = E.seeded(5);
   const count: Record<string, number> = { a: 0, b: 0, c: 0, d: 0 };
@@ -278,28 +286,38 @@ test("drills rule 1: two items answered wrong come back in turn, the earlier one
   assert.notEqual(D.nextItem(items, {}, blocked, rng), items[0]);
 });
 
-test("drills: an answer updates the item's record { n, w, d, x }", () => {
+test("drills: an answer updates the item's record { answers, wrongAnswers, lastDay, lastWrong }", () => {
   const drills: Drills = {};
-  assert.deepEqual(D.record(drills, "forms", "s:sein|du", false, TODAY), { n: 1, w: 1, d: TODAY, x: 1 });
+  assert.deepEqual(D.record(drills, "forms", "s:sein|du", false, TODAY), {
+    answers: 1,
+    wrongAnswers: 1,
+    lastDay: TODAY,
+    lastWrong: 1,
+  });
   assert.deepEqual(D.record(drills, "forms", "s:sein|du", true, "2026-03-28"), {
-    n: 2,
-    w: 1,
-    d: "2026-03-28",
-    x: 0,
+    answers: 2,
+    wrongAnswers: 1,
+    lastDay: "2026-03-28",
+    lastWrong: 0,
   });
   D.record(drills, "articles", "s:tisch", true, TODAY);
   assert.deepEqual(drills, {
-    forms: { "s:sein|du": { n: 2, w: 1, d: "2026-03-28", x: 0 } },
-    articles: { "s:tisch": { n: 1, w: 0, d: TODAY, x: 0 } },
+    forms: { "s:sein|du": { answers: 2, wrongAnswers: 1, lastDay: "2026-03-28", lastWrong: 0 } },
+    articles: { "s:tisch": { answers: 1, wrongAnswers: 0, lastDay: TODAY, lastWrong: 0 } },
   });
-  assert.deepEqual(Object.keys(drills.forms["s:sein|du"]), ["n", "w", "d", "x"]);
+  assert.deepEqual(Object.keys(drills.forms["s:sein|du"]), ["answers", "wrongAnswers", "lastDay", "lastWrong"]);
 });
 
 test("drills leave the learning state as it is: items, choice and records never write to learn", () => {
   // learned words with the memory of the review schedule (DESIGN 14.9: a drill never touches st, df or lr)
   const progress = {
-    "verben-test:sein": learnedAs(1, { st: 2.3065, df: 2.1181, lr: TODAY }),
-    "verben-test:fahren": learnedAs(19, { st: 48.2, df: 5.1, lr: E.addDays(TODAY, -19), due: TODAY }),
+    "verben-test:sein": learnedAs(1, { stability: 2.3065, difficulty: 2.1181, lastReviewDay: TODAY }),
+    "verben-test:fahren": learnedAs(19, {
+      stability: 48.2,
+      difficulty: 5.1,
+      lastReviewDay: E.addDays(TODAY, -19),
+      due: TODAY,
+    }),
     "verben-test:haben": word(3),
   };
   const learn = deepFreeze({ tick: 40, last: "verben-test:haben", progress });
@@ -317,7 +335,11 @@ test("drills leave the learning state as it is: items, choice and records never 
   }
   assert.equal(JSON.stringify(learn), before);
   assert.deepEqual(
-    [progress["verben-test:fahren"].st, progress["verben-test:fahren"].df, progress["verben-test:fahren"].lr],
+    [
+      progress["verben-test:fahren"].stability,
+      progress["verben-test:fahren"].difficulty,
+      progress["verben-test:fahren"].lastReviewDay,
+    ],
     [48.2, 5.1, E.addDays(TODAY, -19)],
   );
   assert.ok(Object.keys(drills.forms!).length > 0);

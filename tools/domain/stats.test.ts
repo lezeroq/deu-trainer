@@ -19,22 +19,22 @@ test("time counts only between interactions at most 60 s apart", () => {
   const days: Days = {};
   ST.addTime(days, TODAY, 30000);
   ST.addTime(days, TODAY, 0);
-  assert.equal(days[TODAY]!.ms, 30000);
+  assert.equal(days[TODAY]!.timeMs, 30000);
 });
 
 test("'I know this' counts a learned word, not an exercise; its undo takes it back", () => {
-  const days: Days = { [TODAY]: { ...ST.emptyDay(), ms: 5000, ex: 3, ok: 2, learned: 1 } };
+  const days: Days = { [TODAY]: { ...ST.emptyDay(), timeMs: 5000, exercises: 3, ok: 2, learned: 1 } };
   ST.countMarked(days, TODAY, 1);
-  assert.deepEqual(days[TODAY], { ms: 5000, ex: 3, ok: 2, new: 0, learned: 2, reviewed: 0 });
+  assert.deepEqual(days[TODAY], { timeMs: 5000, exercises: 3, ok: 2, new: 0, learned: 2, reviewed: 0 });
   ST.countMarked(days, TODAY, -1);
-  assert.deepEqual(days[TODAY], { ms: 5000, ex: 3, ok: 2, new: 0, learned: 1, reviewed: 0 });
+  assert.deepEqual(days[TODAY], { timeMs: 5000, exercises: 3, ok: 2, new: 0, learned: 1, reviewed: 0 });
   ST.countMarked(days, "2026-03-28", 1);
   assert.equal(days["2026-03-28"]!.learned, 1);
   // a word never answered is a new word started, too (DESIGN 21); its undo takes both back
   ST.countMarked(days, TODAY, 1, true);
-  assert.deepEqual(days[TODAY], { ms: 5000, ex: 3, ok: 2, new: 1, learned: 2, reviewed: 0 });
+  assert.deepEqual(days[TODAY], { timeMs: 5000, exercises: 3, ok: 2, new: 1, learned: 2, reviewed: 0 });
   ST.countMarked(days, TODAY, -1, true);
-  assert.deepEqual(days[TODAY], { ms: 5000, ex: 3, ok: 2, new: 0, learned: 1, reviewed: 0 });
+  assert.deepEqual(days[TODAY], { timeMs: 5000, exercises: 3, ok: 2, new: 0, learned: 1, reviewed: 0 });
 });
 
 test("countAnswer records exercises, correct answers, new, learned and reviewed words", () => {
@@ -43,11 +43,11 @@ test("countAnswer records exercises, correct answers, new, learned and reviewed 
   ST.countAnswer(days, TODAY, false, {});
   ST.countAnswer(days, TODAY, true, { completed: "first" });
   ST.countAnswer(days, TODAY, true, { completed: "later" });
-  assert.deepEqual(days[TODAY], { ms: 0, ex: 4, ok: 3, new: 1, learned: 1, reviewed: 1 });
+  assert.deepEqual(days[TODAY], { timeMs: 0, exercises: 4, ok: 3, new: 1, learned: 1, reviewed: 1 });
 });
 
 test("streaks: current ends today or yesterday; longest over the whole history, across a month end", () => {
-  const d = (ex: number) => ({ ...ST.emptyDay(), ex });
+  const d = (exercises: number) => ({ ...ST.emptyDay(), exercises });
   const days: Days = {
     "2026-01-30": d(3),
     "2026-01-31": d(1),
@@ -64,7 +64,7 @@ test("streaks: current ends today or yesterday; longest over the whole history, 
 
 test("calendar shades: 0, 1–4, 5–9, 10–19, 20+ completed words; time alone is the lightest", () => {
   const sh = (learned: number, reviewed: number, ms = 0, ex = 0) =>
-    ST.shade({ ...ST.emptyDay(), learned, reviewed, ms, ex });
+    ST.shade({ ...ST.emptyDay(), learned, reviewed, timeMs: ms, exercises: ex });
   assert.deepEqual(
     [sh(0, 0), sh(0, 0, 5000), sh(1, 0), sh(2, 2), sh(3, 2), sh(9, 0), sh(5, 5), sh(19, 0), sh(10, 10), sh(50, 0)],
     [0, 1, 1, 1, 2, 2, 3, 3, 4, 4],

@@ -214,7 +214,7 @@ test("step 7 of a past card opens translated while the switch is on", async () =
 test("'another word fits the gap' opens the translation as before, and leaves the switch as it is", async () => {
   // a verb's gaps: the translation open, the infinitive closed, the switch untouched
   const h = await open();
-  h.S.learn.progress[AUF] = word(7, { n: 3 });
+  h.S.learn.progress[AUF] = word(7, { answers: 3 });
   h.startOne(AUF, "fs", "learn");
   const y = ex(h, "fs");
   h.app.run.formsHint();

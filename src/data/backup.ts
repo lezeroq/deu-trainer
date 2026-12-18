@@ -67,9 +67,10 @@ export const SETTING_CHECKS: Readonly<Record<keyof Settings | "articles", Settin
 export const settingProblems = (k: string, v: unknown): string[] =>
   Object.hasOwn(SETTING_CHECKS, k) ? SETTING_CHECKS[k as keyof typeof SETTING_CHECKS](v) : [`unknown setting ${k}`];
 
-// A word's state (engine.ts). The ranges cover both paths of DESIGN 11.2: a word without forms has steps 0..5
-// and review bits 0..3 in p; a forms word has steps 0..7 and, at step 7, counts right answers in p (0..1).
-// Which path a word follows is in its set, which may not be present, so the check takes the wider range.
+// A word's state as stored, with its short keys (the names in code: src/data/stored.ts). The ranges cover both
+// paths of DESIGN 11.2: a word without forms has steps 0..5, a forms word steps 0..7. p holds the review bits
+// (BIT_GAP, BIT_RECALL: 0..3). Which path a word follows is in its set, which may not be present, so the check
+// takes the wider range.
 // The memory state of DESIGN 14.2 (st, df, lr) comes as a whole: all three or none, and a learned word (iv >= 1)
 // has it. iv is 0..MAX_IV. `sn`, a card put off until a time, and `wr`, its last answers (DESIGN 17), may be there.
 const MAX_P = BIT_GAP | BIT_RECALL;

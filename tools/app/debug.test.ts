@@ -6,6 +6,7 @@ import test from "node:test";
 import type { Readable } from "../../src/app/observable.ts";
 import type { Run } from "../../src/app/run.ts";
 import type { WordsView } from "../../src/app/words.ts";
+import { encodeDays, encodeLearn } from "../../src/data/stored.ts";
 import * as E from "../../src/domain/engine.ts";
 import type { Track } from "../../src/domain/engine.ts";
 import * as F from "../../src/domain/forms.ts";
@@ -61,26 +62,26 @@ test("da1 gives what the old helpers give (debugApi)", async () => {
 test("setLevel and again put a word where the browser test needs it (setLevel, again)", async () => {
   const h = await harness({ storage: BOTH });
   const da1 = h.app.debug!;
-  h.S.learn.progress[WOHNUNG] = word(1, { at: -4 });
-  h.S.learn.progress[MIETEN] = word(2, { at: 3 });
+  h.S.learn.progress[WOHNUNG] = word(1, { nextTick: -4 });
+  h.S.learn.progress[MIETEN] = word(2, { nextTick: 3 });
   h.S.learn.last = MIETEN;
 
   // a level, the word next (placeAt), a forms word's position in its form table
   h.writes.length = 0;
   da1.setLevel(SEIN, 5, 2);
-  assert.deepEqual(h.S.learn.progress[SEIN], { ...E.fresh(h.S.learn.tick), s: 5, p: 2, at: -5 });
+  assert.deepEqual(h.S.learn.progress[SEIN], { ...E.fresh(h.S.learn.tick), step: 5, reviewBits: 2, nextTick: -5 });
   assert.equal(h.S.learn.last, null);
   assert.deepEqual(h.writes, ["da1:v2:learn"]);
   da1.setLevel(SEIN, 3);
-  assert.deepEqual([h.S.learn.progress[SEIN].s, h.S.learn.progress[SEIN].p], [3, 0]);
+  assert.deepEqual([h.S.learn.progress[SEIN].step, h.S.learn.progress[SEIN].reviewBits], [3, 0]);
 
-  // again: the smallest `at` minus one, the word shown last forgotten, the rest of its state kept
+  // again: the smallest `nextTick` minus one, the word shown last forgotten, the rest of its state kept
   h.S.learn.last = SEIN;
   const before = { ...h.S.learn.progress[MIETEN] };
   da1.again(MIETEN);
-  assert.deepEqual(h.S.learn.progress[MIETEN], { ...before, at: -7 });
+  assert.deepEqual(h.S.learn.progress[MIETEN], { ...before, nextTick: -7 });
   assert.equal(h.S.learn.last, null);
-  assert.equal(h.kv.get("da1:v2:learn"), JSON.stringify(h.S.learn));
+  assert.equal(h.kv.get("da1:v2:learn"), JSON.stringify(encodeLearn(h.S.learn)));
   // the next exercise is that word
   h.app.run.start("learn");
   assert.equal(da1.current()!.id, MIETEN);
@@ -118,7 +119,14 @@ test("restAll rests every enabled word until tomorrow with a first memory; the n
   for (const id of order) {
     const track = F.trackOfWord(da1.byId(id));
     tracks.add(track);
-    const e = { ...E.fresh(0), s: E.reviewOf(track), iv: 1, due: E.addDays(today, 1), n: 7, t: NOON + DAY };
+    const e = {
+      ...E.fresh(0),
+      step: E.reviewOf(track),
+      intervalDays: 1,
+      due: E.addDays(today, 1),
+      answers: 7,
+      lastAnswerMs: NOON + DAY,
+    };
     assert.deepEqual(h.S.learn.progress[id], E.learnFirst(e, today), id);
   }
   assert.deepEqual([...tracks].sort(), ["forms", "formsRegular", "word"]); // each path's review stage
@@ -135,8 +143,8 @@ test("fakeHistory: 181 days before today from seed 7 (fakeHistory)", async () =>
   const da1 = h.app.debug!;
   da1.shiftDays(2);
   const today = E.addDays(TODAY, 2);
-  h.S.days[today] = { ms: 1, ex: 1, ok: 1, new: 0, learned: 0, reviewed: 0 };
-  h.S.days[E.addDays(TODAY, -300)] = { ms: 2, ex: 2, ok: 2, new: 0, learned: 0, reviewed: 0 };
+  h.S.days[today] = { timeMs: 1, exercises: 1, ok: 1, new: 0, learned: 0, reviewed: 0 };
+  h.S.days[E.addDays(TODAY, -300)] = { timeMs: 2, exercises: 2, ok: 2, new: 0, learned: 0, reviewed: 0 };
   // the helper's loop, done here with the same seed
   const want = { ...h.S.days };
   const rng = E.seeded(7);
@@ -145,8 +153,8 @@ test("fakeHistory: 181 days before today from seed 7 (fakeHistory)", async () =>
     const ex = E.randInt(rng, 5, 220);
     const learned = Math.floor((ex / 12) * rng());
     want[E.addDays(today, -i)] = {
-      ms: ex * E.randInt(rng, 5000, 12000),
-      ex,
+      timeMs: ex * E.randInt(rng, 5000, 12000),
+      exercises: ex,
       ok: Math.round(ex * (0.7 + 0.3 * rng())),
       new: Math.floor(ex / 10),
       learned,
@@ -161,7 +169,7 @@ test("fakeHistory: 181 days before today from seed 7 (fakeHistory)", async () =>
   assert.deepEqual(h.S.days, want);
   assert.ok(Object.keys(want).length > 100);
   assert.deepEqual(h.writes, ["da1:v2:days"]);
-  assert.equal(h.kv.get("da1:v2:days"), JSON.stringify(want));
+  assert.equal(h.kv.get("da1:v2:days"), JSON.stringify(encodeDays(want)));
 });
 
 test("setTranslations replaces them all; it draws again while a sentence is on the screen (setTranslations)", async () => {
@@ -208,7 +216,7 @@ test("the debug buttons: a level placed with its label in a toast, the article e
   h.app.words.open(SEIN);
   h.writes.length = 0;
   da1.level(SEIN, 5); // a forms word's step 5 is its level "1a"
-  assert.deepEqual(h.S.learn.progress[SEIN], { ...E.fresh(h.S.learn.tick), s: 5, at: -1 });
+  assert.deepEqual(h.S.learn.progress[SEIN], { ...E.fresh(h.S.learn.tick), step: 5, nextTick: -1 });
   assert.deepEqual(h.writes, ["da1:v2:learn"]);
   assert.deepEqual(h.value(h.app.shell.state).toast, { code: "level.badge", id: SEIN, label: "1a" });
   assert.deepEqual(words(h).card!.status, { kind: "learning", level: "1a", learned: false });

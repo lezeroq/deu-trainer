@@ -11,6 +11,7 @@ import { badgeOf, sheetOf } from "../../src/app/feedback.ts";
 import type { Feedback, Mode, RunView } from "../../src/app/run.ts";
 import { createSetFiles } from "../../src/data/setFiles.ts";
 import type { Stored } from "../../src/data/store.ts";
+import { encodeDays, encodeLearn } from "../../src/data/stored.ts";
 import * as E from "../../src/domain/engine.ts";
 import type { Track } from "../../src/domain/engine.ts";
 import * as X from "../../src/domain/exercises.ts";
@@ -25,7 +26,15 @@ const WOHNUNG = "kurs-herbst:wohnung"; // a noun with two sentences, the first t
 const SEIN = "verben-test:sein"; // a verb with every person irregular
 // both built-in sets of the harness switched on
 const BOTH = { "da1:v2:settings": '{"sets":{"kurs-herbst":true,"verben-test":true}}' };
-const day = (d: Partial<DayStats>): DayStats => ({ ms: 0, ex: 0, ok: 0, new: 0, learned: 0, reviewed: 0, ...d });
+const day = (d: Partial<DayStats>): DayStats => ({
+  timeMs: 0,
+  exercises: 0,
+  ok: 0,
+  new: 0,
+  learned: 0,
+  reviewed: 0,
+  ...d,
+});
 
 const view = (h: H): RunView | null => h.value(h.app.run.state);
 const ex = (h: H): Exercise => view(h)!.ex!;
@@ -58,7 +67,7 @@ test("learn: the engine's next exercise for its word; learn is saved before it s
   assert.equal(v.ex!.id, pick.id);
   assert.equal(v.ex!.level, pick.ex);
   assert.deepEqual(h.writes, ["da1:v2:learn"]);
-  assert.equal(h.kv.get("da1:v2:learn"), JSON.stringify(h.S.learn)); // with the words the engine introduced
+  assert.equal(h.kv.get("da1:v2:learn"), JSON.stringify(encodeLearn(h.S.learn))); // with the words the engine introduced
   assert.equal(v.seq, 1);
   assert.equal(v.mode, "learn");
   assert.equal(v.done, false);
@@ -80,8 +89,8 @@ test("level 0 in learn counts the card and goes straight on (finish)", async () 
   assert.equal(v.seq, 2);
   assert.equal(v.fb, null);
   assert.ok(v.ex);
-  assert.equal(h.S.days[TODAY]!.ex, 1);
-  assert.equal(h.S.learn.progress[WOHNUNG]!.s, 1);
+  assert.equal(h.S.days[TODAY]!.exercises, 1);
+  assert.equal(h.S.learn.progress[WOHNUNG]!.step, 1);
 });
 
 test("an answer in learn: engine answer and the day's count; the sheet opens (finish)", async () => {
@@ -93,12 +102,12 @@ test("an answer in learn: engine answer and the day's count; the sheet opens (fi
   assert.equal(v.fb!.correct, false);
   assert.equal(v.fb!.unknown, true);
   assert.equal(v.fb!.given, null);
-  assert.equal(h.S.learn.progress[WOHNUNG]!.n, 1);
-  assert.equal(h.S.learn.progress[WOHNUNG]!.w, 1);
-  assert.deepEqual(h.S.days[TODAY], day({ ex: 1, ok: 0, new: 1 }));
+  assert.equal(h.S.learn.progress[WOHNUNG]!.answers, 1);
+  assert.equal(h.S.learn.progress[WOHNUNG]!.wrongAnswers, 1);
+  assert.deepEqual(h.S.days[TODAY], day({ exercises: 1, ok: 0, new: 1 }));
   assert.deepEqual(h.writes, ["da1:v2:learn", "da1:v2:days"]);
-  assert.equal(h.kv.get("da1:v2:learn"), JSON.stringify(h.S.learn));
-  assert.equal(h.kv.get("da1:v2:days"), JSON.stringify(h.S.days));
+  assert.equal(h.kv.get("da1:v2:learn"), JSON.stringify(encodeLearn(h.S.learn)));
+  assert.equal(h.kv.get("da1:v2:days"), JSON.stringify(encodeDays(h.S.days)));
   assert.equal(v.sheet!.head, "fb.unknown");
   assert.equal(v.sheet!.tone, "bad");
   assert.equal(v.canKnow, false); // the badge has no "I know this" with the sheet open
@@ -161,7 +170,7 @@ test("RANDOM: a learned word, randomAnswer, and a wrong answer counts a word to 
   const h = await harness();
   // home offers RANDOM with one learned word once nothing else is left (viewHome)
   for (const id of h.app.debug!.order()) h.S.learn.progress[id] = word(5, { due: E.addDays(TODAY, 1) });
-  h.S.learn.progress[WOHNUNG] = word(5, { iv: 3, due: E.addDays(TODAY, 2), ...memory(ago(1)) });
+  h.S.learn.progress[WOHNUNG] = word(5, { intervalDays: 3, due: E.addDays(TODAY, 2), ...memory(ago(1)) });
   h.app.run.start("random");
   let v = view(h)!;
   assert.equal(v.mode, "random");
@@ -170,12 +179,12 @@ test("RANDOM: a learned word, randomAnswer, and a wrong answer counts a word to 
   h.app.run.dontKnow();
   v = view(h)!;
   assert.equal(v.relearned, 1);
-  assert.deepEqual(h.S.days[TODAY], day({ ex: 1 })); // counted with { }: no new word, none learned
+  assert.deepEqual(h.S.days[TODAY], day({ exercises: 1 })); // counted with { }: no new word, none learned
   assert.ok(v.sheet!.notes.some((n) => n.code === "fb.relearn"));
   const e = h.S.learn.progress[WOHNUNG];
-  assert.equal(e.s, 5);
+  assert.equal(e.step, 5);
   assert.equal(e.due, null);
-  assert.equal(e.iv, 3); // the days of the last rest stay
+  assert.equal(e.intervalDays, 3); // the days of the last rest stay
 });
 
 test("try: one exercise that stores and counts nothing; next ends it (startOne, A.next)", async () => {
@@ -207,15 +216,15 @@ test('"I know this": learned at once, the next exercise, a toast with undo; undo
   assert.equal(view(h)!.canKnow, true);
   h.app.run.knowNow();
   const e = h.S.learn.progress[o[1]!]!;
-  assert.ok(e.iv >= 1 && e.due !== null);
+  assert.ok(e.intervalDays >= 1 && e.due !== null);
   assert.deepEqual(h.value(h.app.shell.state).toast, {
     code: "known.toast",
     word: X.withArticle(h.app.debug!.byId(o[1]!)!),
-    days: e.iv,
+    days: e.intervalDays,
     undo: "known",
   });
   assert.equal(h.S.days[TODAY]!.learned, 1);
-  assert.equal(h.S.learn.progress[o[2]!]!.n, 0); // the next new word took its place (DESIGN 6.2)
+  assert.equal(h.S.learn.progress[o[2]!]!.answers, 0); // the next new word took its place (DESIGN 6.2)
   assert.equal(view(h)!.seq, 2);
   assert.equal(view(h)!.ex!.id, o[0]); // the earliest due word, earlier in the order than the new one
   h.app.run.undoKnown();
@@ -223,8 +232,8 @@ test('"I know this": learned at once, the next exercise, a toast with undo; undo
   assert.equal(h.S.learn.progress[o[2]!], undefined);
   assert.equal(h.S.days[TODAY]!.learned, 0);
   assert.equal(h.value(h.app.shell.state).toast, null);
-  assert.equal(h.kv.get("da1:v2:learn"), JSON.stringify(h.S.learn));
-  assert.equal(h.kv.get("da1:v2:days"), JSON.stringify(h.S.days));
+  assert.equal(h.kv.get("da1:v2:learn"), JSON.stringify(encodeLearn(h.S.learn)));
+  assert.equal(h.kv.get("da1:v2:days"), JSON.stringify(encodeDays(h.S.days)));
 
   // the replacement is the exercise on the screen: it stays
   const k = await harness({ storage: BOTH });
@@ -253,7 +262,8 @@ test('"I know this": learned at once, the next exercise, a toast with undo; undo
 test("undo on the done screen while its toast shows: the word is back and the run goes on with it (undo-known: if (ui.run?.done) advance())", async () => {
   const h = await harness();
   const o = h.app.debug!.order();
-  for (const id of o) h.S.learn.progress[id] = word(5, { iv: 3, due: E.addDays(TODAY, 2), ...memory(ago(3)) });
+  for (const id of o)
+    h.S.learn.progress[id] = word(5, { intervalDays: 3, due: E.addDays(TODAY, 2), ...memory(ago(3)) });
   h.S.learn.progress[o[0]!] = word(1);
   h.app.run.start("learn");
   assert.equal(ex(h).id, o[0]);
@@ -285,12 +295,12 @@ test("undo is offered until the next answer (finish)", async () => {
   h.app.run.undoKnown();
   assert.equal(JSON.stringify(h.S), before);
   assert.equal(h.writes.length, writes);
-  assert.ok(h.S.learn.progress[WOHNUNG]!.iv >= 1);
+  assert.ok(h.S.learn.progress[WOHNUNG]!.intervalDays >= 1);
 });
 
 test("a sitting: a wrong slot shows the form until next, the third mistake ends it, all right passes (sitAnswer, sitNext)", async () => {
   const h = await harness({ storage: BOTH });
-  h.S.learn.progress[SEIN] = word(5, { n: 8 });
+  h.S.learn.progress[SEIN] = word(5, { answers: 8 });
   h.startOne(SEIN, "fc", "learn");
   const sit = sitting(h).sit;
   assert.deepEqual([...sit.slots].sort(), [...h.app.debug!.byId(SEIN)!.irr].sort());
@@ -300,7 +310,7 @@ test("a sitting: a wrong slot shows the form until next, the third mistake ends 
   assert.equal(sit.shown, true);
   assert.equal(view(h)!.sheet, null);
   assert.deepEqual(sit.results, [{ slot: sit.slots[0], ok: false, given: null }]);
-  assert.deepEqual(h.S.days[TODAY], day({ ex: 1 })); // each question counts at once
+  assert.deepEqual(h.S.days[TODAY], day({ exercises: 1 })); // each question counts at once
   h.app.run.dontKnow(); // the form is shown: no answer
   assert.equal(sit.results.length, 1);
   h.app.run.sitNext();
@@ -314,7 +324,7 @@ test("a sitting: a wrong slot shows the form until next, the third mistake ends 
   assert.equal(v.sheet!.head, "fb.wrong");
   assert.deepEqual(v.sheet!.notes, [{ code: "fb.dropped" }]);
   assert.equal(v.sheet!.table!.kind, "results");
-  assert.equal(h.S.learn.progress[SEIN].s, 4);
+  assert.equal(h.S.learn.progress[SEIN].step, 4);
 
   const r = await harness({ storage: BOTH });
   r.S.learn.progress[SEIN] = word(5);
@@ -324,7 +334,7 @@ test("a sitting: a wrong slot shows the form until next, the third mistake ends 
   assert.equal(w.sheet!.head, "sit.right");
   assert.equal(w.sheet!.tone, "good");
   assert.deepEqual(w.sheet!.notes, [{ code: "sit.passed" }]);
-  assert.equal(r.S.learn.progress[SEIN].s, 6);
+  assert.equal(r.S.learn.progress[SEIN].step, 6);
   assert.ok(sitting(r).sit.results.every((x) => x.ok));
 });
 
@@ -352,7 +362,7 @@ test("done: nothing active left (advance)", async () => {
   const h = await harness();
   const tomorrow = E.addDays(TODAY, 1);
   const o = h.app.debug!.order();
-  for (const id of o) h.S.learn.progress[id] = word(5, { iv: 1, due: tomorrow, ...memory(TODAY) });
+  for (const id of o) h.S.learn.progress[id] = word(5, { intervalDays: 1, due: tomorrow, ...memory(TODAY) });
   h.S.learn.progress[o[0]!] = word(1); // the last active word: "I know this" on it leaves nothing
   h.app.run.start("learn");
   assert.equal(view(h)!.ex!.id, o[0]);
@@ -485,7 +495,7 @@ test("the sheet: the comparison only after a wrong answer with something given, 
   assert.equal(sheet(one, { given: null })!.compare, null);
   assert.equal(sheet(one, { unknown: true })!.head, "fb.unknown");
   // the notes in order, the completed one with the word's rest
-  h.S.learn.progress[WOHNUNG] = word(5, { iv: 4, due: E.addDays(TODAY, 4), ...memory(TODAY) });
+  h.S.learn.progress[WOHNUNG] = word(5, { intervalDays: 4, due: E.addDays(TODAY, 4), ...memory(TODAY) });
   const all = { completed: "first" as const, entered: true, dropped: true, relearn: true };
   assert.deepEqual(sheet(one, { res: all, wrongForm: true })!.notes, [
     { code: "ex.forms.wrongForm" },
@@ -495,7 +505,7 @@ test("the sheet: the comparison only after a wrong answer with something given, 
     { code: "fb.relearn" },
   ]);
   // a forms word: its own note for reaching the last step; a wrong form in a sentence or typed shows its slot
-  h.S.learn.progress[SEIN] = word(7, { iv: 2, due: E.addDays(TODAY, 2), ...memory(TODAY) });
+  h.S.learn.progress[SEIN] = word(7, { intervalDays: 2, due: E.addDays(TODAY, 2), ...memory(TODAY) });
   const fs = exOf(SEIN, "fs") as Extract<Exercise, { screen: "fs" }>;
   const sfs = sheet(fs, { given: "war", res: { entered: true } })!;
   assert.deepEqual(sfs.table, { kind: "slot", need: fs.slot, perf: false });
@@ -572,7 +582,7 @@ test("showing home during a run wakes nothing; back in the foreground during a r
   const h = await harness();
   const id = h.app.debug!.order().find((x) => x !== WOHNUNG)!;
   h.startOne(WOHNUNG, "1", "learn");
-  h.S.learn.progress[id] = word(5, { iv: 3, due: TODAY, ...memory(ago(3)) });
+  h.S.learn.progress[id] = word(5, { intervalDays: 3, due: TODAY, ...memory(ago(3)) });
   let n = -1;
   const stop = h.app.shell.state.subscribe(() => n++);
   h.app.shell.visibility(true);
@@ -592,7 +602,7 @@ test("an answer writes learn once: the answer and the next exercise together (on
   h.writes.length = 0;
   h.app.run.cardNext();
   assert.deepEqual(h.writes, ["da1:v2:learn", "da1:v2:days"]);
-  assert.equal(h.kv.get("da1:v2:learn"), JSON.stringify(h.S.learn));
+  assert.equal(h.kv.get("da1:v2:learn"), JSON.stringify(encodeLearn(h.S.learn)));
   // a judged answer: once with the answer, once more with "next" (the next exercise)
   h.startOne(WOHNUNG, "1", "learn");
   h.writes.length = 0;
@@ -611,5 +621,5 @@ test("a save that fails shows its toast once per visit; the app goes on (DESIGN 
   assert.equal(h.value(h.app.shell.state).toast, null, "not again in this visit");
   h.storage.fail = false;
   h.app.run.cardNext();
-  assert.equal(h.kv.get("da1:v2:learn"), JSON.stringify(h.S.learn), "written again once storage works");
+  assert.equal(h.kv.get("da1:v2:learn"), JSON.stringify(encodeLearn(h.S.learn)), "written again once storage works");
 });

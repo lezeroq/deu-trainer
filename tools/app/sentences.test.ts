@@ -93,7 +93,7 @@ test("a sentence card goes 0 → 5 with right answers, one exercise per level; o
     answerRight(h);
     const e = h.S.learn.progress[LONG]!;
     if (s === 0) {
-      assert.equal(e.s, 1);
+      assert.equal(e.step, 1);
       continue;
     }
     const v = view(h);
@@ -102,11 +102,11 @@ test("a sentence card goes 0 → 5 with right answers, one exercise per level; o
     assert.equal(v.sheet!.compare, null);
     assert.equal(v.sheet!.typos, null);
     assert.equal(v.sheet!.sentence, null); // a sentence card has no examples
-    if (s < 5) assert.equal(e.s, s + 1, `step ${s} → ${s + 1}`);
+    if (s < 5) assert.equal(e.step, s + 1, `step ${s} → ${s + 1}`);
     else {
-      assert.equal(e.s, 5);
-      assert.ok(e.iv >= 1, "learned");
-      assert.deepEqual(v.sheet!.notes, [{ code: "fb.sentenceCompleted", days: e.iv }]);
+      assert.equal(e.step, 5);
+      assert.ok(e.intervalDays >= 1, "learned");
+      assert.deepEqual(v.sheet!.notes, [{ code: "fb.sentenceCompleted", days: e.intervalDays }]);
     }
     if (s === 4) assert.deepEqual(v.sheet!.notes, [{ code: "fb.sentenceEntered" }]);
   }
@@ -120,7 +120,7 @@ test("'I know this' marks a sentence card's toast as a sentence's (ui quotes it)
   assert.deepEqual(h.value(h.app.shell.state).toast, {
     code: "known.toast",
     word: "Ich möchte in meiner Wohnung übernachten.",
-    days: e.iv,
+    days: e.intervalDays,
     undo: "known",
     sentence: true,
   });
@@ -142,7 +142,7 @@ test("the badge: the level through levelOf, the exercise's name; RANDOM level 5"
 
 test("a missed review drops to level 4 (two wrong answers), the sheet says so", async () => {
   const h = await boot();
-  h.S.learn.progress[LONG] = { ...E.fresh(0), s: 5, iv: 3, due: TODAY, n: 6, ...memory(ago(3)) };
+  h.S.learn.progress[LONG] = { ...E.fresh(0), step: 5, intervalDays: 3, due: TODAY, answers: 6, ...memory(ago(3)) };
   h.app.run.start("learn"); // it wakes, at its review stage
   h.app.run.close();
   assert.equal(h.S.learn.progress[LONG]?.due, null);
@@ -162,7 +162,7 @@ test("a missed review drops to level 4 (two wrong answers), the sheet says so", 
   h.app.run.dontKnow();
   const v = view(h);
   assert.equal(v.fb!.res.dropped, true);
-  assert.equal(h.S.learn.progress[LONG]?.s, 4);
+  assert.equal(h.S.learn.progress[LONG]?.step, 4);
   assert.deepEqual(v.sheet!.notes, [{ code: "fb.sentenceDropped" }]);
   h.app.run.close();
   h.app.debug!.again(LONG);
