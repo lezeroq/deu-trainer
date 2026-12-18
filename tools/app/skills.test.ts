@@ -167,7 +167,19 @@ test("the practice: Home's misses as a drill to the end, the summary, another ro
   same(h, () => h.app.run.start("random")); // the done screen's buttons are not on the summary
   same(h, () => h.app.run.openSets());
   assert.deepEqual(h.S.learn, learn, "the schedule and every word's state unchanged");
-  // every miss answered right: Home offers no practice again today
+  // every miss answered right: Home offers no practice again today. Another round, the first answer wrong again: the
+  // summary counts it, the day does not (its first answers were counted in the round before)
+  const days = structuredClone(h.S.skills.articles!.days);
+  h.app.run.practiceAgain();
+  assert.equal(view(h)!.done, false);
+  answerArt(h, false);
+  h.app.run.next();
+  for (let i = 0; i < 20 && !view(h)!.done; i++) {
+    answerArt(h, true);
+    h.timers.advance(DRILL_PAUSE);
+  }
+  assert.deepEqual(view(h)!.practice, { topic: "articles", first: 2, fixed: 1 });
+  assert.deepEqual(h.S.skills.articles!.days, days, "another round leaves the day's counts");
   h.app.run.practiceAgain();
   assert.equal(view(h)!.done, false);
   for (let i = 0; i < 20 && !view(h)!.done; i++) {

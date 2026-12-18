@@ -97,6 +97,20 @@ test("skills in storage (DESIGN 24): saved apart, exported when there are any, i
   assert.deepEqual(store.S.skills, {}, "a backup without skills has none");
 });
 
+test("skills in storage with a topic id or item key the backup check refuses: dropped, so the export imports", async () => {
+  const last = { d: TODAY, t: 5, x: 1 };
+  fakeStorage({
+    "da1:v2:skills": JSON.stringify({
+      "BAD TOPIC": { days: {}, last: { "kurs-herbst:wohnung": last } },
+      articles: { days: {}, last: { "not a key": last, "kurs-herbst:wohnung": last } },
+    }),
+  });
+  const store = await loadStore();
+  assert.deepEqual(store.S.skills, { articles: { days: {}, last: { "kurs-herbst:wohnung": last } } });
+  const exp = JSON.parse(JSON.stringify(store.exportData([], new Date(0)))) as Backup;
+  assert.deepEqual(checkBackup(exp, BUILT.builtinSets), []);
+});
+
 test("the stored parts keep their keys and their JSON (tools/fixtures)", () => {
   const KEYS = ["da1:v2:days", "da1:v2:drills", "da1:v2:learn", "da1:v2:settings"];
   const fx = readFixture("progress-v2.json");

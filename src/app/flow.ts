@@ -41,7 +41,8 @@ export const spoken = (ex: Exercise): string => F.headOf(ex.word, ", ");
 export interface Flow {
   seq: () => number; // exercises built so far: ui draws a new exercise when it grows
   begin: (mode: Mode) => void; // a run of learn or RANDOM starts with its first exercise
-  beginDrill: (topicId: string, keys?: readonly string[]) => boolean; // a drill starts, when its topic has enough items; with `keys` Home's practice of them
+  // a drill starts, when its topic has enough items; with `keys` Home's practice of them, `seen` the items it counted
+  beginDrill: (topicId: string, keys?: readonly string[], seen?: Set<string>) => boolean;
   beginOne: (id: string, level: ExerciseId, mode: Mode) => void; // one exercise of one word
   advanceRun: () => string[]; // the next exercise; the words introduced
   record: (correct: boolean, given?: Given) => void; // the answer of the exercise on the screen
@@ -215,7 +216,8 @@ export function createFlow(c: Ctx): Flow {
 
   // A topic of the Drills screen with enough items of the enabled words; false when it has too few. With `keys`, Home's
   // practice (DESIGN 24): those of its items, each asked until it is answered right; false when none is an item now.
-  function beginDrill(topicId: string, keys?: readonly string[]): boolean {
+  // `seen`: the items another round's run already counted in the day (24.3: a round only moves their latest answer).
+  function beginDrill(topicId: string, keys?: readonly string[], seen?: Set<string>): boolean {
     const topic = D.topicById(topicId);
     let items = topic ? topic.items(c.catalog.enabledWords, S.learn.progress) : [];
     if (keys) items = items.filter((it) => keys.includes(it.key));
@@ -227,6 +229,7 @@ export function createFlow(c: Ctx): Flow {
       fb: null,
       done: false,
       relearned: 0,
+      ...(seen ? { seen } : {}),
       drill: { topic, items, run: D.newRun(), ...(keys ? { practice: { right: new Set(), wrong: new Set() } } : {}) },
     };
     advanceRun();

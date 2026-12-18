@@ -2199,7 +2199,8 @@ next of them, as every number on Home.
 The button starts a drill of the topic over exactly those items (`flow.beginDrill(topic, keys)`): the same exercise,
 grading, pause, sheet and retry (12.2, 12.3), the item records and the day's numbers as any drill, never `learn`. An
 item is asked until it is answered right; then the run ends with a summary instead of the done screen: "С первого
-раза" and "Исправлено при повторе", "Ещё раунд" (the same items again) and "На главную". Closing goes back to where
+раза" and "Исправлено при повторе", "Ещё раунд" (the same items again; its answers move only each item's latest
+answer, as the round before counted them in the day already) and "На главную". Closing goes back to where
 it started, Home. Since every item ends answered right, Home does not offer the same batch again that day; a new miss
 brings a practice back.
 
@@ -2222,7 +2223,8 @@ entries go when an answer is noted, so the part is bounded (at most 14 days and 
 separate from `learn` and `drills`, cannot be derived from them (a drill record is cumulative and `days` has no
 split by skill), and holds no answer text. Export writes it when it is not empty, import takes it (absent: none),
 reset clears it. `checkBackup` checks it strictly: topic ids as the drills', exact keys, day keys, counts, item keys
-as the drills' (`drillKeyOk`).
+as the drills' (`itemKeyOk`, `topicIdOk` in `skills.ts`). The store's lenient reader drops what that check refuses, so
+an export always imports.
 
 ### 24.6 As built
 

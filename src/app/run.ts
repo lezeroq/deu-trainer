@@ -241,17 +241,13 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): RunInternal {
       flow.beginDrill(p.id, p.keys);
       hub.changed();
     },
-    // The summary's "another round": the items of the practice just done, those that are still items.
+    // The summary's "another round": the items of the practice just done, those that are still items; its answers were
+    // counted in the day already, so this round's only move each item's latest answer.
     practiceAgain() {
       const r = state.run;
       if (state.peek || !r?.done || !r.drill?.practice) return;
-      if (
-        !flow.beginDrill(
-          r.drill.topic.id,
-          r.drill.items.map((it) => it.key),
-        )
-      )
-        flow.endRun();
+      const keys = r.drill.items.map((it) => it.key);
+      if (!flow.beginDrill(r.drill.topic.id, keys, r.seen)) flow.endRun();
       hub.changed();
     },
     close() {

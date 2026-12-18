@@ -8,6 +8,7 @@
 //         time (ms) and x = 1 when it was wrong; every graded answer writes it, a retry's too
 // Both keep KEEP_DAYS days: older entries go when an answer is noted, so the part stays small.
 import { addDays } from "./engine.ts";
+import { isUid } from "./sets.ts";
 import type { DrillItem, Topic } from "./drills.ts";
 
 export interface SkillDay {
@@ -130,6 +131,14 @@ const sameKeys = (v: Record<string, unknown>, keys: readonly string[]): boolean 
   Object.keys(v).length === keys.length && keys.every((k) => k in v);
 
 export const isDayKey = (d: string): boolean => DAY_RE.test(d);
+// A topic id (drills' and skills'), and an item key: a progress key, for some topics plus "|" and a part of the word
+// (forms: the slot). A word id may hold "|", so the part is what follows the last one. checkBackup uses both.
+const TOPIC_RE = /^[a-z0-9-]+$/;
+export const topicIdOk = (id: string): boolean => TOPIC_RE.test(id);
+export const itemKeyOk = (key: string): boolean => {
+  const i = key.lastIndexOf("|");
+  return isUid(key) || (i > 0 && isUid(key.slice(0, i)) && TOPIC_RE.test(key.slice(i + 1)));
+};
 // A day's counts: written by an answer, so at least one.
 export const skillDayOk = (v: unknown): v is SkillDay =>
   isObj(v) && sameKeys(v, ["n", "ok"]) && isCount(v.n) && v.n >= 1 && isCount(v.ok) && v.ok <= v.n;
@@ -141,17 +150,18 @@ export const skillLastOk = (v: unknown): v is SkillLast =>
   isCount(v.t) &&
   (v.x === 0 || v.x === 1);
 
-// The stored part as the app holds it, whatever storage gave: a topic, day or entry that is malformed is dropped.
+// The stored part as the app holds it, whatever storage gave: a topic, day or entry that is malformed is dropped, as
+// is a topic id or item key that checkBackup refuses, so that an export always imports.
 export function skillsOf(v: unknown): Skills {
   if (!isObj(v)) return {};
   const out: Skills = {};
   for (const [topic, r] of Object.entries(v)) {
-    if (!isObj(r)) continue;
+    if (!isObj(r) || !topicIdOk(topic)) continue;
     const pick = <T>(o: unknown, ok: (k: string, x: unknown) => boolean): Record<string, T> =>
       isObj(o) ? (Object.fromEntries(Object.entries(o).filter(([k, x]) => ok(k, x))) as Record<string, T>) : {};
     out[topic] = {
       days: pick<SkillDay>(r.days, (k, x) => isDayKey(k) && skillDayOk(x)),
-      last: pick<SkillLast>(r.last, (_k, x) => skillLastOk(x)),
+      last: pick<SkillLast>(r.last, (k, x) => itemKeyOk(k) && skillLastOk(x)),
     };
   }
   return out;
