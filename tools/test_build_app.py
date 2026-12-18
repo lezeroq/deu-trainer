@@ -309,6 +309,13 @@ class Build(unittest.TestCase):
             self.assertTrue(built.is_file(), f"{rel} is not built at its path")
             self.assertEqual(built.read_bytes(), src.read_bytes(), f"{rel} is not the same bytes")
 
+    def test_the_manifest_names_no_path(self) -> None:
+        # The app is served at /deu-trainer/ here and at a site's root in production: the manifest's URLs resolve
+        # against its own; without "id" the app's id is its start_url.
+        manifest = json.loads((self.out / "manifest.webmanifest").read_text(encoding="utf-8"))
+        self.assertEqual((manifest.get("start_url"), manifest.get("scope")), ("./", "./"))
+        self.assertNotIn("id", manifest)
+
     def test_version_is_loaded_at_run_time(self) -> None:
         version = sw_value((self.out / "sw.js").read_text(encoding="utf-8"), "VERSION")
         found = []

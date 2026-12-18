@@ -3,7 +3,7 @@
 An offline phone app for learning German words, for Russian speakers. Open it in a browser, add it to the home
 screen, and it works without a connection. There is no server and no account: your progress stays on your device.
 
-Try it at https://artsiomkaval.com/deu-trainer/
+Try it at https://deu.artsiomkaval.com/
 
 ## What it does
 

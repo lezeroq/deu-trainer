@@ -11,8 +11,9 @@ pronouns (`sets.LESSONS_URL`, `sets.PRONOUNS_URL`, `raw.githubusercontent.com`),
 speaking practice on Drills (DESIGN 23: a card's check or question, Settings' key check; only with the learner's own key); the service
 worker never caches another origin. The code is in layers, which `eslint.config.js` enforces (ARCHITECTURE, "Layers"): `src/domain/`
 (pure), `src/data/`, `src/platform/`, `src/i18n/`, `src/app/` and the screens in `src/ui/`. `make` writes
-`dist/deu-trainer/`, served at `/deu-trainer/` (the manifest and service worker scope assume that path); the public
-copy is `https://artsiomkaval.com/deu-trainer/`.
+`dist/deu-trainer/`, served locally at `/deu-trainer/`; the public copy is at the root of
+`https://deu.artsiomkaval.com/`. No file names the path: the manifest and the service worker scope are relative, so
+one build works at either.
 
 ## Who does what (owner's rule)
 
@@ -109,7 +110,7 @@ before it reaches `main`: `docs/design/REVIEW.md` (when, the loop, the reviewer'
 | `tools/serve.py`                                        | Serves a build on the local network with no-cache answers (the owner's phone check, port 8795)                   |
 | `tools/fsrs_vectors.py`                                 | Test vectors of the reference FSRS (py-fsrs) for `fsrs.ts`; needs the package, so not part of `make check`       |
 | `tools/fixtures/`                                       | Stored progress, a learner backup (format 2), a sample set, verbs with forms, sentence and past cards, FSRS      |
-| `sets/`                                                 | The owner's own set files (`docs/SET_FORMAT.md`), served at `/deu-trainer/sets/`                                 |
+| `sets/`                                                 | The owner's own set files (`docs/SET_FORMAT.md`), served at `sets/` next to the app                              |
 | `data/words.json`                                       | The word list: hand-maintained source data (ids, word, pos, `set`, article, plural, frequency, rank)             |
 | `data/glosses.json`, `data/conj.json`                   | Russian gloss of every word; present tense of the built-in verbs                                                 |
 | `data/forms.json`, `data/adjectives.json`               | Forms of every word; written by `tools/content_forms.py` from `words.json` and `conj.json`                       |
@@ -272,11 +273,13 @@ make format     # black, isort, eslint --fix, prettier
   change of a noun's plural or a verb's `conj`, run `python3 tools/content_forms.py`.
 - `make deploy` publishes to the Cloudflare Worker `deu-trainer`; a push to `main` deploys through
   `.github/workflows/deploy.yml`, and a push to a `lezeroq/**` branch only runs its check job (`make check` and the
-  browser test). The route `<host>/deu-trainer*` is made once by hand in the dashboard, and
-  deploys never touch routes. Do not change `wrangler.jsonc`, `tools/deploy/` or the workflow without the lead.
+  browser test). The Worker's custom domain (`DEPLOY_HOST`) and the old route `<host>/deu-trainer*` are made once by
+  hand in the dashboard, and deploys never touch routes. The site holds the app at its root; `deploy.sh` adds a
+  `_redirects` that answers `/deu-trainer` and `/deu-trainer/<path>`, on any host, with a 301 to
+  `https://<DEPLOY_HOST>/<path>`. Do not change `wrangler.jsonc`, `tools/deploy/` or the workflow without the lead.
 - A push to `main` that changes only `sets/` or `data/lessons/` is checked but not deployed
   (`tools/deploy/needs-deploy.sh`); the app gets the lessons set from GitHub with Resync, and the copy under
-  `/deu-trainer/sets/` on the site is only as new as the last deploy.
+  `sets/` on the site is only as new as the last deploy.
 - `build/deploy/` is what gets uploaded; never put secrets in the repo; every push to `main` that changes more than
   the lessons goes live.
 - Never commit `build/` or `dist/`.

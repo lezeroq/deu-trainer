@@ -24,7 +24,7 @@ The two built-in sets are plain data. The app works with a list of sets and does
 | Topic              | Choice                                                                                                                                                                                                       |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Interface language | Russian (the default) and English, in `src/i18n/`                                                                                                                                                             |
-| Served at          | `/deu-trainer/`, built into `dist/deu-trainer/`                                                                                                                                                              |
+| Served at          | The root of its own host in production, `/deu-trainer/` locally (the build names no path); built into `dist/deu-trainer/`                                                                                     |
 | Dropping a level   | One level down from the current one, never below level 0                                                                                                                                                     |
 | Day boundary       | Local midnight                                                                                                                                                                                               |
 | What is typed      | The word without its article (`answer` in the data). Case is ignored. `ae`, `oe`, `ue` and `ss` are accepted for `ä`, `ö`, `ü` and `ß`. Typographic variants of spaces, apostrophes and hyphens are ignored |
@@ -2013,8 +2013,8 @@ ask<T>(task: { system: string; user: string; check: (v: unknown) => T | null }, 
 - Stored in localStorage under `da1:ai:key:<provider>`, outside `da1:v2:`, so it is never in a backup or an export,
   and a backup import never writes it. Not in any log, toast or error.
 - What this does not protect against, and is accepted: anyone with the unlocked device can read it from the browser's
-  storage; another app on the same origin (artsiomkaval.com) could read it. The key's account is free, so the worst
-  case is a used-up daily quota; the key can be revoked in the Groq console.
+  storage; another app on the same origin could read it (in production the app has a host of its own). The key's
+  account is free, so the worst case is a used-up daily quota; the key can be revoked in the Groq console.
 
 ### 23.7 Storage and backup
 
