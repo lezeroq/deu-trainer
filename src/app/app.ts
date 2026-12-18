@@ -9,7 +9,7 @@ import { createCatalog, fileTitle } from "./catalog.ts";
 import type { BuiltinEntry, SetEntry } from "./catalog.ts";
 import type { Stored } from "../data/store.ts";
 import type { AppDeps, AppState, Ctx } from "./context.ts";
-import { createAiScreen } from "./ai.ts";
+import { createAiScreen, keysStart } from "./ai.ts";
 import type { AiScreen } from "./ai.ts";
 import { createDebug } from "./debug.ts";
 import type { DebugApi } from "./debug.ts";
@@ -90,6 +90,7 @@ export function createApp(deps: AppDeps): App {
     sets: { msg: null, confirm: null, link: "", busy: false, syncing: null, unread: false },
     speak: speakStart(),
     aiTest: null,
+    aiKeys: keysStart(),
     aiLogErrors: false,
   };
   const today = (): string => E.dayKey(new Date(deps.clock.now()));
@@ -132,6 +133,8 @@ export function createApp(deps: AppDeps): App {
     hideToast: () => toaster.hide(),
   };
 
+  // An hour without use wiped the AI keys in memory (a key typed for the setup too): the screens show it.
+  deps.keys.onLock(() => hub.changed());
   const time = createTime(c);
   const updateCheck = createUpdateCheck(deps); // the last check starts now, in real time
   const versions = createVersionCheck(c);
@@ -143,9 +146,14 @@ export function createApp(deps: AppDeps): App {
 
   // Once the start has ended, ready or failed, the server is asked for its version (DESIGN 19): a newer one shows
   // the banner, which also helps a version that cannot start.
+  // The AI keys' setup method is found then too: a passkey where the device has one, else a passphrase.
   async function boot(hash: string): Promise<void> {
     await start(hash);
     void versions.ask();
+    void deps.keys.canPasskey().then((passkey) => {
+      state.aiKeys.method ??= passkey ? "passkey" : "passphrase";
+      hub.changed();
+    });
   }
 
   async function start(hash: string): Promise<void> {

@@ -4035,16 +4035,18 @@ if (!offlineStart) await page.goto(APP + "?debug", { waitUntil: "networkidle0" }
 // outside the app, so no app code runs in between.
 // A fresh device (no storage) gets the first-start window, which is answered with "switch on" unless
 // `welcome` is "keep". `init` runs in every new document before the page's scripts (after the frozen clock);
-// `now` is the page's frozen time instead of E2E_NOW.
-async function freshProfile(name, storage = {}, { welcome = "on", init, now } = {}) {
+// `now` is the page's frozen time instead of E2E_NOW; `base` the app's address (localhost for WebAuthn, which
+// refuses an IP address); `before(p)` runs before the first page opens.
+async function freshProfile(name, storage = {}, { welcome = "on", init, now, base = BASE, before } = {}) {
   const p = await newPage({ name, now });
   if (init) await p.evaluateOnNewDocument(init);
-  await blankPage(p, BASE);
+  if (before) await before(p);
+  await blankPage(p, base);
   await p.evaluate((raw) => {
     localStorage.clear();
     for (const [k, v] of Object.entries(raw)) localStorage.setItem(k, v);
   }, storage);
-  await p.goto(APP + "?debug", { waitUntil: "networkidle0" });
+  await p.goto(base + "?debug", { waitUntil: "networkidle0" });
   await p.waitForSelector(".kpis");
   if (welcome === "on" && (await p.$("#modal .welcome"))) {
     await p.$eval('[data-act="welcome-on"]', (el) => el.click());
@@ -4588,13 +4590,106 @@ const AI_LOG = [
   },
 ];
 
-// The AI's calls answered in the page (window.fetch for api.groq.com only), with a key stored and the AI's turn to
-// ask: its question's words in no set open the sheet with its gloss (23.8).
+/* the AI keys' helpers (the vault: DESIGN 23.6) */
+
+// The AI's question answered in the page (window.fetch for api.groq.com only), counted in window.e2eAsked.
+const askedStub = () => {
+  const real = window.fetch;
+  window.e2eAsked = 0;
+  window.fetch = (url, opts) => {
+    if (!String(url).startsWith("https://api.groq.com/")) return real(url, opts);
+    window.e2eAsked++;
+    const content = { de: "Wo wohnen Sie?", ru: "Где вы живёте?" };
+    const body = { choices: [{ message: { content: JSON.stringify(content) } }], usage: { total_tokens: 50 } };
+    return Promise.resolve(new Response(JSON.stringify(body), { headers: { "content-type": "application/json" } }));
+  };
+};
+const LOCAL = `http://localhost:${PORT}/`;
+const SYNTHETIC = "gsk_e2e_synthetic_9876";
+const PASSPHRASE = "e2e correct horse battery";
+// Settings' AI block opened, the key typed and saved: it waits for the vault.
+async function typeKey(p) {
+  await p.evaluate(() => (location.hash = "settings"));
+  await p.waitForSelector('[data-act="ai-open"]');
+  await p.$eval('[data-act="ai-open"]', (el) => el.click());
+  await p.waitForSelector("#ai-key");
+  await p.type("#ai-key", SYNTHETIC);
+  await p.$eval('[data-act="ai-key-save"]', (el) => el.click());
+  await p.waitForSelector('[data-hook="keys-pending"]');
+}
+// What localStorage holds of the key: the vault item, and whether the key is anywhere in plain text.
+const storedKeys = (p) =>
+  p.evaluate((secret) => {
+    const all = Object.keys(localStorage).map((k) => [k, localStorage.getItem(k)]);
+    return {
+      vault: JSON.parse(localStorage.getItem("da1:ai:vault") ?? "null"),
+      plain: all.some(([k, v]) => k.startsWith("da1:ai:key:") || v.includes(secret)),
+    };
+  }, SYNTHETIC);
+// The speak screen's card for the AI to ask: its question shows, the one request of this page.
+async function askedOnCard(p, what) {
+  await p.waitForSelector(".speak-card .q", { timeout: 8000 });
+  check((await p.evaluate(() => window.e2eAsked)) === 1, `${what}: the AI asked its question`);
+}
+async function openCard(p) {
+  await p.evaluate(() => (location.hash = "speak"));
+  await p.waitForSelector('[data-act="speak-open"]');
+  await p.$eval('[data-act="speak-open"]', (el) => el.click());
+}
+// The key typed and sealed with the passphrase: Settings shows it saved, the vault open.
+async function vaultKey(p) {
+  await typeKey(p);
+  await p.waitForSelector('[data-act="keys-setup-pass"]');
+  await p.type("#keys-new", PASSPHRASE);
+  await p.type("#keys-again", PASSPHRASE);
+  await p.$eval('[data-act="keys-setup-pass"]', (el) => el.click());
+  await p.waitForSelector('[data-hook="ai-key-saved"]', { timeout: 10000 });
+}
+const AI_TURN = { "da1:v2:speak": JSON.stringify({ turn: 1, history: [], days: {} }) };
+
+// A page with a virtual platform authenticator over CDP (on localhost, a secure origin). `late`: the page sees no PRF
+// output at create (as Safari may give), only at get; window.e2eCreatePrf says whether the authenticator gave one.
+async function withAuthenticator(name, hasPrf, late = false) {
+  let cdp;
+  const p = await freshProfile(name, AI_TURN, {
+    init: askedStub,
+    base: LOCAL,
+    before: async (q) => {
+      if (late)
+        await q.evaluateOnNewDocument(() => {
+          const create = navigator.credentials.create.bind(navigator.credentials);
+          navigator.credentials.create = async (o) => {
+            const c = await create(o);
+            const ext = c?.getClientExtensionResults() ?? {};
+            window.e2eCreatePrf = !!ext.prf?.results;
+            if (c) c.getClientExtensionResults = () => ({ ...ext, prf: { enabled: !!ext.prf?.enabled } });
+            return c;
+          };
+        });
+      cdp = await q.createCDPSession();
+      await cdp.send("WebAuthn.enable");
+      await cdp.send("WebAuthn.addVirtualAuthenticator", {
+        options: {
+          protocol: "ctap2",
+          transport: "internal",
+          hasResidentKey: true,
+          hasUserVerification: true,
+          isUserVerified: true,
+          hasPrf,
+        },
+      });
+    },
+  });
+  return p;
+}
+
+// The AI's calls answered in the page (window.fetch for api.groq.com only), with a key in the vault and the AI's
+// turn to ask: its question's words in no set open the sheet with its gloss (23.8).
 {
   const p = await freshProfile(
     "speaking",
     {
-      "da1:ai:key:groq": "gsk_e2e_stub",
+      "da1:ai:key:groq": "gsk_e2e_stub", // a key from before the vault: deleted at the start
       "da1:v2:speak": JSON.stringify({ turn: 1, history: [], days: {} }),
       "da1:ai:log": JSON.stringify(AI_LOG),
     },
@@ -4644,6 +4739,11 @@ const AI_LOG = [
       },
     },
   );
+  check(
+    (await p.evaluate(() => localStorage.getItem("da1:ai:key:groq"))) === null,
+    "speaking: a plain-text key from before the vault is deleted at the start",
+  );
+  await vaultKey(p);
   await p.evaluate(() => (location.hash = "speak"));
   await p.waitForSelector('[data-act="speak-open"]');
   await p.$eval('[data-act="speak-open"]', (el) => el.click());
@@ -4734,6 +4834,144 @@ const AI_LOG = [
   check((await logText())[0][1], "AI log: the filter shows only the errors");
   await media(p, "dark");
   await shot("ailog-dark", true, p);
+  await p.close();
+}
+
+/* ---------------- the AI keys' vault (DESIGN 23.6) ---------------- */
+
+// The passphrase: the key typed, the vault set up, the AI used; reloaded it is locked, a wrong passphrase says so,
+// the right one unlocks and the card goes on.
+{
+  const p = await freshProfile("ai-keys-pass", AI_TURN, { init: askedStub });
+  await typeKey(p);
+  await p.waitForSelector('[data-act="keys-setup-pass"]');
+  check(
+    (await p.$eval('input[autocomplete="username"]', (el) => el.value)) === "AI keys" &&
+      !!(await p.$('#keys-new[autocomplete="new-password"]')) &&
+      !!(await p.$('#keys-again[autocomplete="new-password"]')),
+    "AI keys: the passphrase setup names its user and asks a new password twice",
+  );
+  await p.type("#keys-new", "short");
+  await p.type("#keys-again", "short");
+  await p.$eval('[data-act="keys-setup-pass"]', (el) => el.click());
+  await p.waitForSelector('[data-hook="keys-msg"]');
+  check(
+    (await p.$eval('[data-hook="keys-msg"]', (el) => el.textContent)) === "Не меньше 12 символов.",
+    "AI keys: too short",
+  );
+  await p.$eval("#keys-new", (el) => (el.value = ""));
+  await p.$eval("#keys-again", (el) => (el.value = ""));
+  await p.type("#keys-new", PASSPHRASE);
+  await p.type("#keys-again", PASSPHRASE);
+  await shot("ai-keys-setup", false, p);
+  await p.$eval('[data-act="keys-setup-pass"]', (el) => el.click());
+  await p.waitForSelector('[data-hook="ai-key-saved"]', { timeout: 10000 });
+  const kept = await storedKeys(p);
+  check(
+    kept.vault?.method === "passphrase" &&
+      kept.vault.iter === 600000 &&
+      !kept.plain &&
+      (await p.$eval('[data-hook="keys-state"]', (el) => el.textContent.trim())) === "Ключи: Groq · открыты",
+    "AI keys: the passphrase vault holds the key, sealed; Settings shows it unlocked",
+  );
+  await shot("ai-keys-open", false, p);
+  await openCard(p);
+  await askedOnCard(p, "AI keys, unlocked");
+  await p.reload({ waitUntil: "networkidle0" });
+  await openCard(p);
+  await p.waitForSelector("#keys-pass");
+  check((await p.evaluate(() => window.e2eAsked)) === 0, "AI keys: reloaded, locked: no request");
+  await shot("ai-keys-locked", false, p);
+  await p.type("#keys-pass", "e2e wrong horse battery");
+  await p.$eval('[data-act="keys-unlock"]', (el) => el.click());
+  await p.waitForSelector('[data-hook="keys-msg"]', { timeout: 10000 });
+  check(
+    (await p.$eval('[data-hook="keys-msg"]', (el) => el.textContent)) === "Неверный пароль.",
+    "AI keys: a wrong passphrase",
+  );
+  await p.type("#keys-pass", PASSPHRASE);
+  await p.$eval('[data-act="keys-unlock"]', (el) => el.click());
+  await askedOnCard(p, "AI keys, unlocked on the card");
+  // the reset, after its question: no vault, no key
+  await p.evaluate(() => (location.hash = "settings"));
+  await p.waitForSelector('[data-act="ai-open"]');
+  await p.$eval('[data-act="ai-open"]', (el) => el.click());
+  await p.waitForSelector('[data-act="keys-ask-reset"]');
+  await p.$eval('[data-act="keys-ask-reset"]', (el) => el.click());
+  await p.waitForSelector('[data-act="keys-reset"]');
+  await p.$eval('[data-act="keys-reset"]', (el) => el.click());
+  await p.waitForSelector("#ai-key");
+  check(
+    !(await storedKeys(p)).vault && !(await p.$('[data-hook="keys-state"]')),
+    "AI keys: the reset deletes the vault",
+  );
+  await p.close();
+}
+
+{
+  const p = await withAuthenticator("ai-keys-passkey", true);
+  await typeKey(p);
+  await p.waitForSelector('[data-act="keys-setup-passkey"]');
+  await shot("ai-keys-passkey-setup", false, p);
+  await p.$eval('[data-act="keys-setup-passkey"]', (el) => el.click());
+  await p.waitForSelector('[data-hook="ai-key-saved"]', { timeout: 10000 });
+  const kept = await storedKeys(p);
+  check(
+    kept.vault?.method === "passkey" && typeof kept.vault.cred === "string" && !("iter" in kept.vault) && !kept.plain,
+    `AI keys: the passkey vault holds the key, sealed (${JSON.stringify(kept.vault?.method)})`,
+  );
+  await p.reload({ waitUntil: "networkidle0" });
+  await openCard(p);
+  await p.waitForSelector('[data-act="keys-unlock"]');
+  check(
+    (await p.$eval('[data-act="keys-unlock"]', (el) => el.textContent.trim())) === "Открыть с Face ID",
+    "AI keys: Face ID unlocks",
+  );
+  await p.$eval('[data-act="keys-unlock"]', (el) => el.click());
+  await askedOnCard(p, "AI keys, unlocked with the passkey");
+  await p.close();
+}
+// PRF enabled at create but no output (Safari): a second step with its own tap reads it; no vault before it.
+{
+  const p = await withAuthenticator("ai-keys-late", true, true);
+  await typeKey(p);
+  await p.waitForSelector('[data-act="keys-setup-passkey"]');
+  await p.$eval('[data-act="keys-setup-passkey"]', (el) => el.click());
+  await p.waitForSelector('[data-act="keys-confirm-passkey"]', { timeout: 10000 });
+  check(
+    (await p.$eval('[data-act="keys-confirm-passkey"]', (el) => el.textContent.trim())) === "Подтвердить Face ID" &&
+      !(await storedKeys(p)).vault &&
+      !!(await p.$('[data-hook="keys-pending"]')),
+    `AI keys: no PRF output at create: a second button, no vault yet (the authenticator gave one: ${await p.evaluate(() => window.e2eCreatePrf)})`,
+  );
+  await shot("ai-keys-passkey-confirm", false, p);
+  await p.$eval('[data-act="keys-confirm-passkey"]', (el) => el.click());
+  await p.waitForSelector('[data-hook="ai-key-saved"]', { timeout: 10000 });
+  check((await storedKeys(p)).vault?.method === "passkey", "AI keys: the second tap makes the passkey vault");
+  await p.reload({ waitUntil: "networkidle0" });
+  await openCard(p);
+  await p.waitForSelector('[data-act="keys-unlock"]');
+  await p.$eval('[data-act="keys-unlock"]', (el) => el.click());
+  await askedOnCard(p, "AI keys, the two-step passkey unlocks");
+  await p.close();
+}
+{
+  const p = await withAuthenticator("ai-keys-noprf", false);
+  await typeKey(p);
+  await p.waitForSelector('[data-act="keys-setup-passkey"]');
+  await p.$eval('[data-act="keys-setup-passkey"]', (el) => el.click());
+  await p.waitForSelector('[data-act="keys-setup-pass"]', { timeout: 10000 });
+  check(
+    (await p.$eval('[data-hook="keys-msg"]', (el) => el.textContent)).includes("«AI keys»") &&
+      !(await storedKeys(p)).vault,
+    "AI keys: a passkey without PRF: no vault, the passphrase instead, and why",
+  );
+  await shot("ai-keys-noprf", false, p);
+  await p.type("#keys-new", PASSPHRASE);
+  await p.type("#keys-again", PASSPHRASE);
+  await p.$eval('[data-act="keys-setup-pass"]', (el) => el.click());
+  await p.waitForSelector('[data-hook="ai-key-saved"]', { timeout: 10000 });
+  check((await storedKeys(p)).vault?.method === "passphrase", "AI keys: after it, the passphrase vault");
   await p.close();
 }
 

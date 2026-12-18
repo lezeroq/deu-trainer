@@ -64,3 +64,30 @@ export type Fetch = (
 export interface Delay {
   after(ms: number, fn: () => void): () => void;
 }
+
+// A non-extractable AES-256-GCM key (the browser's CryptoKey), which data only passes back to the Cipher.
+export interface SecretKey {
+  readonly secretKey: true;
+}
+
+// WebCrypto for the AI keys' vault (src/platform/cipher.ts). Bytes travel as base64 (standard, with padding).
+// `fromPassphrase`: PBKDF2-HMAC-SHA-256 with `salt` and `iter` rounds; `fromPrf`: HKDF-SHA-256 of a passkey's PRF
+// output. `seal`/`open`: AES-GCM with `iv` and the additional data `aad`; `open` gives null when the key is wrong or
+// anything sealed was changed.
+export interface Cipher {
+  random(bytes: number): string;
+  fromPassphrase(passphrase: string, salt: string, iter: number): Promise<SecretKey>;
+  fromPrf(prf: Uint8Array): Promise<SecretKey>;
+  seal(key: SecretKey, iv: string, aad: string, text: string): Promise<string>;
+  open(key: SecretKey, iv: string, aad: string, sealed: string): Promise<string | null>;
+}
+
+// A passkey of this host whose PRF secret unlocks the vault (src/platform/passkey.ts); `salt` is the PRF's input,
+// `cred` the credential id in base64url. `available`: a platform authenticator with user verification, and PRF not
+// known to be missing. `create`: the new credential and its PRF output (null when the browser gives it only on a
+// sign-in), "noPrf" when the passkey has no PRF, null when cancelled or failed. `get`: the PRF output, or null.
+export interface Passkey {
+  available(): Promise<boolean>;
+  create(salt: string): Promise<{ cred: string; prf: Uint8Array | null } | "noPrf" | null>;
+  get(cred: string, salt: string): Promise<Uint8Array | null>;
+}

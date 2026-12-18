@@ -13,6 +13,7 @@
   import { t } from "../i18n.svelte.ts";
   import Confirm from "../parts/Confirm.svelte";
   import Icon from "../parts/Icon.svelte";
+  import KeysUnlock from "../parts/KeysUnlock.svelte";
   import ScreenHeader from "../parts/ScreenHeader.svelte";
   import SwitchRow from "../parts/SwitchRow.svelte";
   import { aiErrorText, kText, titleOf } from "../text.ts";
@@ -28,14 +29,24 @@
   let keyText = $state("");
   let replacing = $state(false);
   let keyBad = $state(false);
+  // the vault's new passphrase, twice (DESIGN 23.6)
+  let pass1 = $state("");
+  let pass2 = $state("");
   // the AI block: one line until tapped open (not stored)
   let aiOpen = $state(false);
 
-  function saveKey(): void {
-    keyBad = !app.ai.saveKey(keyText);
+  async function saveKey(): Promise<void> {
+    keyBad = !(await app.ai.saveKey(keyText));
     if (keyBad) return;
     keyText = "";
     replacing = false;
+  }
+
+  async function setupPassphrase(e: SubmitEvent): Promise<void> {
+    e.preventDefault();
+    if (!(await app.ai.setupPassphrase(pass1, pass2))) return;
+    pass1 = "";
+    pass2 = "";
   }
 
   // A segment button, the reset question and the debug buttons: the screen is drawn anew, which lets go of the focus
@@ -137,9 +148,7 @@
   <h2>{t("set.ai")}</h2>
   <button type="button" class="ai-sum" data-act="ai-open" aria-expanded={aiOpen} onclick={() => (aiOpen = !aiOpen)}>
     <span>
-      {$ai.providerTitle} · {$ai.modelTitle} · {$ai.key === null
-        ? t("set.ai.noKey")
-        : t("set.ai.left", { n: $ai.left })}
+      {$ai.providerTitle} · {$ai.modelTitle} · {!$ai.stored ? t("set.ai.noKey") : t("set.ai.left", { n: $ai.left })}
     </span><Icon name="right" />
   </button>
   {#if aiOpen}{@render aiBlock()}{/if}
@@ -163,7 +172,29 @@
     {#each $ai.models as m (m.id)}<option value={m.id}>{m.title}</option>{/each}
   </select>
   <label class="label" for="ai-key">{t("set.ai.key")}</label>
-  {#if $ai.key !== null && !replacing}<p class="note" data-hook="ai-key-saved">
+  {#if $ai.vault.method}<p class="note" data-hook="keys-state">
+      {t($ai.vault.open ? "keys.open" : "keys.closed", { names: $ai.vault.names })}
+    </p>{/if}
+  {#if $ai.vault.broken}<p class="note bad" data-hook="keys-broken">
+      {t("keys.broken")}
+    </p>{:else if $ai.unlock}<KeysUnlock
+      method={$ai.unlock}
+      busy={$ai.busy}
+      msg={$ai.msg}
+      onunlock={(p) => void app.ai.unlock(p)}
+    />{:else if $ai.pending !== null}<p class="note" data-hook="keys-pending">
+      {t("keys.pending", { tail: $ai.pending })}
+    </p>
+    <div class="row-btns">
+      <button
+        type="button"
+        class="btn small danger-outline"
+        data-act="ai-key-delete"
+        onclick={() => void app.ai.deleteKey()}
+      >
+        {t("set.ai.delete")}
+      </button>
+    </div>{:else if $ai.key !== null && !replacing}<p class="note" data-hook="ai-key-saved">
       {t("set.ai.saved", { tail: $ai.key })}
     </p>
     <div class="row-btns">
@@ -174,7 +205,7 @@
         type="button"
         class="btn small danger-outline"
         data-act="ai-key-delete"
-        onclick={() => act(() => app.ai.deleteKey())}
+        onclick={() => void app.ai.deleteKey()}
       >
         {t("set.ai.delete")}
       </button>
@@ -182,7 +213,7 @@
       class="key-row"
       onsubmit={(e) => {
         e.preventDefault();
-        saveKey();
+        void saveKey();
       }}
     >
       <input
@@ -195,11 +226,54 @@
         bind:value={keyText}
         oninput={() => (keyBad = false)}
       />
-      <button type="submit" class="btn small primary" data-act="ai-key-save" disabled={!keyText.trim()}>
+      <button type="submit" class="btn small primary" data-act="ai-key-save" disabled={!keyText.trim() || $ai.busy}>
         {t("set.ai.save")}
       </button>
     </form>
     {#if keyBad}<p class="note bad">{t("set.ai.notKey")}</p>{/if}{/if}
+  {#if $ai.confirmPasskey}<button
+      type="button"
+      class="btn primary"
+      data-act="keys-confirm-passkey"
+      disabled={$ai.busy}
+      onclick={() => void app.ai.confirmPasskey()}
+    >
+      {t("keys.passkey.confirm")}
+    </button>{:else if $ai.setup === "passkey"}<button
+      type="button"
+      class="btn primary"
+      data-act="keys-setup-passkey"
+      disabled={$ai.busy}
+      onclick={() => void app.ai.setupPasskey()}
+    >
+      {t("keys.passkey.setup")}
+    </button>{:else if $ai.setup === "passphrase"}<form class="stack" onsubmit={(e) => void setupPassphrase(e)}>
+      <input type="text" name="username" autocomplete="username" value="AI keys" readonly hidden />
+      <label class="label" for="keys-new">{t("keys.pass.new")}</label>
+      <input id="keys-new" class="field" type="password" autocomplete="new-password" bind:value={pass1} />
+      <label class="label" for="keys-again">{t("keys.pass.again")}</label>
+      <input id="keys-again" class="field" type="password" autocomplete="new-password" bind:value={pass2} />
+      <p class="note">{t("keys.pass.hint")}</p>
+      <button type="submit" class="btn primary" data-act="keys-setup-pass" disabled={$ai.busy || !pass1}>
+        {t("keys.protect")}
+      </button>
+    </form>{/if}
+  {#if $ai.setup && $ai.msg}<p class="note bad" data-hook="keys-msg">{t($ai.msg)}</p>{/if}
+  {#if $ai.vault.method || $ai.vault.broken}<button
+      type="button"
+      class="btn danger-outline"
+      data-act="keys-ask-reset"
+      onclick={() => act(() => app.ai.askReset())}
+    >
+      {t("keys.reset")}
+    </button>
+    {#if $ai.confirm}<Confirm
+        text={t("keys.reset.q")}
+        answers={[
+          { label: t("confirm.yes"), look: "danger", act: "keys-reset", onpick: () => app.ai.reset() },
+          { label: t("cancel"), act: "confirm-cancel", onpick: () => app.ai.askReset() },
+        ]}
+      />{/if}{/if}
   {#if $ai.key !== null}<button
       type="button"
       class="btn"

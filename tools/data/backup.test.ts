@@ -456,8 +456,12 @@ test("export → import of a word id with \"|\": its drill records pass the chec
   assert.deepEqual(again.S.drills, store.S.drills);
 });
 
-test("speak (DESIGN 23.7): optional in a backup, round-trips, checked strictly; the AI key is never in an export", () => {
-  const { kv, mem } = fakeKv({ "da1:ai:key:groq": "gsk_secret1234", "da1:ai:usage": '{"groq":{"day":"x","req":1,"tok":2}}' });
+test("speak (DESIGN 23.7): optional in a backup, round-trips, checked strictly; no AI key, no vault in an export", () => {
+  const { kv, mem } = fakeKv({
+    "da1:ai:key:groq": "gsk_secret1234",
+    "da1:ai:vault": '{"v":1,"ct":"sealedBundle"}',
+    "da1:ai:usage": '{"groq":{"day":"x","req":1,"tok":2}}',
+  });
   const store = createStore(kv);
   const none = JSON.parse(JSON.stringify(store.exportData([], new Date(0)))) as Backup;
   assert.ok(!("speak" in none), "nothing spoken: no speak key");
@@ -481,7 +485,7 @@ test("speak (DESIGN 23.7): optional in a backup, round-trips, checked strictly; 
   store.S.speak = sp;
   store.save("speak");
   const text = JSON.stringify(store.exportData([], new Date(0)));
-  assert.ok(!text.includes("gsk_secret1234") && !text.includes("da1:ai"), "no key, no usage, in the export");
+  assert.ok(!/gsk_secret1234|sealedBundle|da1:ai/.test(text), "no key, no vault, no usage in the export");
   const exp = JSON.parse(text) as Backup;
   assert.deepEqual(exp.speak, sp);
   assert.deepEqual(checkBackup(exp, BUILT.builtinSets), []);

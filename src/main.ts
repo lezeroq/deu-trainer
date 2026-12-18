@@ -6,11 +6,14 @@ import type { DebugApi } from "./app/debug.ts";
 import cards from "../data/speaking/cards.json";
 import { createAi } from "./data/ai.ts";
 import { createAddedSets, SETS_DB } from "./data/addedSets.ts";
+import { createKeys } from "./data/keys.ts";
 import { createSetFiles } from "./data/setFiles.ts";
 import { createStore } from "./data/store.ts";
+import { webCipher } from "./platform/cipher.ts";
 import { debugClock } from "./platform/clock.ts";
 import { browserFetch } from "./platform/fetch.ts";
 import { indexedDbStore } from "./platform/indexeddb.ts";
+import { browserPasskey } from "./platform/passkey.ts";
 import { browserSpeech } from "./platform/speech.ts";
 import { browserKeyValue, persistStorage } from "./platform/storage.ts";
 import { browserTimers } from "./platform/timers.ts";
@@ -41,6 +44,7 @@ const app = createApp({
   page: { href: location.href, baseURI: document.baseURI },
   debug: DEBUG ? clock : null,
   ai: createAi({ fetch: browserFetch, kv, timers: browserTimers, abort, now: realClock.now }),
+  keys: createKeys({ kv, cipher: webCipher, passkey: browserPasskey, timers: browserTimers, now: realClock.now }),
   abort,
   cards, // data/speaking/cards.json, bundled (DESIGN 23.2)
 });

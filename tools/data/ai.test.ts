@@ -1,9 +1,9 @@
 // The AI client (src/data/ai.ts, DESIGN 23.5): retries, the timeout, no retry on a refusal, the abort, the day's
-// usage, and the key in its own storage key. A stand-in fetch and stand-in timers; the real provider is never called.
+// usage, and the key check (the keys themselves: keys.test.ts). A stand-in fetch and stand-in timers; the real provider is never called.
 // Usage: node --import ./tools/ts-register.mjs --test tools/data/ai.test.ts   (or `make test`)
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createAi, KEY_PREFIX, LOG_KEY, RETRY_MS, TIMEOUT_MS, USAGE_KEY } from "../../src/data/ai.ts";
+import { createAi, LOG_KEY, RETRY_MS, TIMEOUT_MS, USAGE_KEY } from "../../src/data/ai.ts";
 import type { AiConf } from "../../src/data/ai.ts";
 import type { FetchResponse } from "../../src/data/ports.ts";
 import {
@@ -212,21 +212,14 @@ test("usage counts per provider and model per local day; a new day starts at zer
   assert.deepEqual(w.ai.usage("groq", "openai/gpt-oss-120b"), { req: 0, tok: 0 });
 });
 
-test("the key: its own storage key, trimmed, never empty or with spaces; testKey asks /models", async () => {
+test("testKey asks /models with the key it is given", async () => {
   const w = world([{ status: 200, body: { data: [] } }, { status: 401 }, "net"]);
-  assert.equal(w.ai.key("groq"), null);
-  assert.equal(w.ai.setKey("groq", "   "), false);
-  assert.equal(w.ai.setKey("groq", "a b"), false);
-  assert.equal(w.ai.setKey("groq", " gsk_secret1234 "), true);
-  assert.equal(w.mem.get(`${KEY_PREFIX}groq`), "gsk_secret1234");
-  assert.equal(w.ai.key("groq"), "gsk_secret1234");
   assert.equal(await w.ai.testKey(PROVIDERS[0]!, "gsk_secret1234"), null);
   assert.equal(w.calls[0]!.url, "https://api.groq.com/openai/v1/models");
   assert.equal(await w.ai.testKey(PROVIDERS[0]!, "gsk_secret1234"), "ai.key");
   assert.equal(await w.ai.testKey(PROVIDERS[0]!, "gsk_secret1234"), "ai.net");
   assert.deepEqual(w.ai.usage("groq", "openai/gpt-oss-120b"), { req: 0, tok: 0 }, "a key check costs nothing");
-  w.ai.deleteKey("groq");
-  assert.equal(w.ai.key("groq"), null);
+  assert.ok(![...w.mem.values()].some((v) => v.includes("gsk_secret1234")), "nothing stores the key");
 });
 
 test("what is left of the free tier: the smaller of requests and tokens, rounded down, 0 to 100", () => {

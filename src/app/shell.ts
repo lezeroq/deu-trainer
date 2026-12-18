@@ -209,6 +209,8 @@ export function createShell(c: Ctx, time: TimeTracker, updateCheck: UpdateCheck,
     state.run = null; // a run ends without saving (close-run saves)
     state.peek = null; // closePeek
     state.aiTest = null;
+    state.aiKeys.confirm = false;
+    state.aiKeys.msg = null;
     if (state.tab !== "speak") closeSpeak(state); // leaving the speak screen aborts the AI's call (DESIGN 23.5)
     c.wake();
     hub.changed();
@@ -244,10 +246,12 @@ export function createShell(c: Ctx, time: TimeTracker, updateCheck: UpdateCheck,
       c.deps.speech.speak(text);
     },
     // Hidden, time tracking saves and starts a new gap; visible, the server is asked for its version each time
-    // (DESIGN 19), the service worker at most once an hour (the counted check, 10.6), then the views are drawn again
-    // unless a run is open.
+    // (DESIGN 19), the service worker at most once an hour (the counted check, 10.6), the AI keys are wiped when an
+    // hour without use passed while the page slept (no timer runs then), then the views are drawn again unless a run
+    // is open.
     visibility(visible) {
       if (!visible) return time.hidden();
+      c.deps.keys.check();
       void versions.ask();
       updateCheck.check();
       if (state.run) return;

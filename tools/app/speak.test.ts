@@ -1,13 +1,12 @@
 // The Speak tab (src/app/speak.ts, ai.ts; DESIGN 23): a card with its turn, the AI's check stored in the history and
 // the day's count, the turns alternating, a failure and its retry, leaving aborts, the history cleared through its
-// question; Settings' key block. The AI's provider is the harness's stand-in.
+// question; Settings' key block, the keys' vault and its hour. The AI's provider is the harness's stand-in.
 // Usage: node --import ./tools/ts-register.mjs --test tools/app/speak.test.ts   (or `make test`)
 import assert from "node:assert/strict";
 import test from "node:test";
 import { harness } from "./harness.ts";
 import type { H } from "./harness.ts";
 
-const KEY = { "da1:ai:key:groq": "gsk_secret1234" };
 const checked = (ok: boolean, reply = true) => ({
   ok,
   fixed: "Wo wohnst du?",
@@ -18,9 +17,20 @@ const checked = (ok: boolean, reply = true) => ({
 });
 const view = (h: H) => h.value(h.app.speak.state);
 const settle = (): Promise<void> => new Promise((r) => setImmediate(r));
+// An app with the key gsk_secret1234 in its unlocked vault (a passkey with PRF: fast), on Learn.
+async function keyed(): Promise<H> {
+  const h = await harness({ storage: {}, passkey: "prf" });
+  await settle(); // the setup's method
+  h.app.shell.go("settings");
+  await h.app.ai.saveKey("gsk_secret1234");
+  await h.app.ai.setupPasskey();
+  assert.equal(h.value(h.app.ai.state).key, "1234");
+  h.app.shell.go("learn");
+  return h;
+}
 
 test("You ask: the check is stored, the day counted, the turn passes to You answer, whose question the AI asks", async () => {
-  const h = await harness({ storage: KEY });
+  const h = await keyed();
   h.app.shell.go("speak");
   assert.equal(view(h).hasKey, true);
   h.app.speak.open("wohnen", "Wohnung");
@@ -57,7 +67,7 @@ test("You ask: the check is stored, the day counted, the turn passes to You answ
 });
 
 test("the AI's gloss: a word of its question in no loaded set opens the sheet with its meaning; neither is the toast", async () => {
-  const h = await harness({ storage: KEY });
+  const h = await keyed();
   h.timers.advance(300); // all built-in sets loaded: "Wohnung" is a word of them
   await settle();
   h.S.speak.turn = 1; // the AI asks
@@ -98,7 +108,7 @@ test("without a key: no call, the card says so; a refused key is an error with a
   assert.equal(none.ai.calls.length, 0);
   assert.equal(view(none).card?.step, "write");
 
-  const h = await harness({ storage: KEY });
+  const h = await keyed();
   h.app.shell.go("speak");
   h.app.speak.open("wohnen", "Wohnung");
   h.ai.answers.push({ status: 401 });
@@ -112,7 +122,7 @@ test("without a key: no call, the card says so; a refused key is an error with a
 });
 
 test("leaving the screen aborts the call and stores nothing", async () => {
-  const h = await harness({ storage: KEY });
+  const h = await keyed();
   h.app.shell.go("speak");
   h.app.speak.open("wohnen", "Wohnung");
   h.ai.answers.push("net");
@@ -129,7 +139,7 @@ test("leaving the screen aborts the call and stores nothing", async () => {
 });
 
 test("history: newest first, delete one, clear all through the question, with or without the day counts", async () => {
-  const h = await harness({ storage: KEY });
+  const h = await keyed();
   h.app.shell.go("speak");
   for (const ok of [true, false, true]) {
     h.app.speak.random();
@@ -161,16 +171,31 @@ test("history: newest first, delete one, clear all through the question, with or
   assert.deepEqual(h.S.speak.days, {});
 });
 
-test("Settings: the key is write-only (its last four shown), never in the export; usage shows", async () => {
+test("Settings: a key waits for its vault; the passphrase vault stores it, write-only, never in the export", async () => {
   const h = await harness();
+  await settle(); // the setup's method: no passkey here
   h.app.shell.go("settings");
   const ai = () => h.value(h.app.ai.state);
   assert.equal(ai().key, null);
-  assert.equal(h.app.ai.saveKey("   "), false);
-  assert.equal(h.app.ai.saveKey("gsk_secret1234"), true);
-  assert.equal(ai().key, "1234");
+  assert.equal(ai().setup, null, "no key: nothing to protect");
+  assert.equal(await h.app.ai.saveKey("   "), false);
+  assert.equal(await h.app.ai.saveKey("gsk_secret1234"), true);
+  assert.equal(ai().pending, "1234");
+  assert.equal(ai().key, null, "not usable before the vault");
+  assert.equal(ai().setup, "passphrase");
+  assert.ok(![...h.kv.values()].some((v) => v.includes("gsk_secret")), "stored nowhere yet");
+  assert.equal(await h.app.ai.setupPassphrase("short", "short"), false);
+  assert.equal(ai().msg, "keys.short");
+  assert.equal(await h.app.ai.setupPassphrase("correct horse battery", "correct horse batterz"), false);
+  assert.equal(ai().msg, "keys.differ");
+  assert.equal(await h.app.ai.setupPassphrase("correct horse battery", "correct horse battery"), true);
+  assert.deepEqual([ai().key, ai().pending, ai().setup, ai().msg], ["1234", null, null, null]);
+  assert.deepEqual(ai().vault, { method: "passphrase", names: "Groq", open: true, broken: false });
+  assert.ok(h.kv.get("da1:ai:vault"));
+  assert.ok(![...h.kv.values()].some((v) => v.includes("gsk_secret")), "only the sealed bundle is stored");
   assert.ok(!JSON.stringify(ai()).includes("gsk_secret"));
-  assert.ok(!h.app.settings.exportFile().json.includes("gsk_secret"), "not in the export");
+  const exported = h.app.settings.exportFile().json;
+  assert.ok(!exported.includes("gsk_secret") && !exported.includes("da1:ai:vault"), "not in the export");
   h.ai.answers.push({ status: 200 });
   await h.app.ai.testKey();
   assert.equal(h.ai.calls[0]!.url, "https://api.groq.com/openai/v1/models");
@@ -182,6 +207,180 @@ test("Settings: the key is write-only (its last four shown), never in the export
   assert.deepEqual(ai().usage, { req: 0, tok: 0, rpd: 1000, tpd: 100_000 }, "the model's own limits");
   h.app.ai.setModel("not-a-model");
   assert.equal(h.S.ai.model, "llama-3.3-70b-versatile", "only a model of the list");
-  h.app.ai.deleteKey();
+  assert.equal(await h.app.ai.saveKey("gsk_other5678"), true, "replaced in the open vault");
+  assert.equal(ai().key, "5678");
+  await h.app.ai.deleteKey();
   assert.equal(ai().key, null);
+  assert.equal(h.kv.get("da1:ai:vault"), undefined, "the last key gone: the vault too");
+});
+
+test("the hour: unused, the keys are wiped (timer, or the page waking up); the screens unlock them again", async () => {
+  const h = await harness();
+  await settle();
+  h.app.shell.go("settings");
+  const ai = () => h.value(h.app.ai.state);
+  await h.app.ai.saveKey("gsk_secret1234");
+  await h.app.ai.setupPassphrase("correct horse battery", "correct horse battery");
+  h.clock.real += 30 * 60_000;
+  h.timers.advance(30 * 60_000);
+  h.app.time.interacted(); // a tap: the hour starts again
+  h.clock.real += 50 * 60_000;
+  h.timers.advance(50 * 60_000);
+  assert.equal(ai().key, "1234", "used 50 minutes ago");
+  h.clock.real += 10 * 60_000;
+  h.timers.advance(10 * 60_000);
+  assert.equal(ai().key, null);
+  assert.equal(ai().unlock, "passphrase");
+  assert.equal(await h.app.ai.unlock("wrong passphrase!"), false);
+  assert.equal(ai().msg, "keys.wrong");
+  assert.equal(await h.app.ai.unlock("correct horse battery"), true);
+  assert.deepEqual([ai().key, ai().msg], ["1234", null]);
+  // asleep, no timer runs: waking up after the hour wipes them before anything is shown
+  h.clock.real += 61 * 60_000;
+  h.app.shell.visibility(false);
+  h.app.shell.visibility(true);
+  assert.equal(ai().key, null);
+  await h.app.ai.unlock("correct horse battery");
+  h.clock.real += 61 * 60_000;
+  h.app.shell.go("speak");
+  assert.equal(view(h).hasKey, true, "a read alone wipes nothing");
+  h.app.speak.open("wohnen", "Wohnung");
+  await h.app.speak.check("Wo wohnst du?"); // a request after the hour: the keys are wiped first
+  assert.equal(h.ai.calls.length, 0);
+  assert.equal(view(h).locked, "passphrase");
+});
+
+test("speak: a locked key unlocks on the screen, then the AI's question comes; old plain keys are deleted", async () => {
+  const old = await harness({ storage: { "da1:ai:key:groq": "gsk_secret1234" } });
+  assert.equal(old.kv.get("da1:ai:key:groq"), undefined, "removed at the start");
+  old.app.shell.go("speak");
+  assert.equal(view(old).hasKey, false, "never used");
+  const h = await harness({ storage: {} });
+  await settle();
+  h.S.speak.turn = 1; // the AI asks
+  h.app.shell.go("settings");
+  await h.app.ai.saveKey("gsk_secret1234");
+  assert.equal(await h.app.ai.setupPassphrase("correct horse battery", "correct horse battery"), true);
+  h.clock.real += 61 * 60_000;
+  h.app.shell.visibility(false);
+  h.app.shell.visibility(true);
+  h.app.shell.go("speak");
+  assert.deepEqual([view(h).hasKey, view(h).locked], [false, "passphrase"]);
+  h.app.speak.open("wohnen", "Wohnung");
+  await settle();
+  assert.equal(view(h).card?.mode, "answer");
+  assert.equal(h.ai.calls.length, 0, "no key: no question yet");
+  h.ai.answers.push({ content: { de: "Wo wohnst du?", ru: "Где ты живёшь?" } });
+  await h.app.speak.unlock("correct horse battery");
+  assert.equal(view(h).locked, null);
+  assert.deepEqual(view(h).card?.q, { de: "Wo wohnst du?", ru: "Где ты живёшь?" });
+});
+
+test("Settings: Face ID where there is a passkey with PRF (a second tap when create has no output); without PRF the passphrase; the reset asks first", async () => {
+  for (const mode of ["prf", "late"] as const) {
+    const h = await harness({ passkey: mode });
+    await settle();
+    h.app.shell.go("settings");
+    const ai = () => h.value(h.app.ai.state);
+    await h.app.ai.saveKey("gsk_secret1234");
+    assert.equal(ai().setup, "passkey");
+    h.passkey.refuse = true; // Face ID cancelled
+    await h.app.ai.setupPasskey();
+    assert.deepEqual([ai().msg, ai().vault.method, ai().pending], ["keys.setupFailed", null, "1234"]);
+    await h.app.ai.setupPasskey();
+    if (mode === "late") {
+      // no PRF output at create: a second tap reads it (Safari wants a fresh gesture); no vault until then
+      assert.deepEqual([ai().confirmPasskey, ai().vault.method, ai().msg, h.passkey.gets], [true, null, null, 0]);
+      h.passkey.refuse = true;
+      await h.app.ai.confirmPasskey();
+      assert.deepEqual([ai().confirmPasskey, ai().msg, ai().pending], [true, "keys.setupFailed", "1234"]);
+      assert.equal(h.kv.get("da1:ai:vault"), undefined, "cancelled: no vault");
+      await h.app.ai.confirmPasskey();
+      assert.equal(h.passkey.gets, 2);
+    }
+    assert.deepEqual([ai().key, ai().vault.method, ai().msg, ai().confirmPasskey], ["1234", "passkey", null, false]);
+    h.clock.real += 61 * 60_000;
+    h.timers.advance(61 * 60_000);
+    assert.equal(ai().unlock, "passkey");
+    h.passkey.refuse = true;
+    assert.equal(await h.app.ai.unlock(), false);
+    assert.equal(ai().msg, "keys.failed");
+    assert.equal(await h.app.ai.unlock(), true);
+    assert.equal(ai().key, "1234");
+    h.app.ai.reset();
+    assert.ok(h.kv.get("da1:ai:vault"), "not without the question");
+    h.app.ai.askReset();
+    assert.equal(ai().confirm, true);
+    h.app.ai.reset();
+    assert.deepEqual([ai().key, ai().vault.method, ai().confirm, ai().setup], [null, null, false, null]);
+    assert.equal(h.kv.get("da1:ai:vault"), undefined);
+  }
+  // the key deleted while its passkey waits for the second tap: the passkey goes too
+  const w = await harness({ passkey: "late" });
+  await settle();
+  w.app.shell.go("settings");
+  await w.app.ai.saveKey("gsk_secret1234");
+  await w.app.ai.setupPasskey();
+  assert.equal(w.value(w.app.ai.state).confirmPasskey, true);
+  await w.app.ai.deleteKey();
+  assert.deepEqual([w.value(w.app.ai.state).confirmPasskey, w.value(w.app.ai.state).setup], [false, null]);
+  await w.app.ai.saveKey("gsk_secret1234");
+  await w.app.ai.confirmPasskey();
+  assert.equal(w.kv.get("da1:ai:vault"), undefined, "nothing to confirm: a new setup");
+
+  const h = await harness({ passkey: "noPrf" });
+  await settle();
+  h.app.shell.go("settings");
+  const ai = () => h.value(h.app.ai.state);
+  await h.app.ai.saveKey("gsk_secret1234");
+  await h.app.ai.setupPasskey();
+  assert.deepEqual([ai().msg, ai().setup, ai().pending], ["keys.noPrf", "passphrase", "1234"]);
+  assert.equal(await h.app.ai.setupPassphrase("correct horse battery", "correct horse battery"), true);
+  assert.equal(ai().vault.method, "passphrase");
+});
+
+test("the hour: a key typed for the setup and a passkey waiting for its second tap are wiped; testKey checks it first", async () => {
+  const typed = async (mode: "prf" | "late") => {
+    const h = await harness({ passkey: mode });
+    await settle();
+    h.app.shell.go("settings");
+    await h.app.ai.saveKey("gsk_secret1234");
+    return h;
+  };
+  const ai = (h: H) => h.value(h.app.ai.state);
+  // the timer
+  const a = await typed("prf");
+  a.clock.real += 61 * 60_000;
+  a.timers.advance(61 * 60_000);
+  assert.deepEqual([ai(a).pending, ai(a).setup], [null, null]);
+  assert.equal(await a.app.ai.setupPassphrase("another passphrase", "another passphrase"), false);
+  assert.equal(a.kv.get("da1:ai:vault"), undefined);
+  // suspended (no timer): waking up, or the setup's own tap, wipes it first
+  for (const wake of [true, false]) {
+    const b = await typed("prf");
+    b.clock.real += 3 * 3_600_000;
+    if (wake) {
+      b.app.shell.visibility(false);
+      b.app.shell.visibility(true);
+      assert.equal(ai(b).pending, null);
+    }
+    assert.equal(await b.app.ai.setupPassphrase("another passphrase", "another passphrase"), false);
+    assert.deepEqual([ai(b).pending, b.kv.get("da1:ai:vault")], [null, undefined]);
+  }
+  // the passkey made, its second tap not given
+  const c = await typed("late");
+  await c.app.ai.setupPasskey();
+  assert.equal(ai(c).confirmPasskey, true);
+  c.clock.real += 61 * 60_000;
+  c.timers.advance(61 * 60_000);
+  assert.deepEqual([ai(c).pending, ai(c).confirmPasskey], [null, false]);
+  await c.app.ai.confirmPasskey();
+  assert.deepEqual([c.passkey.gets, c.kv.get("da1:ai:vault")], [0, undefined]);
+  // the vault open, suspended past the hour: the key check sends nothing
+  const d = await typed("prf");
+  await d.app.ai.setupPasskey();
+  d.clock.real += 61 * 60_000;
+  d.ai.answers.push({ status: 200 });
+  await d.app.ai.testKey();
+  assert.deepEqual([d.ai.calls.length, ai(d).key, ai(d).unlock], [0, null, "passkey"]);
 });

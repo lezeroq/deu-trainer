@@ -1,20 +1,18 @@
 // The AI client (DESIGN 23.5): a chat call to a provider over Fetch, with a timeout per attempt, retries and the
-// day's usage; the key check (`GET <url>/models`, no tokens); the request log of the attempts. The keys, the usage and
-// the log are in KeyValue under "da1:ai:", outside the progress ("da1:v2:"), so never in a backup or an export. A
-// failure is an AiError with a code: never the response's body (an error body goes only to the log's reason and
-// message), never the key (nor in the log).
+// day's usage; the key check (`GET <url>/models`, no tokens); the request log of the attempts. The usage and
+// the log are in KeyValue under "da1:ai:", outside the progress ("da1:v2:"), so never in a backup or an export; the
+// keys are keys.ts's, and a call gets its key from the caller. A failure is an AiError with a code: never the
+// response's body (an error body goes only to the log's reason and message), never the key (nor in the log).
 import * as A from "../domain/ai.ts";
 import type { AiTask, Provider } from "../domain/ai.ts";
 import { dayKey } from "../domain/engine.ts";
 import type { Abort, Delay, Fetch, FetchResponse, KeyValue, Signal } from "./ports.ts";
 
-export const KEY_PREFIX = "da1:ai:key:"; // + provider id
 export const USAGE_KEY = "da1:ai:usage";
 export const LOG_KEY = "da1:ai:log";
 export const LOG_ALL_KEY = "da1:ai:logAll"; // "1": every attempt is logged, else only the failed ones
 export const TIMEOUT_MS = 30_000; // per attempt
 export const RETRY_MS = [1000, 3000]; // the waits before the second and the third attempt
-const KEY_MAX = 300;
 
 // What a call is made with: the provider, the model and the key.
 export interface AiConf {
@@ -28,9 +26,6 @@ export interface Ai {
   ask<T>(conf: AiConf, task: AiTask<T>, signal?: Signal): Promise<T>;
   // null: the key works; else why not
   testKey(provider: Provider, key: string): Promise<A.AiCode | null>;
-  key(provider: string): string | null;
-  setKey(provider: string, key: string): boolean; // false: not a key (empty, spaces, too long) or storage failed
-  deleteKey(provider: string): void;
   usage(provider: string, model: string): { req: number; tok: number }; // today's, local real time
   log(): A.LogEntry[]; // newest first
   clearLog(): void;
@@ -262,30 +257,6 @@ export function createAi(d: AiDeps): Ai {
       }
       log({ provider, model: "-", key }, "key", 1, 1, start, t, code ?? "ok");
       return code;
-    },
-    key(provider) {
-      try {
-        return d.kv.getItem(KEY_PREFIX + provider) || null;
-      } catch {
-        return null;
-      }
-    },
-    setKey(provider, key) {
-      const k = key.trim();
-      if (!k || k.length > KEY_MAX || /\s/.test(k)) return false;
-      try {
-        d.kv.setItem(KEY_PREFIX + provider, k);
-        return true;
-      } catch {
-        return false;
-      }
-    },
-    deleteKey(provider) {
-      try {
-        d.kv.removeItem(KEY_PREFIX + provider);
-      } catch {
-        /* storage blocked: nothing was stored either */
-      }
     },
     usage: (provider, model) => A.usageOn(readUsage(), A.usageKey(provider, model), today()),
     log: readLog,

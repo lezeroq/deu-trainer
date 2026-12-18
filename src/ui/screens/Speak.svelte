@@ -1,12 +1,14 @@
 <script lang="ts">
   // The speak screen (DESIGN 23), reached from Drills: the topics with their words and a random card, the day counts and the way to the
   // history; a card (the turn, the AI's question on "You answer", the field, the check and its result); the history
-  // newest first with its clearing question; one entry of it. Without an AI key a line leads to Settings.
+  // newest first with its clearing question; one entry of it. Without an AI key a line leads to Settings; a key
+  // locked in the vault shows its unlock (DESIGN 23.6).
   import { goTab } from "../actions/nav.ts";
   import { useUi } from "../context.ts";
   import { fmtDay, t } from "../i18n.svelte.ts";
   import Confirm from "../parts/Confirm.svelte";
   import Icon from "../parts/Icon.svelte";
+  import KeysUnlock from "../parts/KeysUnlock.svelte";
   import ScreenHeader from "../parts/ScreenHeader.svelte";
   import SpeakResult from "../parts/SpeakResult.svelte";
   import TapText from "../parts/TapText.svelte";
@@ -45,7 +47,12 @@
           {t("speak.asking")}
         </p>{/if}
     </section>
-    {#if !$s.hasKey}<p class="note" data-hook="speak-no-key">
+    {#if $s.locked}<KeysUnlock
+        method={$s.locked}
+        busy={$s.busy}
+        msg={$s.msg}
+        onunlock={(p) => void app.speak.unlock(p)}
+      />{:else if !$s.hasKey}<p class="note" data-hook="speak-no-key">
         {t("speak.noKey")}
         <button type="button" class="linkish" data-act="go" data-tab="settings" onclick={() => goTab(app, "settings")}>
           {t("speak.toSettings")}
@@ -159,7 +166,12 @@
 {:else}
   <ScreenHeader title={t("drills.speak")} back={{ act: "go", tab: "drills", go: () => goTab(app, "drills") }} />
   <div class="stack">
-    {#if !$s.hasKey}<p class="note" data-hook="speak-no-key">
+    {#if $s.locked}<KeysUnlock
+        method={$s.locked}
+        busy={$s.busy}
+        msg={$s.msg}
+        onunlock={(p) => void app.speak.unlock(p)}
+      />{:else if !$s.hasKey}<p class="note" data-hook="speak-no-key">
         {t("speak.noKey")}
         <button type="button" class="linkish" data-act="go" data-tab="settings" onclick={() => goTab(app, "settings")}>
           {t("speak.toSettings")}

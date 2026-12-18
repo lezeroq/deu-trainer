@@ -48,11 +48,13 @@ before it reaches `main`: `docs/design/REVIEW.md` (when, the loop, the reviewer'
 | `src/data/backup.ts`                                    | `checkBackup`: the strict check of a backup (format 2) before import, `readBackup`; `SETTING_CHECKS` of settings |
 | `src/data/addedSets.ts`                                 | The added sets through `RecordStore` (`ports.ts`): IndexedDB `deu-trainer`, store `sets`, in the order added     |
 | `src/data/setFiles.ts`                                  | Set files through `Fetch` (`ports.ts`): built-in index and files (checked), a set link; a failure as a code      |
-| `src/data/ai.ts`                                        | The AI client over `Fetch`: timeout, retries, usage; the key at `da1:ai:key:<provider>`, never in a backup       |
-| `src/data/ports.ts`                                     | What data needs from the browser: `KeyValue`, `RecordStore`, `Fetch`; `src/platform/` implements them            |
+| `src/data/ai.ts`                                        | The AI client over `Fetch`: timeout, retries, usage, the request log; the key comes from the caller              |
+| `src/data/keys.ts`                                      | The AI keys' vault `da1:ai:vault` (DESIGN 23.6): format, check, keys in memory for an hour, the setup            |
+| `src/data/ports.ts`                                     | What data needs from the browser: `KeyValue`, `RecordStore`, `Fetch`, `Cipher`, `Passkey`; platform has them     |
 | `src/platform/storage.ts`                               | `localStorage` as data's `KeyValue`                                                                              |
 | `src/platform/indexeddb.ts`                             | IndexedDB as data's `RecordStore`: opens on the first call, again after a failed, blocked or closed one          |
 | `src/platform/fetch.ts`                                 | The browser's `fetch` as data's `Fetch`                                                                          |
+| `src/platform/cipher.ts`, `src/platform/passkey.ts`     | WebCrypto (PBKDF2, HKDF, AES-GCM) as data's `Cipher`; WebAuthn with PRF as its `Passkey`                         |
 | `src/platform/clock.ts`                                 | The clock, shiftable by days with `?debug`; the shift stored under `da1:debug:shift` through `KeyValue`          |
 | `src/platform/timers.ts`, `src/platform/speech.ts`      | `setTimeout` as the app's `Timers`; the German voice of speech synthesis as its `Speech`                         |
 | `src/platform/updates.ts`                               | The service worker as the app's `Updates`: registration, a waiting or installing worker, the check, the reload   |
@@ -91,7 +93,7 @@ before it reaches `main`: `docs/design/REVIEW.md` (when, the loop, the reviewer'
 | `tools/builtin_sets.mjs`, `tools/builtin_sets.d.mts`    | The built-in sets of a build through the app's check, for the tools outside the browser; its types               |
 | `tools/check_sets.mjs`                                  | The app's set check on files (`make check-sets`; `build_app.py` runs it)                                         |
 | `tools/domain/*.test.ts`                                | Unit tests of the pure modules, a file each: engine, fsrs, exercises, stats, sets, forms, drills (`make test`)   |
-| `tools/data/*.test.ts`                                  | Tests of the stored progress (JSON byte for byte, failing storage), the backup check, added sets, set files      |
+| `tools/data/*.test.ts`                                  | Tests of the stored progress (JSON byte for byte, failing storage), the backup check, sets, AI, the keys' vault  |
 | `tools/test-helpers.ts`, `tools/test-built.ts`          | What the unit tests share: word states, fixtures, stand-in storage; the built-in sets, built once per test file  |
 | `tools/i18n/strings.test.ts`                            | Tests of the interface strings: keys, placeholders, plural forms, fallbacks, formats                             |
 | `tools/platform/clock.test.ts`                          | Test of the `?debug` clock: real time without it, the stored shift with it, failing storage                      |
