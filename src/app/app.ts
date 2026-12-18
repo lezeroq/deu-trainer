@@ -133,11 +133,8 @@ export function createApp(deps: AppDeps): App {
     hideToast: () => toaster.hide(),
   };
 
-  // An hour without use wiped the AI keys in memory: a key typed for the setup goes too, and the screens show it.
-  deps.keys.onLock(() => {
-    state.aiKeys.pending = null;
-    hub.changed();
-  });
+  // An hour without use wiped the AI keys in memory (a key typed for the setup too): the screens show it.
+  deps.keys.onLock(() => hub.changed());
   const time = createTime(c);
   const updateCheck = createUpdateCheck(deps); // the last check starts now, in real time
   const versions = createVersionCheck(c);

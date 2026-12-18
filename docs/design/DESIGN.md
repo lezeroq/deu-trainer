@@ -2036,9 +2036,9 @@ ask<T>(task: { system: string; user: string; check: (v: unknown) => T | null }, 
 - **Setup**: the first key typed in Settings waits (in memory) for the vault: "Protect with Face ID", or the
   passphrase form. Then add, replace or remove a key needs the vault unlocked; removing the last one deletes the
   vault. "Reset AI keys" (after a question) deletes the vault and the keys in memory.
-- **In memory only**: the keys and the AES key, until an hour passes without use (a pointerdown or a key, or an AI
-  request): a timer, and a check when the page becomes visible and before every request (a suspended page runs no
-  timer). The real clock, not the ?debug one. A reload is locked. No "Lock now".
+- **In memory only**: the keys and the AES key, and a key typed that waits for its vault (with a passkey waiting
+  for its second tap), until an hour passes without use (a pointerdown or a key, or an AI request): a timer, and a
+  check when the page becomes visible and before every request and setup (a suspended page runs no timer). The real clock, not the ?debug one. A reload is locked. No "Lock now".
 - **Locked**: Settings shows "Keys: Groq · locked" with the unlock; the speak screen shows the unlock (Face ID, or
   the passphrase) where the key is needed and then goes on (the AI's question comes). No key at all: the old "add
   a key in Settings" line.

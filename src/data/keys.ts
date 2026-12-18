@@ -47,7 +47,10 @@ export interface Keys {
   key(provider: string): string | null; // usable now: the unlocked vault's
   touch(): void; // a use: the hour starts again (unless it has passed: then the keys are wiped first)
   check(): void; // the hour has passed (a suspended page runs no timer): the keys are wiped
-  onLock(fn: () => void): void; // the keys in memory were wiped by the hour
+  onLock(fn: () => void): void; // the keys in memory (a held key and a waiting passkey too) were wiped by the hour
+  // a key typed before the vault waits here for the setup, under the hour; null drops it and a passkey waiting for it
+  hold(key: string | null): void;
+  held(): string | null;
   canPasskey(): Promise<boolean>;
   // a new vault holding `add`
   setup(how: { passphrase: string } | "passkey", add: { provider: string; key: string }): Promise<SetupResult>;
@@ -116,6 +119,8 @@ export function createKeys(d: KeysDeps): Keys {
   let cancel: (() => void) | null = null;
   const listeners: (() => void)[] = [];
   let made: { salt: string; cred: string } | null = null; // a passkey made without a PRF output (setup's "confirm")
+  let waiting: string | null = null; // a key typed before the vault, for the setup
+  const live = (): boolean => open !== null || waiting !== null || made !== null;
 
   // shortcut: remove after 2027-01-31, only cleans the old plain keys
   for (const p of PROVIDERS)
@@ -141,24 +146,30 @@ export function createKeys(d: KeysDeps): Keys {
   function wipe(notify: boolean): void {
     cancel?.();
     cancel = null;
-    const was = open !== null;
+    const was = live();
     open = null;
+    waiting = null;
+    made = null;
     if (was && notify) for (const fn of listeners) fn();
   }
-  const idle = (): boolean => open !== null && d.now() - lastUse >= IDLE_MS;
+  const idle = (): boolean => live() && d.now() - lastUse >= IDLE_MS;
   // a timer for the rest of the hour; when it fires early (a use since), another for what is left then
   function arm(): void {
     cancel?.();
     cancel = d.timers.after(Math.max(0, lastUse + IDLE_MS - d.now()), () => {
       cancel = null;
       if (idle()) wipe(true);
-      else if (open) arm();
+      else if (live()) arm();
     });
+  }
+  function used(): void {
+    lastUse = d.now();
+    arm();
   }
   function opened(key: SecretKey, salt: string, keys: Record<string, string>): void {
     open = { key, salt, keys };
-    lastUse = d.now();
-    arm();
+    waiting = null;
+    used();
   }
 
   // The bundle of `v` opened with `key`: exactly the names' keys; null when the key is wrong or anything changed.
@@ -175,11 +186,18 @@ export function createKeys(d: KeysDeps): Keys {
     if (!v.names.every((n) => typeof keys[n] === "string" && cleanKey(keys[n]) === keys[n])) return null;
     return keys as Record<string, string>;
   }
-  // `keys` sealed under `base` with a new IV and stored; false when storage refuses it.
-  async function write(base: Omit<Vault, "names" | "iv" | "ct">, key: SecretKey, keys: Record<string, string>) {
+  // `keys` sealed under `base` with a new IV and stored, if `still` holds after the sealing (no reset or other vault
+  // meanwhile); false when it does not or storage refuses it.
+  async function write(
+    base: Omit<Vault, "names" | "iv" | "ct">,
+    key: SecretKey,
+    keys: Record<string, string>,
+    still: () => boolean,
+  ): Promise<boolean> {
     const head = { ...base, names: Object.keys(keys) };
     const iv = d.cipher.random(12);
     const v: Vault = { ...head, iv, ct: await d.cipher.seal(key, iv, aadOf(head), JSON.stringify(keys)) };
+    if (!still()) return false;
     try {
       d.kv.setItem(VAULT_KEY, JSON.stringify(v));
       return true;
@@ -206,7 +224,7 @@ export function createKeys(d: KeysDeps): Keys {
         reset();
         return true;
       }
-      if (!(await write(baseOf(v), o.key, keys))) return false;
+      if (!(await write(baseOf(v), o.key, keys, () => open === o && unlocked(stored()) === o))) return false;
       o.keys = keys;
       lastUse = d.now();
       return true;
@@ -230,7 +248,7 @@ export function createKeys(d: KeysDeps): Keys {
     const k = cleanKey(add.key);
     if (!k || !NAME.test(add.provider)) return "failed";
     const keys = { [add.provider]: k };
-    if (stored() !== null || !(await write(base, key, keys))) return "failed"; // another copy made one meanwhile
+    if (!(await write(base, key, keys, () => stored() === null))) return "failed"; // another copy made one meanwhile
     made = null;
     opened(key, base.salt, keys);
     return "ok";
@@ -251,7 +269,7 @@ export function createKeys(d: KeysDeps): Keys {
     key: (provider) => unlocked(stored())?.keys[provider] ?? null,
     touch() {
       if (idle()) return wipe(true);
-      if (open) lastUse = d.now();
+      if (live()) lastUse = d.now();
     },
     check() {
       if (idle()) wipe(true);
@@ -259,6 +277,12 @@ export function createKeys(d: KeysDeps): Keys {
     onLock(fn) {
       listeners.push(fn);
     },
+    hold(key) {
+      waiting = key;
+      if (key === null) made = null;
+      else used();
+    },
+    held: () => waiting,
     canPasskey: () => d.passkey.available().catch(() => false),
     async setup(how, add) {
       if (stored() !== null || !cleanKey(add.key)) return "failed";
@@ -274,6 +298,7 @@ export function createKeys(d: KeysDeps): Keys {
         if (c === null || c === "noPrf") return c ?? "failed";
         if (!c.prf) {
           made = { salt, cred: c.cred };
+          used();
           return "confirm";
         }
         return await make({ v: 1, method: "passkey", salt, cred: c.cred }, await d.cipher.fromPrf(c.prf), add);

@@ -338,3 +338,49 @@ test("Settings: Face ID where there is a passkey with PRF (a second tap when cre
   assert.equal(await h.app.ai.setupPassphrase("correct horse battery", "correct horse battery"), true);
   assert.equal(ai().vault.method, "passphrase");
 });
+
+test("the hour: a key typed for the setup and a passkey waiting for its second tap are wiped; testKey checks it first", async () => {
+  const typed = async (mode: "prf" | "late") => {
+    const h = await harness({ passkey: mode });
+    await settle();
+    h.app.shell.go("settings");
+    await h.app.ai.saveKey("gsk_secret1234");
+    return h;
+  };
+  const ai = (h: H) => h.value(h.app.ai.state);
+  // the timer
+  const a = await typed("prf");
+  a.clock.real += 61 * 60_000;
+  a.timers.advance(61 * 60_000);
+  assert.deepEqual([ai(a).pending, ai(a).setup], [null, null]);
+  assert.equal(await a.app.ai.setupPassphrase("another passphrase", "another passphrase"), false);
+  assert.equal(a.kv.get("da1:ai:vault"), undefined);
+  // suspended (no timer): waking up, or the setup's own tap, wipes it first
+  for (const wake of [true, false]) {
+    const b = await typed("prf");
+    b.clock.real += 3 * 3_600_000;
+    if (wake) {
+      b.app.shell.visibility(false);
+      b.app.shell.visibility(true);
+      assert.equal(ai(b).pending, null);
+    }
+    assert.equal(await b.app.ai.setupPassphrase("another passphrase", "another passphrase"), false);
+    assert.deepEqual([ai(b).pending, b.kv.get("da1:ai:vault")], [null, undefined]);
+  }
+  // the passkey made, its second tap not given
+  const c = await typed("late");
+  await c.app.ai.setupPasskey();
+  assert.equal(ai(c).confirmPasskey, true);
+  c.clock.real += 61 * 60_000;
+  c.timers.advance(61 * 60_000);
+  assert.deepEqual([ai(c).pending, ai(c).confirmPasskey], [null, false]);
+  await c.app.ai.confirmPasskey();
+  assert.deepEqual([c.passkey.gets, c.kv.get("da1:ai:vault")], [0, undefined]);
+  // the vault open, suspended past the hour: the key check sends nothing
+  const d = await typed("prf");
+  await d.app.ai.setupPasskey();
+  d.clock.real += 61 * 60_000;
+  d.ai.answers.push({ status: 200 });
+  await d.app.ai.testKey();
+  assert.deepEqual([d.ai.calls.length, ai(d).key, ai(d).unlock], [0, null, "passkey"]);
+});

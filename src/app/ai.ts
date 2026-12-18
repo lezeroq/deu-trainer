@@ -35,18 +35,17 @@ export function lockedBy(c: Ctx): Method | null {
 }
 
 // The vault's setup and unlock as the screens show them: `method` the setup's (found at the start: a passkey where
-// the device has one, else a passphrase; a passphrase after a passkey without PRF), `pending` a key typed before
-// there was a vault (it goes into the setup's vault; in memory only), `busy` a setup or unlock runs, `msg` the
-// last one's failure, `confirm` the reset's question is open.
+// the device has one, else a passphrase; a passphrase after a passkey without PRF), `busy` a setup or unlock runs,
+// `msg` the last one's failure, `confirm` the reset's question is open. A key typed before there was a vault waits
+// in `keys.held()`, under the vault's hour.
 export type KeysMsg = "keys.short" | "keys.differ" | "keys.wrong" | "keys.failed" | "keys.setupFailed" | "keys.noPrf";
 export interface KeysUi {
   method: Method | null;
-  pending: string | null;
   busy: boolean;
   msg: KeysMsg | null;
   confirm: boolean;
 }
-export const keysStart = (): KeysUi => ({ method: null, pending: null, busy: false, msg: null, confirm: false });
+export const keysStart = (): KeysUi => ({ method: null, busy: false, msg: null, confirm: false });
 
 // The vault unlocked with the passphrase, or the passkey without one; the failure in `aiKeys.msg`. Whether it worked.
 export async function unlockKeys(c: Ctx, passphrase?: string): Promise<boolean> {
@@ -130,6 +129,7 @@ export function createAiScreen(c: Ctx): AiScreen {
     const key = deps.keys.key(p.id);
     const k = deps.keys.state();
     const ui = state.aiKeys;
+    const held = deps.keys.held();
     const used = deps.ai.usage(p.id, m.id);
     return {
       providers: A.PROVIDERS.map((x) => ({ id: x.id, title: x.title })),
@@ -146,9 +146,9 @@ export function createAiScreen(c: Ctx): AiScreen {
         open: k.open,
         broken: k.broken,
       },
-      pending: ui.pending === null ? null : ui.pending.slice(-4),
-      setup: !k.method && !k.broken && ui.pending !== null ? ui.method : null,
-      confirmPasskey: k.confirm && ui.pending !== null,
+      pending: held === null ? null : held.slice(-4),
+      setup: !k.method && !k.broken && held !== null ? ui.method : null,
+      confirmPasskey: k.confirm && held !== null,
       unlock: k.method && !k.open ? k.method : null,
       busy: ui.busy,
       msg: ui.msg,
@@ -187,15 +187,16 @@ export function createAiScreen(c: Ctx): AiScreen {
   // a passphrase.
   async function setup(how: "passkey" | { passphrase: string } | "confirm"): Promise<boolean> {
     const ui = state.aiKeys;
-    if (ui.pending === null) return false;
+    deps.keys.touch(); // the hour first: an expired held key is gone (sync: WebAuthn below keeps the tap)
+    const held = deps.keys.held();
+    if (held === null) return false;
     ui.busy = true;
     ui.msg = null;
     hub.changed();
-    const add = { provider: providerOf(c).id, key: ui.pending };
+    const add = { provider: providerOf(c).id, key: held };
     const r = await (how === "confirm" ? deps.keys.confirm(add) : deps.keys.setup(how, add));
     ui.busy = false;
-    if (r === "ok") ui.pending = null;
-    else if (r === "noPrf") ui.method = "passphrase";
+    if (r === "noPrf") ui.method = "passphrase";
     ui.msg = r === "ok" || r === "confirm" ? null : r === "noPrf" ? "keys.noPrf" : "keys.setupFailed";
     state.aiTest = null;
     hub.changed();
@@ -223,26 +224,24 @@ export function createAiScreen(c: Ctx): AiScreen {
       if (k.broken || (k.method && !k.open)) return false;
       state.aiTest = null;
       state.aiKeys.msg = null;
-      if (!k.method) state.aiKeys.pending = key; // the setup stores it
+      if (!k.method) deps.keys.hold(key); // the setup stores it
       const ok = !k.method || (await deps.keys.set(providerOf(c).id, key));
       hub.changed();
       return ok;
     },
     async deleteKey() {
       if (!shown()) return;
-      if (state.aiKeys.pending === null) await deps.keys.remove(providerOf(c).id);
-      else {
-        state.aiKeys.pending = null;
-        if (deps.keys.state().confirm) deps.keys.reset(); // the passkey waiting for its PRF goes with it
-      }
+      if (deps.keys.held() === null) await deps.keys.remove(providerOf(c).id);
+      else deps.keys.hold(null); // the passkey waiting for its PRF goes with it
       state.aiTest = null;
       hub.changed();
     },
     async testKey() {
+      if (!shown() || state.aiTest === "busy") return;
+      deps.keys.touch(); // a request is a use; after the hour the key is wiped first
       const p = providerOf(c);
       const key = deps.keys.key(p.id);
-      if (!shown() || !key || state.aiTest === "busy") return;
-      deps.keys.touch(); // a request is a use
+      if (!key) return;
       state.aiTest = "busy";
       hub.changed();
       const r = await deps.ai.testKey(p, key);

@@ -24,7 +24,9 @@ export const webCipher: Cipher = {
     return secret(await crypto.subtle.deriveKey(params, base, AES, false, ["encrypt", "decrypt"]));
   },
   async fromPrf(prf) {
-    const base = await crypto.subtle.importKey("raw", new Uint8Array(prf), "HKDF", false, ["deriveKey"]);
+    const raw = new Uint8Array(prf);
+    prf.fill(0); // the secret's copies in memory as short as JS allows
+    const base = await crypto.subtle.importKey("raw", raw, "HKDF", false, ["deriveKey"]).finally(() => raw.fill(0));
     const params = { name: "HKDF", hash: "SHA-256", salt: new Uint8Array(0), info: utf8.encode(PRF_INFO) };
     return secret(await crypto.subtle.deriveKey(params, base, AES, false, ["encrypt", "decrypt"]));
   },

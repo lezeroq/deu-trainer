@@ -228,3 +228,43 @@ test("passkey: PRF at create or on a second tap after it; without PRF no vault; 
   assert.equal(await keys.setup({ passphrase: PASS }, ADD), "failed");
   assert.equal(keys.state().open, false);
 });
+
+test("the hour covers a key held for the setup and a passkey waiting for its PRF; null drops both", async () => {
+  const w = world({}, "late");
+  let locks = 0;
+  w.keys.onLock(() => locks++);
+  w.keys.hold("gsk_test_aaaa1111");
+  w.clock.now += IDLE_MS;
+  w.timers.advance(IDLE_MS);
+  assert.deepEqual([w.keys.held(), locks], [null, 1], "the timer wipes the held key");
+  w.keys.hold("gsk_test_aaaa1111");
+  w.clock.now += IDLE_MS + 5; // suspended: no timer
+  w.keys.check();
+  assert.deepEqual([w.keys.held(), locks], [null, 2], "a page waking up wipes it");
+  w.keys.hold("gsk_test_aaaa1111");
+  assert.equal(await w.keys.setup("passkey", ADD), "confirm");
+  w.clock.now += IDLE_MS;
+  w.timers.advance(IDLE_MS);
+  assert.deepEqual([w.keys.held(), w.keys.state().confirm, locks], [null, false, 3], "the waiting passkey goes too");
+  assert.equal(await w.keys.confirm(ADD), "failed");
+  assert.equal(w.mem.get(VAULT_KEY), undefined);
+  w.keys.hold("gsk_test_aaaa1111");
+  assert.equal(await w.keys.setup("passkey", ADD), "confirm");
+  w.keys.hold(null);
+  assert.deepEqual([w.keys.held(), w.keys.state().confirm], [null, false], "the key deleted: its passkey too");
+  w.keys.hold("gsk_test_aaaa1111");
+  assert.equal(await w.keys.setup({ passphrase: PASS }, ADD), "ok");
+  assert.equal(w.keys.held(), null, "in the vault now");
+});
+
+test("a reset while a save seals: the vault is not written back; the PRF output is zeroed after its import", async () => {
+  const w = world();
+  assert.equal(await w.keys.setup({ passphrase: PASS }, ADD), "ok");
+  const saving = w.keys.set("groq", "gsk_test_bbbb2222");
+  w.keys.reset();
+  assert.equal(await saving, false);
+  assert.deepEqual([w.mem.get(VAULT_KEY), w.keys.state().open], [undefined, false]);
+  const prf = new Uint8Array(32).fill(7);
+  await webCipher.fromPrf(prf);
+  assert.ok(prf.every((b) => b === 0));
+});
