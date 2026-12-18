@@ -1,12 +1,12 @@
 <script lang="ts">
   // The done screen of a run: nothing is left for today; RANDOM, the drills, the next set that is off, the Sets screen
-  // and home.
+  // and home. After Home's practice (DESIGN 24) its summary: right the first time, fixed on retry; another round, home.
   import type { RunView } from "../../app/run.ts";
   import { goTab, showTab } from "../actions/nav.ts";
   import { useUi } from "../context.ts";
   import { t, tn } from "../i18n.svelte.ts";
   import Icon from "../parts/Icon.svelte";
-  import { drillsLine, titleOf } from "../text.ts";
+  import { drillsLine, practiceName, titleOf } from "../text.ts";
 
   interface Props {
     view: RunView;
@@ -26,6 +26,21 @@
   };
 </script>
 
+{#if view.practice}<section class="card summary-card practice-done">
+    <div class="done-mark"><Icon name="check" /></div>
+    <h2>{t("practice.done")}</h2>
+    <p class="muted">{practiceName(view.practice.topic)}</p>
+    <ul class="rows tally">
+      <li><span>{t("practice.first")}</span><b>{view.practice.first}</b></li>
+      <li><span>{t("practice.fixed")}</span><b>{view.practice.fixed}</b></li>
+    </ul>
+  </section>
+  <div class="stack">
+    <button type="button" class="btn primary big" data-act="practice-again" onclick={() => app.run.practiceAgain()}>
+      <Icon name="again" /><span>{t("practice.again")}</span>
+    </button>
+    <button type="button" class="btn" data-act="close-run" onclick={() => app.run.close()}>{t("done.home")}</button>
+  </div>{/if}
 {#if view.doneView}<section class="card summary-card done-screen">
     <div class="done-mark"><Icon name="check" /></div>
     <h2>{t("done.title")}</h2>
@@ -84,6 +99,10 @@
     width: 34px;
     height: 34px;
     stroke-width: 2.8;
+  }
+  .tally {
+    align-self: stretch;
+    text-align: left;
   }
   .stack > .btn:not(.big) {
     min-height: 56px;

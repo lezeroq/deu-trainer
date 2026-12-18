@@ -2145,3 +2145,103 @@ Decisions the spec left open:
   message.
 - The key is trimmed and refused when empty, longer than 300 characters or with spaces inside; Settings never shows
   more than its last four characters.
+
+## 24. Today: the last seven days by skill, and a practice of the misses
+
+Home says how the last seven days went for each skill the app checks on its own, and offers a short drill of the
+recent misses of the weakest one. No AI, no network, and the schedule never moves for it.
+
+### 24.1 What counts
+
+A skill is a drill topic (12): `articles` and `forms`. An answer counts only where the app checked that skill
+explicitly, and only a graded answer (right or wrong, not "?", not a self-mark):
+
+| Skill      | Graded answer                                                            | Item key (stable)        |
+| ---------- | ------------------------------------------------------------------------ | ------------------------ |
+| `articles` | a drill's article exercise (`artAnswer`, `X.judgeArticle`)               | the noun's progress key  |
+| `articles` | the article picked at levels 3, 4 and 5a, learn or RANDOM (`articleRight`) | the noun's progress key  |
+| `forms`    | a drill's form (`ft`, `F.judgeSlot`)                                     | `<progress key>\|<slot>` |
+| `forms`    | a slot of a sitting (`fc`, `ft`) in learn or RANDOM                      | `<progress key>\|<slot>` |
+
+Not counted: "?" and "don't know", "I know this" and the other marks, the level-0 card, mode `try`, the speaking
+practice (the AI's judgment), step 7's sentences (`fs`) and a whole word or sentence. The plural is never tested on
+its own, so it is no skill. The article picked counts as it was picked, also when `forgiveArticle` (20) made the
+answer right.
+
+- **First answers.** A day counts the first graded answer of an item in a run (`n`, and `ok` when right). A retry in
+  the same run (a drill's wrong item coming back, a sitting's slot again) counts nothing more, so the accuracy is
+  that of first answers. Double taps are already stopped by the open sheet.
+- **Latest answer.** Every graded answer, a retry's too, is the item's latest answer. A latest answer that was wrong
+  makes the item a miss; a later right answer takes it out.
+- **The window.** Today and the six local days before it (`WINDOW`). Accuracy = the window's sum of `ok` over its sum
+  of `n` (never an average of days), in whole per cent.
+
+### 24.2 Home
+
+Under the header, one line: "К повторению: 24 слова" (the queue's due words), or "На сегодня повторений нет". No
+time estimate: the app does not measure a review's time (only a day's), so it gives counts.
+
+After "learn" (which stays the one filled button) a card "За 7 дней" with at most three rows, a skill each: its name
+and "17 из 25 · 68%" (tabular numerals), a thin bar of the accuracy. A row shows only with at least 10 first answers
+of at least 3 different words in the window (`ROW_MIN`, `ROW_WORDS`); below that the statistics show the counts
+alone, and Home nothing. Never "0%" for no answers. Tapping a row opens the statistics at that skill.
+
+Under the rows, the practice: "Повторить артикли / Недавние ошибки: 6 / [Потренироваться →]", for the skill with the
+lowest accuracy among the rows that has at least 3 misses (`PRACTICE_MIN`); a tie takes the first in registry order.
+The misses are that topic's items (enabled sets, learned words, as the drills take them) last answered wrong in the
+window; the practice takes the 10 most recent (`PRACTICE_MAX`) and says how many. Then "Вся статистика →".
+
+Home is drawn at set moments (`drawn.svelte.ts`: a tap, a key, the foreground); the window moves with the day at the
+next of them, as every number on Home.
+
+### 24.3 The practice
+
+The button starts a drill of the topic over exactly those items (`flow.beginDrill(topic, keys)`): the same exercise,
+grading, pause, sheet and retry (12.2, 12.3), the item records and the day's numbers as any drill, never `learn`. An
+item is asked until it is answered right; then the run ends with a summary instead of the done screen: "С первого
+раза" and "Исправлено при повторе", "Ещё раунд" (the same items again) and "На главную". Closing goes back to where
+it started, Home. Since every item ends answered right, Home does not offer the same batch again that day; a new miss
+brings a practice back.
+
+### 24.4 Statistics
+
+A group "За 7 дней" after today's numbers: per skill with an answer in the window, its name with "17 из 25 · 68%"
+(or "4 из 6" below the thresholds), and its misses, the most recent first: the noun with its article and gloss, or
+the person and form with the verb.
+
+### 24.5 Storage
+
+A new stored part `skills` (`da1:v2:skills`), optional in the backup, stored as it is held (no short keys):
+
+```
+skills: { <topic id>: { days: { "YYYY-MM-DD": { n, ok } }, last: { <item key>: { d, t, x } } } }
+```
+
+`n ≥ 1`, `ok ≤ n`; `d` the day, `t` the time (ms), `x` 1 when wrong. Both maps keep 14 days (`KEEP_DAYS`): older
+entries go when an answer is noted, so the part is bounded (at most 14 days and the items answered in them). It is
+separate from `learn` and `drills`, cannot be derived from them (a drill record is cumulative and `days` has no
+split by skill), and holds no answer text. Export writes it when it is not empty, import takes it (absent: none),
+reset clears it. `checkBackup` checks it strictly: topic ids as the drills', exact keys, day keys, counts, item keys
+as the drills' (`drillKeyOk`).
+
+### 24.6 As built
+
+- `src/domain/skills.ts` (pure): `note` (one graded answer, prune), `weekOf` (a topic over the window: attempts,
+  correct, words, pct or null, missed items), `todayOf` (Home's rows and practice), `skillsOf` (the lenient reader of
+  the stored part) and the checks `skillDayOk`, `skillLastOk` for `checkBackup`. `Topic.wordOf(key)` in
+  `drills.ts` gives an item's word (the distinct words); `articleItem`, `slotItem` give the item of a learn answer.
+- `src/app/flow.ts`: `skill()` notes an answer, `RunState.seen` holds the run's items already counted; `record`
+  takes `articleOk` from `answers.ts` (`answerWithArticle`), `recordSlot` notes each slot with a form given, and
+  `drillAnswer` each graded drill answer. `beginDrill(topic, keys)` starts a practice (`drill.practice`: the keys
+  answered right, and wrong at least once); `drillAdvance` asks the ones not right yet and then sets `done`.
+- `src/app/run.ts`: `practice()` (home, no run) and `practiceAgain()` (the summary); `RunView.practice` the summary;
+  the done screen's commands do nothing on it. `src/app/home.ts`: `HomeView.skills`; `statistics.ts`:
+  `StatsView.skills`.
+- ui: `Home.svelte` (the due line, the card), `Stats.svelte` (the group), `Done.svelte` (the summary); the strings
+  `today.*` and `practice.*`, `today.practice.<topic id>` built from the topic (`BUILT`).
+- Tests: `tools/domain/skills.test.ts` (17 of 25 = 68% with 6 misses, retries unchanged; 1/1 + 9/19 = 10/20 and 9/19
+  once the first day leaves the window, across the clock change of 2026-10-25; thresholds; ties; 90 days bounded;
+  the lenient reader), `tools/app/skills.test.ts` (which answers count, a double tap and a retry, a set switched off,
+  the practice to its summary with `learn` unchanged), `tools/data/store.test.ts` and `backup.test.ts` (round trip,
+  reset, strict check), `tools/e2e.mjs` (populated, empty and sparse Home at 375 px light and dark, 320 px; a row to
+  the statistics; the practice to its summary).

@@ -112,7 +112,8 @@ test("a right answer: no sheet, the item's record and the day, never learn; the 
   assert.deepEqual(h.S.drills.articles![id], { answers: 1, wrongAnswers: 0, lastDay: TODAY, lastWrong: 0 });
   assert.deepEqual(h.S.days[TODAY], day({ exercises: 1, ok: 1 }));
   assert.deepEqual(h.S.learn, learn);
-  assert.deepEqual(h.writes, ["da1:v2:drills", "da1:v2:days"]);
+  assert.deepEqual(h.writes, ["da1:v2:drills", "da1:v2:days", "da1:v2:skills"]);
+  assert.deepEqual(h.S.skills.articles!.days[TODAY], { n: 1, ok: 1 }, "the skill of DESIGN 24");
   assert.deepEqual(h.spoken.slice(spoken), [h.app.debug!.byId(id)!.a[0] + " " + h.app.debug!.byId(id)!.w]);
   // the next item after the pause, without saving learn
   h.timers.advance(DRILL_PAUSE - 1);
@@ -122,7 +123,7 @@ test("a right answer: no sheet, the item's record and the day, never learn; the 
   assert.equal(view(h)!.fb, null);
   assert.equal(view(h)!.mode, "drill");
   assert.notEqual(ex(h).id, id); // never the item just shown
-  assert.deepEqual(h.writes, ["da1:v2:drills", "da1:v2:days"]);
+  assert.deepEqual(h.writes, ["da1:v2:drills", "da1:v2:days", "da1:v2:skills"]);
 });
 
 test("a tap during the pause goes on once; the timer then does nothing (drillAnswer, A.next)", async () => {

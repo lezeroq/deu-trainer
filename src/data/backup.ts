@@ -2,6 +2,7 @@
 // diagnostics for the console, not interface text: the learner sees only that the file is not a backup.
 import { BIT_GAP, BIT_RECALL, FORMS_REVIEW, MAX_IV, SNOOZE_WINDOW, TARGETS } from "../domain/engine.ts";
 import { checkSet, ID_RE, isUid } from "../domain/sets.ts";
+import { isDayKey, skillDayOk, skillLastOk } from "../domain/skills.ts";
 import { dayOk, entryOk, HISTORY_MAX } from "../domain/speak.ts";
 import { LANG_IDS } from "../domain/types.ts";
 import type { Backup, Lang, Settings, SetSource } from "../domain/types.ts";
@@ -12,7 +13,7 @@ export const FORMAT = 2; // backup format
 // What the check reads a JSON object as.
 type Obj = Record<string, unknown>;
 
-const TOP_KEYS = ["app", "format", "exported", "settings", "learn", "days", "drills", "speak", "sets"];
+const TOP_KEYS = ["app", "format", "exported", "settings", "learn", "days", "drills", "speak", "skills", "sets"];
 const WORD_KEYS = ["s", "f", "at", "p", "iv", "due", "clean", "n", "w", "t"];
 const DAY_KEYS = ["ms", "ex", "ok", "new", "learned", "reviewed"];
 const DRILL_KEYS = ["n", "w", "d", "x"];
@@ -224,6 +225,25 @@ export function checkBackup(obj: unknown, builtinSets: readonly string[]): strin
         for (const [day, d] of Object.entries(sp.days))
           if (!DAY.test(day) || !dayOk(d)) bad(`speak: day ${day} is malformed`);
     }
+  }
+
+  // optional (DESIGN 24): per topic the days' counts and the items' latest answers; any topic id, as for drills
+  if ("skills" in obj) {
+    if (!isObj(obj.skills)) bad("skills is not an object");
+    else
+      for (const [topic, r] of Object.entries(obj.skills)) {
+        if (!TOPIC_RE.test(topic)) bad(`skills: bad topic ${topic}`);
+        else if (!isObj(r) || !sameKeys(r, ["days", "last"]) || !isObj(r.days) || !isObj(r.last))
+          bad(`skills ${topic} is malformed`);
+        else {
+          for (const [day, d] of Object.entries(r.days))
+            if (!isDayKey(day) || !skillDayOk(d)) bad(`skills ${topic}: day ${day} is malformed`);
+          for (const [key, l] of Object.entries(r.last)) {
+            if (!drillKeyOk(key)) bad(`skills ${topic}: bad item ${key}`);
+            else if (!skillLastOk(l)) bad(`skills ${topic} ${key} is malformed`);
+          }
+        }
+      }
   }
 
   if (!Array.isArray(obj.sets)) bad("sets is not a list");

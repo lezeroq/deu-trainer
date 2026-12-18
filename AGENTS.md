@@ -40,6 +40,7 @@ before it reaches `main`: `docs/design/REVIEW.md` (when, the loop, the reviewer'
 | `src/domain/forms.ts`                                   | Verbs with forms (DESIGN 11) and past cards (16): tables, regular patterns, step-7 sentences, word lookup. Pure  |
 | `src/domain/drills.ts`                                  | Drills by topic (DESIGN 12): the topic registry, items of a topic, what is asked next, the record update. Pure   |
 | `src/domain/stats.ts`                                   | Per-day statistics, streaks, calendar grid. Pure                                                                 |
+| `src/domain/skills.ts`                                  | Skills by drill topic over seven days (DESIGN 24): first answers, accuracy, misses, Home's practice. Pure        |
 | `src/domain/ai.ts`, `speak.ts`                          | The AI's providers, request, statuses, usage (DESIGN 23.5); speaking's prompts, checks, history, day counts      |
 | `src/domain/sets.ts`                                    | Word sets (DESIGN 10): set file check, learning order, what changed, links. Pure                                 |
 | `src/data/store.ts`                                     | The stored progress: `localStorage` `da1:v2:` through `KeyValue` (`ports.ts`), checked on load; export, import   |
@@ -191,6 +192,10 @@ make format     # black, isort, eslint --fix, prettier
   whatever exercise `exercise(item)` names with `buildExercise(id, ex, item)`, and its answers go through
   `flow.record` / `flow.recordSlot` to `drillAnswer()`: the item's record (`drills`, a fourth stored part, optional in the
   backup) and the day's statistics, never `learn` (no tick, no `answers`/`wrongAnswers`, no queue).
+- Skills (DESIGN 24): only an answer the app graded for that skill counts (a drill's, the article picked at 3, 4 and
+  5a, a sitting's slot), through `skill()` in `src/app/flow.ts`, into `skills` (a stored part, optional in the
+  backup, 14 days kept); the first in a run counts in the day, every one is the item's latest. Home's practice is a
+  drill of the misses (`beginDrill(topic, keys)`) and never touches `learn`.
 - Put off for an hour (DESIGN 17): a word with `snoozedUntilMs > now` (stored `sn`) is out of the queue. Count active,
   young or review-stage words only through `engine.isActive(e, now)` with the clock (the context's `now`), never by
   `due === null` alone. A card's last seven answers (`recentWrongBits`, stored `wr`, optional, `engine.noteAnswer`)

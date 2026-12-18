@@ -196,6 +196,7 @@ test("a drill never forgives a wrong article (DESIGN 20.1)", async (t) => {
     id: "test-5a",
     items: () => ["a", "b", "c", "d", "e"].map((key) => ({ key, id: WOHNUNG })),
     exercise: () => "5a",
+    wordOf: (key) => key,
   };
   D.TOPICS.push(topic);
   t.after(() => void D.TOPICS.splice(D.TOPICS.indexOf(topic), 1));

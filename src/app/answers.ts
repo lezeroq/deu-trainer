@@ -62,7 +62,9 @@ export function createAnswers(c: Ctx, flow: Flow): Answers {
       article: ex.article,
       forgive: !!S.settings.forgiveArticle && state.run?.mode !== "drill",
     });
-    flow.record(a.ok, { given: a.given, forgiven: a.forgiven });
+    // the picked article is a skill's answer of its own (DESIGN 24); a drill counts its item instead
+    const articleOk = ex.askArticle && ex.article ? X.articleRight(ex.word, ex.article) : undefined;
+    flow.record(a.ok, { given: a.given, forgiven: a.forgiven, articleOk });
   }
 
   // The typed word (5a) or the word in the gap (5), judged by X.judgeTyped; a past card's levels 3 and 4 (pt, pf:

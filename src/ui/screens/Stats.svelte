@@ -1,5 +1,6 @@
 <script lang="ts">
-  // The statistics screen: today's numbers with the accuracy, the enabled sets by state, the streaks and the total
+  // The statistics screen: today's numbers with the accuracy, the last seven days by skill with the items missed
+  // (DESIGN 24; Home's rows open it at their skill), the enabled sets by state, the streaks and the total
   // time, the calendar of the last weeks with the day picked in it, the active words by level. The calendar shows its
   // right end (this week) whenever the screen is drawn without a picked day; a picked day keeps its scroll, as the
   // squares stay in place.
@@ -12,7 +13,7 @@
   import { fmtDay, fmtDuration, t } from "../i18n.svelte.ts";
   import ScreenHeader from "../parts/ScreenHeader.svelte";
   import StackBar from "../parts/StackBar.svelte";
-  import { accuracyText, calendarNoteText, levelBarText, titleOf } from "../text.ts";
+  import { accuracyText, calendarNoteText, drillName, levelBarText, skillText, titleOf } from "../text.ts";
 
   const { app } = useUi();
   const s = app.stats.state;
@@ -57,6 +58,18 @@
     <div><b>{v.today.learned}</b><span>{t("stats.learned")}</span></div>
   </div>
 </section>
+{#if v.skills.length}<section class="group week">
+    <h2>{t("today.week")}</h2>
+    {#each v.skills as sk (sk.id)}<div class="skill" id="skill-{sk.id}">
+        <p class="label">{drillName(sk.id)} <span class="muted">{skillText(sk)}</span></p>
+        {#if sk.missed.length}<p class="note">{t("today.missed", { n: sk.missed.length })}</p>
+          <ul class="rows missed">
+            {#each sk.missed as m (m.key)}<li>
+                <span lang="de">{m.de}</span><span class="muted">{m.sub}</span>
+              </li>{/each}
+          </ul>{/if}
+      </div>{/each}
+  </section>{/if}
 <section class="group">
   <h2>{t("stats.totals")}</h2>
   {#each v.sets as set (set.id)}<p class="label">
@@ -114,6 +127,22 @@
 </section>
 
 <style>
+  /* a skill's block: Home's row scrolls it to the top, below the sticky header */
+  .skill {
+    scroll-margin-top: 96px;
+  }
+  .skill + .skill {
+    margin-top: 12px;
+  }
+  .missed > li {
+    min-height: 44px;
+    font-weight: 700;
+  }
+  .missed .muted {
+    min-width: 0;
+    text-align: right;
+    font-weight: 600;
+  }
   .kpis.five {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }

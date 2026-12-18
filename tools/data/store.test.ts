@@ -76,6 +76,27 @@ test("drills in storage: saved apart, exported when there are any, imported, cle
   assert.deepEqual(store.S.drills, {}, "a backup without drills has none");
 });
 
+test("skills in storage (DESIGN 24): saved apart, exported when there are any, imported, cleared by a reset", async () => {
+  const skills: NonNullable<Backup["skills"]> = {
+    articles: { days: { [TODAY]: { n: 2, ok: 1 } }, last: { "kurs-herbst:wohnung": { d: TODAY, t: 5, x: 1 } } },
+  };
+  const { mem } = fakeStorage({ "da1:v2:skills": JSON.stringify(skills) });
+  const store = await loadStore();
+  assert.deepEqual(store.S.skills, skills);
+  const exp = JSON.parse(JSON.stringify(store.exportData([], new Date(0)))) as Backup;
+  assert.deepEqual(exp.skills, skills);
+  assert.deepEqual(checkBackup(exp, BUILT.builtinSets), []);
+  store.resetProgress();
+  assert.deepEqual(store.S.skills, {});
+  assert.equal(mem.get("da1:v2:skills"), "{}");
+  assert.ok(!("skills" in store.exportData([], new Date(0))), "none: the backup has no skills key");
+  store.applyBackup(exp);
+  assert.deepEqual(store.S.skills, skills);
+  assert.equal(mem.get("da1:v2:skills"), JSON.stringify(skills));
+  store.applyBackup(learnerBackup());
+  assert.deepEqual(store.S.skills, {}, "a backup without skills has none");
+});
+
 test("the stored parts keep their keys and their JSON (tools/fixtures)", () => {
   const KEYS = ["da1:v2:days", "da1:v2:drills", "da1:v2:learn", "da1:v2:settings"];
   const fx = readFixture("progress-v2.json");
@@ -95,14 +116,15 @@ test("the stored parts keep their keys and their JSON (tools/fixtures)", () => {
   const backup = readFixture("backup-v2.json");
   const empty = fakeKv({});
   createStore(empty.kv).applyBackup(backup);
-  const IMPORTED = [...KEYS, "da1:v2:speak"];
-  assert.deepEqual([...empty.writes].sort(), IMPORTED, "an import writes the five parts, once each");
+  const IMPORTED = [...KEYS, "da1:v2:skills", "da1:v2:speak"];
+  assert.deepEqual([...empty.writes].sort(), IMPORTED, "an import writes the six parts, once each");
   assert.deepEqual([...empty.mem.keys()].sort(), IMPORTED);
   assert.equal(empty.mem.get("da1:v2:settings"), JSON.stringify(backup.settings));
   assert.equal(empty.mem.get("da1:v2:learn"), JSON.stringify(backup.learn));
   assert.equal(empty.mem.get("da1:v2:days"), JSON.stringify(backup.days));
   assert.equal(empty.mem.get("da1:v2:drills"), "{}");
   assert.equal(empty.mem.get("da1:v2:speak"), JSON.stringify(emptySpeak()), "a backup without speak has none");
+  assert.equal(empty.mem.get("da1:v2:skills"), "{}", "a backup without skills has none");
 
   assert.equal(APP_ID, "deu-trainer");
   assert.equal(FORMAT, 2);
@@ -135,6 +157,7 @@ test("storage that fails: the defaults, and saving does not throw", () => {
     days: {},
     drills: {},
     speak: emptySpeak(),
+    skills: {},
     ai: { provider: "groq", model: "openai/gpt-oss-120b" },
   });
   store.save("learn");
@@ -154,6 +177,7 @@ test("stored parts that are not objects are read as empty, like missing ones (nu
         "da1:v2:days": raw,
         "da1:v2:drills": raw,
         "da1:v2:speak": raw,
+        "da1:v2:skills": raw,
         "da1:v2:ai": raw,
       }).kv,
     );
@@ -165,6 +189,7 @@ test("stored parts that are not objects are read as empty, like missing ones (nu
         days: {},
         drills: {},
         speak: emptySpeak(),
+        skills: {},
         ai: { provider: "groq", model: "openai/gpt-oss-120b" },
       },
       raw,
@@ -274,7 +299,7 @@ test("reload: a part another copy of the app stored is read again; other keys ch
   mem.set("da1:v2:days", "null");
   assert.deepEqual(
     store.reload(null),
-    ["settings", "learn", "days", "drills", "speak", "ai"],
+    ["settings", "learn", "days", "drills", "speak", "skills", "ai"],
     "storage cleared: every part",
   );
   assert.equal(S.settings.lang, "en");

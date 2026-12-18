@@ -17,7 +17,7 @@ import type { Exercise } from "./exercise.ts";
 import { badgeOf, sheetOf } from "./feedback.ts";
 import type { Badge, Sheet } from "./feedback.ts";
 import { createFlow, isSitting } from "./flow.ts";
-import { doneOf, homeOffers } from "./home.ts";
+import { doneOf, homeOffers, skillsToday } from "./home.ts";
 import type { DoneView } from "./home.ts";
 import { checkable, createInputs, marksOf } from "./inputs.ts";
 import * as M from "./marks.ts";
@@ -40,15 +40,25 @@ export interface Feedback {
   forgiven?: boolean; // a right word with a wrong article, counted right (DESIGN 20)
 }
 
-// The run on the screen: `fb` the answer while its sheet is open; `done` nothing active is left; `relearned` the
-// words RANDOM sent back to learning in this run.
+// The run on the screen: `fb` the answer while its sheet is open; `done` nothing active is left (a practice: every
+// item answered right); `relearned` the words RANDOM sent back to learning in this run; `seen` the items ("<topic>
+// <key>") whose first answer in this run counted in the skills (DESIGN 24). A drill's `practice`: the drill Home
+// offers (DESIGN 24), its items asked until each is answered right, `right` those answered right, `wrong` those
+// answered wrong at least once.
 export interface RunState {
   mode: Mode;
   ex: Exercise | null;
   fb: Feedback | null;
   done: boolean;
   relearned: number;
-  drill?: { topic: Topic; items: DrillItem[]; run: DrillRun; item?: DrillItem | null };
+  seen?: Set<string>;
+  drill?: {
+    topic: Topic;
+    items: DrillItem[];
+    run: DrillRun;
+    item?: DrillItem | null;
+    practice?: { right: Set<string>; wrong: Set<string> };
+  };
 }
 
 // What ui shows of the run: the exercise, the sheet, the badge, whether "I know this" is offered, whether the sheet
@@ -74,6 +84,7 @@ export interface RunView {
   hints: ReadonlySet<string>;
   relearned: number;
   doneView: DoneView | null;
+  practice: { topic: string; first: number; fixed: number } | null; // a practice's summary (DESIGN 24)
 }
 
 // The commands of the run, each named by the button or key that calls it.
@@ -81,6 +92,8 @@ export interface Run {
   state: Readable<RunView | null>;
   start(mode: "learn" | "random"): void; // the home screen's and the done screen's buttons
   startDrill(topicId: string): void; // a topic's button on the Drills screen
+  practice(): void; // Home's practice button (DESIGN 24): the items it offers, as a drill
+  practiceAgain(): void; // the practice's summary: the same items again
   setOn(setId: string): Promise<void>; // the done screen switches the set it offers on and learns
   openSets(): void; // the done screen's Sets button ends the run
   close(): void; // the run's close button
@@ -147,6 +160,7 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): RunInternal {
   const view = hub.view((): RunView | null => {
     const r = state.run;
     if (!r) return null;
+    const p = r.drill?.practice;
     return {
       mode: r.mode,
       seq: flow.seq(),
@@ -164,12 +178,17 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): RunInternal {
       day: { ...(S.days[c.today()] || ST.emptyDay()) },
       hints: new Set(state.hints),
       relearned: r.relearned,
-      doneView: r.done ? doneOf(c, r) : null,
+      doneView: r.done && !p ? doneOf(c, r) : null,
+      // every item was answered right: right the first time, or after a wrong answer
+      practice:
+        r.done && p ? { topic: r.drill!.topic.id, first: p.right.size - p.wrong.size, fixed: p.wrong.size } : null,
     };
   });
 
   // While a tapped word's card is open, its backdrop covers the run's screen and the run's keys stop: no button or
   // key of the run acts (Decision 10). The drill pause's own end (the timer) goes on.
+  // the done screen is up (a practice's summary is no done screen: DESIGN 24)
+  const doneScreen = (r: RunState | null): boolean => !!r?.done && !r.drill?.practice;
   return {
     state: view,
     ...createAnswers(c, flow),
@@ -180,7 +199,7 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): RunInternal {
       // done screen only RANDOM, with any learned word.
       const r = state.run;
       if (r) {
-        if (!r.done || mode !== "random" || !doneOf(c, r).random) return;
+        if (!doneScreen(r) || mode !== "random" || !doneOf(c, r).random) return;
       } else if (state.tab !== "learn" || !homeOffers(c)[mode]) return;
       flow.begin(mode);
       autoPlay();
@@ -191,14 +210,14 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): RunInternal {
     // loaded (DESIGN 21): the learner may have left it meanwhile.
     async setOn(setId) {
       const r = state.run;
-      if (!r?.done || doneOf(c, r).more?.id !== setId) return;
+      if (!doneScreen(r) || doneOf(c, r!).more?.id !== setId) return;
       await c.catalog.switchSet(setId, true);
       if (state.run !== r) return hub.changed();
       flow.begin("learn");
       hub.changed();
     },
     openSets() {
-      if (!state.run?.done) return; // the button is on the done screen
+      if (!doneScreen(state.run)) return; // the button is on the done screen
       state.run = null;
       go("sets");
     },
@@ -213,6 +232,26 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): RunInternal {
     startDrill(topicId) {
       if (state.run || state.tab !== "drills") return;
       flow.beginDrill(topicId);
+      hub.changed();
+    },
+    // Home's practice (DESIGN 24): on home with no run, when it offers one.
+    practice() {
+      const p = !state.run && state.tab === "learn" ? skillsToday(c).practice : null;
+      if (!p) return;
+      flow.beginDrill(p.id, p.keys);
+      hub.changed();
+    },
+    // The summary's "another round": the items of the practice just done, those that are still items.
+    practiceAgain() {
+      const r = state.run;
+      if (state.peek || !r?.done || !r.drill?.practice) return;
+      if (
+        !flow.beginDrill(
+          r.drill.topic.id,
+          r.drill.items.map((it) => it.key),
+        )
+      )
+        flow.endRun();
       hub.changed();
     },
     close() {

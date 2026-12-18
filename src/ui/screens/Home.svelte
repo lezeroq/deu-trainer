@@ -1,15 +1,17 @@
 <script lang="ts">
-  // Home: the header with today's numbers as pills, "learn" or the done card, RANDOM, the drills, each enabled set with
-  // its learned words, the six levels as arches, the queue (DESIGN 22.4). The cards with a title are folder cards whose
-  // tabs alternate, left and right.
+  // Home: the header with today's numbers as pills, the words due, "learn" or the done card, the last seven days by
+  // skill with the practice offered (DESIGN 24), RANDOM, the drills, each enabled set with its learned words, the six
+  // levels as arches, the queue (DESIGN 22.4). The cards with a title are folder cards whose tabs alternate, left and
+  // right.
+  import { tick } from "svelte";
   import { drawn } from "../drawn.svelte.ts";
   import { goTab } from "../actions/nav.ts";
   import { useUi } from "../context.ts";
-  import { fmtDuration, t } from "../i18n.svelte.ts";
+  import { fmtDuration, t, tn } from "../i18n.svelte.ts";
   import Icon from "../parts/Icon.svelte";
   import ScreenHeader from "../parts/ScreenHeader.svelte";
   import StackBar from "../parts/StackBar.svelte";
-  import { drillsLine, learnedOf, titleOf } from "../text.ts";
+  import { drillName, drillsLine, learnedOf, practiceName, skillText, titleOf } from "../text.ts";
 
   const { app } = useUi();
   const s = app.home.state;
@@ -25,6 +27,12 @@
   // an arch's height follows its count: 44 px (room for the number) to 96 px for the largest
   const top = $derived(Math.max(1, ...v.queue.steps));
   const arch = (n: number): string => `${44 + Math.round((n / top) * 52)}px`;
+  // a skill's row: the statistics, at that skill's block, after the address bar's route has put the page at its top
+  const openSkill = (id: string): void => {
+    const at = (): void => void tick().then(() => document.getElementById(`skill-${id}`)?.scrollIntoView());
+    addEventListener("hashchange", at, { once: true });
+    goTab(app, "stats");
+  };
 </script>
 
 <ScreenHeader title={t("tab.learn")}>
@@ -40,6 +48,9 @@
     </div>
   </div>
 </ScreenHeader>
+<p class="due-line" data-due={v.queue.due}>
+  {v.queue.due ? t("today.due", { words: tn("words", v.queue.due) }) : t("today.noDue")}
+</p>
 {#if v.done}<section class="card done-card">
     <div class="done-mark"><Icon name="check" /></div>
     <div>
@@ -67,6 +78,29 @@
       <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" /></svg>
     </span>
   </button>{/if}
+{#if v.skills.rows.length}<section class="card folder week">
+    <h2>{t("today.week")}</h2>
+    <ul class="rows week-rows">
+      {#each v.skills.rows as row (row.id)}<li>
+          <button type="button" class="week-row" data-act="skill" data-topic={row.id} onclick={() => openSkill(row.id)}>
+            <span class="week-name">{drillName(row.id)}</span><b>{skillText(row)}</b>
+            <i class="week-bar" style:--pct={`${row.pct}%`} aria-hidden="true"></i>
+          </button>
+        </li>{/each}
+    </ul>
+    {#if v.skills.practice}<div class="practice">
+        <div>
+          <h3>{practiceName(v.skills.practice.id)}</h3>
+          <p class="muted small">{t("today.missed", { n: v.skills.practice.n })}</p>
+        </div>
+        <button type="button" class="btn" data-act="practice" onclick={() => app.run.practice()}>
+          {t("today.go")}<Icon name="right" />
+        </button>
+      </div>{/if}
+    <button type="button" class="all-stats" data-act="go" data-tab="stats" onclick={() => goTab(app, "stats")}>
+      {t("today.all")}<Icon name="right" />
+    </button>
+  </section>{/if}
 {#if v.random}<button
     type="button"
     class="btn big"
@@ -263,5 +297,73 @@
   }
   .done-card .btn.small {
     margin-top: 8px;
+  }
+  /* the words due, one line over "learn" */
+  .due-line {
+    margin: 0 4px -4px;
+    color: var(--muted);
+    font: 700 var(--text-s)/1.3 var(--round);
+    font-variant-numeric: tabular-nums;
+  }
+  /* the last seven days: a row per skill (a button to the statistics), its accuracy as a thin bar under it */
+  .week-row {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--gap-l);
+    width: 100%;
+    min-height: 52px;
+    padding: 0 0 6px;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    text-align: left;
+  }
+  .week-name {
+    min-width: 0;
+    font: 700 var(--text-m)/1.25 var(--round);
+  }
+  .week-row b {
+    font-size: var(--text-m);
+    white-space: nowrap;
+  }
+  .week-bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 6px;
+    height: 3px;
+    border-radius: 2px;
+    background: linear-gradient(var(--accent), var(--accent)) 0 0 / var(--pct) 100% no-repeat var(--surface-2);
+  }
+  .practice {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--gap-m);
+    padding: 12px 0;
+    border-top: 2px dashed var(--dash);
+  }
+  .practice h3 {
+    margin: 0;
+    font: 800 var(--text-m)/1.25 var(--round);
+  }
+  .all-stats {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--gap-s);
+    min-height: 48px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .practice :global(svg),
+  .all-stats :global(svg) {
+    width: 18px;
+    height: 18px;
   }
 </style>

@@ -5,6 +5,7 @@
 //   days       statistics per day (stats.ts)
 //   drills     the records of the drills (drills.ts, DESIGN 12.4): topic id -> item key -> { n, w, d, x }
 //   speak      speaking (speak.ts, DESIGN 23.7): { turn, history, days }
+//   skills     what the app checked explicitly over the last days (skills.ts, DESIGN 24): topic id -> { days, last }
 //   ai         the AI's provider and model (ai.ts, DESIGN 23.6); the key and the usage are not here (data/ai.ts)
 // learn, days and drills are stored with short keys (types.ts: StoredLearn, StoredDayStats, StoredDrillRecord) and
 // held with the names of types.ts (Learn, DayStats, DrillRecord): stored.ts decodes them after reading and checking,
@@ -13,6 +14,8 @@
 // added sets are in IndexedDB (addedSets.ts).
 import { aiSettingsOf } from "../domain/ai.ts";
 import type { AiSettings } from "../domain/ai.ts";
+import { skillsOf } from "../domain/skills.ts";
+import type { Skills } from "../domain/skills.ts";
 import { emptySpeak, speakOf } from "../domain/speak.ts";
 import type { Speak } from "../domain/speak.ts";
 import type {
@@ -90,10 +93,11 @@ export interface Stored {
   days: Days;
   drills: Drills;
   speak: Speak;
+  skills: Skills;
   ai: AiSettings;
 }
 
-const PARTS: readonly (keyof Stored)[] = ["settings", "learn", "days", "drills", "speak", "ai"];
+const PARTS: readonly (keyof Stored)[] = ["settings", "learn", "days", "drills", "speak", "skills", "ai"];
 
 export interface Store {
   // the parts, read when the store is made; the app changes them in place and saves them
@@ -136,6 +140,7 @@ export function createStore(kv: KeyValue): Store {
     days: (): Days => decodeDays(objectsIn<StoredDayStats>(read("days"))),
     drills: () => decodeDrills(drillsOf(read("drills"))),
     speak: () => speakOf(read("speak")),
+    skills: () => skillsOf(read("skills")),
     ai: () => aiSettingsOf(read("ai")),
   } satisfies { [K in keyof Stored]: () => Stored[K] };
 
@@ -145,6 +150,7 @@ export function createStore(kv: KeyValue): Store {
     days: readPart.days(),
     drills: readPart.drills(),
     speak: readPart.speak(),
+    skills: readPart.skills(),
     ai: readPart.ai(),
   };
 
@@ -191,12 +197,13 @@ export function createStore(kv: KeyValue): Store {
       days: encodeDays(S.days),
       ...(Object.keys(S.drills).length ? { drills: encodeDrills(S.drills) } : {}), // optional (DESIGN 12.4)
       ...(S.speak.turn || S.speak.history.length || Object.keys(S.speak.days).length ? { speak: S.speak } : {}), // optional (DESIGN 23.7)
+      ...(Object.keys(S.skills).length ? { skills: S.skills } : {}), // optional (DESIGN 24)
       sets: addedSets.map((r) => ({ id: r.id, file: r.file, source: r.source })),
     };
   }
 
-  // Replaces settings, progress, statistics, the records of the drills and speaking with a backup that passed
-  // checkBackup(), as it is; a backup without drills or speaking clears them. The AI's settings and key stay. The added sets of a backup are stored by the caller (IndexedDB
+  // Replaces settings, progress, statistics, the records of the drills, speaking and the skills with a backup that
+  // passed checkBackup(), as it is; a backup without drills, speaking or skills clears them. The AI's settings and key stay. The added sets of a backup are stored by the caller (IndexedDB
   // is async).
   function applyBackup(obj: Backup): boolean {
     S.settings = settingsOf(obj.settings);
@@ -204,14 +211,16 @@ export function createStore(kv: KeyValue): Store {
     S.days = decodeDays(obj.days);
     S.drills = decodeDrills(obj.drills || {});
     S.speak = obj.speak || emptySpeak();
-    return save("settings", "learn", "days", "drills", "speak");
+    S.skills = skillsOf(obj.skills); // a copy: the backup's object is not held
+    return save("settings", "learn", "days", "drills", "speak", "skills");
   }
 
   function resetProgress(): boolean {
     S.learn = emptyLearn();
     S.days = {};
     S.drills = {};
-    return save("learn", "days", "drills");
+    S.skills = {};
+    return save("learn", "days", "drills", "skills");
   }
 
   return { S, save, reload, isFirstStart, exportData, applyBackup, resetProgress };

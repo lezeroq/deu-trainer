@@ -12,6 +12,7 @@
 //   exercise(item)          the id of the exercise that shows the item, as the app's exercises are named ("art":
 //                           the article exercise; "ft": forms typing, as level 4a). The app builds it with the
 //                           item, so it can ask that item.
+//   wordOf(key)             the word of an item key (skills.ts counts the distinct words a topic asked).
 // The name a topic is shown with is "drill.<id>" in src/i18n/; no other code names a topic id.
 //
 // Records, stored per topic and key (src/data/store.ts, part "drills"): { answers, wrongAnswers, lastDay, lastWrong }
@@ -42,6 +43,7 @@ export interface Topic {
   id: string;
   items: (words: readonly DrillWord[], progress: Progress) => DrillItem[];
   exercise: (item: DrillItem) => ExerciseId;
+  wordOf: (key: string) => string;
 }
 // The records of one topic (the stored `drills` of a topic id): item key -> record.
 type Records = Record<string, DrillRecord>;
@@ -71,6 +73,7 @@ export const TOPICS: Topic[] = [
         .filter(hasArticleExercise as (w: DrillWord) => boolean)
         .map((w) => ({ key: w.id, id: w.id, weight: 1 })),
     exercise: () => ART,
+    wordOf: (key) => key,
   },
   {
     // every slot of a learned verb with `conj`, regular ones too: the present tense as a whole; and every Präteritum
@@ -90,8 +93,17 @@ export const TOPICS: Topic[] = [
           }));
         }),
     exercise: () => "ft",
+    wordOf: (key) => key.slice(0, key.lastIndexOf("|")),
   },
 ];
+
+// What an answer of learning or RANDOM checked explicitly, as the item of a topic (skills.ts, DESIGN 24): the article
+// picked at levels 3, 4 and 5a is the `articles` item of the word; a slot of a sitting the `forms` item of that slot.
+export const articleItem = (id: string): { topic: string; key: string } => ({ topic: "articles", key: id });
+export const slotItem = (id: string, slot: Slot): { topic: string; key: string } => ({
+  topic: "forms",
+  key: `${id}|${slot}`,
+});
 
 export const topicById = (id: string | null | undefined): Topic | null => TOPICS.find((t) => t.id === id) ?? null;
 

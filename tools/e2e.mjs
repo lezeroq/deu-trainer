@@ -353,8 +353,8 @@ const keyToToast = async (act) => {
   return there;
 };
 // Elements that stick out of the 390 px viewport (long words, tiles, calendar outside its scroller).
-const overflow = () =>
-  page.evaluate(() => {
+const overflow = (p = page) =>
+  p.evaluate(() => {
     const bad = [];
     for (const el of document.querySelectorAll("#view *")) {
       if (el.closest(".cal-scroll")) continue;
@@ -363,8 +363,8 @@ const overflow = () =>
     }
     return [...new Set(bad)];
   });
-const noOverflow = async (where) => {
-  const bad = await overflow();
+const noOverflow = async (where, p = page) => {
+  const bad = await overflow(p);
   check(!bad.length, `nothing sticks out of the screen: ${where}${bad.length ? " " + bad.join(" ") : ""}`);
 };
 // Puts a word at a level and opens the exercise screen with it.
@@ -1267,6 +1267,158 @@ check((await text(".qrows")).includes("Отдыхают"), "queue summary on the
     (await p.$eval('[data-tab="drills"] small', (b) => b.textContent.trim())) === "Разговорная практика A1",
     "too few items: the drills button names only speaking practice",
   );
+  await p.close();
+}
+
+/* ---------------- Home's last seven days and its practice (DESIGN 24) ---------------- */
+
+// A fresh profile with every word learned, `due` of them due today, and the skills `skills(nouns, verbs, today, now)`
+// gives; Home drawn again. 375 px wide, as the smaller iPhones.
+async function todayProfile(name, due, skills) {
+  const p = await freshProfile(name);
+  await p.setViewport({ width: 375, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+  const nouns = firstWords.filter((w) => w.pos === "noun" && w.a?.length).map((w) => w.id);
+  const verbs = firstWords.filter((w) => w.conj).map((w) => w.id);
+  const [today, now] = await p.evaluate(() => [window.da1.today(), Date.now()]);
+  await p.evaluate(
+    (due, skills) => {
+      window.da1.restAll();
+      const today = window.da1.today();
+      for (const id of window.da1.order().slice(0, due)) window.da1.state.learn.progress[id].due = today;
+      window.da1.state.skills = skills;
+      location.hash = "stats";
+    },
+    due,
+    skills(nouns, verbs, today, now),
+  );
+  await p.waitForSelector(".kpis.five");
+  await p.evaluate(() => (location.hash = "learn"));
+  await p.waitForSelector(".due-line");
+  return p;
+}
+const tapIn = async (p, sel) => {
+  await p.waitForSelector(sel, { visible: true, timeout: 5000 });
+  await p.$eval(sel, (el) => el.click());
+  await sleep(60);
+};
+
+// Populated: 17 of 25 articles this week, six nouns last answered wrong; verb forms 9 of 12. Home shows both rows, the
+// practice of the six misses; a row opens the statistics at its skill; the practice runs to its summary and leaves
+// learn as it was.
+{
+  const p = await todayProfile("today, populated", 5, (nouns, verbs, today, now) => ({
+    articles: {
+      days: { [today]: { n: 25, ok: 17 } },
+      last: Object.fromEntries(nouns.slice(0, 10).map((id, i) => [id, { d: today, t: now - i, x: i < 6 ? 1 : 0 }])),
+    },
+    forms: {
+      days: { [today]: { n: 12, ok: 9 } },
+      last: Object.fromEntries(verbs.slice(0, 3).map((id) => [`${id}|du`, { d: today, t: now - 100, x: 0 }])),
+    },
+  }));
+  const rows = await p.$$eval(".week-row", (bs) => bs.map((b) => b.textContent.replace(/\s+/g, " ").trim()));
+  check(
+    rows.join(" | ") === "Артикли17 из 25 · 68% | Формы глаголов9 из 12 · 75%",
+    `Home: a row per skill, right of first answers and the accuracy (${rows.join(" | ")})`,
+  );
+  check((await p.$eval(".due-line", (e) => e.textContent.trim())) === "К повторению: 5 слов", "Home: the words due");
+  check(
+    (await p.$eval(".practice", (e) => e.textContent.replace(/\s+/g, " ").trim())).startsWith(
+      "Повторить артикли Недавние ошибки: 6",
+    ),
+    "Home: the practice of the six misses",
+  );
+  check(!(await p.$(".week .btn.primary")), "Home: the practice's button is not filled (“learn” stays the one)");
+  await shot("today-home", true, p);
+  await noOverflow("Home with the last seven days, 375 px", p);
+  await media(p, "dark");
+  await shot("dark-today-home", true, p);
+  await media(p);
+  await p.setViewport({ width: 320, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+  await shot("today-home-320", true, p);
+  await noOverflow("Home with the last seven days, 320 px", p);
+  await p.setViewport({ width: 375, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+
+  // a row: the statistics, at its skill, with the misses listed
+  await tapIn(p, '.week-row[data-topic="articles"]');
+  await p.waitForSelector("#skill-articles");
+  await sleep(150);
+  const top = await p.$eval("#skill-articles", (e) => e.getBoundingClientRect().top);
+  check(top >= 0 && top < 300, `a row opens the statistics at its skill (top ${Math.round(top)})`);
+  check((await p.$$("#skill-articles .missed li")).length === 6, "the statistics list the six misses");
+  await shot("today-stats", false, p);
+
+  // the practice: the first answer wrong, the rest right, to the summary
+  await tapIn(p, '[data-act="go"][data-tab="learn"]');
+  const learnBefore = await p.evaluate(() => JSON.stringify(window.da1.state.learn));
+  await tapIn(p, '[data-act="practice"]');
+  const asked = new Set();
+  for (let i = 0; i < 30 && !(await p.$(".practice-done")); i++) {
+    const cur = await p.evaluate(() => JSON.parse(JSON.stringify(window.da1.current())));
+    asked.add(cur.id);
+    const a = i === 0 ? cur.art.options.find((o) => !cur.art.right.includes(o)) : cur.art.right[0];
+    await tapIn(p, `[data-act="art-answer"][data-a="${a}"]`);
+    if (i === 0) {
+      await p.waitForSelector(".sheet.bad");
+      await tapIn(p, "#fb-next");
+    } else await p.waitForFunction(() => !document.querySelector(".drill-tap"), { timeout: 3000 });
+  }
+  const tally = await p.$$eval(".practice-done .tally b", (bs) => bs.map((b) => b.textContent.trim()));
+  check(
+    asked.size === 6 && tally.join() === "5,1",
+    `the practice asks the six misses; right the first time 5, fixed 1 (${asked.size}; ${tally.join()})`,
+  );
+  check(
+    (await p.evaluate(() => JSON.stringify(window.da1.state.learn))) === learnBefore,
+    "the practice leaves learn (every schedule) as it was",
+  );
+  await shot("today-practice-done", false, p);
+  await media(p, "dark");
+  await shot("dark-today-practice-done", false, p);
+  await media(p);
+  await tapIn(p, '.practice-done ~ .stack [data-act="close-run"]');
+  await p.waitForSelector(".due-line");
+  check(!(await p.$(".practice")), "back on Home: no practice once every miss is right");
+  await p.close();
+}
+
+// Empty: nothing answered, nothing due: no rows, "Nothing to review today", "learn" stays.
+{
+  const p = await freshProfile("today, empty");
+  await p.setViewport({ width: 375, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+  await p.evaluate(() => (location.hash = "stats"));
+  await p.waitForSelector(".kpis.five");
+  await p.evaluate(() => (location.hash = "learn"));
+  await p.waitForSelector(".due-line");
+  check(
+    (await p.$eval(".due-line", (e) => e.textContent.trim())) === "На сегодня повторений нет" &&
+      !(await p.$(".week")) &&
+      !!(await p.$('[data-act="start"][data-mode="learn"]')),
+    "Home, nothing answered or due: no rows, nothing to review, “learn” offered",
+  );
+  await shot("today-home-empty", false, p);
+  await media(p, "dark");
+  await shot("dark-today-home-empty", false, p);
+  await p.close();
+}
+
+// Sparse: six answers this week: no row on Home, the counts alone in the statistics.
+{
+  const p = await todayProfile("today, sparse", 0, (nouns, verbs, today, now) => ({
+    articles: {
+      days: { [today]: { n: 6, ok: 4 } },
+      last: Object.fromEntries(nouns.slice(0, 4).map((id, i) => [id, { d: today, t: now - i, x: i < 2 ? 1 : 0 }])),
+    },
+  }));
+  check(!(await p.$(".week")), "sparse: no row on Home");
+  await shot("today-home-sparse", false, p);
+  await media(p, "dark");
+  await shot("dark-today-home-sparse", false, p);
+  await media(p);
+  await p.evaluate(() => (location.hash = "stats"));
+  await p.waitForSelector("#skill-articles");
+  const line = await p.$eval("#skill-articles .label", (e) => e.textContent.replace(/\s+/g, " ").trim());
+  check(line === "Артикли 4 из 6", `sparse: the statistics show the counts alone (${line})`);
   await p.close();
 }
 

@@ -1,9 +1,10 @@
 // Home, the done screen and the Drills screen, as data: today's numbers, the queue, what can be started, the open drill
-// topics, the enabled sets with their counts. The views only read: the due words wake in the commands that show home
+// topics, the enabled sets with their counts, the last seven days by skill and the practice offered (DESIGN 24). The views only read: the due words wake in the commands that show home
 // (DESIGN 21.1). run.ts asks `homeOffers` and `doneOf` before it starts a run (Decision 10).
 import * as D from "../domain/drills.ts";
 import * as E from "../domain/engine.ts";
 import type { QueueSummary } from "../domain/engine.ts";
+import * as SK from "../domain/skills.ts";
 import * as ST from "../domain/stats.ts";
 import type { DayStats, Title } from "../domain/types.ts";
 import type { Counts } from "./catalog.ts";
@@ -15,7 +16,8 @@ export const RANDOM_MIN = 10; // learned words before home offers RANDOM (unless
 export const DAY_GOAL = 100; // the exercises of a day the run's meter fills up with (runTop)
 
 // Home: `done` nothing is active and nothing is new (the done card instead of "learn"); `random` RANDOM is offered;
-// `drills` the ids of the topics that can be started, in TOPICS order (the Drills button names them).
+// `drills` the ids of the topics that can be started, in TOPICS order (the Drills button names them); `skills` the
+// last seven days' accuracy by topic and the practice offered (DESIGN 24), the practice as its topic and size.
 export interface HomeView {
   day: DayStats;
   queue: QueueSummary;
@@ -23,6 +25,10 @@ export interface HomeView {
   random: boolean;
   drills: string[];
   sets: { id: string; title: Title; counts: Counts }[];
+  skills: {
+    rows: { id: string; attempts: number; correct: number; pct: number }[];
+    practice: { id: string; n: number } | null;
+  };
 }
 
 // The done screen (under the run's day line): `random` RANDOM is offered (anything learned); `relearned` RANDOM sent
@@ -62,6 +68,12 @@ const openDrills = (c: Reads): string[] =>
     .filter((x) => x.items.length >= D.DRILL_MIN)
     .map((x) => x.topic.id);
 
+// Each topic over the last seven days (DESIGN 24): its first answers, right ones, accuracy and the items missed.
+export const skillWeeks = (c: Reads): SK.SkillWeek[] =>
+  drillTopics(c).map(({ topic, items }) => SK.weekOf(c.S.skills, topic, items, c.today()));
+// Home's rows and the practice it offers; run.ts asks it before it starts the practice.
+export const skillsToday = (c: Reads): SK.TodayView => SK.todayOf(skillWeeks(c));
+
 // What home's buttons start: learn while something is active or new, RANDOM from RANDOM_MIN learned words or, when
 // nothing else is left, with any.
 export function homeOffers(c: Reads, q = queue(c)): { done: boolean; learn: boolean; random: boolean } {
@@ -82,6 +94,11 @@ export function doneOf(c: Reads, r: RunState): DoneView {
   };
 }
 
+const skillsView = (v: SK.TodayView): HomeView["skills"] => ({
+  rows: v.rows.map((w) => ({ id: w.id, attempts: w.attempts, correct: w.correct, pct: w.pct! })),
+  practice: v.practice && { id: v.practice.id, n: v.practice.keys.length },
+});
+
 export function createHome(c: Ctx): Home {
   const { S, catalog, hub } = c;
   return {
@@ -95,6 +112,7 @@ export function createHome(c: Ctx): Home {
         random: offers.random,
         drills: openDrills(c),
         sets: catalog.enabledSets().map((e) => ({ id: e.id, title: e.title, counts: catalog.setCounts(e) })),
+        skills: skillsView(skillsToday(c)),
       };
     }),
     drills: hub.view((): DrillsView => ({

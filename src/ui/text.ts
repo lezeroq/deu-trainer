@@ -51,6 +51,18 @@ export function drillName(id: string): string {
   return hasKey(key) ? t(key) : key;
 }
 
+// The name of Home's practice of a topic (DESIGN 24): "today.practice.<id>", else the topic's name.
+export function practiceName(id: string): string {
+  const key = `today.practice.${id}`;
+  return hasKey(key) ? t(key) : drillName(id);
+}
+
+// A skill over the last seven days (DESIGN 24): "17 из 25 · 68%", or the counts alone while it has no accuracy.
+export const skillText = (s: { attempts: number; correct: number; pct: number | null }): string =>
+  s.pct === null
+    ? t("today.counts", { ok: s.correct, n: s.attempts })
+    : t("today.row", { ok: s.correct, n: s.attempts, pct: s.pct });
+
 // The Drills button's line: the open topics, then speaking practice, which is always there ("Артикли · … · Разговорная…").
 export const drillsLine = (ids: string[]): string => [...ids.map(drillName), t("drills.speak")].join(" · ");
 

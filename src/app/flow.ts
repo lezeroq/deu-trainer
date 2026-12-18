@@ -8,6 +8,7 @@ import type { DrillItem } from "../domain/drills.ts";
 import * as E from "../domain/engine.ts";
 import type { ExerciseId } from "../domain/exercises.ts";
 import * as F from "../domain/forms.ts";
+import * as SK from "../domain/skills.ts";
 import * as ST from "../domain/stats.ts";
 import { hintKey } from "./catalog.ts";
 import type { Ctx } from "./context.ts";
@@ -20,8 +21,10 @@ export const DRILL_PAUSE = 700; // a drill moves on by itself this long after a 
 
 // What an answer gave besides right or wrong (Feedback): what was given, "don't know", another form of the verb, a
 // sentence card's words typed with a typo, a wrong article forgiven.
+// `articleOk`: the article picked was right, where one was asked (levels 3, 4 and 5a: the skill of DESIGN 24).
 export type Given = Partial<Pick<Feedback, "unknown" | "wrongForm" | "typos" | "forgiven">> & {
   given?: string | null;
+  articleOk?: boolean;
 };
 
 // The exercise of one screen (or several): Of<"5" | "5a">.
@@ -38,7 +41,7 @@ export const spoken = (ex: Exercise): string => F.headOf(ex.word, ", ");
 export interface Flow {
   seq: () => number; // exercises built so far: ui draws a new exercise when it grows
   begin: (mode: Mode) => void; // a run of learn or RANDOM starts with its first exercise
-  beginDrill: (topicId: string) => boolean; // a drill starts, when its topic has enough items
+  beginDrill: (topicId: string, keys?: readonly string[]) => boolean; // a drill starts, when its topic has enough items; with `keys` Home's practice of them
   beginOne: (id: string, level: ExerciseId, mode: Mode) => void; // one exercise of one word
   advanceRun: () => string[]; // the next exercise; the words introduced
   record: (correct: boolean, given?: Given) => void; // the answer of the exercise on the screen
@@ -72,6 +75,15 @@ export function createFlow(c: Ctx): Flow {
   const tally = (r: RunState, ex: Exercise, correct: boolean): void => {
     const e = S.learn.progress[ex.id];
     if (r.mode === "learn" && ex.level !== "0" && e) E.noteAnswer(e, !correct);
+  };
+  // A graded answer of an item that the app checked explicitly (DESIGN 24): the first in this run counts in the day,
+  // every one is the item's latest. Saved with the answer.
+  const skill = (r: RunState, topic: string, key: string, correct: boolean): void => {
+    const seen = (r.seen ??= new Set());
+    const first = !seen.has(`${topic} ${key}`);
+    seen.add(`${topic} ${key}`);
+    SK.note(S.skills, topic, key, correct, first, c.today(), deps.clock.now());
+    c.save("skills");
   };
   // An answer ends the undo on offer (DESIGN 17), with its toast; a drill's answer leaves it.
   const endUndo = (): void => {
@@ -137,6 +149,10 @@ export function createFlow(c: Ctx): Flow {
       tally(r, ex, correct);
       res = out;
     }
+    if (r.mode !== "try" && extra.articleOk !== undefined) {
+      const it = D.articleItem(ex.id);
+      skill(r, it.topic, it.key, extra.articleOk);
+    }
     if (r.mode !== "try") c.save("learn", "days");
     if (ex.level === "0" && r.mode === "learn") {
       advanceRun();
@@ -166,6 +182,10 @@ export function createFlow(c: Ctx): Flow {
     ST.countAnswer(S.days, c.today(), correct, res);
     tally(r, ex, correct);
     c.save("learn", "days");
+    if (given !== null) {
+      const it = D.slotItem(ex.id, ex.slot); // "don't know" (no form given) is no graded answer
+      skill(r, it.topic, it.key, correct);
+    }
     ex.sit.results.push({ slot: ex.slot, ok: correct, given });
     if (res.dropped) {
       r.fb = { correct: false, res, given: null, unknown: false, wrongForm: false, sitting: true };
@@ -193,11 +213,13 @@ export function createFlow(c: Ctx): Flow {
 
   /* ---------------- drills (DESIGN 12) ---------------- */
 
-  // A topic of the Drills screen with enough items of the enabled words; false when it has too few.
-  function beginDrill(topicId: string): boolean {
+  // A topic of the Drills screen with enough items of the enabled words; false when it has too few. With `keys`, Home's
+  // practice (DESIGN 24): those of its items, each asked until it is answered right; false when none is an item now.
+  function beginDrill(topicId: string, keys?: readonly string[]): boolean {
     const topic = D.topicById(topicId);
-    const items = topic ? topic.items(c.catalog.enabledWords, S.learn.progress) : [];
-    if (!topic || items.length < D.DRILL_MIN) return false;
+    let items = topic ? topic.items(c.catalog.enabledWords, S.learn.progress) : [];
+    if (keys) items = items.filter((it) => keys.includes(it.key));
+    if (!topic || items.length < (keys ? 1 : D.DRILL_MIN)) return false;
     M.dropUndo(c);
     state.run = {
       mode: "drill",
@@ -205,19 +227,24 @@ export function createFlow(c: Ctx): Flow {
       fb: null,
       done: false,
       relearned: 0,
-      drill: { topic, items, run: D.newRun() },
+      drill: { topic, items, run: D.newRun(), ...(keys ? { practice: { right: new Set(), wrong: new Set() } } : {}) },
     };
     advanceRun();
     return true;
   }
 
-  // The next item (12.2), shown by the exercise its topic names, built as in learning; none left ends the run.
+  // The next item (12.2), shown by the exercise its topic names, built as in learning; none left ends the run. A
+  // practice asks the items not yet answered right; when none is left, its summary shows (`done`).
   function drillAdvance(r: RunState): void {
     drillTimer();
     const d = r.drill!;
-    d.item = D.nextItem(d.items, S.drills[d.topic.id] || {}, d.run, deps.rng);
+    const p = d.practice;
+    const items = p ? d.items.filter((it) => !p.right.has(it.key)) : d.items;
+    d.item = D.nextItem(items, S.drills[d.topic.id] || {}, d.run, deps.rng);
     r.ex = d.item ? build(d.item.id, d.topic.exercise(d.item), d.item) : null;
-    if (!r.ex) state.run = null;
+    if (r.ex) return;
+    if (p) r.done = true;
+    else state.run = null;
   }
 
   // An answer in a drill (12.3): the item's record and the day's statistics as in RANDOM; the learning state stays
@@ -232,6 +259,8 @@ export function createFlow(c: Ctx): Flow {
     D.noteAnswer(d.run, item, correct, deps.rng);
     ST.countAnswer(S.days, c.today(), correct, {});
     c.save("drills", "days");
+    if (!extra.unknown) skill(r, d.topic.id, item.key, correct); // "?" is no graded answer (DESIGN 24)
+    if (d.practice) (correct ? d.practice.right : d.practice.wrong).add(item.key);
     r.fb = {
       correct,
       res: {},

@@ -10,6 +10,7 @@ import { checkBackup, readBackup, SETTING_CHECKS } from "../../src/data/backup.t
 import { APP_ID, createStore, DEFAULT_SETTINGS } from "../../src/data/store.ts";
 import * as E from "../../src/domain/engine.ts";
 import * as SE from "../../src/domain/sets.ts";
+import type { SkillLast } from "../../src/domain/skills.ts";
 import * as SP from "../../src/domain/speak.ts";
 import { decodeLearn } from "../../src/data/stored.ts";
 import type { Backup, Settings, StoredDrillRecord, StoredLearn, StoredWordState } from "../../src/domain/types.ts";
@@ -345,6 +346,47 @@ test("checkBackup: drills are optional, any topic id, every record checked stric
   };
   for (const [name, breakIt] of Object.entries(breakers)) {
     const b = withDrills();
+    breakIt(b);
+    assert.notDeepEqual(checkBackup(b, BUILTIN), [], name);
+  }
+});
+
+/* ---------------- skills (DESIGN 24) ---------------- */
+
+test("checkBackup: skills are optional, any topic id, every day and latest answer checked strictly (DESIGN 24)", () => {
+  const withSkills = () => {
+    const b = backup();
+    b.skills = {
+      articles: {
+        days: { "2026-12-02": { n: 4, ok: 3 } },
+        last: { "a1-core:w0007": { d: "2026-12-02", t: 1764680000000, x: 1 } },
+      },
+      forms: { days: {}, last: { "kurs-herbst:sein|du": { d: "2026-12-02", t: 5, x: 0 } } },
+    };
+    return b;
+  };
+  assert.deepEqual(checkBackup(withSkills(), BUILTIN), []);
+  assert.deepEqual(checkBackup(backup(), BUILTIN), [], "a backup without skills");
+  const day = (b: Backup) => b.skills!.articles!.days["2026-12-02"]!;
+  const last = (b: Backup) => b.skills!.articles!.last["a1-core:w0007"]!;
+  const breakers: Record<string, (b: Backup) => unknown> = {
+    "skills as a list": (b) => ((b as unknown as Loose).skills = []),
+    "a topic id with capitals": (b) => (b.skills!.Forms = { days: {}, last: {} }),
+    "a topic that is no object": (b) => ((b.skills as Loose).forms = 3),
+    "a topic without last": (b) => ((b.skills as Loose).forms = { days: {} }),
+    "a topic with an extra key": (b) => ((b.skills as Loose).forms = { days: {}, last: {}, x: 1 }),
+    "a bad day key": (b) => (b.skills!.articles!.days.today = { n: 1, ok: 1 }),
+    "a day without answers": (b) => Object.assign(day(b), { n: 0, ok: 0 }),
+    "more right than answers": (b) => (day(b).ok = 5),
+    "a day with an extra field": (b) => ((day(b) as unknown as Loose).w = 1),
+    "a bare word id": (b) => (b.skills!.articles!.last.w0007 = last(b)),
+    "a latest answer without a time": (b) => delete (last(b) as Partial<SkillLast>).t,
+    "a negative time": (b) => (last(b).t = -1),
+    "x other than 0 or 1": (b) => ((last(b) as unknown as Loose).x = 2),
+    "a bad day": (b) => (last(b).d = "today"),
+  };
+  for (const [name, breakIt] of Object.entries(breakers)) {
+    const b = withSkills();
     breakIt(b);
     assert.notDeepEqual(checkBackup(b, BUILTIN), [], name);
   }

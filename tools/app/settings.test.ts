@@ -180,12 +180,15 @@ test("each setting is stored at once (set-lang, set-theme, set-retention, set-fo
   same(h, () => h.app.settings.askReset());
 });
 
-test("reset asks first; it clears learn, days and drills, and says so; routing closes the question (ask-reset, reset-do, route)", async () => {
+test("reset asks first; it clears learn, days, drills and skills, and says so; routing closes the question (ask-reset, reset-do, route)", async () => {
   const h = await harness();
   h.S.learn.progress["kurs-herbst:wohnung"] = word(3);
   h.S.learn.tick = 7;
   h.S.days[TODAY] = { timeMs: 1000, exercises: 2, ok: 1, new: 1, learned: 0, reviewed: 0 };
   h.S.drills = { articles: { "kurs-herbst:wohnung": { answers: 1, wrongAnswers: 0, lastDay: TODAY, lastWrong: 0 } } };
+  h.S.skills = {
+    articles: { days: { [TODAY]: { n: 1, ok: 0 } }, last: { "kurs-herbst:wohnung": { d: TODAY, t: 1, x: 1 } } },
+  };
   h.app.shell.route("#settings");
   same(h, () => h.app.settings.reset()); // "yes" shows with the question only
   same(h, () => h.app.settings.cancelReset());
@@ -202,11 +205,11 @@ test("reset asks first; it clears learn, days and drills, and says so; routing c
   const writes = h.writes.length;
   h.app.settings.reset();
   assert.deepEqual(h.S.learn, { tick: 0, last: null, progress: {} });
-  assert.deepEqual([h.S.days, h.S.drills], [{}, {}]);
-  assert.deepEqual(h.writes.slice(writes), ["da1:v2:learn", "da1:v2:days", "da1:v2:drills"]);
+  assert.deepEqual([h.S.days, h.S.drills, h.S.skills], [{}, {}, {}]);
+  assert.deepEqual(h.writes.slice(writes), ["da1:v2:learn", "da1:v2:days", "da1:v2:drills", "da1:v2:skills"]);
   assert.deepEqual(
-    ["learn", "days", "drills"].map((k) => h.kv.get(`da1:v2:${k}`)),
-    ['{"tick":0,"last":null,"progress":{}}', "{}", "{}"],
+    ["learn", "days", "drills", "skills"].map((k) => h.kv.get(`da1:v2:${k}`)),
+    ['{"tick":0,"last":null,"progress":{}}', "{}", "{}", "{}"],
   );
   assert.deepEqual(toast(h), { code: "reset.toast" });
   assert.equal(view(h).confirmReset, false);

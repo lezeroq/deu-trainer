@@ -1,13 +1,15 @@
 // The statistics screen, as data: today's numbers with the accuracy, the enabled sets by state, the streaks, the total
-// time, the calendar of CAL_WEEKS weeks with its month and weekday labels as days (ui formats them), the day picked in
+// time, the last seven days by skill (DESIGN 24), the calendar of CAL_WEEKS weeks with its month and weekday labels as days (ui formats them), the day picked in
 // the calendar, and the active words by level. The view only reads: the due words wake in the commands that show the
 // statistics (DESIGN 21.1).
 import * as E from "../domain/engine.ts";
+import * as F from "../domain/forms.ts";
 import * as ST from "../domain/stats.ts";
 import type { CalendarWeek } from "../domain/stats.ts";
 import type { DayStats, Title } from "../domain/types.ts";
 import type { Counts } from "./catalog.ts";
 import type { Ctx } from "./context.ts";
+import { skillWeeks } from "./home.ts";
 import type { Readable } from "./observable.ts";
 
 // `accuracy` today's right answers in percent, null without an exercise; `months[i]` the day whose month labels week
@@ -25,6 +27,18 @@ export interface StatsView {
   weekdays: (string | null)[];
   selected: { day: string; stats: DayStats | null } | null;
   steps: number[];
+  skills: SkillStat[];
+}
+
+// A skill over the last seven days (DESIGN 24), shown once it has an answer: first answers, right ones, the accuracy
+// once Home shows it (else null: the counts only), and the items missed, the most recent first: the article with its
+// gloss, or the form with its verb.
+export interface SkillStat {
+  id: string;
+  attempts: number;
+  correct: number;
+  pct: number | null;
+  missed: { key: string; id: string; de: string; sub: string }[];
 }
 
 export interface Statistics {
@@ -60,6 +74,21 @@ export function createStatistics(c: Ctx): Statistics {
       weekdays: [...WEEKDAYS],
       selected: sel ? { day: sel, stats: sd ? { ...sd } : null } : null,
       steps: E.queueSummary(S.learn, catalog.order, td, (id) => catalog.trackOf(id), c.deps.clock.now()).steps,
+      skills: skillWeeks(c)
+        .filter((w) => w.attempts > 0)
+        .map((w) => ({
+          id: w.id,
+          attempts: w.attempts,
+          correct: w.correct,
+          pct: w.pct,
+          missed: w.missed.map((it) => {
+            const word = catalog.word(it.id)!; // an item is an enabled word
+            const form = it.slot ? (F.isPast(word) ? word.pret : word.conj)?.[it.slot] : null;
+            return form
+              ? { key: it.key, id: it.id, de: `${it.slot} ${form}`, sub: F.headOf(word) }
+              : { key: it.key, id: it.id, de: F.headOf(word), sub: word.ru };
+          }),
+        })),
     };
   });
 
