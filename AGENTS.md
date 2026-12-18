@@ -25,6 +25,9 @@ reviews the results and deploys. It does not do the work itself:
 
 The lead reviews every result before it goes live and sends it back to the same kind of agent for fixes.
 
+A change to stored progress, the schedule, keys or the service worker also gets an independent review by a fresh agent
+before it reaches `main`: `docs/design/REVIEW.md` (when, the loop, the reviewer's report).
+
 ## Layout
 
 | Path                                                    | What it is                                                                                                       |
