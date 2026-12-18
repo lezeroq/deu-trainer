@@ -430,7 +430,7 @@ class Workflow(unittest.TestCase):
     def test_deploy_keeps_the_production_environment(self) -> None:
         name = "      name: production\n"
         self.assertRejected(self.changed(name, "      name: staging\n"), "job deploy has environment")
-        url = "      url: https://${{ vars.DEPLOY_HOST }}/deu-trainer/\n"
+        url = "      url: https://${{ vars.DEPLOY_HOST }}/\n"
         self.assertRejected(self.changed(f"    environment:\n{name}{url}", ""), "job deploy has environment None")
         self.assertEqual(problems(self.changed(f"    environment:\n{name}{url}", "    environment: production\n")), [])
 

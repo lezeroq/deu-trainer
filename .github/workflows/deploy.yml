@@ -7,8 +7,8 @@
 # `production`, which accepts main only, and only its last step gets them. That step runs the pinned wrangler of
 # tools/deploy/package-lock.json on files built by the build job, which had no secrets. The account id is no
 # credential; it is a secret so that logs show it masked. DEPLOY_HOST is a variable of the environment
-# (tools/deploy/deploy.sh). Deploys never touch routes: the route is created once by hand in the Cloudflare
-# dashboard, so the token needs no zone permission.
+# (tools/deploy/deploy.sh). Deploys never touch routes: the custom domain and the old route are made once by hand
+# in the Cloudflare dashboard, so the token needs no zone permission.
 #
 # A push that changes only the owner's lessons (sets/, data/lessons/) is checked but not built or deployed: the
 # app fetches that set from GitHub (Resync). The `changes` job decides (tools/deploy/needs-deploy.sh).
@@ -107,7 +107,7 @@ jobs:
     timeout-minutes: 10
     environment:
       name: production
-      url: https://${{ vars.DEPLOY_HOST }}/deu-trainer/
+      url: https://${{ vars.DEPLOY_HOST }}/
     concurrency:
       group: production
       cancel-in-progress: false
