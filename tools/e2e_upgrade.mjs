@@ -16,7 +16,7 @@
 //   app in the background; a home-screen app has one page) and the app is opened anew. Either path the browser takes
 //   is right: the new page at once (the waiting version activated once no page of the old one was open), or the old
 //   page with the banner, which is tapped.
-// Then, in every case: the new page runs (the module script that <to-web>'s index.html names, the home screen under a
+// Then, in every case: the new page runs (the page's own js/version.js is <to-web>'s version, the home screen under a
 // controller, no banner), exactly one cache is left (da1-<to>), every `da1:` key of localStorage is byte for byte as
 // before the deploy and the added set is listed (the Sets screen and da1.sets()), the new page read the stored days
 // and settings (Statistics' calendar shades the stored days, Settings shows the stored theme), Settings shows the new
@@ -70,15 +70,9 @@ let root = FROM;
 const { server, net, offline } = testServer((req, res) => serveFile(root, req, res));
 await new Promise((ok) => server.listen(PORT, "127.0.0.1", ok));
 const BASE = `http://127.0.0.1:${PORT}/`;
-// the new page: the one module script that <to-web>'s index.html names, as a URL
-const TO_SCRIPT = (() => {
-  const html = fs.readFileSync(path.join(TO, "index.html"), "utf8");
-  const srcs = (html.match(/<script\b[^>]*>/g) || [])
-    .filter((tag) => /\stype="module"/.test(tag))
-    .map((tag) => /\ssrc="([^"]+)"/.exec(tag)?.[1]);
-  if (srcs.length !== 1 || !srcs[0]) throw new Error(`${TO}: index.html has no single module script (${srcs})`);
-  return new URL(srcs[0], BASE).href;
-})();
+// Which version a page runs is the VERSION of its own js/version.js: in the page, once the app has started (.kpis),
+// `import()` of that URL returns the module the page imported (the document's module map), not a new fetch. The
+// bundle's file name is no sign: a change that leaves the bundle alone keeps it.
 
 const problems = [];
 const check = (cond, msg, detail = "") => {
@@ -205,16 +199,19 @@ async function after(c, p, { stored, sets, tick, k }, reloaded, how = "the reloa
   const home = await settle(p.waitForSelector(".kpis", { timeout: 8000 }));
   // the old cache goes when the new version activates, which may end just after the reload
   const one = await oneCache(p, V_TO, 5000);
-  const shown = await p.evaluate(() => ({
-    scripts: [...document.querySelectorAll('script[type="module"]')].map((el) => el.src),
-    controlled: !!navigator.serviceWorker.controller,
-    banner: !!document.querySelector("#update:not([hidden])"),
-  }));
+  const shown = await p.evaluate(
+    async (started) => ({
+      version: started ? (await import(new URL("js/version.js", document.baseURI).href)).VERSION : null,
+      controlled: !!navigator.serviceWorker.controller,
+      banner: !!document.querySelector("#update:not([hidden])"),
+    }),
+    home,
+  );
   check(
-    reloaded && home && shown.controlled && shown.scripts.includes(TO_SCRIPT) && !shown.banner,
+    reloaded && home && shown.controlled && shown.version === V_TO && !shown.banner,
     `${c}: ${how} runs the new page`,
-    `reloaded ${reloaded}, home ${home}, controller ${shown.controlled}, scripts ${shown.scripts.join(" ")} ` +
-      `(the new page's ${TO_SCRIPT}), banner shown ${shown.banner}`,
+    `reloaded ${reloaded}, home ${home}, controller ${shown.controlled}, version ${shown.version} ` +
+      `(the new page's ${V_TO}), banner shown ${shown.banner}`,
   );
   check(one, `${c}: one cache, da1-${V_TO}`, `caches ${JSON.stringify(await cacheKeys(p))}`);
 
@@ -396,14 +393,14 @@ async function killed() {
   await r.goto(BASE + "?debug", { waitUntil: "networkidle0" });
   const way = await r
     .waitForFunction(
-      (src) => {
-        const scripts = [...document.querySelectorAll('script[type="module"]')].map((el) => el.src);
-        if (scripts.includes(src) && document.querySelector(".kpis")) return "new";
+      async (v) => {
+        const started = !!document.querySelector(".kpis");
+        if (started && (await import(new URL("js/version.js", document.baseURI).href)).VERSION === v) return "new";
         const el = document.querySelector("#update");
         return !!el && !el.hidden && !!el.querySelector('[data-act="update-reload"]') && "banner";
       },
       { polling: 100, timeout: 15000 },
-      TO_SCRIPT,
+      V_TO,
     )
     .then(
       (h) => h.jsonValue(),
