@@ -61,8 +61,8 @@ Chrome are only needed for linting and the end-to-end test.
 
 ```sh
 make setup      # once: npm ci and uv sync (linters, formatters, the e2e driver)
-make            # build dist/deu-trainer/ from index.html, src/ and data/
-make serve      # http://127.0.0.1:8789/deu-trainer/ (add ?debug for the test helpers)
+make            # build the app into dist/ from index.html, src/ and data/
+make serve      # http://127.0.0.1:8789/ (add ?debug for the test helpers)
 make typecheck  # type-check the TypeScript and Svelte code (part of make check)
 make check      # lint, type check, unit tests and data validators; run it before every commit
 make e2e        # click through every screen in headless Chrome, screenshots in build/e2e/
@@ -93,7 +93,7 @@ only runs the check job: `make check` and the browser test.
 
 - Code, everything that is not content: MIT, see [`LICENSE`](LICENSE).
 - Content, everything under `data/` and `sets/` and the data files the build makes from them (the word sets in
-  `dist/deu-trainer/data/`): CC BY-SA 4.0, see [`LICENSE-DATA`](LICENSE-DATA). The bare list of German words may be
+  `dist/data/`): CC BY-SA 4.0, see [`LICENSE-DATA`](LICENSE-DATA). The bare list of German words may be
   reused freely. The translations, example sentences and their translations need the credit line
   "Artsiom Kaval, https://github.com/lezeroq/deu-trainer".
 - The frequency values in `data/words.json` and the frequency bars of the app derive from

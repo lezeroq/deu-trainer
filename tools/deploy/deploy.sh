@@ -7,15 +7,12 @@
 # Settings, from the environment or else from $DEPLOY_ENV_FILE (KEY=VALUE lines, mode 600, outside the repo):
 #   CLOUDFLARE_API_TOKEN   the API token (not needed for --dry-run)
 #   CLOUDFLARE_ACCOUNT_ID  32 hex digits; fills in ${CLOUDFLARE_ACCOUNT_ID} of wrangler.jsonc
-#   DEPLOY_HOST            the hostname the app is served on, e.g. example.com; the target of the redirects below
+#   DEPLOY_HOST            the hostname the app is served on, e.g. example.com; named in the deploy's message
 # The rendered config is build/deploy/wrangler.jsonc. --dry-run uses dummy values for missing settings and never
 # passes the token to wrangler.
 #
-# The app's old address, /deu-trainer and everything under it on any host the Worker serves, answers 301 with the
-# same path on https://$DEPLOY_HOST/: site/_redirects, written here (Cloudflare reads it and does not serve it).
-#
-# Routes are not deployed: the Worker's custom domain (DEPLOY_HOST) and the old route are made once by hand in the
-# dashboard, so the token needs no zone permission. A config with a `routes` or `route` key is refused.
+# Routes are not deployed: the Worker's custom domain (DEPLOY_HOST) is made once by hand in the dashboard, so the
+# token needs no zone permission. A config with a `routes` or `route` key is refused.
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
@@ -87,9 +84,6 @@ config=${config//'"./tools/deploy/'/'"../../tools/deploy/'}
 placeholder='\$\{[A-Z_]+\}'
 [[ ! $config =~ $placeholder ]] || die "wrangler.jsonc has a placeholder this script does not fill in: ${BASH_REMATCH[0]}"
 printf '%s\n' "$config" >"$OUT/wrangler.jsonc"
-# Static rule first: wrangler reads static rules only before the first one with a splat.
-printf '%s\n' "/deu-trainer https://$DEPLOY_HOST/ 301" \
-  "/deu-trainer/* https://$DEPLOY_HOST/:splat 301" >"$SITE/_redirects"
 
 # The version message names the commit, so `wrangler versions list` shows what is live.
 commit=$(git rev-parse --short=12 HEAD 2>/dev/null || echo unknown)
@@ -98,7 +92,7 @@ where=${GITHUB_ACTIONS:+"GitHub run $GITHUB_RUN_ID"}
 message="$commit from ${where:-a local run}"
 
 export WRANGLER_SEND_METRICS=false WRANGLER_SEND_ERROR_REPORTS=false
-echo "deploy: the app for https://$DEPLOY_HOST/ (domain and route set by hand; $message)"
+echo "deploy: the app for https://$DEPLOY_HOST/ (domain set by hand; $message)"
 if ((dry_run)); then
   env -u CLOUDFLARE_API_TOKEN "$WRANGLER" deploy --config "$OUT/wrangler.jsonc" --message "$message" --dry-run
 else

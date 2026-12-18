@@ -142,7 +142,7 @@ class SetCheck(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.tmp = Path(tmp.name)
-        self.dist = self.tmp / "deu-trainer"
+        self.dist = self.tmp / "app"
         self.dist.mkdir()
         (self.dist / "index.html").write_text("a build")
         saved = (build_app.DIST, build_app.CHECK_SETS)
@@ -252,7 +252,7 @@ class Build(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         cls.tmp = tempfile.TemporaryDirectory()
-        cls.out = Path(cls.tmp.name) / "deu-trainer"
+        cls.out = Path(cls.tmp.name) / "app"
         res = subprocess.run(
             [sys.executable, str(ROOT / "tools" / "build_app.py"), str(cls.out)],
             cwd=ROOT,
@@ -310,8 +310,8 @@ class Build(unittest.TestCase):
             self.assertEqual(built.read_bytes(), src.read_bytes(), f"{rel} is not the same bytes")
 
     def test_the_manifest_names_no_path(self) -> None:
-        # The app is served at /deu-trainer/ here and at a site's root in production: the manifest's URLs resolve
-        # against its own; without "id" the app's id is its start_url.
+        # The app may be served at any path (a site's root in production): the manifest's URLs resolve against its
+        # own; without "id" the app's id is its start_url.
         manifest = json.loads((self.out / "manifest.webmanifest").read_text(encoding="utf-8"))
         self.assertEqual((manifest.get("start_url"), manifest.get("scope")), ("./", "./"))
         self.assertNotIn("id", manifest)
@@ -372,7 +372,7 @@ class PublicDotfiles(unittest.TestCase):
                 % (json.dumps(str(ROOT / "vite.config.ts")), json.dumps(str(public))),
                 encoding="utf-8",
             )
-            out = Path(tmp) / "deu-trainer"
+            out = Path(tmp) / "app"
             saved = (build_app.VITE_CONFIG, build_app.DIST, sys.argv)
             build_app.VITE_CONFIG, sys.argv = config, ["build_app.py", str(out)]
             try:
@@ -397,7 +397,7 @@ class FailedVite(unittest.TestCase):
                 % (json.dumps(str(ROOT)), json.dumps(str(Path(tmp) / "missing.html"))),
                 encoding="utf-8",
             )
-            out = Path(tmp) / "deu-trainer"
+            out = Path(tmp) / "app"
             out.mkdir()
             (out / "index.html").write_text("an older build")
             (out / "sw.js").write_text("an older build")
@@ -420,7 +420,7 @@ class BuildAndSetCheck(unittest.TestCase):
         own = tmp / "sets"
         own.mkdir()
         (own / "own.json").write_text(own_set, encoding="utf-8")
-        out = tmp / "deu-trainer"
+        out = tmp / "app"
         saved = (build_app.OWN_SETS, build_app.CHECK_SETS, build_app.DIST, sys.argv)
         build_app.OWN_SETS, sys.argv = own, ["build_app.py", str(out)]
         if checker is not None:

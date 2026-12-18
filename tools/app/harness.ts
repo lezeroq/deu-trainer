@@ -250,7 +250,7 @@ export async function harness(o: HarnessOptions = {}): Promise<H> {
       reinstall: () => void updates.calls.push("reinstall"),
     },
     version: OWN_VERSION,
-    page: { href: "http://127.0.0.1:8789/deu-trainer/", baseURI: "http://127.0.0.1:8789/deu-trainer/" },
+    page: { href: "http://127.0.0.1:8789/", baseURI: "http://127.0.0.1:8789/" },
     ai: createAi({ fetch, kv, timers, abort: () => new AbortController(), now: () => clock.real }),
     abort: () => new AbortController(),
     cards: CARDS,

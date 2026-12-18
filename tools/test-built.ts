@@ -8,7 +8,7 @@ import path from "node:path";
 import { loadBuiltinSets } from "./builtin_sets.mjs";
 
 const WEB = fs.mkdtempSync(path.join(os.tmpdir(), "da1-unit-"));
-execFileSync("python3", [new URL("build_app.py", import.meta.url).pathname, path.join(WEB, "deu-trainer")], {
+execFileSync("python3", [new URL("build_app.py", import.meta.url).pathname, WEB], {
   stdio: "ignore",
 });
 export const BUILT = loadBuiltinSets(WEB);

@@ -10,10 +10,10 @@ starts: Add and Resync of a set from a link, including the preset links of the o
 pronouns (`sets.LESSONS_URL`, `sets.PRONOUNS_URL`, `raw.githubusercontent.com`), and the AI provider's calls of the
 speaking practice on Drills (DESIGN 23: a card's check or question, Settings' key check; only with the learner's own key); the service
 worker never caches another origin. The code is in layers, which `eslint.config.js` enforces (ARCHITECTURE, "Layers"): `src/domain/`
-(pure), `src/data/`, `src/platform/`, `src/i18n/`, `src/app/` and the screens in `src/ui/`. `make` writes
-`dist/deu-trainer/`, served locally at `/deu-trainer/`; the public copy is at the root of
+(pure), `src/data/`, `src/platform/`, `src/i18n/`, `src/app/` and the screens in `src/ui/`. `make` writes the app
+into `dist/`, served locally at the root of `http://127.0.0.1:8789/`; the public copy is at the root of
 `https://deu.artsiomkaval.com/`. No file names the path: the manifest and the service worker scope are relative, so
-one build works at either.
+one build works at any path.
 
 ## Who does what (owner's rule)
 
@@ -85,7 +85,7 @@ before it reaches `main`: `docs/design/REVIEW.md` (when, the loop, the reviewer'
 | `vite.config.ts`, `svelte.config.js`                    | Vite builds `index.html` and copies `public/`; `build_app.py` runs it                                            |
 | `tsconfig.json`, `tsconfig.tools.json`                  | `src/` without Node types; `tools/**/*.ts` and `vite.config.ts` with them (`make typecheck`)                     |
 | `eslint.config.js`                                      | ESLint for `src/`: layers, no HTML from strings, no browser globals outside `platform` and `ui` (ARCHITECTURE)   |
-| `tools/build_app.py`                                    | Runs the pinned Vite (`make setup` first), then `data/` → `dist/deu-trainer/`, `sets/`, version hash, `sw.js`    |
+| `tools/build_app.py`                                    | Runs the pinned Vite (`make setup` first), then `data/` → `dist/`, `sets/`, version hash, `sw.js`                |
 | `tools/test_build_app.py`                               | Tests of the build: shipped sentences, set files, the owner's sets, a whole build, `public/` without dotfiles    |
 | `tools/builtin_sets.mjs`, `tools/builtin_sets.d.mts`    | The built-in sets of a build through the app's check, for the tools outside the browser; its types               |
 | `tools/check_sets.mjs`                                  | The app's set check on files (`make check-sets`; `build_app.py` runs it)                                         |
@@ -134,12 +134,12 @@ before it reaches `main`: `docs/design/REVIEW.md` (when, the loop, the reviewer'
 
 ```sh
 make setup      # once: npm ci + uv sync
-make            # build dist/deu-trainer/
-make serve      # http://127.0.0.1:8789/deu-trainer/  (?debug: jump words to levels, shift the clock)
+make            # build the app into dist/
+make serve      # http://127.0.0.1:8789/  (?debug: jump words to levels, shift the clock)
 make typecheck  # tsc on both tsconfigs + svelte-check (part of make lint and make check)
 make check      # lint, type check, unit tests, data validators; run before every commit
 make e2e        # build, then the app in headless Chrome: screenshots in build/e2e/ (CHROME=/path/to/chrome)
-make e2e-run WEB=<dir>   # the same against a build in <dir>/deu-trainer, without building (no deploy)
+make e2e-run WEB=<dir>   # the same against the build in <dir>, without building (no deploy)
 make main-app   # the app phones run (MAIN_REF, default main), built from a detached worktree into build/main/
 make upgrade WEB=<dir>   # main-app, then that installed app updated to the build in <dir> as a phone does
 make check-sets # the app's set check on sets/*.json
@@ -259,7 +259,7 @@ make format     # black, isort, eslint --fix, prettier
   Prettier (width 120), ESLint recommended rules.
 - `make` writes `dist/`; the systemd user service at port 8788 serves another folder,
   so nothing here goes live by building. A branch build goes to `build/`, never to `dist/`: run
-  `python3 tools/build_app.py build/<name>/deu-trainer`, serve `build/<name>` on another port, and test it with
+  `python3 tools/build_app.py build/<name>`, serve `build/<name>` on another port, and test it with
   `make e2e-run WEB=build/<name>`. Tests and `make serve` use port 8789 (e2e also 8790); the owner's phone check
   serves a build with `tools/serve.py` on port 8795.
 - No backward compatibility (owner's rule, DESIGN 10.2): the app is the owner's own and knows one shape of
@@ -273,10 +273,9 @@ make format     # black, isort, eslint --fix, prettier
   change of a noun's plural or a verb's `conj`, run `python3 tools/content_forms.py`.
 - `make deploy` publishes to the Cloudflare Worker `deu-trainer`; a push to `main` deploys through
   `.github/workflows/deploy.yml`, and a push to a `lezeroq/**` branch only runs its check job (`make check` and the
-  browser test). The Worker's custom domain (`DEPLOY_HOST`) and the old route `<host>/deu-trainer*` are made once by
-  hand in the dashboard, and deploys never touch routes. The site holds the app at its root; `deploy.sh` adds a
-  `_redirects` that answers `/deu-trainer` and `/deu-trainer/<path>`, on any host, with a 301 to
-  `https://<DEPLOY_HOST>/<path>`. Do not change `wrangler.jsonc`, `tools/deploy/` or the workflow without the lead.
+  browser test). The Worker's custom domain (`DEPLOY_HOST`) is made once by hand in the dashboard, and deploys never
+  touch routes. The site holds the app at its root. Do not change `wrangler.jsonc`, `tools/deploy/` or the workflow
+  without the lead.
 - A push to `main` that changes only `sets/` or `data/lessons/` is checked but not deployed
   (`tools/deploy/needs-deploy.sh`); the app gets the lessons set from GitHub with Resync, and the copy under
   `sets/` on the site is only as new as the last deploy.

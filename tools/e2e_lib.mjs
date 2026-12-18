@@ -16,10 +16,22 @@ export const TYPES = {
   ".txt": "text/plain; charset=utf-8",
 };
 
-// A file of the build in `root` (an absolute path) as the host serves it; `/` is a blank page of the same origin.
+// A blank page of the app's origin, for the tests alone: the build has no file at this path.
+export const BLANK_PATH = "/__e2e-blank";
+// The blank page in `p`, opened past the service worker (as a hard reload does), so that no app code runs and the
+// page is no client of the app's worker, whose scope is the whole origin: from it the tests write and read the
+// origin's storage, and read the worker's state without holding a version back.
+export async function blankPage(p, base) {
+  await p.setBypassServiceWorker(true);
+  await p.goto(new URL(BLANK_PATH, base).href);
+  await p.setBypassServiceWorker(false);
+  if (await p.evaluate(() => !!navigator.serviceWorker.controller)) throw new Error("the blank page has a controller");
+}
+
+// A file of the build in `root` (an absolute path) as the host serves it; BLANK_PATH is the blank page.
 export function serveFile(root, req, res) {
   const url = new URL(req.url, "http://x");
-  if (url.pathname === "/") {
+  if (url.pathname === BLANK_PATH) {
     res.writeHead(200, { "content-type": "text/html" });
     // no icon: the browser asks for none (a missing /favicon.ico would be a failed response)
     return res.end('<!doctype html><title>e2e</title><link rel="icon" href="data:,">');

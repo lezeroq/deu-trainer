@@ -1,6 +1,6 @@
-"""Build the app into dist/deu-trainer/.
+"""Build the app into dist/.
 
-Usage: python3 tools/build_app.py [out-dir]   (default dist/deu-trainer/)
+Usage: python3 tools/build_app.py [out-dir]   (default dist/; the out-dir is the app's root, removed and written anew)
 
 Runs Vite (vite.config.ts), which builds the app's one page, index.html (src/), with its scripts in js/ and its
 styles in assets/, and copies public/ (manifest.webmanifest, icons/: the page links them without Vite, so their
@@ -33,7 +33,7 @@ from typing import Any, NoReturn
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
-DIST = ROOT / "dist" / "deu-trainer"  # served at /deu-trainer/ (main() takes another one from the command line)
+DIST = ROOT / "dist"  # the app itself, served at a site's root (main() takes another one from the command line)
 OWN_SETS = ROOT / "sets"  # the owner's own set files, served next to the app at sets/
 SW_TEMPLATE = ROOT / "tools" / "sw.template.js"  # sw.js before build_sw() fills in the version and the list
 VITE_CONFIG = ROOT / "vite.config.ts"  # builds the page; its paths are relative to ROOT (Vite runs there)

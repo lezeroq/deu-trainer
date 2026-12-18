@@ -188,9 +188,8 @@ or of a past card whose marks spell none of its forms.
 
 ## Your own sets next to the app
 
-`make` copies the files in the repository directory `sets/` to `dist/deu-trainer/sets/`, so they are served next to
-the app. Add one under Settings → Word sets → Sets and groups → Add a set → From a link, with the address
+`make` copies the files in the repository directory `sets/` to `dist/sets/`, so they are served next to the app. Add one under Settings → Word sets → Sets and groups → Add a set → From a link, with the address
 `sets/<file>.json`. After you change the file, run `make` and press "Resync from the link" in the app.
 `make check-sets` checks all the files.
 
-The built-in sets (`dist/deu-trainer/data/sets/*.json` after `make`) are examples of complete files.
+The built-in sets (`dist/data/sets/*.json` after `make`) are examples of complete files.

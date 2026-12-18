@@ -327,8 +327,9 @@ class Workflow(unittest.TestCase):
 
     def test_the_browser_test_runs_in_check_against_a_build_outside_dist(self) -> None:
         runs = "\n".join(str(step.get("run", "")) for step in read_yaml(self.text)["jobs"]["check"]["steps"])
-        self.assertIn("python3 tools/build_app.py build/ci/deu-trainer", runs)
-        self.assertIn("make e2e-run WEB=build/ci", runs)
+        lines = [line.strip() for line in runs.splitlines()]
+        self.assertIn("python3 tools/build_app.py build/ci", lines)
+        self.assertIn("make e2e-run WEB=build/ci", lines)
         self.assertNotIn("dist", runs)
 
     def changed(self, old: str, new: str) -> str:

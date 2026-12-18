@@ -395,7 +395,7 @@ test("what changed between two versions of a set", () => {
 });
 
 test("set links: GitHub file pages become raw addresses, relative addresses resolve against the page", () => {
-  const page = "http://192.168.1.20:8788/deu-trainer/?debug#sets";
+  const page = "http://192.168.1.20:8788/?debug#sets";
   const cases: [string, string][] = [
     [
       "https://github.com/anna/woerter/blob/main/sets/kurs.json",
@@ -413,8 +413,8 @@ test("set links: GitHub file pages become raw addresses, relative addresses reso
       "https://raw.githubusercontent.com/anna/woerter/main/kurs.json",
       "https://raw.githubusercontent.com/anna/woerter/main/kurs.json",
     ],
-    ["  sets/kurs-woche-01.json ", "http://192.168.1.20:8788/deu-trainer/sets/kurs-woche-01.json"],
-    ["/deu-trainer/sets/a.json", "http://192.168.1.20:8788/deu-trainer/sets/a.json"],
+    ["  sets/kurs-woche-01.json ", "http://192.168.1.20:8788/sets/kurs-woche-01.json"],
+    ["/woerter/a.json", "http://192.168.1.20:8788/woerter/a.json"],
     ["https://example.org/a.json?v=1#x", "https://example.org/a.json?v=1"],
   ];
   for (const [input, want] of cases) assert.equal(SE.resolveSetUrl(input, page), want, input);
@@ -424,7 +424,7 @@ test("set links: GitHub file pages become raw addresses, relative addresses reso
     SE.linkLabel("https://raw.githubusercontent.com/a/b/main/k.json", "http://x"),
     "raw.githubusercontent.com",
   );
-  assert.equal(SE.linkLabel("http://x:1/deu-trainer/sets/k.json", "http://x:1"), "sets/k.json");
+  assert.equal(SE.linkLabel("http://x:1/woerter/sets/k.json", "http://x:1"), "sets/k.json");
 });
 
 test("titles: a text, or the interface language, else Russian, else English", () => {

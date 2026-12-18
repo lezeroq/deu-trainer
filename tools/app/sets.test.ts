@@ -24,7 +24,7 @@ const PRONOUNS_ID = "pronomen";
 // The preset blocks the view shows, in this order, with whether Add can be pressed.
 const offered = (can: boolean, ...ids: string[]): SetsView["presets"] =>
   ids.map((id) => ({ id, url: id === PRONOUNS_ID ? PRONOUNS : PRESET, can }));
-const BASE = "http://127.0.0.1:8789/deu-trainer/"; // the harness's page
+const BASE = "http://127.0.0.1:8789/"; // the harness's page
 
 // An added set as written: three groups, two of the same order (shown by order, then position).
 const own = (id = "eigene", title: SetFileJson["title"] = "Eigene", extra: SetFileJson["words"] = []): SetFileJson => ({

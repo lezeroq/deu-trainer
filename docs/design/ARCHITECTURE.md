@@ -142,7 +142,7 @@ The rewrite must keep, unchanged:
 - the localStorage keys and the JSON stored under them, the IndexedDB database and store;
 - the backup file (format 2), its check and its error messages;
 - the set file format, `data/sets/index.json` and `data/sets/<id>.json`, the owner's sets under `sets/`;
-- the URLs: the app at `/deu-trainer/`, the manifest, the icons, the service worker scope and its update banner;
+- the URLs: the app's page, the manifest, the icons, the service worker scope and its update banner;
 - `?debug` and its `window.da1` helpers, which the browser test uses.
 
 Proof of parity:
@@ -176,7 +176,7 @@ Proof of parity:
 ## Build
 
 - Vite builds the one page with `base: "./"`, so every reference is relative and the same build works under any
-  path; the output folder comes from `tools/build_app.py` (default `dist/deu-trainer/`).
+  path; the output folder, the app's root, comes from `tools/build_app.py` (default `dist/`).
 - `index.html` is at the repository root: Vite's input, which loads `src/main.ts`. The manifest and the icons are
   in `public/`, with the font (`fonts/nunito.woff2` and its licence), which Vite copies unchanged to the same URLs
   (`manifest.webmanifest`, `icons/*`, `fonts/*`).

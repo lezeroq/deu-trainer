@@ -32,7 +32,7 @@ import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { decodeDays } from "../src/data/stored.ts";
 import { shade } from "../src/domain/stats.ts";
-import { leftBehind, preparePage, serveFile, testServer, watch } from "./e2e_lib.mjs";
+import { blankPage, leftBehind, preparePage, serveFile, testServer, watch } from "./e2e_lib.mjs";
 
 const [fromArg, toArg, OUT, portArg] = process.argv.slice(2);
 if (!fromArg || !toArg || !OUT || !portArg) {
@@ -48,8 +48,7 @@ const SEED = +(process.env.E2E_SEED || 1);
 const TZ = process.env.E2E_TZ || "Europe/Berlin";
 if (Number.isNaN(NOW) || !Number.isInteger(SEED)) throw new Error("E2E_NOW must be a date-time, E2E_SEED an integer");
 
-const versionOf = (web) =>
-  /VERSION = "([^"]+)"/.exec(fs.readFileSync(path.join(web, "deu-trainer/js/version.js"), "utf8"))[1];
+const versionOf = (web) => /VERSION = "([^"]+)"/.exec(fs.readFileSync(path.join(web, "js/version.js"), "utf8"))[1];
 const V_FROM = versionOf(FROM);
 const V_TO = versionOf(TO);
 const LAST = `upgrade: ${V_FROM} → ${V_TO}`;
@@ -59,8 +58,7 @@ if (V_FROM === V_TO) {
 }
 const SET = "artsiom-a1-lessons";
 for (const web of [FROM, TO])
-  if (!fs.existsSync(path.join(web, `deu-trainer/sets/${SET}.json`)))
-    throw new Error(`${web} has no deu-trainer/sets/${SET}.json`);
+  if (!fs.existsSync(path.join(web, `sets/${SET}.json`))) throw new Error(`${web} has no sets/${SET}.json`);
 const fixture = JSON.parse(fs.readFileSync(new URL("fixtures/progress-v2.json", import.meta.url)));
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
@@ -71,11 +69,10 @@ fs.mkdirSync(OUT, { recursive: true });
 let root = FROM;
 const { server, net, offline } = testServer((req, res) => serveFile(root, req, res));
 await new Promise((ok) => server.listen(PORT, "127.0.0.1", ok));
-const BASE = `http://127.0.0.1:${PORT}/deu-trainer/`;
-const BLANK = new URL("/", BASE).href;
+const BASE = `http://127.0.0.1:${PORT}/`;
 // the new page: the one module script that <to-web>'s index.html names, as a URL
 const TO_SCRIPT = (() => {
-  const html = fs.readFileSync(path.join(TO, "deu-trainer/index.html"), "utf8");
+  const html = fs.readFileSync(path.join(TO, "index.html"), "utf8");
   const srcs = (html.match(/<script\b[^>]*>/g) || [])
     .filter((tag) => /\stype="module"/.test(tag))
     .map((tag) => /\ssrc="([^"]+)"/.exec(tag)?.[1]);
@@ -155,8 +152,8 @@ const tap = (p) =>
   ]).then(([navigated]) => navigated);
 
 // A fresh profile with the old build's app installed, the stored progress and the lessons set added; the snapshot
-// of what must outlast the deploy. The page is left on the blank page of the origin (outside the app's scope), so
-// the old app has stored what it stores when it goes, and the snapshot is what the next start reads.
+// of what must outlast the deploy. The page is left on the blank page of the origin (blankPage: no client of the
+// worker), so the old app has stored what it stores when it goes, and the snapshot is what the next start reads.
 async function install(c) {
   root = FROM;
   const context = await browser.createBrowserContext();
@@ -166,7 +163,7 @@ async function install(c) {
   const cached = await oneCache(p, V_FROM, 10000);
   const keys = await cacheKeys(p);
   // the stored progress, written from a page of the same origin outside the app (as e2e.mjs's freshProfile)
-  await p.goto(BLANK);
+  await blankPage(p, BASE);
   await p.evaluate((raw) => {
     localStorage.clear();
     for (const [k, v] of Object.entries(raw)) localStorage.setItem(k, v);
@@ -187,7 +184,7 @@ async function install(c) {
       .filter((s) => !s.builtin)
       .map((s) => s.id),
   );
-  await p.goto(BLANK);
+  await blankPage(p, BASE);
   const stored = await p.evaluate(storedDa1);
   const tick = JSON.parse(stored["da1:v2:learn"] ?? "{}").tick ?? 0;
   const k = Object.keys(stored).length;
@@ -378,7 +375,7 @@ async function cold() {
 
 async function killed() {
   const c = "killed";
-  // the blank page `p`, outside the app's scope, stays open: from it the service worker's state is read
+  // the blank page `p`, no client of the worker (blankPage), stays open: from it the service worker's state is read
   const { context, p, snapshot } = await install(c);
   root = TO;
   const q = await openAfterDeploy(c, context);
@@ -388,7 +385,7 @@ async function killed() {
   const activated = await settle(
     p.waitForFunction(
       async () => {
-        const reg = await navigator.serviceWorker.getRegistration("/deu-trainer/");
+        const reg = await navigator.serviceWorker.getRegistration("/");
         return !!reg?.active && !reg.waiting && !reg.installing;
       },
       { polling: 100, timeout: 10000 },

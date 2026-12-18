@@ -24,7 +24,7 @@ The two built-in sets are plain data. The app works with a list of sets and does
 | Topic              | Choice                                                                                                                                                                                                       |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Interface language | Russian (the default) and English, in `src/i18n/`                                                                                                                                                             |
-| Served at          | The root of its own host in production, `/deu-trainer/` locally (the build names no path); built into `dist/deu-trainer/`                                                                                     |
+| Served at | The root of its host, in production and locally (the build names no path); built into `dist/` |
 | Dropping a level   | One level down from the current one, never below level 0                                                                                                                                                     |
 | Day boundary       | Local midnight                                                                                                                                                                                               |
 | What is typed      | The word without its article (`answer` in the data). Case is ignored. `ae`, `oe`, `ue` and `ss` are accepted for `ä`, `ö`, `ü` and `ß`. Typographic variants of spaces, apostrophes and hyphens are ignored |
@@ -46,7 +46,7 @@ The two built-in sets are plain data. The app works with a list of sets and does
 | `src/`                                                                                                       | The app in Svelte 5 and TypeScript, in layers (`ARCHITECTURE.md`): domain, data, platform, i18n, app, ui, styles                           |
 | `tools/sw.template.js`                                                                                       | The service worker's template; the build fills in the version and the precache list                                                        |
 | `tools/build_app.py`, `tools/**/*.test.ts`, `tools/simulate.mjs`, `tools/e2e.mjs`, `Makefile`               | Build and tests                                                                                                                            |
-| `dist/deu-trainer/`                                                                                          | The built app, ignored by git                                                                                                              |
+| `dist/` | The built app, ignored by git                                                                                                              |
 
 ## 4. Data
 
@@ -88,7 +88,7 @@ The files are described in `CONTENT.md`. All of them may be missing or partial a
 
 ### 4.3 What the build ships
 
-The build writes `dist/deu-trainer/data/`: one file per built-in set, `data/sets/<id>.json`, and `data/sets/index.json`. A set file has the format of 10.1. Its words are in rank order, with gloss, forms, the present tense of verbs (`conj`), examples and translations inside. More in 10.3.
+The build writes `dist/data/`: one file per built-in set, `data/sets/<id>.json`, and `data/sets/index.json`. A set file has the format of 10.1. Its words are in rank order, with gloss, forms, the present tense of verbs (`conj`), examples and translations inside. More in 10.3.
 
 A word without a gloss shows its German word. A word without sentences ships none.
 
@@ -306,8 +306,8 @@ The page shows:
 ## 9. Engineering
 
 - **Stack.** Svelte 5 and TypeScript, built by Vite (`ARCHITECTURE.md`). Svelte's runtime, compiled into the bundle,
-  is the one runtime dependency. `make` builds `dist/deu-trainer/`. `make serve` serves it at
-  `http://127.0.0.1:8789/deu-trainer/`.
+  is the one runtime dependency. `make` builds the app into `dist/`. `make serve` serves it at
+  `http://127.0.0.1:8789/`.
 - **Service worker and manifest.** The service worker is versioned by a hash and shows an update banner. The manifest has icons. The icon is the app's own: not the other app's, and nothing that looks official or uses an institution's branding.
 - **Modules.**
   - `engine.ts` (`src/domain/`) holds the learning rules (section 6). It is pure.
@@ -413,7 +413,7 @@ The import refuses a backup that is not of the current shape (10.3). Progress al
 
 **Sets the learner adds** are stored in IndexedDB: database `deu-trainer`, store `sets`, key = set id. A record is `{ id, file: <the parsed file>, source: { kind: "file", name } | { kind: "url", url }, added, updated }`. IndexedDB is used because a few sets with examples do not fit in `localStorage`. If IndexedDB is not available, the import says so and the app keeps working with the built-in sets.
 
-**The owner's own set files** are in the repository directory `sets/` (`sets/*.json`). The build copies them unchanged to `dist/deu-trainer/sets/`, so they are served next to the app.
+**The owner's own set files** are in the repository directory `sets/` (`sets/*.json`). The build copies them unchanged to `dist/sets/`, so they are served next to the app.
 
 - They are not built-in sets: they are not in the index, not precached and not part of the version hash. The service worker never answers them from its cache.
 - They are added by link like any other set, with a relative address (`sets/kurs-woche-01.json`).

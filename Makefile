@@ -1,10 +1,10 @@
-# deu-trainer. `make` builds dist/deu-trainer/; AGENTS.md explains the layout and the rules.
+# deu-trainer. `make` builds the app into dist/ (dist/ is the app's root); AGENTS.md explains the layout and the rules.
 
 PYTHON ?= python3
 UV ?= uv
 # tests and previews use this port (8788 is kept free for a long-running local server)
 PORT ?= 8789
-# the build the e2e test runs against: `make e2e-run WEB=<dir>` after `python3 tools/build_app.py <dir>/deu-trainer`
+# the build the e2e test runs against: `make e2e-run WEB=<dir>` after `python3 tools/build_app.py <dir>`
 WEB ?= dist
 # what `make main-app` builds: the app phones run, unchanged, which `make upgrade` installs first
 MAIN_REF ?= main
@@ -25,7 +25,7 @@ PYFILES := tools/build_app.py tools/test_build_app.py tools/build_lessons.py too
 help:  ## list the targets
 	@grep -E '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | sed 's/:.*## /\t/' | expand -t 12
 
-app:  ## build the app into dist/deu-trainer/
+app:  ## build the app into dist/
 	$(PYTHON) tools/build_app.py
 
 setup:  ## install the linters, formatters and the e2e test driver
@@ -75,7 +75,7 @@ check: lint test validate  ## lint, unit-test and validate; run before every com
 check-sets:  ## run the app's own set check on the owner's sets (sets/*.json)
 	$(NODE) tools/check_sets.mjs $(wildcard sets/*.json)
 
-serve: app  ## serve dist/ at http://127.0.0.1:8789/deu-trainer/ (PORT=... to change)
+serve: app  ## serve dist/ at http://127.0.0.1:8789/ (PORT=... to change)
 	$(PYTHON) -m http.server --bind 127.0.0.1 --directory dist $(PORT)
 
 e2e: app e2e-run  ## build, then click through the app in headless Chrome (set CHROME=/path/to/chrome)
@@ -87,7 +87,7 @@ e2e-run:  ## click through the app of the build in $(WEB) without building (port
 # build passed or not (the recipe keeps the build's exit status). The worktree gets a link to the repository's
 # node_modules (when there is one and the worktree has none), for a $(MAIN_REF) whose build runs Vite; the link is
 # removed before the worktree, so nothing follows it.
-main-app:  ## build $(MAIN_REF)'s app, unchanged, into build/main/deu-trainer (what make upgrade installs first)
+main-app:  ## build $(MAIN_REF)'s app, unchanged, into build/main/ (what make upgrade installs first)
 	if [ -L build/main-src/node_modules ]; then rm build/main-src/node_modules; fi
 	git worktree remove --force build/main-src 2>/dev/null || true
 	rm -rf build/main-src
@@ -96,7 +96,7 @@ main-app:  ## build $(MAIN_REF)'s app, unchanged, into build/main/deu-trainer (w
 	git worktree add --detach build/main-src $(MAIN_REF)
 	if [ -d node_modules ] && [ ! -e build/main-src/node_modules ]; then \
 		ln -s $(abspath node_modules) build/main-src/node_modules; fi
-	status=0; (cd build/main-src && $(PYTHON) tools/build_app.py $(abspath build/main)/deu-trainer) || status=$$?; \
+	status=0; (cd build/main-src && $(PYTHON) tools/build_app.py $(abspath build/main)) || status=$$?; \
 		if [ -L build/main-src/node_modules ]; then rm build/main-src/node_modules; fi; \
 		git worktree remove --force build/main-src; git worktree prune; exit $$status
 	@echo "main-app: $(MAIN_REF) is $$(git rev-parse $(MAIN_REF))"
@@ -114,10 +114,10 @@ clean:  ## remove dist/ and build/
 	rm -rf dist build
 
 # ---- deploy: Cloudflare Workers static assets (wrangler.jsonc, tools/deploy/, .github/workflows/) -----------
-# `make deploy` builds the app into build/deploy/site/ (served at the site's root; deploy.sh adds the redirects of
-# the old /deu-trainer/ address) and uploads it with the pinned wrangler of tools/deploy/. Settings and token come
-# from the environment or from $(DEPLOY_ENV_FILE); tools/deploy/deploy.sh lists them. CI runs the same two halves
-# in two jobs: deploy-build without secrets, deploy-upload with them.
+# `make deploy` builds the app into build/deploy/site/ (served at the site's root) and uploads it with the pinned
+# wrangler of tools/deploy/. Settings and token come from the environment or from $(DEPLOY_ENV_FILE);
+# tools/deploy/deploy.sh lists them. CI runs the same two halves in two jobs: deploy-build without secrets,
+# deploy-upload with them.
 DEPLOY_SITE := build/deploy/site
 DEPLOY_ENV_FILE ?= $(HOME)/.config/artsiomkaval-deploy/deu-trainer.env
 DEPLOY_SH = DEPLOY_ENV_FILE=$(DEPLOY_ENV_FILE) tools/deploy/deploy.sh
@@ -136,9 +136,6 @@ deploy-upload: deploy-tools  ## upload build/deploy/site/ as it is (CI's deploy 
 deploy-dry-run: deploy-build deploy-tools  ## build and run wrangler deploy --dry-run (no token or settings)
 	$(DEPLOY_SH) --dry-run
 	@test -f $(DEPLOY_SITE)/index.html || { echo "deploy-dry-run: no index.html at the site's root" >&2; exit 1; }
-	@grep -qxE '/deu-trainer https://[a-z0-9.-]+/ 301' $(DEPLOY_SITE)/_redirects && \
-		grep -qxE '/deu-trainer/\* https://[a-z0-9.-]+/:splat 301' $(DEPLOY_SITE)/_redirects || \
-		{ echo "deploy-dry-run: _redirects lacks the /deu-trainer rules" >&2; exit 1; }
 
 deploy-tools: tools/deploy/node_modules/.package-lock.json  ## install the pinned wrangler (no install scripts)
 

@@ -5,7 +5,7 @@
 // checks, the run makes an accessibility audit at each screenshot (a11yProblems), and its end checks that every
 // screenshot had it.
 // It serves <web-dir> itself at http://127.0.0.1:<port>/ (default dist, 8789), with a word set file at
-// deu-trainer/sets/e2e-kurs.json whose content the test changes, and a second, cross-origin server at <port>+1. The
+// sets/e2e-kurs.json whose content the test changes, and a second, cross-origin server at <port>+1. The
 // offline checks take the server off the network too (testServer): only what the service worker cached answers.
 // Set CHROME to the browser binary if it is not /usr/bin/google-chrome.
 //
@@ -26,7 +26,7 @@ import { encodeDays, encodeLearn } from "../src/data/stored.ts";
 import { orderedWords } from "../src/domain/sets.ts";
 import { STR } from "../src/i18n/i18n.ts";
 import { loadBuiltinSets } from "./builtin_sets.mjs";
-import { TYPES, leftBehind, preparePage, serveFile, testServer, watch as watchPage } from "./e2e_lib.mjs";
+import { TYPES, blankPage, leftBehind, preparePage, serveFile, testServer, watch as watchPage } from "./e2e_lib.mjs";
 
 const WEB = path.resolve(process.argv[2] || "dist");
 const OUT = process.argv[3] || "build/e2e";
@@ -38,7 +38,7 @@ const TZ = process.env.E2E_TZ || "Europe/Berlin";
 const STILL = process.env.E2E_STILL === "1";
 if (Number.isNaN(NOW) || !Number.isInteger(SEED)) throw new Error("E2E_NOW must be a date-time, E2E_SEED an integer");
 // the build's version: the update section serves the build as a new version of it (`served.bump`)
-const VERSION = /VERSION = "([^"]+)"/.exec(fs.readFileSync(path.join(WEB, "deu-trainer/js/version.js"), "utf8"))[1];
+const VERSION = /VERSION = "([^"]+)"/.exec(fs.readFileSync(path.join(WEB, "js/version.js"), "utf8"))[1];
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
 
@@ -72,16 +72,16 @@ function servedSet(v) {
 // The set file and `served.bump`, else the build as the host serves it (serveFile).
 function serveStatic(req, res) {
   const url = new URL(req.url, "http://x");
-  if (url.pathname === "/deu-trainer/sets/e2e-kurs.json") {
+  if (url.pathname === "/sets/e2e-kurs.json") {
     served.hits++;
     res.writeHead(200, { "content-type": "application/json", "cache-control": "max-age=3600" });
     return res.end(servedSet(served.v));
   }
-  if (served.version && url.pathname === "/deu-trainer/js/version.js") {
+  if (served.version && url.pathname === "/js/version.js") {
     res.writeHead(200, { "content-type": TYPES[".js"] });
     return res.end(`export const VERSION = "${served.version}";\n`);
   }
-  if (served.bump && ["/deu-trainer/sw.js", "/deu-trainer/js/version.js"].includes(url.pathname)) {
+  if (served.bump && ["/sw.js", "/js/version.js"].includes(url.pathname)) {
     res.writeHead(200, { "content-type": TYPES[".js"] });
     return res.end(fs.readFileSync(path.join(WEB, url.pathname), "utf8").replaceAll(VERSION, VERSION + "-2"));
   }
@@ -99,7 +99,7 @@ const crossServer = http
     res.writeHead(404).end();
   })
   .listen(PORT + 1, "127.0.0.1");
-const BASE = `http://127.0.0.1:${PORT}/deu-trainer/`;
+const BASE = `http://127.0.0.1:${PORT}/`;
 // the app's page, the folder; every navigation to the app opens it
 const APP = BASE;
 const CROSS = `http://127.0.0.1:${PORT + 1}/kurs-x.json`;
@@ -2449,7 +2449,7 @@ fs.writeFileSync(bad, "{ not json");
 await upload(bad);
 check((await waitMsg("JSON")).length > 0, "not JSON is refused");
 await page.$eval("#set-link", (el) => (el.value = ""));
-await page.type("#set-link", `http://127.0.0.1:${PORT}/deu-trainer/sets/missing.json`);
+await page.type("#set-link", `http://127.0.0.1:${PORT}/sets/missing.json`);
 await click('.link-form [type="submit"]');
 check((await waitMsg("Не удалось загрузить")).includes("404"), "a failed fetch is reported");
 check(JSON.stringify(await page.evaluate(() => window.da1.sets())) === setsBefore, "nothing changed");
@@ -3887,7 +3887,7 @@ if (!offlineStart) await page.goto(APP + "?debug", { waitUntil: "networkidle0" }
 async function freshProfile(name, storage = {}, { welcome = "on", init, now } = {}) {
   const p = await newPage({ name, now });
   if (init) await p.evaluateOnNewDocument(init);
-  await p.goto(new URL("/", BASE).href);
+  await blankPage(p, BASE);
   await p.evaluate((raw) => {
     localStorage.clear();
     for (const [k, v] of Object.entries(raw)) localStorage.setItem(k, v);
@@ -4041,7 +4041,7 @@ const storageOf = (p) => p.evaluate(() => ({ ...localStorage }));
   await p.waitForSelector('[data-act="preset-add"]');
   const srcs = await p.$$eval(".set-src", (els) => els.map((el) => el.textContent));
   check(
-    sets.every((s) => srcs.some((x) => x.endsWith(`/deu-trainer/data/sets/${s.file}`))),
+    sets.every((s) => srcs.some((x) => x.endsWith(`/data/sets/${s.file}`))),
     `the built-in sets show their address (${srcs.slice(0, 2).join(", ")})`,
   );
   check(srcs.includes(PRESET) && srcs.includes(PRONOUNS), "the preset sets show their links before they are added");
@@ -4075,7 +4075,7 @@ const storageOf = (p) => p.evaluate(() => ({ ...localStorage }));
   await q.waitForFunction(() => window.da1.sets().some((x) => x.id === "artsiom-a1-lessons"), { timeout: 5000 });
   set = await lessonsSet(q);
   check(
-    set.source?.url?.endsWith("/deu-trainer/sets/artsiom-a1-lessons.json") && !(await q.$(ADD)),
+    set.source?.url === `${BASE}sets/artsiom-a1-lessons.json` && !(await q.$(ADD)),
     "a set of the preset's id from another source: no second Add",
   );
   await stub(q);
@@ -4598,7 +4598,7 @@ const AI_LOG = [
 // reload is the same page. The last section: `served.bump` stays set.
 {
   const list = JSON.parse(
-    /const ASSETS = (\[[\s\S]*?\]);/.exec(fs.readFileSync(path.join(WEB, "deu-trainer/sw.js"), "utf8"))[1],
+    /const ASSETS = (\[[\s\S]*?\]);/.exec(fs.readFileSync(path.join(WEB, "sw.js"), "utf8"))[1],
   ).map((u) => new URL(u, BASE).href);
   check(list.length > 0, `sw.js lists the files it precaches (${list.length})`);
   const cached = await page.evaluate(async (urls) => {

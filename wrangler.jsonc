@@ -3,9 +3,8 @@
 // build/deploy/wrangler.jsonc, which is what wrangler reads (`make deploy`). Running wrangler on this file directly
 // fails on purpose.
 //
-// No `routes` here, on purpose: the Worker's custom domain and the old route `<host>/deu-trainer*` are made once by
-// hand in the dashboard, and deploys never touch them, so the deploy token needs no zone permission. deploy.sh
-// refuses a config with routes.
+// No `routes` here, on purpose: the Worker's custom domain is made once by hand in the dashboard, and deploys never
+// touch it, so the deploy token needs no zone permission. deploy.sh refuses a config with routes.
 {
   "$schema": "./tools/deploy/node_modules/wrangler/config-schema.json",
   "name": "deu-trainer",
@@ -17,8 +16,7 @@
   "send_metrics": false,
   "assets": {
     // Relative to the rendered copy in build/deploy/. The app's files are at the root of site/, so a request
-    // path is the file path under the site's root. deploy.sh adds site/_redirects: /deu-trainer and everything
-    // under it answer 301 with the same path at the root of DEPLOY_HOST (Cloudflare does not serve that file).
+    // path is the file path under the site's root.
     "directory": "./site",
     // / serves index.html; /index.html → 307 to /.
     "html_handling": "auto-trailing-slash",
