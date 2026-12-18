@@ -1,7 +1,8 @@
 // What the unit tests share: the day they are set on, word states, the fixtures, and a stand-in for storage.
 // Not a test file itself (it does not match *.test.ts).
+import { createHmac, randomBytes } from "node:crypto";
 import fs from "node:fs";
-import type { KeyValue } from "../src/data/ports.ts";
+import type { KeyValue, Passkey } from "../src/data/ports.ts";
 import { createStore } from "../src/data/store.ts";
 import type { Store } from "../src/data/store.ts";
 import * as E from "../src/domain/engine.ts";
@@ -127,6 +128,41 @@ export function fakeKv(entries: Record<string, string>): { kv: KeyValue; mem: Ma
     },
   };
   return { kv, mem, writes };
+}
+
+/**
+ * A stand-in authenticator (the platform's passkey): `mode` "prf" gives the PRF output at create, "late" only on a
+ * sign-in (get), "noPrf" makes passkeys without PRF, null has no authenticator; `log.refuse` makes the next create or
+ * get fail (cancelled). The PRF output is an HMAC of the salt with the credential's own secret, as hmac-secret does.
+ */
+export function fakePasskey(mode: "prf" | "late" | "noPrf" | null) {
+  const secrets = new Map<string, Buffer>();
+  const log = { creates: 0, gets: 0, refuse: false };
+  const prf = (cred: string, salt: string): Uint8Array | null => {
+    const secret = secrets.get(cred);
+    return secret ? new Uint8Array(createHmac("sha256", secret).update(salt).digest()) : null;
+  };
+  const refused = (): boolean => {
+    const r = log.refuse;
+    log.refuse = false;
+    return r;
+  };
+  const passkey: Passkey = {
+    available: () => Promise.resolve(mode !== null),
+    create(salt) {
+      log.creates++;
+      if (mode === null || refused()) return Promise.resolve(null);
+      const cred = randomBytes(16).toString("base64url");
+      secrets.set(cred, randomBytes(32));
+      if (mode === "noPrf") return Promise.resolve("noPrf");
+      return Promise.resolve({ cred, prf: mode === "prf" ? prf(cred, salt) : null });
+    },
+    get(cred, salt) {
+      log.gets++;
+      return Promise.resolve(refused() ? null : prf(cred, salt));
+    },
+  };
+  return { passkey, log };
 }
 
 // The storage the next loadStore() reads: set by fakeStorage().

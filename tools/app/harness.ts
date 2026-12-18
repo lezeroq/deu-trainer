@@ -11,15 +11,17 @@ import type { RunInternal } from "../../src/app/run.ts";
 import fs from "node:fs";
 import { createAi } from "../../src/data/ai.ts";
 import { createAddedSets } from "../../src/data/addedSets.ts";
+import { createKeys } from "../../src/data/keys.ts";
 import type { Fetch, FetchResponse, RecordStore } from "../../src/data/ports.ts";
 import { createSetFiles } from "../../src/data/setFiles.ts";
 import type { FetchedSet, SetIndexEntry } from "../../src/data/setFiles.ts";
 import { createStore } from "../../src/data/store.ts";
 import type { Stored } from "../../src/data/store.ts";
 import * as E from "../../src/domain/engine.ts";
+import { webCipher } from "../../src/platform/cipher.ts";
 import type { Cards } from "../../src/domain/speak.ts";
 import type { AddedSet } from "../../src/domain/types.ts";
-import { fakeKv, formsSet, sample, TODAY } from "../test-helpers.ts";
+import { fakeKv, fakePasskey, formsSet, sample, TODAY } from "../test-helpers.ts";
 import type { SetFileJson } from "../test-helpers.ts";
 
 export interface HarnessOptions {
@@ -34,6 +36,7 @@ export interface HarnessOptions {
   links?: Record<string, FetchedSet>; // what a fetch of a URL or path answers, before the built-in files
   hash?: string; // the address's hash the app starts on (default "": learn)
   server?: string | null; // the text of the server's js/version.js from the start (default null: no answer)
+  passkey?: "prf" | "late" | "noPrf" | null; // the device's authenticator (fakePasskey; default null: none)
 }
 
 // A request to the AI's provider as the harness saw it.
@@ -59,6 +62,8 @@ export interface H {
   // value, an HTTP status, or "net" for no answer); without one queued it gives no answer
   ai: { calls: AiCall[]; answers: ({ content: unknown; tokens?: number } | { status: number } | "net")[] };
   clock: { shifted: number; real: number }; // deps.clock and deps.realClock read these at every call
+  passkey: ReturnType<typeof fakePasskey>["log"]; // the authenticator's creates and gets; `refuse` fails the next
+
   timers: { advance(ms: number): void }; // runs the timers due within `ms`, in time order
   // the service worker's and the full update's calls ("update", "apply", "reachable", "reinstall"); `registered`
   // and `waiting` what the port says; `installing` what `installed()` answers (null: no worker installs, false at
@@ -206,6 +211,7 @@ export async function harness(o: HarnessOptions = {}): Promise<H> {
   const clock = { shifted: NOON, real: NOON };
   let shiftDays = 0;
   const timers = queueTimers();
+  const auth = fakePasskey(o.passkey ?? null);
   const spoken: string[] = [];
   let voice = o.voice ?? true;
   const voiceListeners: (() => void)[] = [];
@@ -252,6 +258,7 @@ export async function harness(o: HarnessOptions = {}): Promise<H> {
     version: OWN_VERSION,
     page: { href: "http://127.0.0.1:8789/", baseURI: "http://127.0.0.1:8789/" },
     ai: createAi({ fetch, kv, timers, abort: () => new AbortController(), now: () => clock.real }),
+    keys: createKeys({ kv, cipher: webCipher, passkey: auth.passkey, timers, now: () => clock.real }),
     abort: () => new AbortController(),
     cards: CARDS,
     debug:
@@ -311,6 +318,7 @@ export async function harness(o: HarnessOptions = {}): Promise<H> {
     ai,
     spoken,
     clock,
+    passkey: auth.log,
     timers: { advance: (ms) => timers.advance(ms) },
     updates,
     startOne: (id, level, mode) => (app.run as RunInternal).startOne(id, level, mode),

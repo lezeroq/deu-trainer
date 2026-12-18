@@ -3,10 +3,12 @@
 // both with the stored progress, the catalog and the change signal.
 import type { Ai } from "../data/ai.ts";
 import type { AddedSets } from "../data/addedSets.ts";
+import type { Keys } from "../data/keys.ts";
 import type { Abort } from "../data/ports.ts";
 import type { SetFiles } from "../data/setFiles.ts";
 import type { Store, Stored } from "../data/store.ts";
 import type { AiCode } from "../domain/ai.ts";
+import type { KeysUi } from "./ai.ts";
 import type { EngineCtx } from "../domain/engine.ts";
 import type { Cards } from "../domain/speak.ts";
 import type { Catalog } from "./catalog.ts";
@@ -21,8 +23,8 @@ import type { Filter } from "./words.ts";
 // `clock` is the ?debug-shiftable clock (the day, the engine, time tracking), `realClock` real time (the export's
 // time, the stamps of an added set, the hourly update check); `version` the app's own version (js/version.js of its
 // build), which the server's is compared with (DESIGN 19); `page` holds location.href and document.baseURI at the
-// start; `debug` is the day shift, non-null exactly with ?debug; `ai` the AI client, `abort` makes the signal that
-// ends a call to it, `cards` the speaking cards (DESIGN 23).
+// start; `debug` is the day shift, non-null exactly with ?debug; `ai` the AI client, `keys` its keys (in memory, from
+// the vault), `abort` makes the signal that ends a call to it, `cards` the speaking cards (DESIGN 23).
 export interface AppDeps {
   store: Store;
   addedSets: AddedSets;
@@ -37,6 +39,7 @@ export interface AppDeps {
   page: { href: string; baseURI: string };
   debug: DebugShift | null;
   ai: Ai;
+  keys: Keys;
   abort: Abort;
   cards: Cards;
 }
@@ -58,7 +61,8 @@ export type Tab = "learn" | "words" | "stats" | "settings" | "sets" | "drills" |
 // delete (gone on another tab), the question open (closed by routing), the address typed, whether a link is being
 // fetched and for which set (`syncing`: a Resync's set, whose Delete waits), and whether the added sets could not be
 // read at the start (`unread`: no preset is offered in this visit); `speak` the Speak tab's page (speak.ts); `aiTest`
-// Settings' key check: running, worked, or why not; `aiLogErrors` the AI request log shows only the failed attempts.
+// Settings' key check: running, worked, or why not; `aiKeys` the vault's setup and unlock (ai.ts); `aiLogErrors` the
+// AI request log shows only the failed attempts.
 export interface AppState {
   status: "loading" | "failed" | "ready";
   tab: Tab;
@@ -89,6 +93,7 @@ export interface AppState {
   };
   speak: SpeakState;
   aiTest: "busy" | "ok" | AiCode | null;
+  aiKeys: KeysUi;
   aiLogErrors: boolean;
 }
 

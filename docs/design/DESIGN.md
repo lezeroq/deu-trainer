@@ -2010,11 +2010,43 @@ ask<T>(task: { system: string; user: string; check: (v: unknown) => T | null }, 
   drop-down of the provider's models), the key, its check, today's usage with the note that it is an estimate.
 - The key field is write-only: after Save it shows "Ключ сохранён · …4f2a" with "Заменить" and "Удалить"; the key is
   never shown again. "Проверить ключ" calls `GET <url>/models` (no tokens) and says whether the key works.
-- Stored in localStorage under `da1:ai:key:<provider>`, outside `da1:v2:`, so it is never in a backup or an export,
-  and a backup import never writes it. Not in any log, toast or error.
-- What this does not protect against, and is accepted: anyone with the unlocked device can read it from the browser's
-  storage; another app on the same origin could read it (in production the app has a host of its own). The key's
-  account is free, so the worst case is a used-up daily quota; the key can be revoked in the Groq console.
+- **The vault.** Every provider's key sits in one sealed bundle, localStorage `da1:ai:vault`, outside `da1:v2:`, so it
+  is never in a backup or an export, and a backup import never writes it. Not in any log, toast or error.
+  `{ v: 1, method: "passphrase" | "passkey", names: [provider ids], salt: b64 16 B, iter: 600000 (passphrase only),
+  cred: b64url (passkey only), iv: b64 12 B (new on every save), ct: b64 AES-256-GCM of JSON { provider: key } }`.
+  The additional data is `JSON.stringify([v, method, names, iter|null, cred|null])`, so a changed name or parameter
+  fails the unlock; the salt and the IV are bound by the key and GCM. The item is checked field by field; one that
+  does not pass is "can't be read", and only "Reset AI keys" helps (the app never crashes on it).
+- **Its key.** A passphrase: PBKDF2-HMAC-SHA-256, 600 000 rounds, the 16-byte salt → a non-extractable AES-GCM-256
+  key. A passkey: its PRF output for the salt (32 bytes) → HKDF-SHA-256, info "deu-trainer ai keys v1" → the AES key.
+  WebCrypto (platform/cipher.ts) and WebAuthn (platform/passkey.ts) behind data ports; data/keys.ts has the format,
+  the check, memory and the hour.
+- **The method** is the device's: a passkey where `PublicKeyCredential` is there, a platform authenticator with user
+  verification is available and `getClientCapabilities()` (where there is one) does not say `extension:prf: false`;
+  else a passphrase. One method per vault; no change of passphrase or method (a reset and a new setup do it).
+- **The passkey**: `rp: { name: "Deutsch Trainer" }` without an id (the page's host), user "AI keys" with a random
+  id, a discoverable credential with user verification, ES256 or RS256, PRF evaluated at create. No PRF at create but
+  PRF enabled: one sign-in (`get`, the new credential only) gets it. PRF not enabled: no vault; the setup turns to the
+  passphrase and says that a passkey "AI keys" may have been saved and can be deleted in Passwords.
+- **The passphrase** form has the user "AI keys" (hidden, `autocomplete="username"`) and the passphrase twice
+  (`new-password`), at least 12 characters, with one line of advice (the iPhone's suggested password, or 4–5 random
+  words); the unlock asks for it as `current-password`.
+- **Setup**: the first key typed in Settings waits (in memory) for the vault: "Protect with Face ID", or the
+  passphrase form. Then add, replace or remove a key needs the vault unlocked; removing the last one deletes the
+  vault. "Reset AI keys" (after a question) deletes the vault, every plain-text key and the keys in memory.
+- **In memory only**: the keys and the AES key, until an hour passes without use (a pointerdown or a key, or an AI
+  request): a timer, and a check when the page becomes visible and before every request (a suspended page runs no
+  timer). The real clock, not the ?debug one. A reload is locked. No "Lock now".
+- **Locked**: Settings shows "Keys: Groq · locked" with the unlock; the speak screen shows the unlock (Face ID, or
+  the passphrase) where the key is needed and then goes on (the AI's question comes). No key at all: the old "add
+  a key in Settings" line.
+- **A key from before the vault** (`da1:ai:key:<provider>`, plain text) keeps working; Settings and the speak screen
+  say it is unprotected, and the setup moves it into the vault and deletes every `da1:ai:key:*`. (An explicit
+  exception to "no backward compatibility": the owner's key is on the phone already.)
+- What this does not protect against, and is accepted: anyone with the unlocked device while the keys are unlocked;
+  script running on the same origin while they are in memory. The vault needs WebCrypto, so a secure context
+  (https or localhost): over plain http on the LAN the setup fails. The key's account is free, so the worst case is a
+  used-up daily quota; the key can be revoked in the Groq console.
 
 ### 23.7 Storage and backup
 
@@ -2022,7 +2054,7 @@ ask<T>(task: { system: string; user: string; check: (v: unknown) => T | null }, 
 `{ id, at, topic, word, mode: "ask" | "answer", q?: { de, ru }, mine, result }` and `result` is the checked JSON of
 23.8. History is capped at 300 entries, the oldest dropped. `speak` is part of the backup (format 2 gains an optional
 `speak` key); the AI settings other than the key (`da1:v2:ai`: `{ provider, model }`) are settings. Usage is
-`da1:ai:usage` (not backed up).
+`da1:ai:usage`, the keys `da1:ai:vault` (23.6); neither is backed up.
 
 ### 23.8 What the AI returns
 
@@ -2145,3 +2177,10 @@ Decisions the spec left open:
   message.
 - The key is trimmed and refused when empty, longer than 300 characters or with spaces inside; Settings never shows
   more than its last four characters.
+- The AI keys' vault (23.6), as built: `data/keys.ts` (format, check, AAD, memory, the hour; tested with Node's real
+  WebCrypto in `tools/data/keys.test.ts`), `platform/cipher.ts` (WebCrypto, behind the `Cipher` port: data may not
+  touch `crypto`) and `platform/passkey.ts` (WebAuthn, the `Passkey` port). Plain-text keys are found by the provider
+  ids (`PROVIDERS`), as KeyValue cannot list its keys. Removing the last key deletes the vault; the reset also deletes
+  the plain-text keys. The Face ID setup is its own tap ("Protect with Face ID"), so WebAuthn runs on a fresh user
+  gesture; the strings say Face ID on every device. The e2e test drives both methods in Chromium, the passkey through
+  a CDP virtual authenticator on `localhost` (with and without PRF).

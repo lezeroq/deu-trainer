@@ -1,12 +1,13 @@
 // Time tracking: the active time of the day on the ?debug-shiftable clock. ui calls `interacted` on pointerdown,
-// keydown and input; the shell calls `hidden` when the page is hidden.
+// keydown and input, which is also a use of the AI keys (their hour starts again); the shell calls `hidden` when the
+// page is hidden.
 import * as ST from "../domain/stats.ts";
 import type { Ctx } from "./context.ts";
 
 const SAVE_TIME_EVERY = 10_000; // the days are saved at most this often while the learner interacts
 
 export interface Time {
-  interacted(): void; // draws nothing, so it notifies nothing
+  interacted(): void; // draws nothing, so it notifies nothing (the keys' wipe notifies: onLock)
 }
 
 // What the shell also gets: the hidden part of visibilitychange.
@@ -20,6 +21,7 @@ export function createTime(c: Ctx): TimeTracker {
   let unsaved = false; // time added to the days since they were saved
   return {
     interacted() {
+      c.deps.keys.touch();
       const n = c.deps.clock.now();
       const gap = ST.activeGap(lastInteraction, n);
       ST.addTime(c.S.days, c.today(), gap);

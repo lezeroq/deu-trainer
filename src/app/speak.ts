@@ -1,12 +1,14 @@
 // The speak screen (DESIGN 23), an entry of the Drills screen: the topics with their words, a card with its turn (the learner asks, or answers the AI's
 // question), the AI's check, the history and the day counts. Independent of learning: nothing here touches `learn`,
 // `days` or the queue. Every call to the AI goes through `ask` (ai.ts); leaving the card aborts it.
+import type { Method } from "../data/keys.ts";
 import type { Signal } from "../data/ports.ts";
 import type { AiCode } from "../domain/ai.ts";
 import { AiError } from "../domain/ai.ts";
 import * as SP from "../domain/speak.ts";
 import type { CardWord, Checked, DeRu, Entry, Mode, Topic } from "../domain/speak.ts";
-import { askerOf, hasKey } from "./ai.ts";
+import { askerOf, hasKey, lockedBy, unlockKeys, unprotected } from "./ai.ts";
+import type { KeysMsg } from "./ai.ts";
 import type { AppState, Ctx } from "./context.ts";
 import type { Readable } from "./observable.ts";
 
@@ -42,9 +44,15 @@ export function closeSpeak(state: AppState): void {
   state.speak = speakStart();
 }
 
+// `hasKey` a key is usable now; `locked` how the key, locked in the vault, opens (the screen's unlock), with the
+// unlock's `busy` and failure (`msg`); `unprotected` the key is still in plain text.
 export interface SpeakView {
   page: SpeakState["page"];
   hasKey: boolean;
+  locked: Method | null;
+  busy: boolean;
+  msg: KeysMsg | null;
+  unprotected: boolean;
   topics: readonly Topic[];
   days: { day: string; n: number; ok: number; wrong: number }[];
   count: number; // entries in the history
@@ -58,6 +66,7 @@ export interface SpeakScreen {
   state: Readable<SpeakView>;
   open(topic: string, word: string): void;
   random(): void;
+  unlock(passphrase?: string): Promise<void>; // the vault; then a card of "You answer" gets its question
   check(text: string): Promise<void>;
   retry(): Promise<void>;
   next(): void; // "Следующая карточка": a random card
@@ -95,6 +104,10 @@ export function createSpeak(c: Ctx): SpeakScreen {
     return {
       page: sp.page,
       hasKey: hasKey(c),
+      locked: lockedBy(c),
+      busy: state.aiKeys.busy,
+      msg: state.aiKeys.msg,
+      unprotected: unprotected(c),
       topics,
       days: SP.shownDays(S.speak.days),
       count: S.speak.history.length,
@@ -198,6 +211,11 @@ export function createSpeak(c: Ctx): SpeakScreen {
     },
     random() {
       if (shown()) random();
+    },
+    async unlock(passphrase) {
+      if (!shown() || !(await unlockKeys(c, passphrase))) return;
+      const card = state.speak.card;
+      if (shown() && card?.mode === "answer" && !card.q && card.step === "write" && hasKey(c)) await question(card);
     },
     async check(text) {
       const card = state.speak.card;

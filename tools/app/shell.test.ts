@@ -4,6 +4,7 @@
 // Usage: node --import ./tools/ts-register.mjs --test tools/app/shell.test.ts   (or `make test`)
 import assert from "node:assert/strict";
 import test from "node:test";
+import { keysStart } from "../../src/app/ai.ts";
 import type { Toast } from "../../src/app/codes.ts";
 import type { AppState } from "../../src/app/context.ts";
 import { createToaster, TOAST_ACTION_MS, TOAST_MS } from "../../src/app/shell.ts";
@@ -95,6 +96,7 @@ test("a toast lasts 2.4 s, one with an action 6 s; a new one replaces it and its
     sets: { msg: null, confirm: null, link: "", busy: false, syncing: null, unread: false },
     speak: speakStart(),
     aiTest: null,
+    aiKeys: keysStart(),
     aiLogErrors: false,
   };
   let changed = 0;
