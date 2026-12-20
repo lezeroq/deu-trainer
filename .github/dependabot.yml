@@ -1,34 +1,36 @@
-# Weekly version updates, never merged automatically: per entry one grouped PR for minor and patch updates and
-# one PR per major update, so a breaking major can't hold back the safe ones.
+# Weekly version updates, never merged automatically, batched so a week brings few PRs: per ecosystem one PR for
+# minor and patch updates and one for all majors, so a breaking major can't hold back the safe ones; security fixes
+# come in one PR of their own.
 # The cooldown keeps a release out until it has been public for a while, so a hijacked one is likely caught and pulled
 # first; security updates ignore it.
 version: 2
 updates:
+  # One entry for the app and the pinned wrangler, so each group is one PR across both directories.
   - package-ecosystem: npm
-    directory: /
+    directories: ["/", "/tools/deploy"]
     schedule:
       interval: weekly
     versioning-strategy: increase
     cooldown:
       default-days: 7
       semver-major-days: 30
+    ignore:
+      # Must match the Node major the build runs on: raise it together with node-version in .github/workflows/deploy.yml.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+      # svelte-check's and typescript-eslint's peer ranges don't accept 7 yet; drop this ignore once they do.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
     groups:
       minor-and-patch:
         patterns: ["*"]
         update-types: ["minor", "patch"]
-
-  - package-ecosystem: npm
-    directory: /tools/deploy
-    schedule:
-      interval: weekly
-    versioning-strategy: increase
-    cooldown:
-      default-days: 7
-      semver-major-days: 30
-    groups:
-      minor-and-patch:
+      majors:
         patterns: ["*"]
-        update-types: ["minor", "patch"]
+        update-types: ["major"]
+      security:
+        applies-to: security-updates
+        patterns: ["*"]
 
   # actions stay pinned by commit SHA with the version in a comment; Dependabot updates both.
   # No semver-major-days: GitHub Actions supports only default-days.
@@ -39,6 +41,8 @@ updates:
     cooldown:
       default-days: 7
     groups:
-      minor-and-patch:
+      actions:
         patterns: ["*"]
-        update-types: ["minor", "patch"]
+      security:
+        applies-to: security-updates
+        patterns: ["*"]
