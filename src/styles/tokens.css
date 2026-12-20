@@ -1,6 +1,6 @@
 /* The design tokens (DESIGN 22.2): the colours, light (A5) and dark (T2 "Чернила"), the font and gutters; then the
    radii, text sizes and gaps the rules use, which a theme does not change. Theme: system by default, or forced with
-   <html data-theme="light|dark"> from Settings. A value moved from 22.2's table for contrast is noted in 22.7. */
+   <html data-theme="light|dark"> from Settings. The values live here, not in DESIGN. */
 
 /* Nunito (SIL Open Font License 1.1, public/fonts/OFL.txt): one variable file, weights 500–800, Latin, Latin
    extended and Cyrillic; shipped with the app and precached, so no outside request */
