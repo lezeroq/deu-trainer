@@ -2130,3 +2130,25 @@ say so, and the answer then counts as if "?" ("не знаю") had been pressed 
   now; the next wrong answer offers it.
 - **Not stored.** What the right answer changed is kept in memory only while its sheet shows. A restart closes the
   sheet, and the answer stays right.
+
+### 25.1 As built
+
+- **App.** `record` in `flow.ts` is the stores' part `apply` (engine, day, skill, save) and the sheet. Before a right
+  answer of learn or RANDOM that is no level-0 card it keeps `before(...)` as `RunState.guess` (type `Guess` in
+  `run.ts`): copies of the word's entry, `tick` and `last`, the day's statistics, and, when the article was asked, the
+  skills and the run's `seen`. `advanceRun` drops it, so it lives while the sheet shows; a sitting's sheet comes from
+  `nextSlot`, a drill's answer from `drillAnswer`, so neither has one, and `"try"` never keeps one. `takeBack()` puts
+  the copies back, keeps the day's `timeMs` as it is now (time goes on while the sheet shows), saves the skills only
+  when it put them back, then calls `apply(r, ex, false, { unknown: true })`, as "?" does, and `advanceRun`.
+- **Command.** The run's view has `canGuess` (`flow.canGuess`: an exercise, a sheet and a `guess`); `run.guessed()`
+  does nothing without it or under the peek, else `takeBack`, `autoPlay` and the change signal. No toast, no undo.
+- **Screen.** "Наугад" / "Guessed" (`guessed` in `src/i18n/`) in the sheet's bottom row as "Отложить на час" is
+  (`FeedbackSheet.svelte`, `data-act="guessed"`), the same `.fb-btns` row and style. Enter goes on.
+- **Tests.** `tools/app/guessed.test.ts` runs each case twice from the same start, right and "Guessed" against "?"
+  and "next", and compares the stored `learn`, `days` and `skills` (the word's gap aside, a draw of `GAP_BAD`): a
+  level-1 choice; the second miss at a step dropping a level; a review stage completed (rest, memory state, learned
+  of the day and the article's skill all taken back); a learned word's review; RANDOM sending the word to learning
+  again. The button is absent and the command changes nothing before an answer, after "?", a wrong answer, the
+  level-0 card, a sitting, `"try"`, under the peek, after "next" and in a drill; the day's time spent on the sheet
+  stays. `tools/e2e.mjs`: the sheet with "Наугад" (light, Russian) and "Guessed" (dark, English) at 390 px, the
+  button beside "Дальше", the answer counted as "?" and the run going on; Enter on the sheet is "next".

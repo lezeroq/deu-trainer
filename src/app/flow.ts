@@ -15,7 +15,7 @@ import type { Ctx } from "./context.ts";
 import { buildExercise, prepSlot } from "./exercise.ts";
 import type { Exercise, SittingExercise } from "./exercise.ts";
 import * as M from "./marks.ts";
-import type { Feedback, Mode, RunState } from "./run.ts";
+import type { Feedback, Guess, Mode, RunState } from "./run.ts";
 
 export const DRILL_PAUSE = 700; // a drill moves on by itself this long after a right answer (DESIGN 12.5)
 
@@ -54,6 +54,8 @@ export interface Flow {
   asked: <S extends Exercise["screen"]>(...screens: S[]) => Of<S> | null;
   canKnow: (r: RunState) => boolean;
   canSnooze: (r: RunState) => boolean;
+  canGuess: (r: RunState) => boolean;
+  takeBack: () => void; // the right answer on the sheet recorded as "?" instead (DESIGN 25), the next exercise
   setTr: (on: boolean) => void;
 }
 
@@ -110,6 +112,7 @@ export function createFlow(c: Ctx): Flow {
   function advanceRun(): string[] {
     const r = state.run!;
     r.fb = null;
+    delete r.guess;
     state.hints = new Set();
     if (r.mode === "drill") {
       drillAdvance(r);
@@ -129,18 +132,12 @@ export function createFlow(c: Ctx): Flow {
     return introduced;
   }
 
-  // Records the answer of the current exercise and opens the feedback sheet (level 0 in learn: goes straight on).
-  function record(correct: boolean, extra: Given = {}): void {
-    const r = state.run!,
-      ex = r.ex;
-    if (!ex || r.fb) return;
-    if (r.mode === "drill") return drillAnswer(correct, extra);
-    endUndo();
+  // The stores' part of an answer: the engine (learn, RANDOM), the day's statistics, the article's skill; saved.
+  function apply(r: RunState, ex: Exercise, correct: boolean, extra: Given): Feedback["res"] {
+    if (r.mode === "try") return {}; // a one-off run: nothing in learn or the day's statistics
     const ctx = c.engineCtx();
     let res: Feedback["res"];
-    if (r.mode === "try") {
-      res = {}; // a one-off run: nothing in learn or the day's statistics
-    } else if (r.mode === "random") {
+    if (r.mode === "random") {
       res = E.randomAnswer(S.learn, ex.id, correct, ctx);
       if (res.relearn) r.relearned++;
       ST.countAnswer(S.days, c.today(), correct, {});
@@ -150,20 +147,72 @@ export function createFlow(c: Ctx): Flow {
       tally(r, ex, correct);
       res = out;
     }
-    if (r.mode !== "try" && extra.articleOk !== undefined) {
+    if (extra.articleOk !== undefined) {
       const it = D.articleItem(ex.id);
       skill(r, it.topic, it.key, extra.articleOk);
     }
-    if (r.mode !== "try") c.save("learn", "days");
+    c.save("learn", "days");
+    return res;
+  }
+
+  // What a right answer is about to change, for "Guessed" (DESIGN 25): the word's state, the tick, the day's counters
+  // (its time goes on), and with an article the skills and the run's items counted. Copies, held while the sheet shows.
+  function before(r: RunState, id: string, day: string, skills: boolean): Guess {
+    const copy = <T>(x: T): T => (x === undefined ? x : (JSON.parse(JSON.stringify(x)) as T));
+    return {
+      tick: S.learn.tick,
+      last: S.learn.last,
+      entry: copy(S.learn.progress[id]),
+      day,
+      counts: { ...(S.days[day] ?? ST.emptyDay()) },
+      ...(skills ? { skills: copy(S.skills), seen: r.seen && new Set(r.seen) } : {}),
+    };
+  }
+
+  // Records the answer of the current exercise and opens the feedback sheet (level 0 in learn: goes straight on). A
+  // right answer of learn or RANDOM keeps what it changed while its sheet shows (`guess`, DESIGN 25).
+  function record(correct: boolean, extra: Given = {}): void {
+    const r = state.run!,
+      ex = r.ex;
+    if (!ex || r.fb) return;
+    if (r.mode === "drill") return drillAnswer(correct, extra);
+    endUndo();
+    const guess =
+      correct && (r.mode === "learn" || r.mode === "random") && ex.level !== "0"
+        ? before(r, ex.id, c.today(), extra.articleOk !== undefined)
+        : null;
+    const res = apply(r, ex, correct, extra);
     if (ex.level === "0" && r.mode === "learn") {
       advanceRun();
       autoPlay();
       return;
     }
     r.fb = { correct, res, given: extra.given ?? null, unknown: !!extra.unknown, wrongForm: !!extra.wrongForm };
+    if (guess) r.guess = guess;
     if (correct && extra.typos?.length) r.fb.typos = extra.typos;
     if (correct && extra.forgiven) r.fb.forgiven = true;
     if (S.settings.autoplay) deps.speech.speak(spoken(ex));
+  }
+
+  // "Guessed" (DESIGN 25): what the right answer on the sheet changed goes back, the exercise is recorded as "?" would
+  // have recorded it, and the next exercise shows (no sheet).
+  function takeBack(): void {
+    const r = state.run!,
+      ex = r.ex!,
+      g = r.guess!;
+    S.learn.tick = g.tick;
+    S.learn.last = g.last;
+    if (g.entry) S.learn.progress[ex.id] = g.entry;
+    else delete S.learn.progress[ex.id];
+    S.days[g.day] = { ...g.counts, timeMs: S.days[g.day]?.timeMs ?? g.counts.timeMs };
+    if (g.skills) {
+      S.skills = g.skills;
+      if (g.seen) r.seen = g.seen;
+      else delete r.seen;
+      c.save("skills");
+    }
+    apply(r, ex, false, { unknown: true });
+    advanceRun();
   }
 
   // One answered question of a sitting: it counts as an exercise at once. Right: the next slot; wrong: the right
@@ -329,6 +378,9 @@ export function createFlow(c: Ctx): Flow {
     canKnow: (r) => !!r.ex && !r.fb && r.mode !== "drill" && r.ex.screen !== "art",
     // the sheet after a wrong answer in learn, the card with SNOOZE_AFTER or more wrong of its last answers (DESIGN 17)
     canSnooze: (r) => r.mode === "learn" && !!r.ex && !!r.fb && !r.fb.correct && E.mayPutOff(S.learn.progress[r.ex.id]),
+    // the sheet of a right answer that keeps what it changed (record: learn or RANDOM, no level-0 card, no sitting)
+    canGuess: (r) => !!r.ex && !!r.fb && !!r.guess,
+    takeBack,
     // The switch `tr` (DESIGN 18), stored with the settings at once.
     setTr(on) {
       S.settings.tr = on;

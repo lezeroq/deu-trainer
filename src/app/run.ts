@@ -8,7 +8,8 @@ import type { Outcome } from "../domain/engine.ts";
 import type { ExerciseId } from "../domain/exercises.ts";
 import * as F from "../domain/forms.ts";
 import * as ST from "../domain/stats.ts";
-import type { Article, DayStats } from "../domain/types.ts";
+import type { Skills } from "../domain/skills.ts";
+import type { Article, DayStats, WordState } from "../domain/types.ts";
 import { createAnswers } from "./answers.ts";
 import { hintKey } from "./catalog.ts";
 import type { Sentence } from "./catalog.ts";
@@ -42,7 +43,8 @@ export interface Feedback {
 
 // The run on the screen: `fb` the answer while its sheet is open; `done` nothing active is left (a practice: every
 // item answered right); `relearned` the words RANDOM sent back to learning in this run; `seen` the items ("<topic>
-// <key>") whose first answer in this run counted in the skills (DESIGN 24). A drill's `practice`: the drill Home
+// <key>") whose first answer in this run counted in the skills (DESIGN 24); `guess` what the right answer on the sheet
+// changed (DESIGN 25). A drill's `practice`: the drill Home
 // offers (DESIGN 24), its items asked until each is answered right, `right` those answered right, `wrong` those
 // answered wrong at least once.
 export interface RunState {
@@ -52,6 +54,7 @@ export interface RunState {
   done: boolean;
   relearned: number;
   seen?: Set<string>;
+  guess?: Guess;
   drill?: {
     topic: Topic;
     items: DrillItem[];
@@ -61,8 +64,20 @@ export interface RunState {
   };
 }
 
+// The state before a right answer (DESIGN 25): the word's entry (none: a new word), the tick and the word shown last,
+// the day's statistics, and with an article picked the skills and the run's items counted.
+export interface Guess {
+  tick: number;
+  last: string | null;
+  entry: WordState | undefined;
+  day: string;
+  counts: DayStats;
+  skills?: Skills;
+  seen?: Set<string>;
+}
+
 // What ui shows of the run: the exercise, the sheet, the badge, whether "I know this" is offered, whether the sheet
-// offers "Put off for an hour" (DESIGN 17), the level-0 card's sentence (a past card's: a Präteritum one, and a
+// offers "Put off for an hour" (DESIGN 17) or "Guessed" (DESIGN 25), the level-0 card's sentence (a past card's: a Präteritum one, and a
 // Perfekt one in `cardPerf`), the day's numbers over the run, the open translations, and the done screen when
 // nothing is left. `checkable`: "check" can be pressed (inputs.checkable); `marks`: once answered, the places of
 // the answer right or wrong (inputs.marksOf), which ui colours.
@@ -76,6 +91,7 @@ export interface RunView {
   badge: Badge | null;
   canKnow: boolean;
   canSnooze: boolean;
+  canGuess: boolean;
   checkable: boolean;
   marks: (boolean | null)[] | null;
   card: Sentence | null;
@@ -104,6 +120,7 @@ export interface Run {
   undoKnown(): void; // its toast's button
   snooze(): void; // the sheet's "Put off for an hour" (DESIGN 17)
   undoSnooze(): void; // its toast's button
+  guessed(): void; // the sheet's "Guessed" (DESIGN 25)
   sitNext(): void; // on from a sitting's slot answered wrong
   hint(key: string): void; // a sentence's translation opens or closes ("<id>:<index>")
   gapHint(): void; // the bulb of level 5's sentence: its translation and the switch `tr` together (DESIGN 18)
@@ -150,7 +167,7 @@ export interface RunInternal extends Run {
 export function createRun(c: Ctx, go: (tab: Tab) => void): RunInternal {
   const { state, S, hub } = c;
   const flow = createFlow(c);
-  const { canKnow, canSnooze, autoPlay } = flow;
+  const { canKnow, canSnooze, canGuess, autoPlay } = flow;
 
   // The sentence of the level-0 card: the first marked one, else the first one. A past card shows one of each
   // tense (DESIGN 16.2): its first Präteritum sentence, its first Perfekt one with `tense` "perf".
@@ -171,6 +188,7 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): RunInternal {
       badge: badgeOf(c, r),
       canKnow: canKnow(r),
       canSnooze: canSnooze(r),
+      canGuess: canGuess(r),
       checkable: !!r.ex && checkable(r.ex),
       marks: r.ex && r.fb ? marksOf(r.ex) : null,
       card: r.ex?.screen === "0" ? cardSentence(r.ex.id, "pret") : null,
@@ -286,6 +304,14 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): RunInternal {
       if (!M.undoOffered(c, "snooze")) return;
       M.undoSnooze(c);
       if (state.run?.done) flow.advanceRun();
+      hub.changed();
+    },
+    // The sheet's "Guessed" (DESIGN 25): the right answer counts as "?", and the next exercise shows.
+    guessed() {
+      const r = state.run;
+      if (state.peek || !r || !canGuess(r)) return;
+      flow.takeBack();
+      autoPlay();
       hub.changed();
     },
     sitNext() {

@@ -50,6 +50,7 @@ export const RU = {
   "known.toast": "{word}: выучено, вернётся через {days}",
   undo: "Отменить",
   snooze: "Отложить на час",
+  guessed: "Наугад",
   "snooze.toast": "Отложено на час",
   "hint.label": "Перевод предложения",
   "hint.verb": "Какой глагол",

@@ -2,8 +2,8 @@
   // The feedback sheet after an answer from the view's Sheet: right or wrong, what was given against the right answer,
   // the word (a sentence card answered right with typos: its words with a typo marked and what was typed under it), its
   // table of forms, its sentence, the notes, and "next", which stays at the bottom of a tall sheet; after a wrong
-  // answer in learn that makes three wrong of the card's last seven, "Put off for an hour" beside it (DESIGN 17). A
-  // past card: its head line, its gloss and its infinitive (DESIGN 16.4).
+  // answer in learn that makes three wrong of the card's last seven, "Put off for an hour" beside it (DESIGN 17), after
+  // a right one in learn or RANDOM "Guessed" in its place (DESIGN 25). A past card: its head line, its gloss and its infinitive (DESIGN 16.4).
   import type { At } from "../../app/peek.ts";
   import type { RunView } from "../../app/run.ts";
   import { useUi } from "../context.ts";
@@ -65,6 +65,9 @@
         </p>{/each}
       {#if view.canSnooze}<div class="fb-btns">
           <button type="button" class="btn" data-act="snooze" onclick={() => app.run.snooze()}>{t("snooze")}</button>
+          {@render nextButton()}
+        </div>{:else if view.canGuess}<div class="fb-btns">
+          <button type="button" class="btn" data-act="guessed" onclick={() => app.run.guessed()}>{t("guessed")}</button>
           {@render nextButton()}
         </div>{:else}{@render nextButton()}{/if}
     </div>
@@ -169,7 +172,7 @@
   .fb-ex :global(.example b) {
     color: var(--ok);
   }
-  /* a tall sheet scrolls inside; "next" (with "put off" beside it) stays at its bottom */
+  /* a tall sheet scrolls inside; "next" (with "put off" or "guessed" beside it) stays at its bottom */
   .fb-body > #fb-next,
   .fb-btns {
     position: sticky;
@@ -188,7 +191,7 @@
     min-height: 58px;
     font: 800 var(--text-l) / 1.2 var(--round);
   }
-  /* "put off" as wide as its words (it wraps only on a narrow screen), "next" takes the rest */
+  /* "put off" and "guessed" as wide as their words (it wraps only on a narrow screen), "next" takes the rest */
   .fb-btns > .btn {
     flex: 0 1 auto;
   }

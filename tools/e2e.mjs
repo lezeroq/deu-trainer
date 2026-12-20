@@ -1039,6 +1039,41 @@ await click('[data-act="close-run"]');
 await pickTheme("system");
 await click('[data-act="go"][data-tab="learn"]');
 
+/* ---------------- guessed (DESIGN 25) ---------------- */
+
+// a right answer brings “Наугад” beside “Дальше”; it counts the answer as “?” and goes on with no sheet
+ex = await exerciseFor(name.id, 1);
+const guessBefore = await progressOf(name.id);
+const dayOf = () => page.evaluate(() => window.da1.state.days[window.da1.today()]);
+const dayGuess = await dayOf();
+await click(`[data-act="choose"][data-i="${ex.options.findIndex((o) => o.ok)}"]`);
+await page.waitForSelector('.sheet.good [data-act="guessed"]');
+const guessRow = await page.evaluate(() => {
+  const s = document.querySelector('.sheet [data-act="guessed"]').getBoundingClientRect();
+  const n = document.querySelector("#fb-next").getBoundingClientRect();
+  return {
+    beside: s.right <= n.left && Math.abs(s.top - n.top) < 1,
+    primary: !!document.querySelector("#fb-next.primary"),
+  };
+});
+check(guessRow.beside && guessRow.primary, "“Наугад” beside “Дальше”, which stays the primary button");
+await noOverflow("the sheet with “Наугад”");
+await shot("guessed-offered");
+await click('.sheet [data-act="guessed"]');
+check(await sheetGone(), "“Наугад” goes on with no sheet");
+const guessed = await progressOf(name.id);
+const dayGuessed = await dayOf();
+check(
+  guessed.step === 1 &&
+    guessed.mistakes === 1 &&
+    guessed.wrongAnswers === guessBefore.wrongAnswers + 1 &&
+    dayGuessed.exercises === dayGuess.exercises + 1 &&
+    dayGuessed.ok === dayGuess.ok,
+  "… and counts the answer as “?”: one mistake at level 1, a wrong exercise of the day",
+);
+check((await current()).id !== name.id, "the run moves on to another card");
+await click('[data-act="close-run"]');
+
 /* ---------------- done for today, RANDOM ---------------- */
 
 await page.evaluate(() => window.da1.restAll());
@@ -3933,7 +3968,7 @@ await page.evaluate(
   gapWord.id,
   fakeRu(gapWord.id),
 );
-ex = await exerciseFor(gapWord.id, 5);
+ex = await exerciseFor(gapWord.id, 5, 2); // 5a passed: the gap, whatever the random draws before
 check(
   (await page.evaluate(() => window.da1.state.settings.tr)) === true &&
     (await text(".exercise .tr")) === `RU ${gapWord.id} ${ex.sentence.idx}` &&
@@ -3962,6 +3997,16 @@ await click('.typed [type="submit"]');
 await page.waitForSelector(".sheet.bad");
 await shot("dark-wrong");
 await click("#fb-next");
+// English: “Guessed” beside “Next”; Enter is “Next”
+ex = await exerciseFor(name.id, 1);
+await click(`[data-act="choose"][data-i="${ex.options.findIndex((o) => o.ok)}"]`);
+await page.waitForSelector('.sheet.good [data-act="guessed"]');
+check((await text('.sheet [data-act="guessed"]')) === STR.en.guessed, "the button says “Guessed”");
+await noOverflow("the sheet with “Guessed”");
+await shot("dark-guessed-offered");
+await page.keyboard.press("Enter");
+check(await sheetGone(), "Enter on the sheet with “Guessed” is “Next”");
+check((await progressOf(name.id)).step === 2, "… and the right answer stays");
 await click('[data-act="close-run"]');
 await click('[data-act="go"][data-tab="stats"]');
 await shot("dark-stats");
