@@ -52,8 +52,8 @@ one JSON file with a title and words, and optionally groups. The order number of
 first, across all sets. The format is in [`docs/SET_FORMAT.md`](docs/SET_FORMAT.md).
 
 Files in `sets/` are served next to the app, see [`sets/README.md`](sets/README.md). The repository has two
-examples: `sets/artsiom-a1-lessons.json`, 206 words in eight groups (68 verbs with all their present forms, sentence
-cards and past cards), and `sets/pronomen.json`, the personal pronouns.
+examples: `sets/artsiom-a1-lessons.json`, 206 words in eight groups (68 verbs, 67 of them with all their present
+forms, sentence cards and past cards), and `sets/pronomen.json`, the personal pronouns.
 
 ## Run it locally
 

@@ -279,7 +279,7 @@ The bottom tab bar has four tabs: **Учить**, **Слова**, **Статис
 Design:
 
 - The app is phone first, 360–430 px wide, for one-hand use. Tap targets are at least 48 px.
-- The German word is big. There is a light and a dark theme, and no external fonts or requests.
+- The German word is big. There is a light and a dark theme, no external fonts, and no requests but those of 10.6.
 - The look (colours, cards, the tab bar) is section 22.
 - Letter tiles and vowel buttons stay comfortable for 20-letter words: they wrap to several rows.
 
@@ -1873,8 +1873,8 @@ ask<T>(task: { system: string; user: string; check: (v: unknown) => T | null }, 
 `da1:v2:speak`: `{ turn: number, history: Entry[], days: { "YYYY-MM-DD": { n, ok } } }` where an Entry is
 `{ id, at, topic, word, mode: "ask" | "answer", q?: { de, ru }, mine, result }` and `result` is the checked JSON of
 23.8. History is capped at 300 entries, the oldest dropped. `speak` is part of the backup (format 2 gains an optional
-`speak` key); the AI settings other than the key (`da1:v2:ai`: `{ provider, model }`) are a stored part of their own, not in the backup (23.8). Usage is
-`da1:ai:usage`, the keys `da1:ai:vault` (23.6); neither is backed up.
+`speak` key); the AI settings other than the key (`da1:v2:ai`: `{ provider, model }`) are a stored part of their own,
+not in the backup (23.9). Usage is `da1:ai:usage`, the keys `da1:ai:vault` (23.6); neither is backed up.
 
 ### 23.8 What the AI returns
 
