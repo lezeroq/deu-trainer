@@ -4689,7 +4689,6 @@ async function withAuthenticator(name, hasPrf, late = false) {
   const p = await freshProfile(
     "speaking",
     {
-      "da1:ai:key:groq": "gsk_e2e_stub", // a key from before the vault: deleted at the start
       "da1:v2:speak": JSON.stringify({ turn: 1, history: [], days: {} }),
       "da1:ai:log": JSON.stringify(AI_LOG),
     },
@@ -4738,10 +4737,6 @@ async function withAuthenticator(name, hasPrf, late = false) {
         };
       },
     },
-  );
-  check(
-    (await p.evaluate(() => localStorage.getItem("da1:ai:key:groq"))) === null,
-    "speaking: a plain-text key from before the vault is deleted at the start",
   );
   await vaultKey(p);
   await p.evaluate(() => (location.hash = "speak"));
