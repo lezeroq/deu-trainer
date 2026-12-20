@@ -10,6 +10,17 @@ practice where I'm weak at the current stage. A feature appears when I meet a ne
 the past tense, speaking for the A1 exam. It is generic enough for others to use, but my own needs decide what gets
 built.
 
+## What it does
+
+- About 2,000 German words in two built-in sets, with Russian translations and example sentences. You can add your own
+  sets.
+- Seven kinds of exercise of rising difficulty, and a review schedule where the rest of a word grows with every right
+  answer.
+- Verbs with their forms, past tense cards, sentence cards, drills by topic, and speaking practice checked by an AI.
+- Statistics, a Russian or English interface, a light and a dark theme.
+
+The rules are in [`docs/design/DESIGN.md`](docs/design/DESIGN.md).
+
 ## Goals
 
 ### Zero running costs
@@ -25,9 +36,10 @@ and I merge them when I have a minute.
 
 ### Little of my time
 
-I'd rather spend it on German. I put a lot of time into the setup at the start, so now a small change takes a few
-minutes, right from my phone. I notice something while practicing, tell an agent what's wrong, and a few minutes
-later the app shows an update banner. Agents write most of the code.
+I'd rather spend it on German. I spent time up front on the development environment, the automated checks and the
+deploy pipeline. So now a small change takes a few minutes of my attention, often right from my phone. I tell an
+agent what I ran into while practicing, and it does the rest: the change, the checks and the deploy. Agents write
+most of the code.
 
 ### Quick and safe changes
 
@@ -40,6 +52,7 @@ reasonable:
   from the design, not from the code.
 - The code is in layers that ESLint enforces. The learning rules are pure modules with unit tests, so a change in one
   place does not leak into another.
+- The review schedule is checked against test vectors made by the reference Python implementation of FSRS 6.
 - `make check` runs lint, types, unit tests and the data validators, before every commit and again in CI.
 - A browser test clicks through every screen, light and dark, takes screenshots and runs an accessibility audit. The
   screenshots are how a change is seen without a phone in hand.
@@ -57,17 +70,6 @@ None of it guarantees the code stays tidy. It makes the common mistakes fail in 
 The service worker caches the whole app, so everything works without a connection except the AI practice, which needs
 the Internet. Progress is saved on the device after every answer. A backup file in Settings moves it to another
 device, and an import is checked strictly before it is applied.
-
-## What it does
-
-- About 2,000 German words in two built-in sets, with Russian translations and example sentences. You can add your own
-  sets.
-- Seven kinds of exercise of rising difficulty, and a review schedule where the rest of a word grows with every right
-  answer.
-- Verbs with their forms, past tense cards, sentence cards, drills by topic, and speaking practice checked by an AI.
-- Statistics, a Russian or English interface, a light and a dark theme.
-
-The rules are in [`docs/design/DESIGN.md`](docs/design/DESIGN.md).
 
 ## Your own words
 
