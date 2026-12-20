@@ -136,6 +136,9 @@ before it reaches `main`: `docs/design/REVIEW.md` (when, the loop, the reviewer'
 
 ## Commands
 
+You need GNU make 4.3 or newer, Python 3.11 or newer (standard library only) and Node 22 or newer. `uv` and Google
+Chrome are only needed for linting and the end-to-end test. The build works with whatever content exists.
+
 ```sh
 make setup      # once: npm ci + uv sync
 make            # build the app into dist/
