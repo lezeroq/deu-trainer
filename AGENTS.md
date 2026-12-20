@@ -132,7 +132,7 @@ before it reaches `main`: `docs/design/REVIEW.md` (when, the loop, the reviewer'
 | `tools/deploy/test_workflow.py`                         | Tests that the workflow runs nothing but `check` off `main` (part of `make test`)                                |
 | `Makefile`                                              | Every command below (`make help` lists them); the Node scripts run through the `.ts` hook (`NODE`)               |
 | `package.json`, `pyproject.toml`                        | Svelte, the one runtime dependency, and the pinned build and test tools; the Python formatters (`uv`)            |
-| `docs/`                                                 | The set format, the design, the implementation notes, the content and lessons guides, the phase plans            |
+| `docs/`                                                 | The set format, the design, the implementation notes, the content, lessons, pronouns and review guides           |
 
 ## Commands
 
@@ -193,7 +193,7 @@ make format     # black, isort, eslint --fix, prettier
   Topics: `articles` (learned nouns with an article, exercise `art`) and `forms` (every slot of a learned verb with
   `conj`, and every Präteritum slot of a learned past card, `ft`). The drill run (mode `"drill"`, `src/app/flow.ts`) builds
   whatever exercise `exercise(item)` names with `buildExercise(id, ex, item)`, and its answers go through
-  `flow.record` / `flow.recordSlot` to `drillAnswer()`: the item's record (`drills`, a fourth stored part, optional in the
+  `flow.record` / `flow.recordSlot` to `drillAnswer()`: the item's record (`drills`, a stored part, optional in the
   backup) and the day's statistics, never `learn` (no tick, no `answers`/`wrongAnswers`, no queue).
 - Skills (DESIGN 24): only an answer the app graded for that skill counts (a drill's, the article picked at 3, 4 and
   5a, a sitting's slot), through `skill()` in `src/app/flow.ts`, into `skills` (a stored part, optional in the
@@ -246,7 +246,8 @@ make format     # black, isort, eslint --fix, prettier
 - Interface text lives only in `src/i18n/`, for every language in `LANGS`; the type check holds every language to
   Russian's keys, and `tools/i18n/strings.test.ts` checks keys, placeholders and plural forms, and that every key is
   used (a key built from a value, such as `` `tab.${tab}` ``, needs its family's prefix in `BUILT` there).
-- The progress shape (`learn`, `days`, `settings`, `drills`) and the backup (format 2) are checked strictly on
+- The progress shape (the seven stored parts of `src/data/store.ts`: `settings`, `learn`, `days`, `drills`, `speak`,
+  `skills`, `ai`; the backup has all but `ai`) and the backup (format 2) are checked strictly on
   import (`checkBackup` in `src/data/backup.ts`); a change needs an update of the check and its test. Every setting
   has one entry in `SETTING_CHECKS` (`src/data/backup.ts`, typed by `Settings`): the backup check and the store's
   reading of the stored settings both use it, so a value that fails it is never in `S.settings`. A stored part or

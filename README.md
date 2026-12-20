@@ -51,8 +51,9 @@ You can add a set under Settings → Word sets → Sets and groups → Add a set
 one JSON file with a title and words, and optionally groups. The order number of a group decides what is learned
 first, across all sets. The format is in [`docs/SET_FORMAT.md`](docs/SET_FORMAT.md).
 
-Files in `sets/` are served next to the app, see [`sets/README.md`](sets/README.md). The repository has one
-example, `sets/artsiom-a1-lessons.json`, with 53 verbs and all their present forms.
+Files in `sets/` are served next to the app, see [`sets/README.md`](sets/README.md). The repository has two
+examples: `sets/artsiom-a1-lessons.json`, 206 words in eight groups (68 verbs with all their present forms, sentence
+cards and past cards), and `sets/pronomen.json`, the personal pronouns.
 
 ## Run it locally
 
@@ -84,9 +85,12 @@ or to Dependabot's `dependabot/**` only runs the check job: `make check` and the
 | ---------------------------------------------------------------- | ---------------------------------------------------------------------------- |
 | [`docs/SET_FORMAT.md`](docs/SET_FORMAT.md)                       | The file format of a word set                                                |
 | [`docs/design/DESIGN.md`](docs/design/DESIGN.md)                 | What the app does and the rules it follows                                   |
+| [`docs/design/ARCHITECTURE.md`](docs/design/ARCHITECTURE.md)     | The layers of the code, how state reaches the screens, the build and CI      |
 | [`docs/design/IMPLEMENTATION.md`](docs/design/IMPLEMENTATION.md) | Where the code makes a choice the design leaves open, and simulation results |
 | [`docs/design/CONTENT.md`](docs/design/CONTENT.md)               | How translations, forms and example sentences are made and checked           |
 | [`docs/design/LESSONS.md`](docs/design/LESSONS.md)               | How the example sentences of the lessons set are written                     |
+| [`docs/design/PRONOUNS.md`](docs/design/PRONOUNS.md)             | How the pronouns set is built                                                |
+| [`docs/design/REVIEW.md`](docs/design/REVIEW.md)                 | When a change gets an independent review, and how                            |
 | [`AGENTS.md`](AGENTS.md)                                         | The layout of the code and the rules for changing it                         |
 
 ## Licence
