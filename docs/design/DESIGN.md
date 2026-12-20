@@ -155,6 +155,7 @@ Internally a word has a step `s` (`step` in code), its index on its path (6.1). 
 
 - **Feedback sheet.** After every answer a sheet shows right or wrong, the full word with article and plural, the gloss, one example, the speaker button and "Дальше". After a wrong answer it also shows the learner's input against the right one.
 - **"?" button.** Levels 1 to 5a have a "?" button ("не знаю"). It counts as a wrong answer and shows the feedback sheet.
+- **"Наугад".** After a right answer the sheet can take it back as a "?", when the learner only guessed (section 25).
 - **Light bulb.** Every example sentence that has a translation (level 0 card, level 5 gap, feedback sheet, word card) has a light-bulb button. It shows the Russian translation under the sentence and hides it again. It is a hint: it never counts as an answer and never changes the schedule. On the exercises that put a word into a sentence its translation stays open from one exercise to the next once the learner opens it (section 18).
 - **"Уже знаю".** Every exercise screen of a word, levels 0–5a and the card included, has the "Уже знаю" button in the same place: top right, next to the level badge, until the exercise is answered. The card's bottom bar has only "Дальше". The word card in "Слова" has the same action under the same name, "Уже знаю". It marks the word learned at once (6.2), moves straight on to the next exercise and shows a toast with "Отменить", which restores the word and the day's counters.
 
@@ -2106,3 +2107,26 @@ an export always imports.
   the practice to its summary with `learn` unchanged), `tools/data/store.test.ts` and `backup.test.ts` (round trip,
   reset, strict check), `tools/e2e.mjs` (populated, empty and sparse Home at 375 px light and dark, 320 px; a row to
   the statistics; the practice to its summary).
+
+## 25. "Guessed": a right answer taken back as "don't know"
+
+A right answer can be a lucky guess, most often on a choice. Owner's decision: after a right answer the learner may
+say so, and the answer then counts as if "?" ("не знаю") had been pressed instead.
+
+- **Button.** The feedback sheet of a right answer shows a small button, "Наугад" / "Guessed", in the bottom row
+  left of "Дальше", in the place and size of "Отложить на час" (17), which only shows after a wrong answer, so the
+  two never meet. "Дальше" stays the primary button, and Enter goes on.
+- **Where.** In the learning run (mode `"learn"`) and in RANDOM, after a right answer of any exercise that has the
+  "?" button: levels 1 to 5a of a word, a sentence card's levels, a past card's levels, a forms word's sentence.
+  Not on the level-0 card (no answer), not in a sitting (`isSitting`: one sheet holds several questions, and it is
+  not clear which one was the guess), not in drills (they move no word), not in `"try"`.
+- **What it does.** Everything the right answer changed is put back: the word's state (step, mistakes, `at`,
+  rest, memory state of 14.2, `wr`), the tick, the day's counters and the learned words of the day, and the skills
+  (24). Then the exercise is recorded as "?" would have recorded it: a wrong answer of 6.2 (or a wrong RANDOM
+  answer, 6.4), a wrong answer in `wr` (17), nothing in the skills (24 does not count "?"). It is saved like any
+  answer.
+- **Then.** The run moves on to the next exercise at once: no sheet (the right answer was already on the screen), no
+  toast, no undo, as "?" has none. If this answer makes 3 wrong of the last 7, "Отложить на час" is not offered
+  now; the next wrong answer offers it.
+- **Not stored.** What the right answer changed is kept in memory only while its sheet shows. A restart closes the
+  sheet, and the answer stays right.
