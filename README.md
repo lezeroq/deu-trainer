@@ -8,27 +8,26 @@ Try it at https://deu.artsiomkaval.com/
 I'm learning German with a teacher. The app is not a course. It covers the gaps after a lesson and gives me more
 practice where I'm weak at the current stage. A feature appears when I meet a new learning need: verb forms, articles,
 the past tense, speaking for the A1 exam. It is generic enough for others to use, but my own needs decide what gets
-built. As my German improves it will be less useful, and that's fine.
+built.
 
 ## Goals
 
 ### Zero running costs
 
 The app is static files on a Cloudflare Worker's free tier, built and deployed by GitHub Actions in a public
-repository. There is no backend to pay for. The only feature that calls a service is the AI speaking practice: the
-browser sends the request to Groq's free tier with the learner's own key. The AI subscription I do pay for is what the
-coding agents run on, not the app.
+repository. There is no backend. The AI speaking practice calls a model's free tier from the browser, with your own
+key. The only thing I pay for is the AI subscription I have anyway.
 
 ### Little to maintain
 
-Nothing runs that I have to look after. Svelte's runtime is the only runtime dependency, and the build tools are
-pinned. Dependabot opens one or two batched PRs a week, waits 7 days after a release, and never merges on its own.
+There is no server to patch or watch, and Svelte is the only runtime dependency. Updates come as a PR or two a week,
+and I merge them when I have a minute.
 
 ### Little of my time
 
-I would rather spend it on German. Most of the work is done by coding agents, often directed from my phone while I'm
-using the app. I describe what I ran into, an agent makes the change on a branch, and CI checks it. A push to `main`
-deploys, and the installed app shows an update banner.
+I'd rather spend it on German. I put a lot of time into the setup at the start, so now a small change takes a few
+minutes, right from my phone. I notice something while practicing, tell an agent what's wrong, and a few minutes
+later the app shows an update banner. Agents write most of the code.
 
 ### Quick and safe changes
 
