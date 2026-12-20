@@ -22,7 +22,7 @@ coding agents run on, not the app.
 ### Little to maintain
 
 Nothing runs that I have to look after. Svelte's runtime is the only runtime dependency, and the build tools are
-pinned. Dependabot opens a few batched PRs a week, waits 7 days after a release, and never merges on its own.
+pinned. Dependabot opens one or two batched PRs a week, waits 7 days after a release, and never merges on its own.
 
 ### Little of my time
 
@@ -48,8 +48,8 @@ reasonable:
   unchanged. Losing progress is the failure I mind most.
 - A change to progress, the schedule, keys or the service worker gets a second agent that did not write it, which
   reads the whole diff and tries to break it ([`REVIEW.md`](docs/design/REVIEW.md)).
-- CI deploys only from `main`. Other branches only check. The deploy credentials are visible to the last step of one
-  job, and the actions are pinned by commit.
+- CI deploys only from `main`, which can't be force-pushed or deleted. Other branches only check. The deploy
+  credentials are visible to the last step of one job, and the actions are pinned by commit.
 
 None of it guarantees the code stays tidy. It makes the common mistakes fail in CI and not on my phone.
 
