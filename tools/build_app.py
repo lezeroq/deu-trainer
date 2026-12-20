@@ -363,7 +363,9 @@ def build_vite() -> None:
     npx = shutil.which("npx")
     if not npx or not (ROOT / "node_modules" / ".bin" / "vite").exists():
         raise SystemExit("vite not installed (node_modules/.bin/vite): run `make setup` (npm ci) first")
-    cmd = [npx, "--no", "vite", "build", "--config", str(VITE_CONFIG), "--outDir", str(DIST)]
+    # --bypass-lock: Vite refuses a second build of the project at once, but each build here has its own DIST (the
+    # unit tests build into temporary folders in parallel)
+    cmd = [npx, "--no", "vite", "build", "--bypass-lock", "--config", str(VITE_CONFIG), "--outDir", str(DIST)]
     res = subprocess.run(cmd, cwd=ROOT, check=False)
     if res.returncode != 0:
         fail(f"vite build failed (exit {res.returncode})")

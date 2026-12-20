@@ -216,7 +216,8 @@ function svelteRecommended() {
 }
 
 export default [
-  { ignores: ["build/", "dist/", "node_modules/", ".venv/"] },
+  // .claude/: agents' worktrees, other copies of the repo
+  { ignores: ["build/", "dist/", "node_modules/", ".venv/", ".claude/"] },
   js.configs.recommended,
   {
     files: ["tools/sw.template.js"],
