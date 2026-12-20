@@ -1,4 +1,4 @@
-// The on-screen keyboard must not hide what is typed into (Decision 9 of the phase-5 plan):
+// The on-screen keyboard must not hide what is typed into:
 // when it opens (the visual viewport shrinks) or a field gets the focus, the field is scrolled up
 // just into the visible part, so as much as possible of the sentence and the prompt above it stays in view.
 

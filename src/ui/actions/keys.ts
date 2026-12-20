@@ -1,4 +1,4 @@
-// The keyboard map (Decision 10 of the phase-5 plan) as data. App turns a keydown into a KeyPress, asks keyCommand
+// The keyboard map as data. App turns a keydown into a KeyPress, asks keyCommand
 // what it does over the run's view, prevents the browser's own action where the key is the app's, and applies the
 // command. Enter goes on from the feedback sheet, the card and a sitting's shown form; 1/2
 // pick an option of the choice (1–3 of a sentence card's choice, 1–9 a form, 1–3 der/die/das); level 2 takes its

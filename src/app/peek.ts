@@ -73,7 +73,7 @@ export function createPeek(c: Ctx): Peek {
     knows: (word, at) => lookup(word, at).length > 0 || glossOf(word, at) !== undefined,
     open(word, at) {
       // a word of a sentence on the screen: an exercise's, the word card's, or the AI's text on a speaking card or
-      // an entry of its history (DESIGN 23.3); the sheet covers them (Decision 10)
+      // an entry of its history (DESIGN 23.3); the sheet covers them (commands are total)
       const card = !state.run && state.tab === "words" && !!state.wordId && !!catalog.word(state.wordId);
       const speak = !state.run && state.tab === "speak" && ["card", "entry"].includes(state.speak.page);
       if (state.peek || !(state.run?.ex || card || speak)) return;

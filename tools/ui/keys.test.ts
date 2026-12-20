@@ -1,4 +1,4 @@
-// The keyboard map (src/ui/actions/keys.ts, Decision 10 of the phase-5 plan) as data, over the
+// The keyboard map (src/ui/actions/keys.ts) as data, over the
 // run's views of a booted app (tools/app/harness.ts). Each test is named after a branch of keyCommand.
 // Usage: node --import ./tools/ts-register.mjs --test tools/ui/keys.test.ts   (or `make test`)
 import assert from "node:assert/strict";

@@ -1,4 +1,4 @@
-// The search's debounce (Decision 12 of the phase-5 plan): the list follows the search field 150 ms after the last key.
+// The search's debounce: the list follows the search field 150 ms after the last key.
 // `flush` sends a value still waiting at once: Words calls it before any other command, so a tap right after typing
 // acts on the list of what was typed.
 

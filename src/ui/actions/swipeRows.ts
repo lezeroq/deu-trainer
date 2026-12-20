@@ -1,4 +1,4 @@
-// The swipe of the word list's rows (Decision 11 of the phase-5 plan): a Svelte action on ul.wrows that follows the
+// The swipe of the word list's rows: a Svelte action on ul.wrows that follows the
 // pointer and draws the row's offset and its buttons from swipe.ts. The buttons are Words' markup, drawn for the rows
 // `buttons()` names; a tap on one, or a full swipe, calls `act`. A row is known by its .wrow's data-id; rows have
 // touch-action: pan-y, so the browser keeps scrolling the list.

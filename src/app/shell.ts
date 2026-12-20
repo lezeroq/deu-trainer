@@ -224,7 +224,7 @@ export function createShell(c: Ctx, time: TimeTracker, updateCheck: UpdateCheck,
       if (tab === "words" && state.tab === "words") state.wordId = null;
       route(tab);
     },
-    // The window shows only outside a run; its buttons with it (Decision 10).
+    // The window shows only outside a run; its buttons with it (commands are total).
     async welcomeOn() {
       if (!state.welcome || state.run) return;
       state.welcome = false;
@@ -290,7 +290,7 @@ export function createShell(c: Ctx, time: TimeTracker, updateCheck: UpdateCheck,
       hub.changed();
     },
     async applyUpdate() {
-      if (!state.update || state.checking) return; // the button is only on the banner (Decision 10)
+      if (!state.update || state.checking) return; // the button is only on the banner (commands are total)
       if (c.deps.updates.waiting()) return c.deps.updates.apply(); // the page reloads: nothing to draw
       await busy(() => versions.take());
     },

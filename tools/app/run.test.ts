@@ -129,7 +129,7 @@ test("an answer while the sheet is open, or a second one, changes nothing (finis
   assert.equal(h.writes.length, writes);
   assert.equal(view(h)!.seq, seq);
 
-  // the card has no "don't know"; an exercise has no "next" before its answer (Decision 10)
+  // the card has no "don't know"; an exercise has no "next" before its answer (commands are total)
   const c = await harness();
   c.startOne(WOHNUNG, "0", "learn");
   const was = JSON.stringify(c.S);

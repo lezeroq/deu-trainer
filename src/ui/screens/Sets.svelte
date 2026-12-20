@@ -2,7 +2,7 @@
   // The Sets screen: back to Settings; the message after an add, an update or a delete, or the question before a
   // replace; one card per set with its switch, its groups by order with theirs, the problems of its file, and its
   // file's address or its buttons (Resync or Update from a file, Delete with its question); the preset sets not on the
-  // device; adding from a file or a link. The link field is the learner's own (Decision 9): it shows the view's link
+  // device; adding from a file or a link. The link field is the learner's own: it shows the view's link
   // when the screen is drawn and after a link is loaded.
   import type { Action } from "svelte/action";
   import { onDestroy } from "svelte";

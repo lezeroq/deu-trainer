@@ -1,4 +1,4 @@
-// The moves of the page that follow a command (Decisions 1 and 9 of the phase-5 plan): the scroll to the top
+// The moves of the page that follow a command: the scroll to the top
 // after the DOM update, the tab in the address bar, and the word list's place while a word's card is open.
 import { tick } from "svelte";
 import type { App } from "../../app/app.ts";

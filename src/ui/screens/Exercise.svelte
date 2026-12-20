@@ -2,8 +2,8 @@
   // The run's screen: the top row with the close button, the meter and the day's count, the badge as the prompt card's
   // tab with "I know this", the exercise of view.ex.screen with its bar, the feedback sheet, or after a drill's right
   // answer the layer over the screen whose tap goes on at once; the done screen when nothing is left. An exercise is drawn anew when its `seq` changes, and in
-  // a sitting when the person asked changes (Decision 9): a new one gets empty fields. The parts the run changes in
-  // place are read through the view (Decision 4).
+  // a sitting when the person asked changes: a new one gets empty fields. The parts the run changes in
+  // place are read through the view.
   import type { Badge } from "../../app/feedback.ts";
   import type { RunView } from "../../app/run.ts";
   import { untrack } from "svelte";

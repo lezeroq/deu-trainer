@@ -1,4 +1,4 @@
-// ?debug: the `da1` helpers (Decision 16 of the phase-4 plan). main.ts sets `window.da1` to them on index.html?debug,
+// ?debug: the `da1` helpers. main.ts sets `window.da1` to them on index.html?debug,
 // so the browser test reads and sets the app's state through them.
 import type { Stored } from "../data/store.ts";
 import * as E from "../domain/engine.ts";

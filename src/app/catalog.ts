@@ -39,7 +39,7 @@ export interface AddedEntry {
 // Every set in list order: the built-in ones, then the added ones in the order they were added.
 export type SetEntry = BuiltinEntry | AddedEntry;
 
-// An example sentence as a view carries it (Decision 12): its text, its index among the word's sentences and its
+// An example sentence as a view carries it: its text, its index among the word's sentences and its
 // translation, or null.
 export interface Sentence {
   text: string;

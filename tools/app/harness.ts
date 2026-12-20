@@ -1,4 +1,4 @@
-// A booted app over stand-ins for every data object and port (Decision 17 of the phase-4 plan): the store on a
+// A booted app over stand-ins for every data object and port: the store on a
 // Map, the added sets on a Map (or no IndexedDB) whose puts and deletes can be made to fail, the set files through
 // the real check over a fetch that serves the built-in sets from fixtures and answers links as told, both clocks,
 // timers on a queue the test advances, speech that records, and the service worker's calls. Not a test file itself

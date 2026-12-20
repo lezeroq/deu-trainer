@@ -1,7 +1,6 @@
-// Every code the app returns, listed once (Decision 6 of docs/design/plans/2026-12-05-phase-4-app-layer.md): each is
-// a key of the interface strings in src/i18n/, which ui turns into text in the learner's language. The app never
-// returns text and never reads the interface language; the values a message needs travel with it as data
-// (tools/app/codes.test.ts holds every code to the keys).
+// Every code the app returns, listed once: each is a key of the interface strings in src/i18n/, which ui turns into
+// text in the learner's language. The app never returns text and never reads the interface language; the values a
+// message needs travel with it as data (tools/app/codes.test.ts holds every code to the keys).
 import type { Problem, SetDiff } from "../domain/sets.ts";
 import type { SetFile, SetSource, Title } from "../domain/types.ts";
 
@@ -145,8 +144,8 @@ export type SheetNote =
 // The message of the Sets screen after an add, an update or a delete. "sets.bad": the file's problems (`problems`,
 // shown with the "setErr.<code>" strings) or, for a file that cannot be read, the browser's error text (`errors`,
 // errText); "sets.otherId": the file holds set `id`, the set updated is `want`; "sets.saveFail" and "sets.fetchFail":
-// `why` the browser's error text or "HTTP <status>" (Decision 6); a set is named by its id and title; "sets.added"
-// counts its words and groups; "sets.updated" carries what changed, which ui writes with changesText.
+// `why` the browser's error text or "HTTP <status>" (a diagnostic, kept as it is); a set is named by its id and title;
+// "sets.added" counts its words and groups; "sets.updated" carries what changed, which ui writes with changesText.
 export type SetsMessage =
   | { ok: false; code: Extract<Code, "sets.bad">; problems: Problem[]; errors: string[] }
   | { ok: false; code: Extract<Code, "sets.otherId">; id: string; want: string }
@@ -164,7 +163,8 @@ export type SetsMessage =
 export type SetsConfirm =
   { kind: "replace"; set: SetFile; file: unknown; source: SetSource } | { kind: "delete"; id: string };
 
-// The browser's error text of a failure (Decision 6): its message, else the value itself, else "?".
+// The browser's error text of a failure, kept as it is (a diagnostic, not interface text): its message, else the value
+// itself, else "?".
 export const errText = (e: unknown): string =>
   // whatever was thrown prints as String prints it, an object without a message as [object Object]
   // eslint-disable-next-line @typescript-eslint/no-base-to-string

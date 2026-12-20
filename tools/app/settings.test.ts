@@ -138,7 +138,7 @@ test("autoplay shows on only with a German voice (viewSettings)", async () => {
   assert.deepEqual([view(h).autoplay, view(h).voice], [true, true]);
   h.voices(false);
   assert.deepEqual([view(h).autoplay, view(h).voice], [false, false]);
-  same(h, () => h.app.settings.setAutoplay(false)); // the switch is disabled without a voice (Decision 10)
+  same(h, () => h.app.settings.setAutoplay(false)); // the switch is disabled without a voice (commands are total)
   h.voices(true);
   assert.equal(view(h).autoplay, true);
   h.app.settings.setAutoplay(false);
@@ -169,7 +169,7 @@ test("each setting is stored at once (set-lang, set-theme, set-retention, set-fo
     [view(h).lang, view(h).theme, view(h).retention, view(h).forgiveArticle, view(h).autoplay],
     ["en", "dark", 0.95, true, true],
   );
-  // a target that is not offered, and the switches on another screen, change nothing (Decision 10)
+  // a target that is not offered, and the switches on another screen, change nothing (commands are total)
   same(h, () => h.app.settings.setRetention(0.8));
   h.app.shell.route("#learn");
   same(h, () => h.app.settings.setLang("ru"));

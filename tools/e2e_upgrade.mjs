@@ -1,4 +1,4 @@
-// The upgrade gate (Decision 3 of the phase-7 plan): a phone that runs the installed app of one build updates to
+// The upgrade gate: a phone that runs the installed app of one build updates to
 // another build at the same address, as the owner's phone does after a deploy.
 // Usage: node --import ./tools/ts-register.mjs tools/e2e_upgrade.mjs <from-web> <to-web> <out> <port>
 //   (or `make upgrade WEB=<dir>`: from main's build, `make main-app`, to the build in <dir>)

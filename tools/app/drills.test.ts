@@ -36,7 +36,7 @@ const ex = (h: H): Exercise => view(h)!.ex!;
 const art = (h: H): Extract<Exercise, { screen: "art" }> => ex(h) as Extract<Exercise, { screen: "art" }>;
 const ft = (h: H): Extract<Exercise, { screen: "ft" }> => ex(h) as Extract<Exercise, { screen: "ft" }>;
 const tab = (h: H): string => h.value(h.app.shell.state).tab;
-// What a command must leave as it is when its button is not there (Decision 10).
+// What a command must leave as it is when its button is not there (commands are total).
 const same = (h: H, fn: () => unknown): void => {
   const before = JSON.stringify([h.S, h.writes, view(h), h.value(h.app.shell.state)]);
   void fn();

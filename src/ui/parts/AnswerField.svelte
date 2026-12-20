@@ -1,7 +1,7 @@
 <script lang="ts">
   // The typed answer: levels 5 and 5a (`data-form="typed"`: the field, the note, "don't know" and "check"), and a
   // sitting's typed form (`data-form="slot"`: the field, the right form after a wrong answer, then "next"; the person
-  // asked is in the prompt card above). The field is not drawn from the view (Decision 9): the exercise is keyed on
+  // asked is in the prompt card above). The field is not drawn from the view: the exercise is keyed on
   // `seq` and a sitting's person, so a new one gets an empty field; `submit`'s result writes it (what it keeps after a
   // note, "" for a retry); once answered, or once a sitting shows the right form, it is written once with what it
   // shows then (what was typed, or nothing after "don't know"). So a redraw keeps the text and the caret. A drill's

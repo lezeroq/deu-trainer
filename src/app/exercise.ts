@@ -51,7 +51,7 @@ export interface ExerciseBase {
   note: NoteCode | null;
 }
 
-// The sentence of a gap exercise (levels 5 and the verb's step 8) as views carry a sentence (Decision 12): its text,
+// The sentence of a gap exercise (levels 5 and the verb's step 8) as views carry a sentence: its text,
 // index and translation (read when the exercise is built), and its parts with the gaps marked.
 export type GapSentence = Sentence & { parts: SentencePart[] };
 

@@ -18,7 +18,7 @@ import { browserSpeech } from "./platform/speech.ts";
 import { browserKeyValue, persistStorage } from "./platform/storage.ts";
 import { browserTimers } from "./platform/timers.ts";
 import { serviceWorkerUpdates } from "./platform/updates.ts";
-// the tokens, then the page and the pieces of every screen, before the components' own styles (Decision 7)
+// the tokens, then the page and the pieces of every screen, before the components' own styles
 import "./styles/tokens.css";
 import "./styles/base.css";
 import App from "./ui/App.svelte";
