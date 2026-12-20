@@ -10,6 +10,12 @@ practice where I'm weak at the current stage. A feature appears when I meet a ne
 the past tense, speaking for the A1 exam. It is generic enough for others to use, but my own needs decide what gets
 built.
 
+<p>
+  <img src="docs/images/letters.webp" width="260" alt="A letters exercise: the article picked and the word built from letters, with the wrong letters in red and the right answer on the sheet">
+  <img src="docs/images/exercise.webp" width="260" alt="A gap exercise: a German sentence with the word filled in, its Russian translation and the answer sheet">
+  <img src="docs/images/speaking.webp" width="260" alt="Speaking practice: the AI's check of a question, with a more natural version and the mistakes explained in Russian">
+</p>
+
 ## What it does
 
 - About 2,000 German words in two built-in sets, with Russian translations and example sentences. You can add your own
