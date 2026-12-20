@@ -3,11 +3,9 @@
 // unlocks it; then the keys and the AES key live in memory only, here, until an hour passes without use (no
 // pointer, key or AI request), the page is reloaded or the keys are reset. The provider ids are stored in plain text
 // and bound to the sealed bundle (its additional data), so changing them in storage fails the unlock.
-import { PROVIDERS } from "../domain/ai.ts";
 import type { Cipher, Delay, KeyValue, Passkey, SecretKey } from "./ports.ts";
 
 export const VAULT_KEY = "da1:ai:vault";
-export const OLD_PREFIX = "da1:ai:key:"; // + provider id: where keys were kept in plain text before the vault
 export const ITER = 600_000; // PBKDF2-HMAC-SHA-256 rounds (OWASP 2023)
 export const IDLE_MS = 3_600_000; // without use this long, the keys in memory are wiped
 export const MIN_PASSPHRASE = 12; // characters
@@ -121,10 +119,6 @@ export function createKeys(d: KeysDeps): Keys {
   let made: { salt: string; cred: string } | null = null; // a passkey made without a PRF output (setup's "confirm")
   let waiting: string | null = null; // a key typed before the vault, for the setup
   const live = (): boolean => open !== null || waiting !== null || made !== null;
-
-  // shortcut: remove after 2027-01-31, only cleans the old plain keys
-  for (const p of PROVIDERS)
-    tryStorage(() => d.kv.getItem(OLD_PREFIX + p.id) !== null && d.kv.removeItem(OLD_PREFIX + p.id));
 
   function stored(): Vault | "broken" | null {
     let raw: string | null;

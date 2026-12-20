@@ -2042,8 +2042,6 @@ ask<T>(task: { system: string; user: string; check: (v: unknown) => T | null }, 
 - **Locked**: Settings shows "Keys: Groq · locked" with the unlock; the speak screen shows the unlock (Face ID, or
   the passphrase) where the key is needed and then goes on (the AI's question comes). No key at all: the old "add
   a key in Settings" line.
-- **A key from before the vault** (`da1:ai:key:<provider>`, plain text) is not used and not imported: the app start
-  deletes it (for the ids of `PROVIDERS`). The owner revoked that key. A shortcut, to be removed after 2027-01-31.
 - What this does not protect against, and is accepted: anyone with the unlocked device while the keys are unlocked;
   script running on the same origin while they are in memory. The vault needs WebCrypto, so a secure context
   (https or localhost): over plain http on the LAN the setup fails. The key's account is free, so the worst case is a
@@ -2180,12 +2178,11 @@ Decisions the spec left open:
   more than its last four characters.
 - The AI keys' vault (23.6), as built: `data/keys.ts` (format, check, AAD, memory, the hour; tested with Node's real
   WebCrypto in `tools/data/keys.test.ts`), `platform/cipher.ts` (WebCrypto, behind the `Cipher` port: data may not
-  touch `crypto`) and `platform/passkey.ts` (WebAuthn, the `Passkey` port). The old plain-text keys are found by the
-  provider ids (`PROVIDERS`), as KeyValue cannot list its keys. Removing the last key deletes the vault. The Face ID
-  setup is its own tap ("Protect with Face ID"), and so is its second step, so every WebAuthn call runs on a fresh
-  user gesture; the strings say Face ID on every device. The e2e test drives both methods in Chromium, the passkey
-  through a CDP virtual authenticator on `localhost` (with PRF, without, and with the PRF output hidden at create by
-  a page script, as CDP has no such option).
+  touch `crypto`) and `platform/passkey.ts` (WebAuthn, the `Passkey` port). Removing the last key deletes the vault.
+  The Face ID setup is its own tap ("Protect with Face ID"), and so is its second step, so every WebAuthn call runs on
+  a fresh user gesture; the strings say Face ID on every device. The e2e test drives both methods in Chromium, the
+  passkey through a CDP virtual authenticator on `localhost` (with PRF, without, and with the PRF output hidden at
+  create by a page script, as CDP has no such option).
 
 ## 24. Today: the last seven days by skill, and a practice of the misses
 

@@ -1,11 +1,11 @@
 // The AI keys' vault (src/data/keys.ts, platform/cipher.ts; DESIGN 23.6) with the real WebCrypto of Node: the round
 // trip, a wrong passphrase, tampered plain-text fields, a new IV on every save, malformed items, the hour without
-// use (timer, and a page waking up), the old plain-text keys deleted, a passkey with PRF at create, on a second tap
+// use (timer, and a page waking up), a passkey with PRF at create, on a second tap
 // or not at all. Synthetic keys only.
 // Usage: node --import ./tools/ts-register.mjs --test tools/data/keys.test.ts   (or `make test`)
 import assert from "node:assert/strict";
 import test from "node:test";
-import { aadOf, createKeys, IDLE_MS, ITER, OLD_PREFIX, VAULT_KEY, vaultOf } from "../../src/data/keys.ts";
+import { aadOf, createKeys, IDLE_MS, ITER, VAULT_KEY, vaultOf } from "../../src/data/keys.ts";
 import type { Vault } from "../../src/data/keys.ts";
 import { webCipher } from "../../src/platform/cipher.ts";
 import { queueTimers } from "../app/harness.ts";
@@ -170,11 +170,8 @@ test("the hour: the timer wipes unused keys; a use moves it; a page waking up af
   assert.equal(locks, 3, "no timer left behind");
 });
 
-test("old plain-text keys are deleted at the start and never used", async () => {
-  const w = world({ [`${OLD_PREFIX}groq`]: "gsk_test_aaaa1111", [`${OLD_PREFIX}nope`]: "x" });
-  assert.equal(w.mem.get(`${OLD_PREFIX}groq`), undefined);
-  assert.equal(w.mem.get(`${OLD_PREFIX}nope`), "x", "only the providers' ids");
-  assert.equal(w.keys.key("groq"), null);
+test("a short passphrase or a blank key seals nothing", async () => {
+  const w = world({});
   assert.equal(await w.keys.setup({ passphrase: "too short" }, ADD), "failed");
   assert.equal(await w.keys.setup({ passphrase: PASS }, { provider: "groq", key: " " }), "failed", "nothing to seal");
   assert.equal(w.mem.get(VAULT_KEY), undefined);
@@ -211,7 +208,7 @@ test("passkey: PRF at create or on a second tap after it; without PRF no vault; 
   const no = world({}, "noPrf");
   assert.equal(await no.keys.setup("passkey", ADD), "noPrf");
   assert.equal(no.mem.get(VAULT_KEY), undefined);
-  const none = world({ [`${OLD_PREFIX}groq`]: "gsk_test_aaaa1111" }, null);
+  const none = world({}, null);
   assert.equal(await none.keys.canPasskey(), false);
   assert.equal(await none.keys.setup("passkey", ADD), "failed");
 

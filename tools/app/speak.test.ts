@@ -250,11 +250,7 @@ test("the hour: unused, the keys are wiped (timer, or the page waking up); the s
   assert.equal(view(h).locked, "passphrase");
 });
 
-test("speak: a locked key unlocks on the screen, then the AI's question comes; old plain keys are deleted", async () => {
-  const old = await harness({ storage: { "da1:ai:key:groq": "gsk_secret1234" } });
-  assert.equal(old.kv.get("da1:ai:key:groq"), undefined, "removed at the start");
-  old.app.shell.go("speak");
-  assert.equal(view(old).hasKey, false, "never used");
+test("speak: a locked key unlocks on the screen, then the AI's question comes", async () => {
   const h = await harness({ storage: {} });
   await settle();
   h.S.speak.turn = 1; // the AI asks
