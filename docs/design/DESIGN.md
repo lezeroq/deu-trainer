@@ -265,7 +265,7 @@ The bottom tab bar has four tabs: **Учить**, **Слова**, **Статис
 | **Exercise**            | Full screen: the level badge (0–5a), the exercise, the feedback sheet and a close button                                                                                                                                                                                           |
 | **Слова**               | A searchable list of the words of the enabled sets in rank order: word, gloss, level dots and a frequency bar. Filters: all, new, learning, learned. A tap opens the word's card with all examples and two actions: "Уже знаю" (marks the word learned, 6.2) and "Учить заново" (the word is new again) |
 | **Статистика**          | Section 8                                                                                                                                                                                                                                                                          |
-| **Настройки** (Settings) | The enabled sets with a button to the Sets screen (10.6); the don't-count-a-wrong-article switch (20); the auto-play sound switch; the review target (14.1); the interface language; the theme (system, light or dark); export, import and reset of progress; About (what the app contains, licences, version) |
+| **Настройки** (Settings) | The enabled sets with a button to the Sets screen (10.6); the don't-count-a-wrong-article switch (20); the auto-play sound switch; the review target (14.1); the interface language; the theme (system, light or dark); the AI keys block (23.6) with a button to the AI request log (23.9); export, import and reset of progress; About (what the app contains, licences, version) |
 
 **Swiping a word in "Слова"** (owner's request, 2026-12-02). A row of the list can be swiped, as mail is archived or deleted on an iPhone, in two stages:
 
@@ -280,7 +280,7 @@ Design:
 
 - The app is phone first, 360–430 px wide, for one-hand use. Tap targets are at least 48 px.
 - The German word is big. There is a light and a dark theme, and no external fonts or requests.
-- Colours, cards and the tab bar follow `lebenindeutschland/app`, so the two apps feel related.
+- The look (colours, cards, the tab bar) is section 22.
 - Letter tiles and vowel buttons stay comfortable for 20-letter words: they wrap to several rows.
 
 ## 8. Statistics
@@ -408,7 +408,6 @@ The import refuses a backup that is not of the current shape (10.3). Progress al
 
 - The build writes `data/sets/<id>.json` in the format of 10.1, with the words in rank order and the examples and translations inside. It also writes `data/sets/index.json`, as `[{ id, title, file, default, count }]`.
 - `a1-core` (on by default) has one group with order 1000, and `a1-extra` (off by default) has one with order 2000. The learner's own sets with small order numbers therefore come first.
-- The old `words.json`, `examples*.json`, `forms.json` and `sets.json` are gone.
 - Built-in sets cannot be deleted, only switched off.
 
 **Sets the learner adds** are stored in IndexedDB: database `deu-trainer`, store `sets`, key = set id. A record is `{ id, file: <the parsed file>, source: { kind: "file", name } | { kind: "url", url }, added, updated }`. IndexedDB is used because a few sets with examples do not fit in `localStorage`. If IndexedDB is not available, the import says so and the app keeps working with the built-in sets.
@@ -484,7 +483,7 @@ Each preset behaves the same way:
 
 The first start is told by content, not by which keys are stored. Progress saved while the window is open (the app going to the background) or another setting (language, theme) does not end it, and the window comes again. A fresh device that imports a backup takes its sets and progress from the backup, and the window closes. A device with progress never sees the window.
 
-**Network.** The app fetches only what the learner starts: Add and Resync of a set from a link, the preset link included (`raw.githubusercontent.com`), and its own `js/version.js` to learn the current version (19). The service worker never caches another origin and never answers a `no-store` request. There is no Content-Security-Policy.
+**Network.** The app fetches only what the learner starts: Add and Resync of a set from a link, the preset links included (`raw.githubusercontent.com`); the AI provider's calls of the speaking practice (a card's check or question, Settings' key check; only with the learner's own key, 23); and its own `js/version.js` to learn the current version (19). The service worker never caches another origin and never answers a `no-store` request. There is no Content-Security-Policy.
 
 **New versions.** The browser looks for a new service worker when the page loads. The app also calls `registration.update()` when it comes back to the foreground (`visibilitychange`), at most once an hour, so an installed app that stays open for days still shows the update banner. The app also asks its server for the version itself (19).
 
@@ -494,7 +493,7 @@ Home and the statistics show progress per set, counting enabled groups only. The
 
 Some verbs change their spelling with the person (`sein`: bin, bist, ist, sind, seid). Such a word gets a longer path, with exercises on every form.
 
-- The first content is the set `artsiom-a1-lessons` (`sets/artsiom-a1-lessons.json`): group `verben-1` with order 1, 53 verbs, 50 examples each.
+- The first content is the set `artsiom-a1-lessons` (`sets/artsiom-a1-lessons.json`): group `verben-1` with order 1, 68 verbs (67 with `conj`), a median of 50 examples each.
 - The built-in verbs work the same way. `data/conj.json` gives 264 of the 267 built-in verbs their present tense. Every slot has at least 6 example sentences with the form marked and a Russian translation (`tools/validate_examples.py` checks it).
 - Verbs used with a thing as subject (kosten, dauern, schmecken, stattfinden …) have only the slots `er` and `wir` ("Die Äpfel kosten …").
 - regnen, schneien (only "es") and gebrochen (a participle) have no `conj` and stay ordinary words.
@@ -635,7 +634,7 @@ Every word of an example sentence can be tapped: on the card, in the exercises a
 
 ### 11.5 As built
 
-- **Stored shape.** There is no new field. `s` goes up to 7. At step 7, `p` counts right answers; for other words it holds the 5/5a bits. (Since 21.1, batch 3: one right answer completes step 7 and `p` is 0 on this path.)
+- **Stored shape.** There is no new field. `s` goes up to 7. `p` holds a word's 5/5a bits and is 0 on this path: one right answer completes step 7 (21.1).
   - The backup check accepts `s` 0..7 and `p` 0..3 for every word. Which path a word follows is in its set, which may not be present.
   - A state read on another path (a set gained or lost `conj`, or a verb's forms changed) is fitted. A step beyond the path's last step becomes its last step. A step the path does not have (5 or 6 for a regular verb) becomes the one before it. A count the path does not have is cleared or cut to what it needs.
 - **Engine.**
@@ -656,11 +655,7 @@ Every word of an example sentence can be tapped: on the card, in the exercises a
 - **Tapped words (11.4).** Words of phrases are found after the words themselves ("Hause" → "zu Hause"). A marked word always leads to the sentence's own word first. The sheet lists up to six matches. Gap sentences of exercise 5 also have tappable words, except the gap.
 - **Vowel-change verbs.** "One more difference" is measured as at most one letter added, dropped or changed in `du` and `er`, against the rule applied to the changed stem (Levenshtein distance). `halten` (hält for hält-e-t) is therefore not a vowel-change verb but an ordinary irregular one. The `du` and `er` forms must begin with the stem up to the changed vowel (n-i-mmst, l-ä-dst).
 - **Regular verbs** (`forms.isRegularVerb`) show the marker of 11.3 instead of the table. Their path (levels 0–4, then 5) is unchanged.
-- **Queue (6.3).** With one sentence at level 5, verbs need no rule of their own in the queue. A simulation on the default set only (938 words, 161 verbs), 150 exercises a day, 90 % right, seeds 1–3, measured before the review schedule of section 14:
-  - A verb needs a median of 7 exercises to its first rest: regular verbs 6, vowel change 8–9, others 12–13. Ordinary words need 7.7–7.8.
-  - Level-5 sentences are a median of 4 % of a day's exercises, at most 9–12 %.
-  - The queue has a median of 31, p90 35 and a maximum of 40.
-  - Every word was learned once after 69–71 days, or 66–67 for the same words without verb forms.
+- **Queue (6.3).** With one sentence at level 5, verbs need no rule of their own in the queue.
 - **A wrong sentence** (level 5 of a forms word, also in reviews and RANDOM; "Не знаю" too). The feedback sheet shows the verb's whole table of forms under the infinitive and the gloss, for every forms word. It is the one place where a regular verb's table appears, and it is the same component as elsewhere. The row of the slot the sentence needed has a thin accent bar at its left and the accent colour, with no label. A right sentence shows no table. A sheet taller than the screen scrolls inside, and "Дальше" stays sticky at its bottom.
 - **Screens.** Levels follow section 5: the badge reads "Уровень 1a · Формы", and there are six dots and six buckets on home and in the statistics.
   - The sheet after a sitting says "not every form right" and marks the missed persons in the table, without counts. After a sentence nothing counts the right answers.
@@ -676,7 +671,7 @@ Learning (section 6) decides what comes next. A drill is the learner's own choic
 | Topic id   | Shown as                        | An item                                         | Exercise                                                     |
 | ---------- | ------------------------------- | ----------------------------------------------- | ------------------------------------------------------------ |
 | `articles` | "Артикли" / "Articles"          | a learned noun with an article (`a`)            | the article exercise (section 13)                            |
-| `forms`    | "Формы глаголов" / "Verb forms" | one person (slot) of a learned verb with `conj` | forms typing of that person, "du \_\_\_ (sein)", as level 4a |
+| `forms`    | "Формы глаголов" / "Verb forms" | one person (slot) of a learned verb with `conj`, or a Präteritum slot of a learned past card (16.5) | forms typing of that person, "du \_\_\_ (sein)", as level 4a |
 
 - **Learned** means `iv >= 1` (`engine.isLearned`), among the words of the enabled sets and groups. A resting word counts. A word on its first way through the levels does not. A word that dropped out of its review stage (`iv = 0`, memory kept) leaves the drills until it completes the stage again.
 - The `forms` topic asks every slot the verb has, regular ones too, because the topic is the present tense as a whole. An irregular slot (11.3) is three times as likely to be asked as a regular one.
@@ -698,7 +693,7 @@ A drill is endless and can be left at any time. Each item has a record `{ n, w, 
 
 ### 12.4 Storage
 
-`drills` is a fourth stored part next to `settings`, `learn` and `days` (`da1:v2:drills`). It is an optional key of the backup. The backup stays format 2, and a backup without `drills` loads as it did.
+`drills` is a stored part (`da1:v2:drills`, one of the seven of `src/data/store.ts`: `settings`, `learn`, `days`, `drills`, `speak`, `skills`, `ai`). It is an optional key of the backup. The backup stays format 2, and a backup without `drills` loads as it did.
 
 ```jsonc
 {
@@ -762,9 +757,9 @@ An exercise that asks nothing but the article of a noun. Its exercise id is `art
   - `hasArticleExercise(word)`
   - `buildArticleExercise(word)`, which returns `{ noun, options, right }`
   - `judgeArticle(word, picked)`, which returns `{ ok, given, right }`
-- **`src/app/run.ts`:** the exercise goes through the normal pipeline: `buildExercise(id, "art")`, the screen `art`
-  of `viewExercise`, `finish()` and the feedback sheet. `startOne(id, ex, mode)` opens one exercise of one word. A
-  drill can build its exercises the same way.
+- **`src/app/`:** the exercise goes through the normal pipeline: `buildExercise(id, "art")` (`exercise.ts`), the run's
+  view with the screen `art`, `flow.record` and the feedback sheet. `startOne(id, ex, mode)` (`run.ts`) opens one
+  exercise of one word. A drill builds its exercises the same way.
 - **The screen** has no instruction line and no "Уже знаю" button, because the exercise asks the article, not the word.
   - After the answer the gap shows the right article (both for a noun with two), the right buttons turn green and a wrong pick turns red.
   - The comparison on the sheet shows the noun with the tapped article against the whole word ("das Tisch" / "der Tisch").
@@ -829,9 +824,9 @@ The three fields come together. A learned word (`iv >= 1`) always has them. A wo
 
 `wordStatus` says "mastered" when `iv >= MATURE_IV = 21`, a rest of three weeks or more. Everything that counts mastered words uses it.
 
-### 14.5 Progress from before
+### 14.5 The stored shape
 
-The app does not convert progress from before this schedule (10.2). The owner's backup is converted once, outside the app. The conversion works as if a word's old rests of 1, 2, … `iv` − 1 days had been right reviews of this model after `first("good")` (`first("hard")` for a word with wrong answers), with `lr = due − iv`. An old "5 days" word gets a stability of 43 days and rests 24 days after its next right review on its day.
+The app converts no progress from an older schedule (10.2).
 
 In the backup (format 2), `st > 0`, `df` is 1 to 10, `lr` is a day and `iv` is 0 to 180. A learned word without the three fields is refused by the check (14.2).
 
@@ -887,12 +882,8 @@ A drill answer does not touch `st`, `df` or `lr` (12.3).
 - **The fixture** `tools/fixtures/fsrs-vectors.json` holds the reference's numbers: first states, recall, reviews of every grade at delays of 1–400 days, intervals at 0.95, 0.93 and 0.90 with maxima 36500 and 180, review chains and fuzz. `tools/fsrs_vectors.py` makes it. The port matches it to 1e-14. The table of 14.1 comes out of it unchanged.
 - **Setting.** `settings.retention` is absent until the learner picks a target.
 - **RANDOM.** A mistake keeps `iv`, the days of the last rest, instead of lowering it (6.4). The next rest comes from `S`. The word is back at its review stage with `clean = false`, so its next right answer rests it.
-- **Simulation (14.7).** A review is an exercise of a learned word (`iv >= 1`), its repeats after a mistake included. Only its first answer is drawn from the memory. The repeats are drawn from the level's accuracy. The runs are on the default set, 90 % right, target 0.95, 365 days, seeds 1–3, `REVIEW_ROOM` 8:
-  - 150 a day: every word learned once after 75, 82 and 83 days. Reviews a day after day 180: 21.6, 20.8 and 22.3. On their day once all are learned: 97.5, 99.0 and 100 %. First answers right: 93–94 %.
-  - 450 a day: every word learned once after 24, 23 and 23 days. Reviews a day in month 1: 133.3, 133.5 and 135.2, and after day 90: 21.7, 21.1 and 22.9. On their day from day 1: 99.9, 100 and 100 %.
-  - `--forget 0.7`, 150 a day: 70, 72 and 70 days. After day 180: 38.9, 34.2 and 33.6 reviews a day, with 91.6–93.3 % on their day.
-  - `--forget 0.7`, 450 a day: 24 days. Month 1: 143.9–146.5 reviews a day, after day 90: 33.2–35.5, with 99.7–99.8 % on their day. First answers right: 90–92 %.
-- **Screens.** Settings → Exercises has "Цель повторений" with 95 % / 93 % / 90 %. About has one line naming FSRS 6 and py-fsrs (MIT, © 2022 Open Spaced Repetition). The toast of "Уже знаю" and the feedback after a completed review give the real rest. The word card's note no longer promises 5 days.
+- **Simulation (14.7).** A review is an exercise of a learned word (`iv >= 1`), its repeats after a mistake included. Only its first answer is drawn from the memory. The repeats are drawn from the level's accuracy. The recorded runs are in IMPLEMENTATION.md, "Simulation results".
+- **Screens.** Settings → Exercises has "Цель повторений" with 95 % / 93 % / 90 %. About has one line naming FSRS 6 and py-fsrs (MIT, © 2022 Open Spaced Repetition). The toast of "Уже знаю" and the feedback after a completed review give the real rest. The word card's note does not promise a number of days.
 
 ## 15. Sentence cards
 
@@ -973,9 +964,8 @@ A typed sentence (or a typed blank) is compared word by word with the right one:
 ### 15.5 As built
 
 - **Domain (`src/domain/`).**
-  - `engine.ts`: the `sentence` track. `SENTENCE_NEED` is 1 and `SENTENCE_REVIEW` is `sw`. `fit` brings a stored
-    state from another path onto it: a step above 5 becomes 5 with `p` and `f` cleared, and `p` above 1 is cut to 1.
-    (Since 21.1, batch 3: no `SENTENCE_NEED`; one right answer completes step 5, and `fit` clears `p`.)
+  - `engine.ts`: the `sentence` track. `SENTENCE_REVIEW` is `sw`; one right answer completes step 5 (21.1).
+    `fit` brings a stored state from another path onto it: a step above 5 becomes 5 with `p` and `f` cleared.
   - `exercises.ts`:
     - `isSentence`, `checkSentence` (returns `{ ok, typos }`), `sentenceWords`, `sentenceParts` (each word with the
       punctuation around it) and `sentenceEnd` (only `. ! ? …`, so `„Ja“.` ends in `.`).
@@ -1120,7 +1110,7 @@ Statistics and the home screen count a past card as a word.
 
 - **Domain (`src/domain/`).**
   - `engine.ts`: the tracks `past` and `pastRegular`, as 16.2; a past card's state is a forms word's (`s` up to 7,
-    `p` the right answers of step 7), so the stored progress and the backup keep their shape.
+    `p` 0 as on any forms path: one right answer completes step 7), so the stored progress and the backup keep their shape.
   - `forms.ts`: `isPast`, `regularPret` (16.3, with `-n` for `wir` after an `er` form in `-e`), `pretTable`,
     `pretIrregularSlots`, `pretVariants` (du `hießest` and `hießt`), `perfektOf` (`""` for a blank participle),
     `pastForms`, `pastHead` ("kam · ist gekommen") and `headOf` (any word's head line), `pastRight`, `pastChoice`,
@@ -1185,11 +1175,10 @@ Statistics and the home screen count a past card as a word.
 ## 17. Put a card off for an hour
 
 A card the learner keeps missing can block the queue: it keeps coming back, and while the queue is full no new
-words come in. Owner's decision of 2026-12-07: after three wrong answers in a row on one card, the learner may put
-it off for an hour; later the same day changed to three wrong of the card's last seven answers.
+words come in. Owner's decision: after three wrong answers of the card's last seven, the learner may put it off for
+an hour.
 
-- **Counter.** (Owner's change of 2026-12-07: "If in the last 7 passes I make 3 errors", instead of three in a row,
-  which a lucky right answer or a drop to the plain card broke, and which an app start set back to 0.) Each card
+- **Counter.** Each card
   keeps its last 7 judged answers as one small number, `wr` in its stored state: bit 0 is the latest answer, 1 for
   wrong, 0 for right. An answer shifts it: `wr = ((wr << 1) | wrong) & 127`. A card without `wr` has 0, so a card
   with fewer than 7 answers simply has fewer ones. Every judged answer of the card counts, including each question
@@ -1235,12 +1224,12 @@ it off for an hour; later the same day changed to three wrong of the card's last
   answer in and removes `recentWrongBits` when it is 0. `snooze` and `markLearned` remove it; `resetWord` and a reset
   take it with the whole state; `undoWord` and `restoreWord` put back the state before, it included. Nothing of the
   schedule, the levels or the statistics reads it: `answer`, `answerSlot` and `randomAnswer` leave it as it is.
-- **App.** `tally` in `run.ts` calls `noteAnswer` from `finish` and `sitAnswer` (each question of a sitting), in mode
+- **App.** `tally` in `flow.ts` calls `noteAnswer` after every judged answer (each question of a sitting too), in mode
   `"learn"` only and not for the level-0 card, before the answer's own `save("learn", "days")`, so `wr` is stored
   with the answer and is there after a restart. RANDOM goes through `randomAnswer`, a drill through `drillAnswer` and
   `"try"` stores nothing, so none of them reaches `tally`. The run's view has `canSnooze`: mode `"learn"`, a wrong
   answer on the sheet and `mayPutOff` of the card. `run.snooze()` and `run.undoSnooze()` call `marks.ts`, and
-  `run.snooze()` keeps the words its `advance` introduced in the undo. The undo puts back the state before the tap,
+  `run.snooze()` keeps the words the next exercise introduced in the undo. The undo puts back the state before the tap,
   `wr` included, so the next wrong answer offers the button again. When the card was the last active one, the run
   shows the done screen, and the undo brings the card back, as the undo of "Уже знаю" does.
 - **Screen.** "Отложить на час" and "Дальше" share the bottom row of the sheet: "Отложить на час" as wide as its
@@ -1278,14 +1267,14 @@ every time.
 - **Setting.** `tr?: boolean` in `Settings` (`src/domain/types.ts`), not in `DEFAULT_SETTINGS`: absent until the
   learner first switches it, then stored as `true` or `false` at once (`c.save("settings")`). `checkBackup` takes `tr`
   as an optional setting that must be true or false.
-- **Opening.** `build` in `src/app/run.ts` opens the translation of a new exercise's sentence (screens `5` and `fs`,
-  where it has one) while `tr` is true, by adding its key to the open translations (`hints`); `advance` and
-  `startOne` close them before. So learn, RANDOM, `"try"` and step 7 of verbs and past cards all follow the switch.
+- **Opening.** `build` in `src/app/flow.ts` opens the translation of a new exercise's sentence (screens `5` and `fs`,
+  where it has one) while `tr` is true, by adding its key to the open translations (`hints`); the run's steps that
+  start an exercise close the open ones before. So learn, RANDOM, `"try"` and step 7 of verbs and past cards all follow the switch.
   The drills' `forms` topic asks `ft`, which has no sentence: no drill shows one.
 - **Level 5.** `run.gapHint()` is the gap's bulb (`Example` with `switch`): it opens or closes the translation and
   sets `tr` to match. It works under the sheet, not under the peek, and does nothing for a sentence without a
   translation.
-- **Step 7.** The translation of a verb's sentence is now an open translation like any other (`hints`, the same key
+- **Step 7.** The translation of a verb's sentence is an open translation like any other (`hints`, the same key
   as the sheet's); the exercise keeps only `infOpen`, the infinitive. `run.formsHint()`: translation closed → open,
   `tr` true; open and the infinitive closed → the infinitive; both open → the translation closes, `tr` false, the
   infinitive stays. So once the infinitive is out the bulb opens and closes the translation (and `tr`) and is never
@@ -1392,19 +1381,17 @@ word is right." The switch "Спрашивать артикль" goes away: the 
 
 ### 20.1 As built
 
-- **Asked.** `exercises.asksArticle(word, ex)` has no setting any more: a noun with an article on levels 3, 4 and 5a.
-  The switch `set-articles`, `settings.setArticles`, the view's `articles` and the strings `set.articles` are gone.
+- **Asked.** `exercises.asksArticle(word, ex)` takes no setting: a noun with an article on levels 3, 4 and 5a.
 - **Setting.** `forgiveArticle?: boolean` in `Settings`, not in `DEFAULT_SETTINGS`: absent until the learner first
   switches it, then stored at once (`settings.setForgiveArticle`). The view has `forgiveArticle` (absent: false). The
   switch is the SwitchRow `set-forgive-article`, first in "Упражнения", with the strings `set.forgiveArticle` and
   `set.forgiveArticle.note`. `checkBackup` takes it as an optional setting that must be true or false.
-- **The old key.** The store reads the settings over the defaults and deletes `articles` (`withDefaults` in
-  `src/data/store.ts`), at the start and on import: loading writes nothing, and the next save or export leaves it
+- **The old key.** The store drops `articles` when it reads the settings (`src/data/store.ts`), at the start and on import: loading writes nothing, and the next save or export leaves it
   out. `checkBackup` still accepts `articles` and wants it true or false, so an older backup imports and a broken
   one is refused as before. This is the one exception to "no backward compatibility": the progress shape itself is
   unchanged, and the fixtures (`tools/fixtures/`) are in the current shape, without `articles`.
-- **Grading.** `finishWithArticle` in `src/app/run.ts` judges levels 3 and 4 (`checkTiles`) and 5a
-  (`submitTyped`): the word right and the article wrong with `forgiveArticle` on calls `finish(true, …)` with
+- **Grading.** `answerWithArticle` in `src/app/answers.ts` judges levels 3 and 4 (`checkTiles`) and 5a
+  (`submitTyped`): the word right and the article wrong with `forgiveArticle` on records a right answer with
   `forgiven`, so the level, the interval, `wr` (17) and the day's numbers take it as right. `given` keeps the
   article picked ("das Wohnung"). The article exercise and the drills go their own way (`artAnswer`, `ft`) and
   never forgive.
@@ -1418,10 +1405,10 @@ word is right." The switch "Спрашивать артикль" goes away: the 
   `tools/e2e.mjs`: the switch on Settings and one forgiven 5a answer (`settings-forgive-article`,
   `level5a-forgiven`, `dark-forgiven`).
 
-## 21. Fixes after the code reviews of 2026-12-10
+## 21. Robustness: saving, stale commands, two open copies
 
-Owner's request of 2026-12-10: fix every finding of three code reviews (bugs, robustness, structure). Most fixes only
-make the code do what this document already says. These change or settle behaviour:
+Rules for what happens when storage fails, when another copy of the app writes, when a command meets a state that
+changed under it, and when a file is broken. They settle behaviour the sections above leave open:
 
 - **"Уже знаю" keeps a learned word's memory** (14.3 item 3). A word with `st` is graded as an "easy" right review
   instead of starting again from `first("easy")`, so a mastered word stays mastered and rests longer, never
@@ -1455,434 +1442,268 @@ make the code do what this document already says. These change or settle behavio
   `e` (`müde` → `müder`, not `müdeer`).
 
 
-### 21.1 As built
+### 21.1 Rules
 
-Batch 1 (data, storage and sets). What 21 does not settle:
+What 21 does not settle, by area.
 
-- **Saving.** A command marks the parts it changed (`c.save`); they are written once, at the change signal that
-  ends it (`hub.changed()`), or by `c.flush()` where a command draws nothing (time tracking, the `?debug` helpers
-  during a run). So an answer and the next exercise write `learn` once. Closing a run and the done screen's Sets
-  button write nothing of their own. The page going to the background writes only the time not saved yet; the days
-  are written with time added, at most every 10 seconds, and an interaction that adds no time writes nothing.
+**Data, storage and sets**
+
+- **Saving.** A command marks the parts it changed (`c.save`); they are written once, at the change signal that ends
+  it (`hub.changed()`), or by `c.flush()` where a command draws nothing (time tracking, the `?debug` helpers during a
+  run). So an answer and the next exercise write `learn` once. Closing a run and the done screen's Sets button write
+  nothing of their own. The page going to the background writes only the time not saved yet; the days are written with
+  time added, at most every 10 seconds, and an interaction that adds no time writes nothing.
 - **A save that fails.** The toast `save.fail` shows once per visit for the saves of commands. An import or a reset
   whose save fails says so each time, in place of "Прогресс загружен" or "Прогресс сброшен", since it answers the
   learner's own action.
-- **Waking due words** is no longer done by the change signal: the commands that show home or the statistics wake
-  them and save that (a route, the page shown again, a run closed, the first-start window answered, a change from
-  another copy, the `?debug` day shift). A toast's end or a set loaded later wakes nothing.
+- **Waking due words** is not done by the change signal: the commands that show home or the statistics wake them and
+  save that (a route, the page shown again, a run closed, the first-start window answered, a change from another copy,
+  the `?debug` day shift). A toast's end or a set loaded later wakes nothing; the views only read.
 - **Another copy.** The `storage` event's key names the part read again (`store.reload`; `null`, a cleared storage,
-  reads all four). The toast `sync.elsewhere` shows only when a run was open; without one the screen just shows the
-  stored parts. Any such change drops the undo on offer, since it would put back an older state. A choice of sets
-  stored there ends the first-start window here, and built-in sets it switched on load.
+  reads every stored part). The toast `sync.elsewhere` shows only when a run was open; without one the screen just
+  shows the stored parts. Any such change drops the undo on offer, since it would put back an older state. A choice of
+  sets stored there ends the first-start window here, and built-in sets it switched on load.
 - **First start.** The default sets are off while the window is open through the catalog (`welcome`), never in
-  `S.settings`. Closing the window stores them off; switching on stores them on, as before.
-- **Stored settings** go through the backup's checks (`SETTING_CHECKS` in `src/data/backup.ts`, one entry per key
-  of `Settings`) when they are read: a value that fails is its default, or left out when it has none, and the next
-  save writes that. `lang` must be a language id itself: the backup check no longer reads `["ru"]` as "ru", so such
-  a backup is refused. Every store gets its own copy of `sets`.
+  `S.settings`. Closing the window stores them off; switching on stores them on.
+- **Stored settings** go through the backup's checks (`SETTING_CHECKS` in `src/data/backup.ts`, one entry per key of
+  `Settings`) when they are read: a value that fails is its default, or left out when it has none, and the next save
+  writes that. `lang` must be a language id itself: a backup with `["ru"]` is refused. Every store gets its own copy
+  of `sets`.
 - **Stored parts.** Inside `learn`, a `tick` that is no count is 0 and a `last` that is no text is null; an entry of
-  `progress`, `days` or a drill topic that is no object is left out.
+  `progress`, `days` or a drill topic that is no object is left out. A part that is no object is read as empty.
 - **Unreadable added sets.** A record that is not an added set's (id, file, source, both stamps) is left out and
-  counts as a failed read; the readable ones load. Adding a set from a file or a link still works in that visit;
-  only the preset block is not offered.
-- **IndexedDB.** A connection is dropped on its `close` event and on `versionchange` (closed then); a call that
-  cannot start a transaction drops it and opens a new one, once.
+  counts as a failed read; the readable ones load. Adding a set from a file or a link still works in that visit; only
+  the preset block is not offered.
+- **IndexedDB.** A connection is dropped on its `close` event and on `versionchange`; a call that cannot start a
+  transaction drops it and opens a new one, once.
 - **Delete during Resync.** Only the Delete of the set being resynced is disabled (`actions.syncing`); a delete
   question already open stays, and its answers do nothing until the Resync ends.
 - **Size and broken reads.** A link's `Content-Length` above 5 MB gives the file's message, `setErr.tooBig`. A body
   that breaks off gives `sets.fetchFail` with the browser's error. A backup file that cannot be read gives
-  `set.import.bad` (`settings.importFile`).
+  `set.import.bad`.
 - **Marks and drill keys.** A mark is text without brackets that is not blank. A drill key that is a whole progress
   key passes the backup check, so `kurs:x|du|er` is valid (the word `x|du`, the slot `er`).
-- **The catalog owns its list** (`setList`, `putAdded`, `remove`, each rebuilding). An import whose second set fails
-  to store keeps the first one listed with its words.
+- **The catalog owns its list** of sets: it changes only through `setList`, `putAdded` and `remove`, each rebuilding.
+  An import whose second set fails to store keeps the first one listed with its words.
 
-Batch 2 (learning, the run and exercises). What 21 does not settle:
+**Learning, the run and exercises**
 
-- **"Уже знаю" on a word with `st`.** The easy review uses the days since `lr` (0 when `lr` is later than today). Its
-  fuzzed rest could still end a day or two before the word's old day when it is marked on the day of `lr`; so a
+- **"Уже знаю" on a word with `st`.** The easy review uses the days since `lr` (0 when `lr` is later than today). A
   resting word's day never moves earlier: it keeps its old `due`, with `iv` the days until then. A word that dropped
-  out of its review stage (it has `st`, `iv` 0) is graded the same way and counts as learned again, as before.
+  out of its review stage (it has `st`, `iv` 0) is graded the same way and counts as learned again.
 - **New on the day of the mark.** A word never answered and without `st` is a new word started on the day it is
-  marked (`days.new`), its undo takes that back, and its first answer later is not new (`engine.answer`: new means
-  `n` 0 and no `st`). Marking it again is not new again.
+  marked (`days.new`), its undo takes that back, and its first answer later is not new (new means `n` 0 and no `st`).
+  Marking it again is not new again.
 - **A typed article (5a).** Only `der`, `die` or `das` typed in front of the word are a pick; they take the place of
-  one tapped, and the note asking for the article goes. `den`, `dem` and `des` are only taken off the word (the
-  picker decides), so the given answer still holds one article. An article typed alone, without a word after it, is
-  no pick, and a word whose own text starts with an article keeps it (`exercises.splitArticle`).
-- **The drills never forgive.** `finishWithArticle` gives no `forgiven` in mode `"drill"`, should a topic ever be
-  shown by level 3, 4 or 5a.
-- **The article note** on the sheet puts the word in its own `lang="de"` element (`text.textAround`).
+  one tapped, and the note asking for the article goes. `den`, `dem` and `des` are only taken off the word (the picker
+  decides), so the given answer still holds one article. An article typed alone is no pick, and a word whose own text
+  starts with an article keeps it (`exercises.splitArticle`).
+- **The drills never forgive** a wrong article (20), should a topic ever be shown by level 3, 4 or 5a. The article
+  note on the sheet puts the word in its own `lang="de"` element.
 - **Level 2 without letters** keeps its level: the badge says level 2, the answer goes to the engine as level 2, and
   the tiles ask no article.
 - **The undo's lifetime.** The undo of "Уже знаю", "Учить заново" and "Отложить на час" acts only while its toast
-  shows (the toast's end takes its button, `toastUndo`, away; the hidden toast draws none), and never on the word of
-  the exercise on the screen (`marks.undoOffered`). It goes (`marks.dropUndo`) when a run starts (learn, RANDOM, a
-  drill, a one-off exercise, the done screen's set-on), when a set is stored or deleted (added, replaced, resynced,
-  brought by a backup) and with a reset, an import or another copy's save.
-- **After an await.** The done screen's set-on still switches the set on when the learner has left the done screen
-  before it loaded, but starts no run. An import is taken only from Settings with no run open (`importFile` and
-  `importBackup`); a run the learner opened while its sets were being stored ends before the progress is taken. A
+  shows (the toast's end takes its button away; a hidden toast draws none), and never on the word of the exercise on
+  the screen (`marks.undoOffered`). It goes (`marks.dropUndo`) when a run starts (learn, RANDOM, a drill, a one-off
+  exercise, the done screen's set-on), when a set is stored or deleted (added, replaced, resynced, brought by a
+  backup) and with a reset, an import or another copy's save.
+- **After an await** a command checks its conditions again. The done screen's set-on still switches the set on when
+  the learner has left the done screen before it loaded, but starts no run. An import is taken only from Settings
+  with no run open; a run the learner opened while its sets were being stored ends before the progress is taken. A
   set stored or deleted while a run is open ends that run without a toast when the word on the screen is no word of
   the sets any more (a Resync's download takes a while); otherwise the run goes on.
-- **One rule for a word's path.** `forms.trackOfWord(word)` gives the path from the word alone; `catalog.trackOf`,
+- **One rule for a word's path.** `forms.trackOfWord(word)` gives the path from the word alone; the catalog,
   `tools/simulate.mjs` and the tests all ask it. The simulator answers a sentence card's and a past card's exercises
   with the accuracy of the word's level they are like (a choice as 1, the word order as 2, the blanks as 3, the first
   letters as 4, a typed sentence or form as 5a).
 - **Keys built in one place.** `catalog.hintKey(id, idx)` is the key of a sentence's open translation for the run and
   ui's sentences; `i18n.drillKey(id)` the key of a drill topic's name.
-- **Tests.** The app tests' harness subscribes to every store from the start, as ui does, and `value()` fails when a
-  store's last pushed value is not what it computes now: a command that forgets `hub.changed()` fails the test that
-  reads its screen. A test that changes the state behind the app's back calls `sync()`. No command was found without
-  the signal. The browser test now checks that a toast that has gone leaves no undo for the keyboard (it used to
-  check the opposite) and puts the word back itself for the steps after it.
+- **The last step of a forms word, a past card or a sentence card** is completed by one right answer. `p` holds only a
+  word's 5/5a bits; `fit` clears it on every other path. The stored shape and the backup check are unchanged (`p`
+  0..3 for every word).
+- **Tests.** The app tests' harness subscribes to every store from the start, as ui does, and fails a test that reads
+  a screen a command changed without `hub.changed()`; a test that changes the state behind the app's back calls
+  `sync()`. The browser test checks that a toast that has gone leaves no undo for the keyboard.
 
-Batch 3 (updates, the build and dead code). What 21 does not settle:
+**Updates, the build and shared code**
 
 - **Waiting for an install.** The port's `installed()` answers for the worker installing at that moment: true once it
   is installed (or already further), false when it turns redundant, false at once when none installs. `take()` (the
   banner and About's button alike) waits for it up to `INSTALL_WAIT_MS` (30 s, on the app's timers) and then lets it
-  take over (`apply`); a worker that fails or is not installed in time leads to the full update as before. `checking`
-  is set while it waits, so About's button is disabled and a second tap does nothing. Only a worker already installing
-  is waited for: a registration that has not yet found the new `sw.js` still takes the full update. The browser test
-  taps the banner once the new worker installs or waits (it used to wait for "waits").
-- **Once an hour.** The return to the foreground no longer calls `registration.update()` every time; only the counted
-  check does, at most once per hour of real time (10.6). The server's version is still asked every time (19.1).
-- **The build.** `check_sets(…, rejected_fails=True)` for the built-in sets: their lines are printed, then the build
-  ends with "built-in set: rejected by the app's set check" and leaves no output. `sets/*.json` stay a warning.
-  `adjective_form` in `tools/build_app.py` drops the final `e` as `forms.lookupForms` does; the built sets' forms of
-  `müde`, `leise` and the like change, nothing else.
-- **Unused strings.** `home.today`, `random.none` and `card.due` are gone. `tools/i18n/strings.test.ts` now wants every
-  key named in `src/` outside `src/i18n/`, or of a family whose key is built from a value (`BUILT` there: `tab.`,
-  `level.`, `words.`, `pos.`, `theme.`, `setErr.`, `drill.`); a new such family adds its prefix there.
-- **The last step of a forms word or a sentence card** is completed by one right answer, as a plain rule; `FORMS_NEED`,
-  `SENTENCE_NEED` and `formsNeed` are gone. `p` holds only a word's 5/5a bits: `fit` clears it on every other path
-  (it used to cut it to 1 and keep it into and out of step 7, where nothing read it). The stored shape and the backup
-  check are unchanged (`p` 0..3 for every word).
-- **One copy each.** `shuffle` and `ARTICLES` live in `src/domain/exercises.ts`, `seeded` in `src/domain/engine.ts`;
-  `forms.ts` imports `seeded` from the engine, `sets.ts` imports `ARTICLES`, the app uses `exercises.shuffle`. The
-  copies were the same code, so every seeded sequence is the same: `make simulate` gives the same output, and a test
-  pins one seeded shuffle.
-- **Test-only exports.** `engine.isPastTrack` and `forms.formSentences` are gone; the step-7 tests read what
-  `pickFormSentence` shows.
+  take over; a worker that fails or is not installed in time leads to the full update (19). `checking` is set while it
+  waits, so About's button is disabled and a second tap does nothing. Only a worker already installing is waited for:
+  a registration that has not yet found the new `sw.js` still takes the full update.
+- **Once an hour.** The return to the foreground calls `registration.update()` only through the counted check, at most
+  once per hour of real time (10.6). The server's version is asked every time (19.1).
+- **The build.** The built-in sets must pass the app's set check: `check_sets(…, rejected_fails=True)` prints their
+  lines, then the build ends with "built-in set: rejected by the app's set check" and leaves no output. `sets/*.json`
+  stay a warning. `adjective_form` in `tools/build_app.py` drops the stem's final `e` as `forms.lookupForms` does
+  (`müde` → `müder`).
+- **Interface strings.** `tools/i18n/strings.test.ts` wants every key named in `src/` outside `src/i18n/`, or of a
+  family whose key is built from a value (`BUILT` there: `tab.`, `level.`, `words.`, `pos.`, `theme.`, `setErr.`,
+  `drill.`); a new such family adds its prefix there.
+- **One copy each.** `shuffle` and `ARTICLES` live in `src/domain/exercises.ts`, `seeded` in `src/domain/engine.ts`.
 - **`tools/build_lessons.py`** with `mix`: a group without `order` or a word without `group` (both optional in the set
   format) is a problem line naming them, and nothing is written. Without `mix` neither is needed.
 
-Batch 4 (structure). Nothing the learner sees and nothing stored changes:
+**Structure** (nothing the learner sees and nothing stored)
 
 - **The run by job.** `src/app/run.ts` keeps the view and the commands that start, go on with and end a run (with the
-  marks' buttons and the bulbs); `flow.ts` the inner steps (`begin`, `advanceRun`, `record`, `recordSlot`,
-  `nextSlot`, `goOn`, `endRun`), which no command shares a name with, so a call cannot skip a command's guard by
-  mistake; `answers.ts` the answering commands; `inputs.ts` the editing of an answer before "check".
-- **Judging in the domain.** The rules that judge an answer are pure, with unit tests: `exercises.judgeTyped` (the
-  typed article as the pick, the notes, the one more try for a form, a synonym or another word that fits),
-  `answerWithArticle` (DESIGN 20's forgiving), `emptyGap` (an empty gap or blank: where the focus goes, whether it
-  gets a note), `checkBlanks`, `placedLetters`, `tileMarks`, `orderMarks`; `forms.judgeSlot`, `judgeGaps`,
-  `slotSpellings` and `cardSentenceIndex` (the card's sentence for the run and the sheet alike). The app applies their
-  result to the exercise.
+  marks' buttons and the bulbs); `flow.ts` the inner steps (`begin`, `advanceRun`, `record`, `recordSlot`, `nextSlot`,
+  `goOn`, `endRun`), which no command shares a name with, so a call cannot skip a command's guard by mistake;
+  `answers.ts` the answering commands; `inputs.ts` the editing of an answer before "check".
+- **Judging in the domain.** The rules that judge an answer are pure, with unit tests: `exercises.judgeTyped` (the typed
+  article as the pick, the notes, the one more try for a form, a synonym or another word that fits),
+  `answerWithArticle` (20's forgiving), `emptyGap` (an empty gap or blank: where the focus goes, whether it gets a
+  note), `checkBlanks`, `placedLetters`, `tileMarks`, `orderMarks`; `forms.judgeSlot`, `judgeGaps`, `slotSpellings` and
+  `cardSentenceIndex` (the card's sentence for the run and the sheet alike). The app applies their result to the
+  exercise.
 - **ui draws what the app judged.** The run's view has `marks` (once answered, each blank, letter slot or word slot
   right or wrong, as judged) and `checkable` ("check" can be pressed: a letter in, every slot filled, every word
   placed). Level 2, the letter tiles and a sentence's word order colour their places from `marks`; the action bar and
-  the keyboard map's Enter on the word order read `checkable`. The marks are the ones drawn before (a tile slot by
-  `same`, an empty slot wrong; an empty word slot unmarked).
+  the keyboard map's Enter on the word order read `checkable`.
 - **One piece each.** `parts/GapField.svelte` is the typed gap of a verb's sentence and of a sentence card's blanks;
-  `actions/fields.ts` what the typed fields do with the run's answer (`submitGaps`, `keepTyped`, `showAnswered`).
-- **A new exercise or path fails the type check.** `buildExercise` and the sheet's right answer are switches over
-  every exercise id and screen; an id no case handles throws (`unreachable`) instead of building a level-0 card.
-  `Exercise.svelte` takes a screen's component and bar from `Record`s over the screens, and `actions/focus.ts`'s
-  typed screens are one too. Each path names the exercise of its last step (`TRACKS[...].reviewEx`: `fs`, `sw`, or
-  null for a word's 5 and 5a); `exerciseFor`, `randomNext`, `fit` and `answer` read it instead of a path's name.
-- **The old interface's leftovers.** No comment or test name cites `app.js` any more; the behaviour first copied from
-  it is described as what it is. Home and the statistics are still drawn at set moments (`ui/drawn.svelte.ts`), the
-  day's meter still has no width transition, and the random draws keep their order, since this document asks nothing
-  else. Code that only mimicked it goes: level 1's second distractor branch (one list without sentence cards gives
-  the same draws) and the IndexedDB request guard.
-- **Checks.** `make simulate` (seed 1, 120 days) gives the same output before and after, and so does a run with the
-  lessons set (`--set-file sets/artsiom-a1-lessons.json`). The browser test passes; against batch 3's run, 234 of its
-  243 screenshots are byte for byte the same, and the rest differ only in the build's version line, a toast caught at
-  another moment of its fade, or a few anti-aliased pixels.
+  `actions/fields.ts` what the typed fields do with the run's answer.
+- **A new exercise or path fails the type check.** `buildExercise` and the sheet's right answer are switches over every
+  exercise id and screen; an id no case handles throws (`unreachable`) instead of building a level-0 card.
+  `Exercise.svelte` takes a screen's component and bar from `Record`s over the screens, and `actions/focus.ts`'s typed
+  screens are one too. Each path names the exercise of its last step (`TRACKS[...].reviewEx`: `fs`, `sw`, or null for
+  a word's 5 and 5a); `exerciseFor`, `randomNext`, `fit` and `answer` read it instead of a path's name.
+- **Home and the statistics are drawn at set moments** (`ui/drawn.svelte.ts`); the day's meter has no width
+  transition, and the random draws keep a fixed order.
 
-## 22. The redesign: A5 light, T2 Чернила dark
+## 22. The look: A5 light, T2 Чернила dark
 
-Owner's request of 2026-12-10: "suggest me a new design… a bit more modern". The owner did not want the generic
-look of "every second app", nor the plain look of an old Windows form: flat, no noise, pastel colours and "some nice
-forms". They picked the shapes and the light palette of mockup A5 and, for the dark theme, palette T2 "Чернила".
-Later rules from the owner: **red-ish means an error and only an error; right answers and helpful highlights are
-green-ish**; a count that needs attention (due reviews) is peach, not red.
+The look of every screen: flat, no noise, pastel colours and "some nice forms" (the owner did not want the generic look
+of "every second app", nor the plain look of an old Windows form). The light theme is A5, the dark one T2 "Чернила".
+The theme setting (system, light, dark) picks the palette; nothing else about the look depends on it. This section is
+rules; the values are in the code (`src/styles/tokens.css`, `src/styles/base.css`).
 
-The mockups are in `docs/design/redesign/` (home, exercise, verb card; `-light` is A5, `-dark` is T2). Their numbers
-and words are made up; where a mockup shows something the app does not have, it is not built (see "Not in the
-mockups").
+### 22.1 Colour rules (the owner's)
 
-**Text over pictures.** Where this section and a mockup disagree, this section is right; the mockups show the look,
-not the rules. Everything the card mockups show besides the made-up numbers exists in the app today (the "Уже знаю"
-note, the vowel change of a verb such as `a → ä`, the highlighted word in examples) and is kept.
-
-### 22.1 What changes and what does not
-
-- **Only the look changes**: colours, the font, shapes, spacing and the layout of the parts on each screen. Behaviour,
-  texts (`src/i18n/`), data, storage, the learning rules and every `data-act` / `data-*` hook stay exactly as they
-  are. The browser test's clicks keep working without a change to its steps; only its expectations about looks
-  (class names, colours) may change.
-- **Every screen** of the app gets the new look, in one release, light and dark: home, the exercise screen with all
-  its exercise types and the feedback sheet, the word list and word card, the past and sentence cards, Statistics,
-  Settings, Sets, Drills, the end-of-session screen, the welcome dialog, the peek sheet, toasts and the update banner.
-  Screens without a mockup take the same language: the builder extends it, the owner reviews by using the app.
-- **The theme setting** (system, light, dark) works as before; only the two palettes change.
-- **Section 7's line "Colours, cards and the tab bar follow `lebenindeutschland/app`"** no longer holds: this app has
-  its own look now. `lebenindeutschland` is not changed. The rest of section 7's design rules hold: phone first,
-  360–430 px (and nothing breaks at 320 px), tap targets at least 48 px, the German word big, tiles wrap, no external
-  fonts or requests.
+- **Red-ish means an error and only an error.** A wrong answer, a wrong letter, the error toast. "Учить заново" (on a
+  swipe and in the card) stays the danger colour, since it undoes progress. A toast stays ink: none is red.
+- **Right answers and helpful highlights are green-ish**: a right mark, the vowel change of a verb and the irregular
+  part of a form, a filled gap, the highlighted word of an example.
+- **A count that needs attention is peach**, not red: the due count is a peach pill only when it is above 0.
+- Phone first, 360–430 px, and nothing breaks at 320 px; tap targets at least 48 px; the German word big; no external
+  fonts or requests (DESIGN 7).
 
 ### 22.2 Colours
 
-The tokens in `src/styles/tokens.css` keep their role; the values change and a few are added. Every text colour has
-at least 4.5:1 contrast on the background it sits on (3:1 for text of 18.66 px bold and more, icons and bar
-segments); the browser test's accessibility audit must pass in both themes.
+`src/styles/tokens.css` is the one place of the values, light and dark; no hex table here, since a copy drifts. The
+roles of its tokens:
 
-| Role                                   | Light (A5)                        | Dark (T2)                          |
-| -------------------------------------- | --------------------------------- | ---------------------------------- |
-| page background                        | `#FBF4EC` cream                   | `#12161F` navy black               |
-| surface (cards, fields, bars)          | `#FFFFFF`                         | `#1D2330`                          |
-| surface 2 (tracks, dashed rules, chips)| `#F3E2D6`                         | `#2E3647`                          |
-| ink / muted text                       | `#3A2620` / `#7A625A`             | `#EEF1F8` / `#A3ADC2`              |
-| header band (wave)                     | `#F0A387` peach, ink text         | `#34406A` indigo, ink text         |
-| header chip / back pill                | `#FBE2D6` / `#FBF4EC`             | `#232C4D`                          |
-| peach (round buttons, tab bubble, bars)| `#F0A387`, ink icon               | `#F0A387`, `#12161F` icon          |
-| accent = primary action, sage          | `#3E765F`, white text             | `#7CC4A2`, `#0D2218` text          |
-| right / helpful highlight (`ok`)       | `#3E765F` on `#E3F1EA`            | `#86CDA9` on `#203A31`             |
-| error (`bad`)                          | `#B83A2E` on `#FBE4E0`            | `#F28B82` on `#3A1F24`             |
-| warning / info chip (`warn`)           | `#7A4A00` on `#FDEBD3`            | `#F2D08A` on `#3F3620`             |
-| due count                              | pill `#F0A387`, ink text          | pill `#F0A387`, `#12161F` text     |
-| level 0, 1, 2, 3, 4, 5                 | `#F7D3C4` `#F8E0B6` `#EAE3C2` `#CFE4D5` `#CBDAE8` `#DDD4EC`, ink text | `#5E3B44` `#5A4A30` `#4B4C38` `#2E4B40` `#2E4569` `#463E6B`, ink text |
+- **Page and surfaces**: `--bg` the page; `--surface` cards, fields and bars; `--surface-2` tracks, chips and the empty
+  part of a bar; `--dash` the dashed row rules, empty dots and the off switch (a step darker than surface 2, so that
+  filled and empty dots differ in lightness, not only in hue). `--ink` is the text, `--muted` the secondary text.
+- **Header and peach**: `--header` (with `--header-ink`, `--header-chip`, `--back-pill`) is the band that opens a
+  screen; `--peach` (with `--peach-ink`) the round buttons, the tab bar's bubble, progress bars and dots, the due
+  count. Text on the band is ink, never muted.
+- **Accent** (`--accent`, sage) is the primary action; `--ok` the right answer, on `--ok-soft`; `--bad` an error, on
+  `--bad-soft`; `--warn` a warning or info chip, on `--warn-soft`.
+- **Levels** `--lv0` … `--lv5` colour a level wherever one is shown: the arches on home, the level tab of an exercise,
+  the level badge, the columns of Statistics. A level with a letter takes its number's colour (1a as 1, 4a as 4, 5a as
+  5). The article exercise and the drills, which are no level, take surface 2. Ink text on every level colour.
+- **Statistics' ramps** (the heat map `--g0…g4`, the stack bar's `--fresh`, `--learning`, `--learned`, `--mastered`):
+  one hue family per chart, light to dark: sage for the heat map and "mastered", butter for "learning", surface 2 for
+  "new".
+- **The theme colour** (the `theme-color` metas of `index.html` and the manifest's `theme_color`) is the header colour,
+  light and dark, not the page colour (22.7). The manifest's `background_color` is the page colour. The app icon is
+  not themed.
 
-- **Contrast wins over a hex value.** If a value of the table fails the rule for text where it is used, the builder
-  moves it by the smallest step that passes and notes it in 22.7. Text on the header band is ink (light) or the
-  header's ink (dark), never muted. Peach bars and dots (progress, frequency, status) are supplementary: each sits next
-  to text that says the same (the count, "учу, ур. 2"), so they need no 3:1; empty dots take a step darker than
-  surface 2 (the builder's) so that filled and empty differ in lightness, not only in hue.
-- **Levels** use their colour wherever a level is shown: the arches on home, the level tab of an exercise, the level
-  badge. A level with a letter takes its number's colour (1a as 1, 4a as 4, 5a as 5). The article exercise and the
-  drills, which are no level, take surface 2.
-- **Status dots** (word list, word card): filled dots peach, empty dots surface 2.
-- **Statistics' ramps** (the heat map `--g0…g4`, the stack bar's new / learning / learned / mastered): one hue
-  family per chart, light to dark, from the palette: sage for the heat map and "mastered", butter `#F8E0B6`-like for
-  "learning", surface 2 for "new". Exact steps are the builder's, checked for contrast against the surface.
-- **Red is for errors only**: a wrong answer, a wrong letter, the error toast. "Учить заново" on a swipe and in the
-  card stays the danger colour (it undoes progress). The due count, the vowel change of a verb (green, the `ok`
-  colour) and every other highlight are not red.
-- `index.html`'s `theme-color` metas and the manifest's colours take the new page backgrounds (`#FBF4EC`,
-  `#12161F`); the app icon does not change.
+**Contrast wins over a hex value.** Every text colour has at least 4.5:1 contrast on the background it sits on (3:1
+for text of 18.66 px bold and more, icons and bar segments); the browser test's accessibility audit passes in both
+themes. A value that fails where it is used moves by the smallest step that passes, in `tokens.css`. Peach bars and
+dots (progress, frequency, status) are supplementary: each sits next to text that says the same, so they need no 3:1.
 
 ### 22.3 Font
 
 Nunito (SIL Open Font License), weights 500–800, one variable `woff2` with the Latin, Latin-extended and Cyrillic
-subsets, shipped with the app in `public/` and cached by the service worker like every other file, so the app stays
-offline and makes no outside request. Its licence goes into About's licences. The current system stack stays as the
-fallback. Text weights: 800 for titles, the German word and numbers, 700 for labels and buttons, 600 for body text.
+subsets, in `public/fonts/` with its licence, which About lists. It is shipped with the app, preloaded by `index.html`
+and precached by the service worker like every file of `public/`, so the app stays offline and makes no outside
+request. The system stack is the fallback. Weights: 800 for titles, the German word and numbers, 700 for labels and
+buttons, 600 for body text.
 
 ### 22.4 Shapes
 
-All flat: no gradients, no borders except the dashed row rules and outlined buttons, one soft shadow only under
-floating parts (tab bar, sheet). Radii are large: cards 26–30 px, pills and fields fully round.
+All flat: no gradients, no borders except the dashed row rules and outlined buttons, one soft shadow (`--shadow`)
+only under floating parts (tab bar, sheet). Radii are large: cards 26 px (`--radius-card`), tabs 18 px
+(`--radius-tab`), pills and fields fully round.
 
-- **The header scrolls with the page.** The band is part of each screen's content and scrolls away with it; the shell's
-  sticky top bar goes. The screen title keeps the class `tb-title` the browser test reads.
-- **Wave header.** The tab screens (Учить, Слова, Статистика, Настройки) and Sets and Drills have a header band in
-  the header colour: the screen's title (32 px, 800) and, on home, today's numbers as pills (time, exercises, learned
-  today). The band ends in the wave of the mockup.
+- **The header scrolls with the page.** The band is part of each screen's content (`ScreenHeader`) and scrolls away
+  with it; there is no sticky top bar. The screen title is `h1.tb-title` (the browser test reads the class).
+- **Wave header.** The tab screens (Учить, Слова, Статистика, Настройки) and Sets and Drills have a band in the header
+  colour that ends in a wave: the screen's title (32 px, 800) and, on home, today's numbers as pills (time, exercises,
+  learned today, in short units).
 - **Sub-screen header** (word card, past and sentence cards): the same band with a back pill ("Слова"), the word big,
-  the gloss, and chips for what the card already says (part of speech, set). The speak button is a big round sage
-  disc (the accent) on the band's right edge, as in the card mockups.
-- **Folder card.** A card whose title is a tab attached to its top edge, left or right (the mockups alternate them),
-  and whose corner under the tab is square. Cards with a title use it (queue, levels, forms table, facts, examples,
-  sets, statistics sections, settings groups); cards without one are plain rounded surfaces.
-- **The main action** on home: the sage "Учить" pill with its subline and a round peach play disc overlapping its
-  right end, cut out of the page with a ring of the page colour. When the day is done the done card takes its place
-  as today.
+  the gloss, and chips for what the card already says (part of speech, set). The speak button is a big round sage disc
+  on the band's right edge.
+- **Folder card.** A card whose title is a tab attached to its top edge, left or right (tabs alternate), and whose
+  corner under the tab is square. Cards with a title use it (queue, levels, forms table, facts, examples, statistics
+  sections, settings groups); cards without one are plain rounded surfaces, such as a set's card (a tab would cut a
+  long title) and the done card.
+- **The main action** on home: the sage "Учить" pill with its subline and a round peach play disc overlapping its right
+  end, cut out of the page with a ring of the page colour. When the day is done the done card takes its place.
 - **Secondary actions** (RANDOM, drills, "Уже знаю"): full-width pills, surface or outlined sage, with their icon.
-- **The levels** on home: the queue's counts per level as arches (pill-topped bars whose height follows the count,
-  the count inside), labelled "ур. 0 … 5" under them.
-- **Rows** inside cards are split by a 2 px dashed rule in surface 2; label left, value right (numbers 800).
-- **Tab bar.** A floating pill bar, 16 px from the sides and bottom (plus the safe area), surface colour with the
-  soft shadow. The active tab's icon sits in a peach disc that rises above the bar with a ring of the bar's colour;
-  its label stays under it. It hides when it hides today (during a run).
-- **Exercise screen.** Top row: a round close button, a progress track (peach fill on surface 2), the count pill.
-  The prompt is a folder card whose tab is the level ("Уровень 5a · …", in the level's colour); a soft blob of
-  surface 2 in its corner is decoration only. Answer fields are round white pills (surface) with big 800 text;
-  choice buttons, letter tiles, vowel buttons and the article picker are round surface pills, the picked one filled
-  sage. Right and wrong marks use `ok` and `bad` fills, never colour alone (the existing icons and texts stay).
-- **Feedback sheet.** A surface sheet rising from the bottom with the soft shadow, whose verdict ("Верно!",
-  "Неверно", …) is a tab on its top-left edge with the round check or cross icon; inside, the answer big, the gloss,
-  the example in a page-coloured box with the word highlighted in `ok`, the info chip, and the sage "Дальше" pill.
-- **Word list rows, stats, settings** take the same parts: surface cards with dashed rows, round chips for filters,
-  pill fields for search, switch rows with a sage switch. The swipe buttons keep their colours (green "Уже знаю",
-  danger "Учить заново") in the new shades.
+- **The levels** on home: the queue's counts per level as arches (pill-topped bars whose height follows the count, the
+  count inside), labelled "ур. 0 … 5" under them.
+- **Rows** inside cards are split by a 2 px dashed rule in surface 2; label left, value right (numbers 800). The word
+  list is one surface card whose rows carry their own rule, so a swiped row takes its rule along.
+- **Tab bar.** A floating pill bar, 16 px from the sides and at the bottom just above the home indicator
+  (`--tabbar-bottom`), surface colour with the soft shadow. The page's tab icon sits in a peach disc that rises above
+  the bar with a ring of the bar's colour; its label stays under it. It is hidden while a run fills the screen.
+  `--tabbar` is the room the bar takes, which the view's bottom padding and the toast follow.
+- **Exercise screen.** Top row: a round close button, the day's progress track (peach on surface 2), the count pill.
+  The prompt is a folder card whose tab is the level (in the level's colour); it has no band of that colour along its
+  top, so its level tab is a plain tab, no fillet. Answer fields are round pills (surface) with big 800 text; choices,
+  letter tiles, vowel buttons and the article picker are round surface pills, the picked one filled sage; empty letter
+  boxes and word slots are a dashed outline. Right and wrong marks use `ok` and `bad` fills with a shape (a check or a
+  cross), never colour alone; a wrong letter is struck through.
+- **Feedback sheet.** A surface sheet rising from the bottom with the soft shadow; its verdict ("Верно!", "Неверно", …)
+  is a folder tab on its top-left edge, with no icon (a round icon there looked like a close button); inside, the
+  answer big, the gloss, the example in a page-coloured box with the word highlighted in `ok`, the info chip, and the
+  sage "Дальше" pill. Notes (`.fb-note`) are the info chip everywhere: warn on warn-soft.
+- **Word list rows, stats, settings** take the same parts: surface cards with dashed rows, round chips for filters, pill
+  fields for search, switch rows with a sage switch. The swipe buttons keep their colours (green "Уже знаю", danger
+  "Учить заново"). "Show more" of Words is the list card's last row.
+- **A long word** never sticks out at 320 px ("Sehenswürdigkeit", "Auf Wiederhören", "siebenundzwanzigst"): a long
+  gloss or word takes a smaller size (`layout.ts`).
 
-### 22.5 Not in the mockups
+### 22.5 Texts
 
-- **Texts.** Every existing text stays as it is (the back pill says "Назад" as today). Where a new layout part needs
-  a label that does not exist (the "ур. 0 … 5" under the arches, short units for the header pills), a new key is
-  added in Russian and English, as short as possible, and `strings.test.ts` passes. Card titles use the existing
-  texts (the levels card: "Учу сейчас", `q.learning`, with the count).
-- **No new features.** The mockups' streak chip ("6 дней") and "A1 · 120 из 938" pill are not built; the header
-  pills show only what home shows today. Per-set progress stays in the set cards.
-- **Nothing the app shows today is dropped** to match a mockup: every number, button and note keeps a place.
-- **No new animations**; existing ones (sheet, toast, swipe) keep their timing and respect reduced motion as today.
+Where a layout part needs a label, it takes a key in Russian and English, as short as possible, and
+`strings.test.ts` passes. The header pills of home use short units (`kpi.*.short`; the full labels stay for screen
+readers) and the arches' labels `home.lv`. Nothing the app shows is dropped for the sake of the look, and no part shows
+what the app does not have (no streak chip in the header). Existing animations (sheet, toast, swipe) keep their timing
+and respect reduced motion; there are no new ones.
 
 ### 22.6 How it is checked
 
-- `make check` and the browser test (`make e2e`) pass; its screenshots (`build/e2e/`, light and dark) are the review
-  set: the lead looks through them all before the release. Each batch of work is checked the same way.
-- `make upgrade` passes (`index.html`, `public/` and the service worker's file list change).
-- One release: the work stays on a branch until every screen is done, then goes to `main` and is deployed. The owner
-  reviews on the phone; changes after that are new rounds.
+`make check` and the browser test (`make e2e`) pass in both themes, with the accessibility audit at every screenshot;
+`tools/ui/css.test.ts` holds the tokens (a value used as a literal where a token stands for it fails) and the theme
+colour (22.7). A change of `index.html`, `public/` or the service worker's file list also needs `make upgrade`.
 
-### 22.7 As built
+### 22.7 The top colour and the folder tab
 
-(Filled in by the work: token values moved for contrast, the builder's choices, anything that turned out otherwise.)
-
-**Batch A: the tokens, the font, the shell and home.**
-
-- **Tokens** (`src/styles/tokens.css`): every old name keeps its role with the values of 22.2. New: `--header`,
-  `--header-ink`, `--header-chip`, `--back-pill`, `--peach`, `--peach-ink` (text and icons on peach), `--due-ink`,
-  `--dash` (dashed rules, empty dots, the off switch: light `#E8CEBF`, dark `#3A4357`), `--lv0` … `--lv5`, and the
-  sizes `--radius-card` (26 px), `--radius-tab` (18 px), `--gap-2xl` (16 px). `--line` (the borders other screens still
-  draw) is light `#ECD9CC`, dark surface 2. `--shadow` is now the one soft shadow of floating parts.
-- **Contrast**: light muted `#7A625A` → **`#795F57`**: on surface 2 (badges, chips) it had 4.48:1, now 4.64:1 (on the
-  page 5.3, on white 5.8). Every other text pair of the table passes as given: ink on the band 7.0 (dark 8.9), white on
-  sage 5.3, `#E3F1EA` on sage 4.55 (the learn pill's line, `--accent-soft`), `ok`/`bad`/`warn` on their soft fills
-  4.55/4.7/6.4 (dark 6.6/6.3/8.1), ink on every level colour ≥ 7.5. `.btn.danger` writes `--bad-soft` on `--bad`
-  (4.7, dark 6.3) instead of white, which failed in dark. The bulb (`--gold`) is `#A86F12` light (4.2 on white, an
-  icon), `#F2D08A` dark.
-- **Ramps**: new = surface 2; learning butter `#EBC27A` (dark `#D9B26A`); learned `#8CC3A6` (dark `#3F7A60`); mastered
-  sage (`#3E765F`, dark `#86CDA9`). Heat map `--g0…g4`: surface 2, then `#CFE4D5` `#93C4A8` `#5E9A7D` `#3E765F` (dark
-  `#24453A` `#2F6B53` `#4E9C7A` `#86CDA9`).
-- **Font**: `public/fonts/nunito.woff2` (69 KB), made from Google Fonts' `Nunito[wght].ttf` (OFL; the font has no
-  reserved name) with fontTools: the weight axis cut to 500–800, the Latin, Latin-extended and Cyrillic ranges kept.
-  The licence is `public/fonts/OFL.txt`; About has a line for it (`about.font`). `index.html` preloads the file, the
-  service worker precaches both like every file of `public/`. `--font` and `--round` name Nunito first; body text is
-  600, labels and buttons 700, titles, words and numbers 800.
-- **Shell**: the sticky top bar is gone. `src/ui/parts/ScreenHeader.svelte` is the header band each screen draws as
-  its first part (props `title`, `lang`, `sub`, `back` {`act`, `tab`, `go`}, `gloss`, `speak`, snippets `chips` and
-  `children`); the title is `h1.tb-title`. Words, Statistics, Settings get the wave header; Sets, Drills and a word's
-  page the wave header with the back pill ("Назад", `data-act` as before) and their old title (the word's page:
-  "Слова") until their own batch. The tab bar floats 16 px from the sides and bottom, 64 px high; the page's tab
-  icon sits in a 64 px peach disc that rises 26 px over the bar. `--tabbar` is the room the bar takes (106 px), which
-  the view's bottom padding and the toast use.
-- **Primitives** (`base.css`): `.card` flat, 26 px; `.folder` (and every `.group`) a folder card whose first `h2` is the
-  tab (`.folder.right` on the right); `.btn` a pill (surface, or surface 2 inside a card, a group or a sheet through
-  `--btn-bg`), `.btn.primary` sage, `.btn.danger-outline` outlined; `.seg` a pill track, the picked one sage; the
-  switch sage; `.search` a pill field; `.rows` rows split by a 2 px dashed rule; `.chip`; `.vh` (read out, not shown).
-  The exercise rules are untouched. Nunito's ascent is taller than the system font's, so the forms table's rows
-  have 2 px more room above a form (17 px) for the struck letters of the regular form.
-- **Home**: the header's pills are the page's colour with ink: "12 мин", "48 упр.", "3 выучено" (new short units
-  `kpi.exercises.short`, `kpi.learnedToday.short`; the full labels stay for screen readers). The levels card's tab is
-  "Учу сейчас · N"; an arch is 44–96 px high by its count; the labels "ур. 0", "1" … "5" (`home.lv`). The queue card
-  shows due, new, resting, learned (sage), mastered in two columns; **the due count is a peach pill only when it is
-  above 0** (nothing needs attention at 0). Folder tabs alternate over the set cards, the levels and the queue. The
-  order of the parts is today's.
-
-**Batch C: everything outside the run.**
-
-- **Word page**: the sub-screen header. `ScreenHeader` takes a `head` snippet that replaces its title and gloss, and
-  `WordHead` takes `heading`, which makes the word the page's `h1.tb-title`. The band shows the word (44 px, 34 px
-  from 13 characters, 28 px from 19; a sentence card 24 px; capped by the viewport width so 320 px works), the marker
-  "(a → ä)" / "(прав.)" in the header's ink at 0.45 em, the plural, the gloss, chips for the part of speech and the
-  set, and the sage speak disc when there is a voice. Under the band: a past card's infinitive and a present card's
-  "Прошедшее: …" as surface link rows with a round `--lv4` arrow (base.css `.linked`); the forms table as a folder
-  card (tab left); the facts in a folder card (tab right, new key `card.facts`: "Как идёт" / "Progress") with label and
-  value split by dashed rules; status dots 14 px; the frequency bar 10 px, peach. "Уже знаю" is a full-width pill
-  outlined in sage with its check, its note under it, "Учить заново" the same pill outlined in the danger colour.
-  The examples are a folder card (tab left) of rows split by dashed rules; the word green (`ok`), 800; the bulb and the
-  speak button keep their 48 px tap areas and draw a 32 px round of the page colour.
-- **Forms table** (every place it shows): rows split by 2 px dashed rules (the Perfekt row by a solid one), persons
-  14 px 700 muted, forms 21 px 800, the irregular part and the struck letters green (`ok`, was the accent). A form
-  has 19 px above it (was 17) for the struck letters at the larger size.
-- **Dots** peach on `--dash`, all sage (`ok`) once learned; 8 px in the list. **Frequency bar** peach on surface 2.
-  The German word of `WordHead` is 800 everywhere.
-- **Words**: the filter track is the surface colour on the page; the list is one surface card (26 px) whose rows are
-  split by dashed rules drawn on the row, so a swiped row takes its rule along; the word 17 px 800. The swipe keeps its
-  colours (sage "Уже знаю", danger "Учить заново").
-- **Sets**: group rows split by dashed rules, the order number a pill; messages flat (green-ish or red-ish fill, no
-  border); the link field and its button wrap under each other on a narrow screen. Set cards stay plain cards (the
-  title next to its switch; a folder tab would cut a long title).
-- **Statistics**: the level columns take the level colours (`--lv0` … `--lv5`) on a surface-2 track with a round top;
-  calendar squares 4 px round. The ramps are batch A's tokens.
-- **Settings**: switch rows and the review target split by dashed rules. **Drills**: as batch A left it.
-- **Welcome**: its title on a band of the header colour, the close button in the back pill's colour. **Peek**: no
-  coloured top edge, 26 px corners, the soft shadow, dashed rules between words. **Toast** and **update banner**:
-  rounder, the banner with the soft shadow and no border. The toast stays ink: no toast is red, as no code is marked an
-  error.
-
-**Batch B: the run (the exercise screen, every exercise type, the feedback sheet, the done screen).**
-
-- **Top row**: a 48 px surface disc with the cross, the day's track (10 px, peach on surface 2) and one count pill
-  "12 упр. · 3 выучено" from home's short units; `run.progress`, the full line, is read out instead (`.vh`).
-- **The prompt** is `.prompt` (`base.css`): a folder card, its square corner under the tab, the tab in `--lvc`,
-  which `Exercise.svelte` sets from the badge (`--lv<n>` of the level's number; surface 2 for the article exercise
-  and a drill). The card has no band of that colour along its top (there was a 6 px one; the owner had it removed),
-  so the level tab has no fillet (`--tab-f: 0px`): a plain tab, round on top, on the card's square corner. The badge
-  (`.ex-badges .badge.lv`, as the browser test reads it) is the tab; "Уже знаю" stays at the row's right end as a
-  small surface pill with the sage check, so a long level name beside it wraps to two lines in the tab rather than
-  being cut. The mockup's 5a tab is sage; by 22.2 it takes level 5's colour. The blob is a circle of surface 2 mixed
-  55 % into the surface, lighter than surface 2 as in the mockup. Each exercise puts its title, gloss or sentence in
-  the card; the persons of a sitting and "du ___ (sein)" too (the typed form's moved there from its form); a verb's
-  sentence and a sentence card's blanks keep their fields inside the card.
-- **Type**: titles 13 px 800 capitals; the gloss 800 `min(30px, 8vw)`; a gloss with a word of 15 letters or more
-  gets `min(24px, 6.4vw)` (`layout.glossClass` " long-word": "достопримечательность" broke inside the word at 30 px);
-  a long gloss 22 px as before. The card of level 0 writes its word in 800.
-- **Answers** are flat (no shadow, no border): choices, articles, keys, tiles and the order's words are surface pills
-  or rounded keys in 800; the picked article sage; empty letter boxes and word slots a dashed outline, filled ones
-  surface; the typed field a 60 px pill, its focus a sage ring; "Не знаю" / "Проверить" and the bottom bar's buttons
-  56 px pills on the page colour (the bar lost its blur and rule).
-- **Marks**: right `ok` on `ok-soft`, wrong `bad` on `bad-soft`, each with a shape: a check or a cross after the text
-  of a choice, an article, a person's chip, a drill's typed form and its gap (`--ic-ok`, `--ic-bad`: inline SVG masks
-  in `base.css`, no request); a wrong letter is struck through; a word in the wrong place has a cross; right boxes
-  and words only the fill (the sheet says the verdict). Highlights are green: a filled gap, the example's word.
-- **Notes** (`.fb-note`) are the info chip everywhere: warn on warn-soft, under an answer, on the sheet, on the done
-  screen.
-- **Sheet**: `.sheet.fbsheet` no longer scrolls itself (its verdict tab stands out above it); its body does, with
-  "Дальше" (and "Отложить на час") sticky at the bottom as before. The verdict tab is a surface tab on the top-left
-  with a round `ok-soft`/`bad-soft` disc holding the check or cross; the sheet's top-right corner is round, the soft
-  shadow a drop shadow over tab and sheet. The comparison and the example sit in page-coloured boxes; "Правильно"
-  is `ok`, "Ваш ответ" struck through in `bad`; the word 28 px 800. The shared parts (`WordHead`, `Example`,
-  `FormsTable`, `PresentOf`) are not changed; the sheet restyles them from outside, so the word card's batch keeps them.
-- **Done**: a plain card (no title to make a tab of) with a 64 px `ok-soft` disc, the title 28 px; the ways on are
-  full-width 56 px pills.
-- **Contrast**: no token moved; the audit passes in both themes. 320 px: nothing sticks out with "Sehenswürdigkeit",
-  "Auf Wiederhören" and "siebenundzwanzigst" at every step, before and after the sheet.
-
-**Fixes after the first use** (the owner's comments of 2026-12-11, on the phone):
-
-- **The band under the status bar.** No CSS left a gap: the band already starts at the top of the page with its content
-  padded by the safe area. What showed the page colour was what is behind the page: the theme colour (the installed
-  app's status bar) and the html background (what a pull past the top shows) were the page colour. Now, while a band
-  is at the top of the screen, both take the header colour (`html.band-top`, `src/ui/actions/topColour.ts`, after every
-  change, scroll, resize and change of the system's scheme, from the theme's computed tokens); otherwise (the run, the
-  band scrolled away, the end of a page pulled up) the page colour. The body paints the page colour itself. The status
-  bar style stays `default`: `black-translucent` writes the status bar white, unreadable on the light peach band.
-- **The status bar on the phone** stayed the page colour, and a pull still bounced: the installed app on iOS keeps
-  the theme colour it starts with and ignores the script's, and it bounces the root scroller. The static theme colour
-  (index.html's metas, the manifest's `theme_color`) is now the header colour, light and dark, so the run's screens show
-  it above the page too; `html` has `overscroll-behavior-y: none` as well as the body.
-- **"Show more"** of Words is the list card's last row (`.wmore`, after a dashed rule), no longer a pill under it;
-  `data-act="words-more"` as before.
-- **The tab bar** sits lower: `--tabbar-bottom` is `max(8px, safe area − 20px)` (with the iPhone's 34 px: 14 px, just
-  above the home indicator; was 16 px + the safe area). `--tabbar` (the bar's room: that, 64 px and the raised disc's
-  26 px) keeps the view's bottom padding and the toast in step.
-- **Folder tabs** are one shape with their card: every tab (`.folder`, `.group`, the forms table's, the prompt's
-  level tab, the sheet's verdict) is drawn by one rule of `base.css` with a 12 px fillet (an inverse radius; none on
-  the prompt's level tab) where its free side meets the card's top edge, 1 px down into the card. A `.group`'s
-  corner under its tab was round: `.group`'s own `border-radius` came after the folder's square corner; the square
-  corner now comes after it.
-- **The verdict tab** of the sheet has no round icon any more (it looked like a close button and did nothing); the
-  verdict word keeps its `ok` or `bad` colour.
-- **The speak buttons**: every one (the word page's disc, an example's, the card's, the sheet's) is wired as before
-  the redesign and reaches the voice in the browser test (a stand-in voice; each button tapped at its centre, so a
-  part drawn over it would fail). On the phone nothing in the page stops a tap; the speech port now cancels only what
-  is being said and resumes a paused queue, as iOS can lose an utterance after a `cancel()` with nothing to cancel or
-  keep the queue paused after the background. The phone's silent switch mutes speech synthesis on iOS.
+- **The band under the status bar.** While a header band is at the top of the screen, the page behind the app (what a
+  pull past the top shows, `html.band-top`) and the theme colour take the header colour; otherwise (a run, the band
+  scrolled away, the end of a page pulled up) the page colour. `src/ui/actions/topColour.ts` does it after every
+  change, scroll, resize and change of the system's scheme, from the theme's computed tokens. The body paints the page
+  colour itself. The status bar style stays `default`: `black-translucent` writes the status bar white, unreadable on
+  the light peach band.
+- **The static theme colour is the header colour too.** The installed app on iOS keeps the theme colour it starts with
+  and ignores the script's, and it bounces the root scroller. So `index.html`'s metas and the manifest's `theme_color`
+  are the header colour, light and dark (`tools/ui/css.test.ts` checks it), and `html` has `overscroll-behavior-y:
+  none` as well as the body.
+- **Folder tabs are one shape with their card.** Every tab (`.folder`, `.group`, the forms table's, the prompt's level
+  tab, the sheet's verdict) is drawn by one rule of `base.css`: a round outer top corner, a fillet of 12 px (an
+  inverse radius) where its free side meets the card's top edge, one pixel down into the card, and a square corner of
+  the card under the tab. The prompt's level tab has no fillet (`--tab-f: 0px`).
+- **The speak buttons** (the word page's disc, an example's, the card's, the sheet's) all reach the voice in the browser
+  test, each tapped at its centre, so a part drawn over one fails. The speech port cancels only what is being said and
+  resumes a paused queue, as iOS can lose an utterance after a `cancel()` with nothing to cancel or keep the queue
+  paused after the background. The phone's silent switch mutes speech synthesis on iOS.
 
 ## 23. Speaking: A1 exam cards checked by an AI
 
@@ -2019,7 +1840,7 @@ ask<T>(task: { system: string; user: string; check: (v: unknown) => T | null }, 
   does not pass is "can't be read", and only "Reset AI keys" helps (the app never crashes on it).
 - **Its key.** A passphrase: PBKDF2-HMAC-SHA-256, 600 000 rounds, the 16-byte salt → a non-extractable AES-GCM-256
   key. A passkey: its PRF output for the salt (32 bytes) → HKDF-SHA-256, info "deu-trainer ai keys v1" → the AES key.
-  WebCrypto (platform/cipher.ts) and WebAuthn (platform/passkey.ts) behind data ports; data/keys.ts has the format,
+  WebCrypto (platform/cipher.ts) and WebAuthn (platform/passkey.ts) behind data ports; src/data/keys.ts has the format,
   the check, memory and the hour.
 - **The method** is the device's: a passkey where `PublicKeyCredential` is there, a platform authenticator with user
   verification is available and `getClientCapabilities()` (where there is one) does not say `extension:prf: false`;
@@ -2052,7 +1873,7 @@ ask<T>(task: { system: string; user: string; check: (v: unknown) => T | null }, 
 `da1:v2:speak`: `{ turn: number, history: Entry[], days: { "YYYY-MM-DD": { n, ok } } }` where an Entry is
 `{ id, at, topic, word, mode: "ask" | "answer", q?: { de, ru }, mine, result }` and `result` is the checked JSON of
 23.8. History is capped at 300 entries, the oldest dropped. `speak` is part of the backup (format 2 gains an optional
-`speak` key); the AI settings other than the key (`da1:v2:ai`: `{ provider, model }`) are settings. Usage is
+`speak` key); the AI settings other than the key (`da1:v2:ai`: `{ provider, model }`) are a stored part of their own, not in the backup (23.8). Usage is
 `da1:ai:usage`, the keys `da1:ai:vault` (23.6); neither is backed up.
 
 ### 23.8 What the AI returns
@@ -2085,7 +1906,7 @@ most 60 characters is dropped, not a failure, and an entry stored before it has 
 
 ### 23.9 As built
 
-Built on branch `lezeroq/YOLO-speaking` as specified above; the files:
+The files:
 
 - `src/domain/ai.ts`: the providers as data (Groq only: three models with their daily limits, 23.5), the request
   body, a status as a code (`ai.key` 401/403, `ai.limit` 429, `ai.server` 5xx, `ai.bad` any other) and `errorOf` (an
@@ -2176,7 +1997,7 @@ Decisions the spec left open:
   message.
 - The key is trimmed and refused when empty, longer than 300 characters or with spaces inside; Settings never shows
   more than its last four characters.
-- The AI keys' vault (23.6), as built: `data/keys.ts` (format, check, AAD, memory, the hour; tested with Node's real
+- The AI keys' vault (23.6), as built: `src/data/keys.ts` (format, check, AAD, memory, the hour; tested with Node's real
   WebCrypto in `tools/data/keys.test.ts`), `platform/cipher.ts` (WebCrypto, behind the `Cipher` port: data may not
   touch `crypto`) and `platform/passkey.ts` (WebAuthn, the `Passkey` port). Removing the last key deletes the vault.
   The Face ID setup is its own tap ("Protect with Face ID"), and so is its second step, so every WebAuthn call runs on
