@@ -1,8 +1,8 @@
-// The app over data and the ports (Decision 3 of the phase-4 plan): createApp builds the context every module gets and
+// The app over data and the ports: createApp builds the context every module gets and
 // the modules; `boot` loads the progress and the sets, without the browser's part (theme, language,
 // navigator.storage.persist, the service worker, which main.ts and ui do). It routes to the address it is given once
-// the sets it needs are there, so the first change signal comes on the tab the page opened on (Decision 9: only home
-// and the statistics wake).
+// the sets it needs are there, so the first change signal comes on the tab the page opened on (only home and the
+// statistics wake, DESIGN 21.1).
 import * as E from "../domain/engine.ts";
 import * as SE from "../domain/sets.ts";
 import { createCatalog, fileTitle } from "./catalog.ts";
@@ -104,7 +104,7 @@ export function createApp(deps: AppDeps): App {
   // Every change signal ends a command: what it changed is written before any view computes.
   const hub = createHub(flush);
   const toaster = createToaster({ state, timers: deps.timers, changed: () => hub.changed() });
-  // Home and the statistics show the due words awake (Decision 9): the commands that show them (a route, the page
+  // Home and the statistics show the due words awake (DESIGN 21.1): the commands that show them (a route, the page
   // shown again, a run closed) wake them and save that; a run fills the screen and shows neither.
   function wake(): void {
     if (state.run || (state.tab !== "learn" && state.tab !== "stats")) return;

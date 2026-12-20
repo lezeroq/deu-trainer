@@ -1,4 +1,4 @@
-// The codes the app returns (src/app/codes.ts, Decision 6 of the phase-4 plan): each is a key of the interface
+// The codes the app returns (src/app/codes.ts): each is a key of the interface
 // strings, which ui turns into text.
 // Usage: node --import ./tools/ts-register.mjs --test tools/app/codes.test.ts   (or `make test`)
 import assert from "node:assert/strict";
@@ -16,7 +16,7 @@ test("every code the app returns is an interface string", () => {
 // The type check holds every code to the keys of src/i18n/ (make typecheck).
 export const codesAreKeys: readonly Key[] = CODES;
 
-// The badge's level name makes a key: `level.<name>` for every exercise (phase 5 builds it without a cast; make
+// The badge's level name makes a key: `level.<name>` for every exercise (ui builds it without a cast; make
 // typecheck).
 type LevelBadge = Extract<Badge, { kind: "level" }>;
 export const badgeNamesAreKeys = (b: LevelBadge): Key => `level.${b.name}`;

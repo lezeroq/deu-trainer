@@ -1,4 +1,4 @@
-// What every module of the app gets (Decision 3 of the phase-4 plan): the ports and data objects the app runs over
+// What every module of the app gets: the ports and data objects the app runs over
 // (AppDeps), the state of the screens (AppState), and the context (Ctx) that carries
 // both with the stored progress, the catalog and the change signal.
 import type { Ai } from "../data/ai.ts";
@@ -102,7 +102,7 @@ export interface Ctx {
   S: Stored;
   save(...keys: (keyof Stored)[]): void; // marks the parts changed: written when the command ends (hub.changed)
   flush(): void; // writes the parts marked now (a command that ends without changed())
-  wake(): void; // wakes the due words when home or the statistics show, and saves that (Decision 9)
+  wake(): void; // wakes the due words when home or the statistics show, and saves that (DESIGN 21.1)
   state: AppState;
   catalog: Catalog;
   hub: Hub;

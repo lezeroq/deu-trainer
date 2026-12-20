@@ -2,7 +2,7 @@
   // The card of a word tapped in an example: over a backdrop, the token tapped, its first word with its gloss, table of
   // forms, set and group, then the other words with that form; a word of the AI's text in no loaded set, with the AI's
   // meaning of it (DESIGN 23.3). It takes the focus when it opens; when it closes, the
-  // answer field gets it back (Decision 9). The backdrop and the close button close it, Escape too (the keyboard map).
+  // answer field gets it back. The backdrop and the close button close it, Escape too (the keyboard map).
   import { onMount } from "svelte";
   import { get } from "svelte/store";
   import type { PeekView } from "../../app/peek.ts";

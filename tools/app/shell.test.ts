@@ -1,5 +1,5 @@
 // The shell (src/app/shell.ts): tabs and routing, the toast, the first-start window, and the due words woken when home
-// or the statistics show (Decision 9). The brackets after a test's name tag what it covers; the expected values come
+// or the statistics show (DESIGN 21.1). The brackets after a test's name tag what it covers; the expected values come
 // from DESIGN.
 // Usage: node --import ./tools/ts-register.mjs --test tools/app/shell.test.ts   (or `make test`)
 import assert from "node:assert/strict";
@@ -32,7 +32,7 @@ test('route: a known tab, else learn, from "#tab" or "tab" (route)', async () =>
     h.app.shell.route(hash);
     assert.equal(tab(), "learn", hash);
   }
-  h.app.shell.go("words"); // A.go routes at once (Decision 7)
+  h.app.shell.go("words"); // A.go routes at once
   assert.equal(tab(), "words");
 });
 
@@ -157,7 +157,7 @@ test("welcome: switching on turns on every default built-in set and loads it; cl
   assert.deepEqual(off.app.debug!.order(), []);
 });
 
-test("welcome: without the window, or during a run, its buttons do nothing (Decision 10; render's ui.welcome && !ui.run)", async () => {
+test("welcome: without the window, or during a run, its buttons do nothing (commands are total; render's ui.welcome && !ui.run)", async () => {
   // What the window's buttons must leave as they are when the window is not drawn.
   const same = async (h: H, fn: () => unknown): Promise<void> => {
     const look = (): string => JSON.stringify([h.S, h.writes, h.fetched, h.value(h.app.shell.state)]);
@@ -226,7 +226,7 @@ test("routing to home or the statistics wakes due words and saves that; another 
   assert.equal(h.kv.get("da1:v2:learn"), JSON.stringify(encodeLearn(h.S.learn)));
 });
 
-test("a change signal that is no command (the toast's end) wakes nothing (Decision 9: the views only read)", async () => {
+test("a change signal that is no command (the toast's end) wakes nothing (the views only read)", async () => {
   const h = await harness();
   const id = h.app.debug!.order()[0]!;
   h.app.shell.route("#settings");

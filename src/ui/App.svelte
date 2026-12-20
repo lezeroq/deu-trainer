@@ -77,7 +77,8 @@
     if (screen) scrollTo(0, 0);
   });
 
-  // What a key was pressed on (Decision 10): a button, or a tappable word of a sentence, which acts as one; a field.
+  // What a key was pressed on (the keyboard map, actions/keys.ts): a button, or a tappable word of a sentence, which
+  // acts as one; a field.
   const targetOf = (el: EventTarget | null): KeyTarget =>
     !(el instanceof Element)
       ? "other"

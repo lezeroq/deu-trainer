@@ -31,7 +31,7 @@ const toast = (h: H): unknown => h.value(h.app.shell.state).toast;
 const peek = (h: H): PeekView | null => h.value(h.app.peek.state);
 const learned = (due = E.addDays(TODAY, 2)): WordState => word(5, { intervalDays: 3, due, ...memory(ago(3)) });
 const mastered = (): WordState => word(5, { intervalDays: 30, due: E.addDays(TODAY, 20), ...memory(ago(30)) });
-// What a command must leave as it is when its button is not there (Decision 10).
+// What a command must leave as it is when its button is not there (commands are total).
 const same = (h: H, fn: () => unknown): void => {
   const before = JSON.stringify([h.S, h.writes, view(h), h.value(h.app.shell.state), peek(h)]);
   void fn();

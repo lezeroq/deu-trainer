@@ -1,7 +1,7 @@
-// The Sets screen (DESIGN 10.6) as a view, and its commands: the set and group switches, adding a set from a file or
-// a link (the preset links too), resync, delete and the questions. Every
-// message is a code with its values (codes.ts); the browser's error text stays as it is (Decision 6). The stamps of
-// a stored set use real time (Decision 5). Nothing changes unless a file passes the check and is stored.
+// The Sets screen (DESIGN 10.6) as a view, and its commands: the set and group switches, adding a set from a file or a
+// link (the preset links too), resync, delete and the questions. Every message is a code with its values (codes.ts);
+// the browser's error text stays as it is (a diagnostic). The stamps of a stored set use real time, not the
+// ?debug-shiftable clock. Nothing changes unless a file passes the check and is stored.
 import * as SE from "../domain/sets.ts";
 import type { Problem } from "../domain/sets.ts";
 import type { AddedSet, SetFile, SetSource, Title } from "../domain/types.ts";
@@ -89,7 +89,7 @@ export function createSets(c: Ctx): SetsScreen {
   const ui = state.sets;
   const origin = new URL(deps.page.href).origin;
   const db = (): boolean => deps.addedSets.dbAvailable();
-  // The screen's buttons and switches are there (Decision 10).
+  // The screen's buttons and switches are there (commands are total).
   const shown = (): boolean => !state.run && state.tab === "sets";
 
   function sourceOf(entry: SetEntry): Source {
@@ -272,12 +272,13 @@ export function createSets(c: Ctx): SetsScreen {
     state: view,
     async switchSet(id, on) {
       const entry = catalog.setById(id);
-      if (!shown() || !entry || problemsOf(entry)) return; // a set's switch; disabled with problems (Decision 10)
+      // a set's switch, disabled with problems (commands are total)
+      if (!shown() || !entry || problemsOf(entry)) return;
       await catalog.switchSet(id, on);
       hub.changed();
     },
     switchGroup(key, on) {
-      // a group's switch, disabled while its set is off (Decision 10)
+      // a group's switch, disabled while its set is off (commands are total)
       const owner = catalog.sets.find(
         (e) => e.set && catalog.setOn(e) && e.set.groups.some((g) => SE.uidOf(e.id, g.id) === key),
       );
@@ -286,13 +287,14 @@ export function createSets(c: Ctx): SetsScreen {
       hub.changed();
     },
     typeLink(text) {
-      if (!shown() || !db()) return; // the field is disabled without IndexedDB (Decision 10)
+      if (!shown() || !db()) return; // the field is disabled without IndexedDB (commands are total)
       ui.link = text;
       hub.changed();
     },
     // The set-link form's submit: the text stays in the field until a set is added or updated from it.
     async addLink(typed) {
-      if (!shown() || !db() || ui.busy) return; // Add is disabled without IndexedDB and while busy (Decision 10)
+      // Add is disabled without IndexedDB and while busy (commands are total)
+      if (!shown() || !db() || ui.busy) return;
       ui.link = typed;
       const url = SE.resolveSetUrl(typed, deps.page.baseURI);
       if (!url) {
@@ -317,20 +319,20 @@ export function createSets(c: Ctx): SetsScreen {
     },
     async resync(id) {
       const entry = catalog.setById(id);
-      // the Resync button: an added set from a link or a preset one, disabled while busy (Decision 10)
+      // the Resync button: an added set from a link or a preset one, disabled while busy (commands are total)
       if (!shown() || ui.busy || !entry || entry.builtin || !canResync(entry)) return;
       const url = SE.presetUrl(id) ?? (sourceOfRecord(entry) as { url?: string } | undefined)?.url;
       if (url) await fetchSet(url, id);
     },
     async addPreset(id) {
-      // a preset not on the device; Add is disabled without IndexedDB and while busy (Decision 10)
+      // a preset not on the device; Add is disabled without IndexedDB and while busy (commands are total)
       if (!shown() || !db() || ui.busy || catalog.setById(id)) return;
       const url = SE.presetUrl(id);
       if (url) await fetchSet(url, id);
     },
     askDelete(id) {
       const entry = catalog.setById(id);
-      // an added set's Delete (Decision 10), disabled while its Resync runs (DESIGN 21)
+      // an added set's Delete (commands are total), disabled while its Resync runs (DESIGN 21)
       if (!shown() || !entry || entry.builtin || ui.syncing === id) return;
       const same = ui.confirm?.kind === "delete" && ui.confirm.id === id;
       ui.confirm = same ? null : { kind: "delete", id };
@@ -338,7 +340,7 @@ export function createSets(c: Ctx): SetsScreen {
       hub.changed();
     },
     // The questions' buttons are on the Sets screen: a replace question that arrives after the learner left it
-    // cannot be answered (Decision 10).
+    // cannot be answered (commands are total).
     async delete(keep) {
       const conf = ui.confirm;
       if (!shown() || conf?.kind !== "delete" || ui.syncing === conf.id) return; // not while its Resync runs
@@ -353,7 +355,7 @@ export function createSets(c: Ctx): SetsScreen {
       hub.changed();
     },
     cancel() {
-      if (!shown() || !ui.confirm) return; // the button is in a question (Decision 10)
+      if (!shown() || !ui.confirm) return; // the button is in a question (commands are total)
       ui.confirm = null;
       hub.changed();
     },

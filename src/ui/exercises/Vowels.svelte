@@ -1,6 +1,6 @@
 <script lang="ts">
   // Level 2: the word's letters in boxes with its vowels blanked, and the vowel keys. Nothing is judged before "check":
-  // filled blanks look alike; after it right, wrong and shown. The blanks are the run's, filled in place (Decision 4):
+  // filled blanks look alike; after it right, wrong and shown. The blanks are the run's, filled in place:
   // every read goes through the view.
   import type { Vowels } from "../../app/exercise.ts";
   import type { RunView } from "../../app/run.ts";

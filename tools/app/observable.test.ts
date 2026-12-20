@@ -1,4 +1,4 @@
-// The change signal and its views (src/app/observable.ts, Decision 2 of the phase-4 plan): a view computes only
+// The change signal and its views (src/app/observable.ts): a view computes only
 // while it has subscribers, at once and after each change, and is a Svelte store; the harness checks that every
 // command ends with the signal.
 // Usage: node --import ./tools/ts-register.mjs --test tools/app/observable.test.ts   (or `make test`)

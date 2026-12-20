@@ -1,7 +1,7 @@
 <script lang="ts">
   // Levels 3 and 4: the word's slots, the article where it is asked, and the letter tiles (level 4 with wrong ones); a
   // tile goes into the first empty slot, a filled slot tapped gives its tile back. The tiles placed are the run's,
-  // changed in place (Decision 4): every read goes through the view.
+  // changed in place: every read goes through the view.
   import type { Tiles } from "../../app/exercise.ts";
   import type { RunView } from "../../app/run.ts";
   import { dropFocus } from "../actions/focus.ts";

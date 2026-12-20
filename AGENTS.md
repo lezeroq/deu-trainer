@@ -235,8 +235,14 @@ make format     # black, isort, eslint --fix, prettier
   `checkBlanks`, `tileMarks`, `orderMarks`; `forms.judgeSlot`, `judgeGaps`); `src/app/answers.ts` only applies the
   result to the exercise (a note, one more try, the answer). ui draws what the app judged: the view's `marks` (the
   green and red places of an answered exercise) and `checkable` ("check" can be pressed), never a judgment of its own.
+- Parts changed in place: the app changes parts of the live exercise in place (`ex.vowels.filled`, `ex.tiles.used`,
+  `ex.sit.results`). ui never writes to a view and reads such a part through the store's value in its markup; a
+  `$derived` or `{@const}` over the part alone never updates.
 - The run's inner steps (`flow.ts`: `begin`, `advanceRun`, `record`, `recordSlot`, `nextSlot`, `goOn`, `endRun`) have
   no guard and no name of a `Run` command; a command checks that its button or key is there, then calls them.
+- Commands are total: a command does nothing, and saves nothing, where its button or key is not there for the
+  learner (another screen, no run or exercise, under the peek's backdrop, a disabled button). It checks that
+  itself, and its app test shows that such a call changes nothing.
 - A new exercise or screen fails the type check until each list has it: `buildExercise`'s switch and the sheet's
   `rightAnswer` (`unreachable`), `Exercise.svelte`'s `SCREENS` and `BARS`, `actions/focus.ts`'s `TYPED`, and its
   `level.<id>` string. A new path is a `TRACKS` entry: its steps, exercises, `review` and `reviewEx` (the exercise of

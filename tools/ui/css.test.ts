@@ -1,14 +1,13 @@
-// The styles of the app (Decision 7 of the phase-5 plan): the radius, text and gap tokens of TOKENS, defined once in
-// src/styles/tokens.css, stand wherever their value is written. Phase 5 moved every rule of the old page's app.css
-// into src/, and a test held each one to it; phase 6's pixel comparison with main proved the result, and the switch
-// (phase 7) deleted app.css, so that test is gone: a frozen copy would pin the styles against the redesign to come.
+// The styles of the app: the radius, text and gap tokens of TOKENS, defined once in src/styles/tokens.css, stand
+// wherever their value is written. No test pins the rules themselves: a frozen copy would only get in the way of a
+// change of look.
 // Usage: node --import ./tools/ts-register.mjs --test tools/ui/css.test.ts   (or `make test`)
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 
-// The tokens Decision 7 adds: each stands for its value in a border-radius, font-size or gap declaration.
+// The tokens: each stands for its value in a border-radius, font-size or gap declaration.
 const TOKENS: Record<string, string> = {
   "--radius-s": "12px",
   "--radius-m": "14px",

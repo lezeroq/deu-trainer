@@ -1,4 +1,4 @@
-// Text made from the app's codes and values (Decision 6 of the phase-5 plan): each helper writes one string,
+// Text made from the app's codes and values: each helper writes one string,
 // through src/i18n/ (no Svelte, so the Node tests import it). Markup calls them with
 // view values, so they run again at every change, after the shell has set the language (i18n.svelte.ts).
 import type { Counts } from "../app/catalog.ts";

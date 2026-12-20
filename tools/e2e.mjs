@@ -171,7 +171,7 @@ const until = async (ready, ms = 5000) => {
   return true;
 };
 
-// What the run checks at every screenshot, in the page (Decision 13 of the phase-5 plan): every button,
+// What the run checks at every screenshot, in the page: every button,
 // link and field has an accessible name; every element with an action is a button (or hidden from assistive
 // technology); no positive tabindex; every icon is hidden; the view is main#view. Each problem is a line.
 function a11yProblems() {
@@ -4245,7 +4245,7 @@ const storageOf = (p) => p.evaluate(() => ({ ...localStorage }));
 
 /* ---------------- without IndexedDB (set before load) ---------------- */
 
-// A browser that refuses IndexedDB (Decision 8 of the phase-6 plan), in a fresh profile each, set before the app's
+// A browser that refuses IndexedDB, in a fresh profile each, set before the app's
 // scripts run: missing (`window.indexedDB` undefined), blocked (reading it throws a SecurityError, as a private
 // window may) and `indexedDB.open` throwing. Each stub checks itself in the same script (`e2eStub`). In all three
 // there are no added sets and learning works; missing or blocked, the Sets screen says it cannot keep added sets
@@ -4363,7 +4363,7 @@ const storageOf = (p) => p.evaluate(() => ({ ...localStorage }));
 
 /* ---------------- the ?debug helpers ---------------- */
 
-// main's window.da1 (Decision 7 of the phase-6 plan): `state` and 20 functions.
+// main's window.da1: `state` and 20 functions.
 const HELPERS = [
   "state",
   "words",
@@ -4972,15 +4972,14 @@ async function withAuthenticator(name, hasPrf, late = false) {
 
 /* ---------------- the service worker: install, offline, navigation, update ---------------- */
 
-// On the main page, which the service worker controls since the first start (Decision 6 of the phase-6 plan): the
-// install (one cache, holding every file of sw.js's list), every address of the app opened under it online and
-// offline, then a new version of the build (`served.bump`): the foreground check finds it, the banner shows, its
-// button reloads into the new version with the progress as it was, which starts offline. The run opens the folder,
-// index.html and the two addresses the new page had before the switch, each online and offline: the app opens under
-// the service worker at each, from the cached "./" where the build has no such file (Decision 2 of the phase-7
-// plan), and no 404 reaches the page (any HTTP error is a problem of the run).
-// The run also checks that the folder and index.html are the new interface (its script /js/index-…), and that the
-// reload is the same page. The last section: `served.bump` stays set.
+// On the main page, which the service worker controls since the first start: the install (one cache, holding every file
+// of sw.js's list), every address of the app opened under it online and offline, then a new version of the build
+// (`served.bump`): the foreground check finds it, the banner shows, its button reloads into the new version with the
+// progress as it was, which starts offline. The run opens the folder, index.html and the two addresses the new page had
+// before the switch, each online and offline: the app opens under the service worker at each, from the cached "./"
+// where the build has no such file, and no 404 reaches the page (any HTTP error is a problem of the run). The run also
+// checks that the folder and index.html are the new interface (its script /js/index-…), and that the reload is the same
+// page. The last section: `served.bump` stays set.
 {
   const list = JSON.parse(
     /const ASSETS = (\[[\s\S]*?\]);/.exec(fs.readFileSync(path.join(WEB, "sw.js"), "utf8"))[1],

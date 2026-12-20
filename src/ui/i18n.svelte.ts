@@ -1,4 +1,4 @@
-// The interface language as Svelte state (Decision 5 of the phase-5 plan): src/i18n/ keeps it in a module variable
+// The interface language as Svelte state: src/i18n/ keeps it in a module variable
 // that Svelte cannot see, so markup calls these wrappers, which read `lang` first; a change of language then draws
 // every text again. App calls setLanguage from its shell subscription, before any view computes.
 import * as I from "../i18n/i18n.ts";

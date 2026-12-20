@@ -1,6 +1,6 @@
 // The Settings screen and the import of a backup (importBackup). The stored settings are shown as they are: the store
 // checked each one when it read them (data/store.ts), so they are what their type says. The export and the stamps of
-// the sets a backup brings use real time; the export's name uses the day of the ?debug-shiftable clock (Decision 5).
+// the sets a backup brings use real time; the export's name uses the day of the ?debug-shiftable clock.
 import { readBackup } from "../data/backup.ts";
 import * as E from "../domain/engine.ts";
 import * as SE from "../domain/sets.ts";
@@ -49,7 +49,7 @@ export interface SettingsScreen {
 
 export function createSettings(c: Ctx): SettingsScreen {
   const { S, state, catalog, hub, deps } = c;
-  // The screen's buttons and switches are there (Decision 10).
+  // The screen's buttons and switches are there (commands are total).
   const shown = (): boolean => !state.run && state.tab === "settings";
 
   const view = hub.view((): SettingsView => {
@@ -150,12 +150,12 @@ export function createSettings(c: Ctx): SettingsScreen {
     setLang: (l) => store(() => (S.settings.lang = l)),
     setTheme: (t) => store(() => (S.settings.theme = t)),
     setRetention(v) {
-      if (!E.TARGETS.includes(v)) return; // the buttons offer the targets only (Decision 10)
+      if (!E.TARGETS.includes(v)) return; // the buttons offer the targets only (commands are total)
       store(() => (S.settings.retention = v));
     },
     setForgiveArticle: (on) => store(() => (S.settings.forgiveArticle = on)),
     setAutoplay(on) {
-      if (!state.voice) return; // the switch is disabled without a German voice (Decision 10)
+      if (!state.voice) return; // the switch is disabled without a German voice (commands are total)
       store(() => (S.settings.autoplay = on));
     },
     askReset() {

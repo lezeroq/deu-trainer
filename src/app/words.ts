@@ -1,6 +1,6 @@
 // The word list ("Слова", DESIGN 7) and the word's card, the card's "I know this" and "Learn again" with their undo,
 // and the swipe's action (swipeAct). The swipe's pointer handling and animation, the search's 150 ms debounce and the
-// list's scroll position stay in ui (Decision 7 of the phase-4 plan).
+// list's scroll position stay in ui.
 import * as E from "../domain/engine.ts";
 import type { Track } from "../domain/engine.ts";
 import * as X from "../domain/exercises.ts";
@@ -114,7 +114,7 @@ const cardWord = (c: Ctx): Word | undefined => (c.state.wordId ? c.catalog.word(
 const onWords = (c: Ctx): boolean => !c.state.run && c.state.tab === "words";
 
 // The card of word `id` is on the screen and its buttons can be tapped: not under the peek's backdrop while a tapped
-// word's card is open (Decision 10). The debug buttons (debug.ts) are the card's too.
+// word's card is open (commands are total). The debug buttons (debug.ts) are the card's too.
 export const cardShown = (c: Ctx, id: string): boolean =>
   onWords(c) && c.state.wordId === id && !!cardWord(c) && !c.state.peek;
 
@@ -179,7 +179,7 @@ export function createWords(c: Ctx, run: Pick<Run, "undoKnown">): Words {
   return {
     state: view,
     filter(f) {
-      if (!listShown()) return; // the filter's buttons are on the list (Decision 10)
+      if (!listShown()) return; // the filter's buttons are on the list (commands are total)
       state.words.filter = f;
       state.words.limit = LIST_PAGE;
       hub.changed();

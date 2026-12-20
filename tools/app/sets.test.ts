@@ -263,7 +263,7 @@ test("switches: a set (a built-in one loads first), a group; a set with problems
 
   await h.app.sets.switchSet("kurs-herbst", false);
   assert.equal(block(h, "kurs-herbst")!.groups[0]!.disabled, true);
-  // what cannot be switched on the screen (Decision 10): a disabled switch, a group of a set that is off, an
+  // what cannot be switched on the screen (commands are total): a disabled switch, a group of a set that is off, an
   // unknown set or group, any switch on another screen
   await same(h, () => h.app.sets.switchSet("kaputt", false));
   await same(h, () => h.app.sets.switchGroup("kurs-herbst:woche-01", false));
@@ -435,7 +435,7 @@ test("resync: a preset fetches its preset link whatever its source, others their
   await unchanged(h, () => h.app.sets.resync("eigene"));
   assert.deepEqual(msg(h), { ok: false, code: "sets.otherId", id: "andere", want: "eigene" });
 
-  // no Resync for a set from a file, nor for a built-in set (Decision 10)
+  // no Resync for a set from a file, nor for a built-in set (commands are total)
   await same(h, () => h.app.sets.resync("datei"));
   await same(h, () => h.app.sets.resync("kurs-herbst"));
   await same(h, () => h.app.sets.resync("nichts"));
@@ -482,7 +482,7 @@ test("adding a preset expects its id (preset-add)", async () => {
   });
   assert.deepEqual(h.db!.get(PRONOUNS_ID)!.source, { kind: "url", url: PRONOUNS });
   assert.deepEqual(view(h).presets, []);
-  // now on the device, or no preset at all: no Add (Decision 10)
+  // now on the device, or no preset at all: no Add (commands are total)
   await same(h, () => h.app.sets.addPreset(PRESET_ID));
   await same(h, () => h.app.sets.addPreset(PRONOUNS_ID));
   await same(h, () => h.app.sets.addPreset("eigene"));
@@ -562,7 +562,7 @@ test("without IndexedDB nothing is stored (receiveSet)", async () => {
   assert.equal(msg(h)!.code, "sets.bad");
   await h.app.sets.readFile(picked(sample()), null);
   assert.equal(msg(h)!.code, "sets.builtinId");
-  // the field is disabled and Add off: a link is not even fetched (Decision 10)
+  // the field is disabled and Add off: a link is not even fetched (commands are total)
   await same(h, () => h.app.sets.addLink(LINK));
   await same(h, () => h.app.sets.typeLink(LINK));
   await same(h, () => h.app.sets.addPreset(PRESET_ID));
@@ -614,7 +614,7 @@ test("delete: asks, keeps the progress or not, drops the set's switches and grou
     });
   const h = await start({ "eigene:a": true, "kurs-herbst:woche-02": true, "andere:b": true });
 
-  // the question opens and closes with the same button; a built-in set has none (Decision 10)
+  // the question opens and closes with the same button; a built-in set has none (commands are total)
   await h.app.sets.readFile(picked({ format: 2 }), null); // a message, closed by the question
   h.app.sets.askDelete("eigene");
   assert.deepEqual(
@@ -732,7 +732,7 @@ test("routing closes the confirmations, and the message outside Sets (route)", a
     confirmDelete: false,
   });
 
-  // a replace question that arrives after the learner left Sets cannot be answered there (Decision 10)
+  // a replace question that arrives after the learner left Sets cannot be answered there (commands are total)
   h.app.shell.route("#sets");
   const late = h.app.sets.addLink(LINK);
   h.app.shell.route("#learn");
@@ -743,7 +743,7 @@ test("routing closes the confirmations, and the message outside Sets (route)", a
   h.app.shell.route("#sets");
   assert.equal(view(h).replace, null); // and routing back closes it
 
-  // the commands of the screen do nothing on another one (Decision 10)
+  // the commands of the screen do nothing on another one (commands are total)
   h.app.shell.route("#learn");
   await same(h, () => h.app.sets.addLink(LINK));
   await same(h, () => h.app.sets.typeLink("x"));

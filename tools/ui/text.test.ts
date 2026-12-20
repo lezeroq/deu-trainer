@@ -1,4 +1,4 @@
-// Text made from the app's codes and values (src/ui/text.ts, Decision 6 of the phase-5 plan): each helper's string,
+// Text made from the app's codes and values (src/ui/text.ts): each helper's string,
 // in Russian, and in English after a change of language.
 // Usage: node --import ./tools/ts-register.mjs --test tools/ui/text.test.ts   (or `make test`)
 import assert from "node:assert/strict";

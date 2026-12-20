@@ -44,7 +44,7 @@ const drills = (h: H): DrillsView => h.value(h.app.home.drills);
 const run = (h: H): RunView | null => h.value(h.app.run.state);
 const done = (h: H): DoneView => run(h)!.doneView!;
 const stats = (h: H): StatsView => h.value(h.app.stats.state);
-// What a command must leave as it is when its button is not there (Decision 10).
+// What a command must leave as it is when its button is not there (commands are total).
 const same = (h: H, fn: () => unknown): void => {
   const before = JSON.stringify([h.S, h.writes, run(h), h.value(h.app.shell.state)]);
   void fn();
@@ -95,7 +95,7 @@ test("home: today's numbers, the queue after waking, learn or done, RANDOM from 
     { id: "verben-test", title: formsSet().title, counts: counts({ fresh: 9, learned: 3, total: 12 }) },
   ]);
 
-  // nine learned words: no RANDOM on home, and its command does nothing (Decision 10)
+  // nine learned words: no RANDOM on home, and its command does nothing (commands are total)
   delete h.S.learn.progress["kurs-herbst:kündigen"];
   h.app.shell.route("#learn");
   assert.equal(home(h).random, false);
@@ -316,7 +316,7 @@ test("statistics: today with accuracy, totals by enabled set, streaks, total tim
   h.app.shell.route("#learn");
   h.app.shell.route("#stats");
   assert.deepEqual(stats(h).selected, { day: "2026-03-19", stats: null });
-  // a day that has no square (after today, before the 26 weeks), or another screen: nothing (Decision 10)
+  // a day that has no square (after today, before the 26 weeks), or another screen: nothing (commands are total)
   const picked = (fn: () => void): void => {
     fn();
     assert.deepEqual(stats(h).selected, { day: "2026-03-19", stats: null });

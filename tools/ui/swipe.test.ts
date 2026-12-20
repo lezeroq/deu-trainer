@@ -1,4 +1,4 @@
-// The swipe's geometry (src/ui/actions/swipe.ts, Decision 11 of the phase-5 plan): the move, the end
+// The swipe's geometry (src/ui/actions/swipe.ts): the move, the end
 // and the slide of a swipe as pure functions (DESIGN 7, IMPLEMENTATION "Swiping a word in the word list").
 // Usage: node --import ./tools/ts-register.mjs --test tools/ui/swipe.test.ts   (or `make test`)
 import assert from "node:assert/strict";

@@ -1,4 +1,4 @@
-// The ?debug helpers (src/app/debug.ts, Decision 16 of the phase-4 plan): `da1`, and the debug buttons of the word
+// The ?debug helpers (src/app/debug.ts): `da1`, and the debug buttons of the word
 // card. The brackets after a test's name tag what it covers.
 // Usage: node --import ./tools/ts-register.mjs --test tools/app/debug.test.ts   (or `make test`)
 import assert from "node:assert/strict";
@@ -30,7 +30,7 @@ function notified<T>(s: Readable<T>, fn: () => void): number {
   stop();
   return n;
 }
-// What a command must leave as it is when its button is not there (Decision 10).
+// What a command must leave as it is when its button is not there (commands are total).
 const same = (h: H, fn: () => unknown): void => {
   const look = (): string =>
     JSON.stringify([h.S, h.writes, words(h), h.value(h.app.shell.state), h.value(h.app.run.state)]);

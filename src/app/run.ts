@@ -186,7 +186,7 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): RunInternal {
   });
 
   // While a tapped word's card is open, its backdrop covers the run's screen and the run's keys stop: no button or
-  // key of the run acts (Decision 10). The drill pause's own end (the timer) goes on.
+  // key of the run acts (commands are total). The drill pause's own end (the timer) goes on.
   // the done screen is up (a practice's summary is no done screen: DESIGN 24)
   const doneScreen = (r: RunState | null): boolean => !!r?.done && !r.drill?.practice;
   return {
@@ -296,7 +296,7 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): RunInternal {
     },
     // the bulb of the level-0 card, the sheet and the word card: the translation only, never the switch `tr`
     hint(key) {
-      if (state.peek) return; // the bulbs are under the peek's backdrop (Decision 10)
+      if (state.peek) return; // the bulbs are under the peek's backdrop (commands are total)
       if (state.hints.has(key)) state.hints.delete(key);
       else state.hints.add(key);
       hub.changed();

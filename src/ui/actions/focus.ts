@@ -1,4 +1,4 @@
-// Where the focus goes (Decision 9 of the phase-5 plan). `focusAnswer` keeps the keyboard up between typed questions:
+// Where the focus goes. `focusAnswer` keeps the keyboard up between typed questions:
 // the answer field, or the first empty gap, gets the focus. Exercise calls it whenever the exercise is drawn anew (not
 // after a light bulb), the peek's sheet after it closes. `dropFocus` is the one place for a redraw: after a command
 // that changes the screen, nothing in the bars or the view keeps the focus.
