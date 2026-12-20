@@ -1,4 +1,5 @@
-# Weekly version updates, one grouped PR per entry, never merged automatically.
+# Weekly version updates, never merged automatically: per entry one grouped PR for minor and patch updates and
+# one PR per major update, so a breaking major can't hold back the safe ones.
 # The cooldown keeps a release out until it has been public for a while, so a hijacked one is likely caught and pulled
 # first; security updates ignore it.
 version: 2
@@ -12,8 +13,9 @@ updates:
       default-days: 7
       semver-major-days: 30
     groups:
-      all:
+      minor-and-patch:
         patterns: ["*"]
+        update-types: ["minor", "patch"]
 
   - package-ecosystem: npm
     directory: /tools/deploy
@@ -24,8 +26,9 @@ updates:
       default-days: 7
       semver-major-days: 30
     groups:
-      all:
+      minor-and-patch:
         patterns: ["*"]
+        update-types: ["minor", "patch"]
 
   # actions stay pinned by commit SHA with the version in a comment; Dependabot updates both.
   # No semver-major-days: GitHub Actions supports only default-days.
@@ -36,5 +39,6 @@ updates:
     cooldown:
       default-days: 7
     groups:
-      all:
+      minor-and-patch:
         patterns: ["*"]
+        update-types: ["minor", "patch"]

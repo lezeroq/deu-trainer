@@ -128,7 +128,7 @@ before it reaches `main`: `docs/design/REVIEW.md` (when, the loop, the reviewer'
 | `wrangler.jsonc`                                        | The Cloudflare Worker `deu-trainer` (static assets only); a template that `tools/deploy/deploy.sh` fills in      |
 | `tools/deploy/`                                         | `deploy.sh` and the pinned wrangler (`package.json`, `package-lock.json`) used by `make deploy` and the workflow |
 | `.github/workflows/deploy.yml`                          | Push to `main`: check, build, deploy (unless only lessons changed). `lezeroq/**`, `dependabot/**`: check only    |
-| `.github/dependabot.yml`                                | Weekly grouped update PRs (app, wrangler, actions); a release waits 7 days, an npm major 30                      |
+| `.github/dependabot.yml`                                | Weekly update PRs (app, wrangler, actions): minor and patch grouped, a major alone; waits 7 days, npm major 30   |
 | `tools/deploy/test_workflow.py`                         | Tests that the workflow runs nothing but `check` off `main` (part of `make test`)                                |
 | `Makefile`                                              | Every command below (`make help` lists them); the Node scripts run through the `.ts` hook (`NODE`)               |
 | `package.json`, `pyproject.toml`                        | Svelte, the one runtime dependency, and the pinned build and test tools; the Python formatters (`uv`)            |
