@@ -201,7 +201,8 @@ Proof of parity:
   run through a module hook").
 - Browser test: `tools/e2e.mjs` with Puppeteer, as today.
 - CI: the `check` job runs type check, lint, unit tests, the validators and the browser test. Pushes to
-  `lezeroq/**` branches run the checks only; deploy stays on `main` through the `production` environment.
+  `lezeroq/**` and Dependabot's `dependabot/**` branches run the checks only; deploy stays on `main` through the
+  `production` environment.
 
 New dependencies, all at build time except Svelte:
 

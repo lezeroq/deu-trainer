@@ -127,7 +127,8 @@ before it reaches `main`: `docs/design/REVIEW.md` (when, the loop, the reviewer'
 | `tools/test_validate_lessons.py`                        | Tests of that gate: the words a written sentence may use, a past card's sentences, a set's `check`, `--set`      |
 | `wrangler.jsonc`                                        | The Cloudflare Worker `deu-trainer` (static assets only); a template that `tools/deploy/deploy.sh` fills in      |
 | `tools/deploy/`                                         | `deploy.sh` and the pinned wrangler (`package.json`, `package-lock.json`) used by `make deploy` and the workflow |
-| `.github/workflows/deploy.yml`                          | Push to `main`: check, build, deploy (unless only lessons changed). Push to `lezeroq/**`: check only             |
+| `.github/workflows/deploy.yml`                          | Push to `main`: check, build, deploy (unless only lessons changed). `lezeroq/**`, `dependabot/**`: check only    |
+| `.github/dependabot.yml`                                | Weekly grouped update PRs (app, wrangler, actions); a release waits 7 days, an npm major 30                      |
 | `tools/deploy/test_workflow.py`                         | Tests that the workflow runs nothing but `check` off `main` (part of `make test`)                                |
 | `Makefile`                                              | Every command below (`make help` lists them); the Node scripts run through the `.ts` hook (`NODE`)               |
 | `package.json`, `pyproject.toml`                        | Svelte, the one runtime dependency, and the pinned build and test tools; the Python formatters (`uv`)            |
@@ -279,10 +280,10 @@ make format     # black, isort, eslint --fix, prettier
   progress key (`<set id>:<word id>`), so a change of the split is a breaking change (the rule above). After a
   change of a noun's plural or a verb's `conj`, run `python3 tools/content_forms.py`.
 - `make deploy` publishes to the Cloudflare Worker `deu-trainer`; a push to `main` deploys through
-  `.github/workflows/deploy.yml`, and a push to a `lezeroq/**` branch only runs its check job (`make check` and the
-  browser test). The Worker's custom domain (`DEPLOY_HOST`) is made once by hand in the dashboard, and deploys never
-  touch routes. The site holds the app at its root. Do not change `wrangler.jsonc`, `tools/deploy/` or the workflow
-  without the lead.
+  `.github/workflows/deploy.yml`, and a push to a `lezeroq/**` or Dependabot's `dependabot/**` branch only runs its
+  check job (`make check` and the browser test). The Worker's custom domain (`DEPLOY_HOST`) is made once by hand in the
+  dashboard, and deploys never touch routes. The site holds the app at its root. Do not change `wrangler.jsonc`,
+  `tools/deploy/` or the workflow without the lead.
 - A push to `main` that changes only `sets/` or `data/lessons/` is checked but not deployed
   (`tools/deploy/needs-deploy.sh`); the app gets the lessons set from GitHub with Resync, and the copy under
   `sets/` on the site is only as new as the last deploy.

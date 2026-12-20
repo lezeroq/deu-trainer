@@ -2,7 +2,8 @@
 
 What must hold:
 
-- the triggers are a push to `main` or to `lezeroq/**` and a manual run; no pull_request trigger of any kind;
+- the triggers are a push to `main`, `lezeroq/**` or `dependabot/**` and a manual run; no pull_request trigger of any
+  kind;
 - every job except `check` has `github.ref == 'refs/heads/main'` as a term of its `if:` joined by `&&` alone, so
   off `main` only `check` runs (`build` and `deploy` among the ones skipped);
 - `permissions` is read-only, at the top and in every job;
@@ -28,7 +29,7 @@ from typing import Any
 
 WORKFLOW = Path(__file__).resolve().parent.parent.parent / ".github" / "workflows" / "deploy.yml"
 MAIN_ONLY = "github.ref == 'refs/heads/main'"
-BRANCHES = ["main", "lezeroq/**"]
+BRANCHES = ["main", "lezeroq/**", "dependabot/**"]
 TRIGGERS = {"push", "workflow_dispatch"}
 UNGATED_JOBS = {"check"}
 PINNED = re.compile(r"[\w.-]+/[\w.-]+(/[\w./-]+)?@[0-9a-f]{40}")
@@ -389,15 +390,19 @@ class Workflow(unittest.TestCase):
             text = self.changed("  workflow_dispatch:\n", f"  workflow_dispatch:\n  {trigger}\n")
             self.assertRejected(text, "pull_request triggers")
 
-    def test_the_branches_are_main_and_lezeroq_alone(self) -> None:
-        old = '    branches: [main, "lezeroq/**"]\n'
+    def test_the_branches_are_main_lezeroq_and_dependabot_alone(self) -> None:
+        old = '    branches: [main, "lezeroq/**", "dependabot/**"]\n'
         for new in (
             "    branches: [main]\n",
-            '    branches: [main, "lezeroq/**", "**"]\n',
-            '    branches: [main, "lezeroq/**"]\n    tags: ["*"]\n',
+            '    branches: [main, "lezeroq/**"]\n',
+            '    branches: [main, "lezeroq/**", "dependabot/**", "**"]\n',
+            '    branches: [main, "lezeroq/**", "dependabot/**"]\n    tags: ["*"]\n',
         ):
             self.assertRejected(self.changed(old, new), "push is")
-        block = '    branches:\n      - main\n      - "lezeroq/**" # the owner\'s branches\n'
+        block = (
+            '    branches:\n      - main\n      - "lezeroq/**" # the owner\'s branches\n'
+            '      - "dependabot/**" # Dependabot\'s update branches\n'
+        )
         self.assertEqual(problems(self.changed(old, block)), [])
 
     def test_write_permissions_are_rejected(self) -> None:

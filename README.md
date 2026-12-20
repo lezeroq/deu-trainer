@@ -75,7 +75,7 @@ make check-sets # check your own sets in sets/ with the app's set check
 its German word.
 
 A push to `main` checks, builds and deploys through `.github/workflows/deploy.yml`. A push to a `lezeroq/**` branch
-only runs the check job: `make check` and the browser test.
+or to Dependabot's `dependabot/**` only runs the check job: `make check` and the browser test.
 `make deploy` from a laptop needs settings that live outside the repository; `tools/deploy/deploy.sh` lists them.
 
 ## Documents
