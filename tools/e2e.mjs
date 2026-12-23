@@ -2731,6 +2731,20 @@ const keyboardCheck = async (what, top) => {
   await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
   await sleep(150);
 };
+// A text area that the keyboard would hide (the screen now ends 60 px above its bottom edge) is scrolled above it.
+const scrolledAbove = async (p, sel, whose) => {
+  const size = { width: 390, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true };
+  const bottom = await p.$eval(sel, (el) => {
+    el.focus({ preventScroll: true });
+    return el.getBoundingClientRect().bottom;
+  });
+  await p.setViewport({ ...size, height: Math.round(bottom) - 60 });
+  await sleep(450);
+  const room = await p.$eval(sel, (el) => innerHeight - el.getBoundingClientRect().bottom);
+  check(room >= 0, `${whose} text area is scrolled above the keyboard (${room} px to spare)`);
+  await p.setViewport(size);
+  await sleep(150);
+};
 await upload("tools/fixtures/forms-set.json");
 check((await waitMsg("добавлен")).includes("12 слов"), "a set of verbs with forms is added");
 await click('[data-act="go"][data-tab="learn"]');
@@ -3492,6 +3506,7 @@ await shot("stats-levels-forms");
   // the typed sentence stays in view above an on-screen keyboard
   await exerciseFor(LONG_ID, 5);
   await keyboardCheck("sentence-write", ".exercise .gloss");
+  await scrolledAbove(page, "#answer", "a sentence card's");
   await exerciseFor(LONG_ID, 3);
   await keyboardCheck("sentence-blanks", ".exercise .gloss");
   await click('[data-act="close-run"]');
@@ -4862,6 +4877,7 @@ async function withAuthenticator(name, hasPrf, late = false) {
   await p.$eval('.peek-top [data-act="peek-close"]', (el) => el.click());
   // the learner's sentence in the result: the word fixed changes red and struck, at its place (not the first "der");
   // the more natural version with its translation, its words tappable
+  await scrolledAbove(p, ".speak-in", "the speaking card's");
   await p.type(".speak-in", "Was ist der Preis für der Tisch");
   await p.$eval('[data-act="speak-check"]', (el) => el.click());
   await p.waitForSelector(".sres");

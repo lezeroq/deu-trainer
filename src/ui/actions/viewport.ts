@@ -5,7 +5,7 @@
 function keepFieldVisible(): void {
   const el = document.activeElement;
   const vv = window.visualViewport;
-  if (!vv || !el?.matches("#view input[type=text]")) return;
+  if (!vv || !el?.matches("#view input[type=text], #view textarea")) return;
   const over = el.getBoundingClientRect().bottom - vv.offsetTop - (vv.height - 12);
   if (over > 0) window.scrollBy(0, over);
 }

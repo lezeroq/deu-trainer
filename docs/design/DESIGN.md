@@ -662,7 +662,7 @@ Every word of an example sentence can be tapped: on the card, in the exercises a
 - **Screens.** Levels follow section 5: the badge reads "Уровень 1a · Формы", and there are six dots and six buckets on home and in the statistics.
   - The sheet after a sitting says "not every form right" and marks the missed persons in the table, without counts. After a sentence nothing counts the right answers.
   - The `?debug` level buttons of the word page set internal steps and are labelled with levels.
-  - Typing screens keep the field near the top and scroll it just above an on-screen keyboard (visual viewport).
+  - Typing screens keep the field near the top and scroll it just above an on-screen keyboard (visual viewport). The same goes for the text area of a sentence card and of the speaking card.
 
 ## 12. Drills: practice by topic
 
