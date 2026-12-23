@@ -303,6 +303,10 @@
   .exercise.answered {
     pointer-events: none;
   }
+  /* the bulb and the words of its sentence work under the sheet too (DESIGN 11.4, 18) */
+  .exercise.answered :global(:is(.hint-btn, .tw)) {
+    pointer-events: auto;
+  }
   .actionbar {
     position: fixed;
     left: 0;

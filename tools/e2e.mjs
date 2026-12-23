@@ -248,6 +248,13 @@ const shot = async (name, full = false, p = page) => {
   });
   await audit(name, p);
 };
+// A tap at the first `sel`'s place on the screen, as a finger does it: what lies over it, or lets no tap through,
+// counts (`click` below calls the element's own click).
+const tapAt = async (sel) => {
+  const b = await (await page.waitForSelector(sel, { visible: true, timeout: 5000 })).boundingBox();
+  await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
+  await sleep(100);
+};
 const click = async (sel) => {
   await page.waitForSelector(sel, { visible: true, timeout: 5000 });
   await page.$eval(sel, (el) => el.click());
@@ -856,6 +863,16 @@ await page.keyboard.press("Enter");
 await page.waitForSelector(".sheet.good");
 check(!!(await page.$(".sheet .hint-btn")), "the feedback sheet has the light bulb too");
 await shot("level5-right");
+// under the sheet the exercise is locked, but not its bulb and its words
+await tapAt(".exercise .hint-btn");
+check(!(await trShown(".exercise")), "answered: a tap on the gap's bulb closes the translation");
+await tapAt(".exercise .hint-btn");
+check(await trShown(".exercise"), "… and opens it again");
+await tapAt(".exercise .tw:not(.none)");
+const tapped = !!(await page.$(".sheet.peek"));
+check(tapped, "answered: a tap on a word of the sentence opens its card");
+if (tapped) await click('.peek-top [data-act="peek-close"]');
+check(!!(await page.$(".sheet.good")), "… over the sheet, which stays");
 await click("#fb-next");
 // DESIGN 18: the gap's bulb is a switch; opened in the exercise before, the next gap opens with its translation
 ex = await exerciseFor(gapWord.id, 5);
@@ -912,6 +929,11 @@ check(
   'learned for the first time: first("good")',
 );
 await shot("level5a-right");
+await tapAt('.exercise [data-act="article"][data-a="der"]');
+check(
+  (await current()).article === "die" && (await noFocus()) && !!(await page.$(".sheet.good")),
+  "answered: a tap on an article does nothing",
+);
 await page.keyboard.press("Enter");
 check(await sheetGone(), "… and Enter goes on from the sheet");
 
