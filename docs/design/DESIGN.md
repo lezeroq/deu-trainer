@@ -1310,7 +1310,8 @@ its text.
 - **A newer version.** When the server's hash differs from the app's own `VERSION`, the update banner shows, as if
   the service worker had found it. Settings → About then reads "Version <own> → <server's>".
 - **Where the banner is.** At the top of the page, above the screen's header, which it pushes down: it scrolls with the
-  page and never covers a button. A run fills the screen, so the banner waits until the run is closed.
+  page and never covers a button. A run fills the screen, so the banner waits until the run is closed. The first-start
+  window covers it, like the rest of the page, until it is answered.
 - **Taking it (the banner's button, and the button in About).** A waiting service worker takes over as before
   (`skipWaiting`). When there is none, the app does a full update: it first checks that the server answers (the page
   `./` with `no-store`); if not, a toast says there is no connection and nothing changes. Then it deletes the app's
