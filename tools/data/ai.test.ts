@@ -232,9 +232,9 @@ test("what is left of the free tier: the smaller of requests and tokens, rounded
 });
 
 test("the AI settings: the model one of the provider's, else its default", () => {
-  assert.deepEqual(aiSettingsOf({ provider: "groq", model: "llama-3.3-70b-versatile" }), {
+  assert.deepEqual(aiSettingsOf({ provider: "groq", model: "openai/gpt-oss-20b" }), {
     provider: "groq",
-    model: "llama-3.3-70b-versatile",
+    model: "openai/gpt-oss-20b",
   });
   assert.deepEqual(aiSettingsOf({ provider: "x", model: "my-model" }), { provider: "groq", model: "openai/gpt-oss-120b" });
   assert.deepEqual(
@@ -242,7 +242,6 @@ test("the AI settings: the model one of the provider's, else its default", () =>
     [
       ["openai/gpt-oss-120b", 1000, 200_000],
       ["openai/gpt-oss-20b", 1000, 200_000],
-      ["llama-3.3-70b-versatile", 1000, 100_000],
     ],
   );
 });

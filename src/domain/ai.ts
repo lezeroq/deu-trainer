@@ -29,7 +29,6 @@ export const PROVIDERS: readonly Provider[] = [
     models: [
       { id: "openai/gpt-oss-120b", title: "GPT-OSS 120B", rpd: 1000, tpd: 200_000 },
       { id: "openai/gpt-oss-20b", title: "GPT-OSS 20B", rpd: 1000, tpd: 200_000 },
-      { id: "llama-3.3-70b-versatile", title: "Llama 3.3 70B", rpd: 1000, tpd: 100_000 },
     ],
     model: "openai/gpt-oss-120b",
   },
@@ -99,7 +98,8 @@ export function retryAfter(header: string | null): number | null {
 }
 
 // The body of a chat request (DESIGN 23.5): JSON out, a low temperature, low reasoning effort. gpt-oss counts its
-// reasoning in `max_tokens`, so the cap leaves room for it (only what is used is spent).
+// reasoning in `max_tokens`, so the cap leaves room for it (only what is used is spent). `reasoning_effort` goes to
+// every model: one that does not take it cannot be offered as it is.
 export const requestBody = (model: string, task: AiTask<unknown>) => ({
   model,
   messages: [

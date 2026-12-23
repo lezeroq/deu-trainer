@@ -4844,7 +4844,7 @@ async function withAuthenticator(name, hasPrf, late = false) {
   await p.$eval('[data-act="ai-open"]', (el) => el.click());
   await p.waitForSelector("select#ai-model");
   check(
-    (await p.$$eval("#ai-model option", (os) => os.length)) === 3 &&
+    (await p.$$eval("#ai-model option", (os) => os.length)) === 2 &&
       (await p.$eval(".group.ai", (el) => el.textContent)).includes("Сегодня: 2 из 1000 запросов"),
     "settings: the AI block open has the model list and today's usage",
   );

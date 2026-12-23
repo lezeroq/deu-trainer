@@ -4,7 +4,8 @@
 // Usage: node --import ./tools/ts-register.mjs --test tools/app/speak.test.ts   (or `make test`)
 import assert from "node:assert/strict";
 import test from "node:test";
-import { harness } from "./harness.ts";
+import { localTime } from "../../src/domain/ai.ts";
+import { harness, NOON } from "./harness.ts";
 import type { H } from "./harness.ts";
 
 const checked = (ok: boolean, reply = true) => ({
@@ -202,16 +203,42 @@ test("Settings: a key waits for its vault; the passphrase vault stores it, write
   assert.deepEqual(ai().usage, { req: 0, tok: 0, rpd: 1000, tpd: 200_000 });
   assert.equal(ai().left, 100);
   assert.deepEqual([ai().providerTitle, ai().modelTitle], ["Groq", "GPT-OSS 120B"]);
-  h.app.ai.setModel("llama-3.3-70b-versatile");
-  assert.equal(h.S.ai.model, "llama-3.3-70b-versatile");
-  assert.deepEqual(ai().usage, { req: 0, tok: 0, rpd: 1000, tpd: 100_000 }, "the model's own limits");
+  h.app.ai.setModel("openai/gpt-oss-20b");
+  assert.equal(h.S.ai.model, "openai/gpt-oss-20b");
+  assert.equal(ai().modelTitle, "GPT-OSS 20B");
   h.app.ai.setModel("not-a-model");
-  assert.equal(h.S.ai.model, "llama-3.3-70b-versatile", "only a model of the list");
+  assert.equal(h.S.ai.model, "openai/gpt-oss-20b", "only a model of the list");
   assert.equal(await h.app.ai.saveKey("gsk_other5678"), true, "replaced in the open vault");
   assert.equal(ai().key, "5678");
   await h.app.ai.deleteKey();
   assert.equal(ai().key, null);
   assert.equal(h.kv.get("da1:ai:vault"), undefined, "the last key gone: the vault too");
+});
+
+test("a stored model that is no longer offered is read as the default, with the default's own usage (DESIGN 23.5)", async () => {
+  const day = localTime(NOON).slice(0, 10);
+  const h = await harness({
+    storage: {
+      "da1:v2:ai": '{"provider":"groq","model":"llama-3.3-70b-versatile"}',
+      "da1:ai:usage": JSON.stringify({
+        "groq llama-3.3-70b-versatile": { day, req: 900, tok: 90_000 },
+        "groq openai/gpt-oss-120b": { day, req: 20, tok: 1000 },
+      }),
+    },
+    passkey: "prf",
+  });
+  await settle();
+  h.app.shell.go("settings");
+  await h.app.ai.saveKey("gsk_secret1234");
+  await h.app.ai.setupPasskey();
+  const ai = h.value(h.app.ai.state);
+  assert.deepEqual([ai.model, ai.modelTitle, ai.left], ["openai/gpt-oss-120b", "GPT-OSS 120B", 98]);
+  assert.ok(ai.models.some((m) => m.id === ai.model) && !ai.models.some((m) => m.id.startsWith("llama")));
+  h.app.shell.go("speak");
+  h.app.speak.open("wohnen", "Wohnung");
+  h.ai.answers.push({ content: checked(true) });
+  await h.app.speak.check("Wo wohnst du?");
+  assert.equal((h.ai.calls[0]!.body as { model: string }).model, "openai/gpt-oss-120b");
 });
 
 test("the hour: unused, the keys are wiped (timer, or the page waking up); the screens unlock them again", async () => {
