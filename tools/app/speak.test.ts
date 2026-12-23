@@ -265,6 +265,24 @@ test("Settings: a key waits for its vault; the passphrase vault stores it, write
   assert.equal(h.kv.get("da1:ai:vault"), undefined, "the last key gone: the vault too");
 });
 
+test("Settings: Delete does nothing while a setup runs, and works again after it (DESIGN 23.6)", async () => {
+  const h = await harness();
+  await settle();
+  h.app.shell.go("settings");
+  const ai = () => h.value(h.app.ai.state);
+  await h.app.ai.saveKey("gsk_secret1234");
+  const setup = h.app.ai.setupPassphrase("correct horse battery", "correct horse battery");
+  const running = ai();
+  assert.equal(running.busy, true);
+  await h.app.ai.deleteKey();
+  assert.deepEqual(ai(), running, "nothing changed: the setup still runs with its key");
+  assert.equal(await setup, true);
+  assert.deepEqual([ai().key, ai().pending, ai().stored, ai().busy], ["1234", null, true, false]);
+  await h.app.ai.deleteKey();
+  assert.deepEqual([ai().key, ai().stored], [null, false]);
+  assert.equal(h.kv.get("da1:ai:vault"), undefined);
+});
+
 test("a stored model that is no longer offered is read as the default, with the default's own usage (DESIGN 23.5)", async () => {
   const day = localTime(NOON).slice(0, 10);
   const h = await harness({

@@ -190,6 +190,7 @@
         type="button"
         class="btn small danger-outline"
         data-act="ai-key-delete"
+        disabled={$ai.busy}
         onclick={() => void app.ai.deleteKey()}
       >
         {t("set.ai.delete")}
@@ -205,6 +206,7 @@
         type="button"
         class="btn small danger-outline"
         data-act="ai-key-delete"
+        disabled={$ai.busy}
         onclick={() => void app.ai.deleteKey()}
       >
         {t("set.ai.delete")}

@@ -1867,7 +1867,8 @@ ask<T>(task: { system: string; user: string; check: (v: unknown) => T | null }, 
   words); the unlock asks for it as `current-password`.
 - **Setup**: the first key typed in Settings waits (in memory) for the vault: "Protect with Face ID", or the
   passphrase form. Then add, replace or remove a key needs the vault unlocked; removing the last one deletes the
-  vault. "Reset AI keys" (after a question) deletes the vault and the keys in memory.
+  vault. "Reset AI keys" (after a question) deletes the vault and the keys in memory. Delete does nothing while a
+  setup runs.
 - **In memory only**: the keys and the AES key, and a key typed that waits for its vault (with a passkey waiting
   for its second tap), until an hour passes without use (a pointerdown or a key, or an AI request): a timer, and a
   check when the page becomes visible and before every request and setup (a suspended page runs no timer). The real clock, not the ?debug one. A reload is locked. No "Lock now".

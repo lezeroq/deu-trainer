@@ -230,7 +230,7 @@ export function createAiScreen(c: Ctx): AiScreen {
       return ok;
     },
     async deleteKey() {
-      if (!shown()) return;
+      if (!shown() || state.aiKeys.busy) return; // a setup that runs would store its key all the same
       if (deps.keys.held() === null) await deps.keys.remove(providerOf(c).id);
       else deps.keys.hold(null); // the passkey waiting for its PRF goes with it
       state.aiTest = null;
