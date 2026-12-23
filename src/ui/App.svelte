@@ -88,11 +88,12 @@
         : el.matches("input, textarea")
           ? "input"
           : "other";
-  // a key through the keyboard map; held down it acts once, its repeats do nothing (DESIGN 5): in a run Enter's do not
-  // submit the answer's form either, whose field keeps the focus from "check" to "next"
+  // a key through the keyboard map; held down it acts once, its repeats do nothing (DESIGN 5): Enter's do not click the
+  // focused button again on any screen, nor submit the answer's form in a run, whose field keeps the focus from "check"
+  // to "next"; in a field outside a run they are the browser's (new lines in the speaking card's)
   function keydown(e: KeyboardEvent): void {
     if (e.repeat) {
-      if ($run && e.key === "Enter") e.preventDefault();
+      if (e.key === "Enter" && ($run || targetOf(e.target) === "button")) e.preventDefault();
       return;
     }
     const press = { key: e.key, meta: e.metaKey, ctrl: e.ctrlKey, alt: e.altKey, target: targetOf(e.target) };

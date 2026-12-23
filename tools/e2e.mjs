@@ -5010,6 +5010,23 @@ async function withAuthenticator(name, hasPrf, late = false) {
     first.includes("Wo du wohnst?") && again.includes("Wo wohnst du?") && !again.includes("Wo du wohnst?"),
     "speaking: 'Try again' sends the edited text",
   );
+  // Enter held (DESIGN 5): on "Check", on again as soon as the provider refuses, it asks once; in the field it makes
+  // a new line at every repeat
+  await p.waitForSelector('[data-act="speak-check"]:enabled');
+  const holdEnter = async (selector) => {
+    await p.focus(selector);
+    for (let i = 0; i < 6; i++) {
+      await p.keyboard.down("Enter"); // the first is the press, the others its repeats
+      await sleep(60);
+    }
+    await p.keyboard.up("Enter");
+  };
+  await holdEnter('[data-act="speak-check"]');
+  const asked = await p.evaluate(() => window.e2eSent.length - 2);
+  check(asked === 1, `speaking: a held Enter on "Check" asks the AI once (${asked})`);
+  await holdEnter(".speak-in");
+  const lines = await p.$eval(".speak-in", (el) => el.value.split("\n").length - 1);
+  check(lines === 6, `speaking: a held Enter in the field makes new lines (${lines})`);
   await p.close();
 }
 
