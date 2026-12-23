@@ -97,6 +97,13 @@ test("judgeTyped: another word that fits the gap gets one more try, once, only f
     ok: false,
     word: "Abend",
   });
+  // an article in front is left out: only the word itself can be another word of the sets (DESIGN 5, level 5)
+  const sets = { ...free, fitsOther: (typed: string) => ["die", "Abend"].includes(typed.trim().split(" ")[0]!) };
+  const wrong = { kind: "answer", ok: false };
+  assert.deepEqual(X.judgeTyped("die Quatsch", sets).result, { ...wrong, word: "die Quatsch" });
+  assert.deepEqual(X.judgeTyped("den Quatsch", sets).result, { ...wrong, word: "den Quatsch" });
+  assert.deepEqual(X.judgeTyped("die Abend", sets).result, { kind: "retry", why: "otherWord" });
+  assert.deepEqual(X.judgeTyped("die", sets).result, { kind: "retry", why: "otherWord" }, "the article is the word");
 });
 
 test("answerWithArticle: a wrong article is wrong unless forgiven; the given answer has the picked article", () => {

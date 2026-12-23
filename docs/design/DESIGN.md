@@ -148,6 +148,7 @@ Internally a word has a step `s` (`step` in code), its index on its path (6.1). 
 
 - It uses only sentences with exactly one `[[ ]]` mark. If the word has none, level 5 shows the level 5a screen.
 - Sentences rotate, so the same one is not shown twice in a row.
+- An article typed in front of the word is left out when the app looks for another word that fits, so a wrong noun gets no extra try from its article.
 
 **Text inputs** (levels 5 and 5a) have `autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false"`, and Enter submits. There are no helper buttons for `ä ö ü ß`, because the phone keyboard has them, and `ae/oe/ue/ss` are accepted too. Dots inside a phrase ("vom ... bis", also "…") count as a space, so "vom bis" is right.
 

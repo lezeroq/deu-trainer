@@ -163,7 +163,8 @@ export function judgeTyped(
   const v = judge(split.rest, { target: q.target, word: q.word, forms: q.forms, others: q.others });
   if (v === "empty") return { article, result: { kind: "note", why: "empty" } };
   if ((v === "form" || v === "synonym") && !q.retried) return { article, result: { kind: "retry", why: v } };
-  if (v === "wrong" && !q.retried && q.fitsOther?.(typed))
+  // without an article in front: "die" is a word of the sets itself, whatever noun follows it
+  if (v === "wrong" && !q.retried && q.fitsOther?.(splitArticle(typed, q.target).rest))
     return { article, result: { kind: "retry", why: "otherWord" } };
   return { article, result: { kind: "answer", ok: v === "ok", word: split.rest.trim() } };
 }
