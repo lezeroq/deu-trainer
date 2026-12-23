@@ -636,6 +636,7 @@ test("a time save that fails draws nothing; the next change signal shows the toa
   h.app.time.interacted(); // not saved yet
   h.app.shell.visibility(false); // saved on the way to the background: it fails too
   assert.equal(h.value(h.app.shell.state).toast, null);
+  h.app.shell.visibility(true);
   h.app.run.start("learn");
   assert.deepEqual(h.value(h.app.shell.state).toast, { code: "save.fail" });
   h.timers.advance(5000);
@@ -668,6 +669,32 @@ test("a save that fails on the way to the background is told when the page is sh
   assert.equal(h.value(h.app.shell.state).toast, null);
   h.app.shell.visibility(true);
   assert.deepEqual(h.value(h.app.shell.state).toast, { code: "save.fail" });
+});
+
+test("a failed save is not told while the page is hidden: the toast waits until the learner is back (DESIGN 21.1)", async () => {
+  for (const inRun of [false, true]) {
+    const h = await harness();
+    const toast = () => h.value(h.app.shell.state).toast;
+    h.app.time.interacted();
+    h.clock.shifted += 5000;
+    h.app.time.interacted(); // the time added is saved
+    h.clock.shifted += 5000;
+    h.app.time.interacted(); // not saved yet
+    h.app.shell.route("#settings");
+    h.app.settings.askReset();
+    h.app.settings.reset(); // a toast on the screen
+    h.app.shell.route("#learn");
+    if (inRun) h.app.run.start("learn");
+    assert.deepEqual(toast(), { code: "reset.toast" });
+    h.storage.fail = true;
+    h.app.shell.visibility(false);
+    h.storage.fail = false;
+    h.timers.advance(10_000); // that toast ends while the page is hidden: a change signal nobody sees
+    assert.equal(toast(), null);
+    h.app.shell.visibility(true);
+    if (inRun) h.app.run.cardNext(); // the page shown again draws nothing in a run: its next command does
+    assert.deepEqual(toast(), { code: "save.fail" }, inRun ? "in a run" : "at home");
+  }
 });
 
 test("storage that fails all the time: the toast shows at the first change signal and never again in the visit (DESIGN 21)", async () => {

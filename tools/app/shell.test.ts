@@ -75,6 +75,7 @@ test("a toast lasts 2.4 s, one with an action 6 s; a new one replaces it and its
   const timers = queueTimers();
   const state: AppState = {
     status: "ready",
+    hidden: false,
     tab: "learn",
     welcome: false,
     toast: null,

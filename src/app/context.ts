@@ -65,6 +65,7 @@ export type Tab = "learn" | "words" | "stats" | "settings" | "sets" | "drills" |
 // AI request log shows only the failed attempts.
 export interface AppState {
   status: "loading" | "failed" | "ready";
+  hidden: boolean; // the page is hidden (visibilitychange)
   tab: Tab;
   welcome: boolean;
   toast: Toast | null;

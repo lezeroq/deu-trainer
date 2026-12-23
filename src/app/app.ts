@@ -67,6 +67,7 @@ export function createApp(deps: AppDeps): App {
   }
   const state: AppState = {
     status: "loading",
+    hidden: false,
     tab: "learn",
     welcome: false,
     toast: null,
@@ -101,10 +102,11 @@ export function createApp(deps: AppDeps): App {
   });
   // Every change signal ends a command: what it changed is written before any view computes. A write that failed, here
   // or in a direct flush since the last signal, is told once per visit (DESIGN 21): after a direct flush nothing draws.
+  // Not while the page is hidden, where a toast's end is a signal too: nobody would see it.
   let saveFailTold = false;
   const hub = createHub(() => {
     flush();
-    if (!saveFailed || saveFailTold) return;
+    if (!saveFailed || saveFailTold || state.hidden) return;
     saveFailTold = true;
     toaster.toast({ code: "save.fail" });
   });

@@ -250,6 +250,7 @@ export function createShell(c: Ctx, time: TimeTracker, updateCheck: UpdateCheck,
     // hour without use passed while the page slept (no timer runs then), then the views are drawn again unless a run
     // is open.
     visibility(visible) {
+      state.hidden = !visible;
       if (!visible) return time.hidden();
       c.deps.keys.check();
       void versions.ask();
