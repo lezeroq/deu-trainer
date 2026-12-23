@@ -256,6 +256,34 @@ test("vowels: a letter fills the selected blank and the selection moves on; a fi
   assert.equal(view(h).fb!.given, null);
 });
 
+test("vowels: a letter takes the case of the letter it stands for, in the blank and in the answer given (DESIGN 5, level 2)", async () => {
+  const s = sample();
+  for (const w of ["Uhr", "Apfel", "Österreich", "ab"])
+    s.words.push({ id: w, group: "woche-01", w, ru: `по-русски ${w}`, pos: "noun" });
+  const h = await harness({ builtins: [{ file: s, default: true }] });
+  for (const w of ["Uhr", "Apfel", "Österreich", "ab"]) {
+    // a blank is drawn at random: the word again until its first letter is one
+    let v;
+    do {
+      h.startOne(`kurs-herbst:${w}`, "2", "learn");
+      v = ex(h, "2").vowels;
+    } while (v.blanks[0] !== 0);
+    for (const c of v.need) h.app.run.vowel(c); // the keys are lower-case
+    assert.deepEqual(
+      v.filled,
+      v.blanks.map((i) => [...w][i]),
+    );
+    assert.equal(X.enteredWord(v.chars, v.blanks, v.filled), w);
+    h.app.run.checkVowels();
+    assert.equal(view(h).fb!.correct, true);
+  }
+  // a wrong letter too, on the sheet
+  h.startOne("kurs-herbst:Uhr", "2", "learn");
+  h.app.run.vowel(ex(h, "2").vowels.options.find((c) => c !== "u")!);
+  h.app.run.checkVowels();
+  assert.match(view(h).fb!.given!, /^[AEIOÄÖÜY]hr$/);
+});
+
 test("letters: a tile fills the first free slot, a placed letter tapped frees its slot, check needs the article (tile, slot, check-tiles)", async () => {
   const h = await open();
   h.startOne(WOHNUNG, "3", "learn");

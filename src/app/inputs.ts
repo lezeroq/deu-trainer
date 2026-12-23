@@ -14,13 +14,14 @@ export type Inputs = Pick<Run, "vowel" | "vblank" | "clearVowel" | "tile" | "slo
 // An index of a button that is there: one of `n`.
 const has = (i: number, n: number): boolean => Number.isInteger(i) && i >= 0 && i < n;
 
-// A letter goes into the selected blank, and the selection moves on to the next empty one. Only the letters of its
-// keys; false when nothing changed.
+// A letter goes into the selected blank, in the case of the letter it stands for, and the selection moves on to the
+// next empty one. Only the letters of its keys; false when nothing changed.
 export function fillVowel(v: Vowels, ch: string): boolean {
   if (!v.options.includes(ch)) return false;
   const at = v.sel ?? X.nextEmpty(v.filled);
   if (at == null) return false;
-  v.filled[at] = ch;
+  const own = v.chars[v.blanks[at]!]!;
+  v.filled[at] = own === own.toLowerCase() ? ch : ch.toUpperCase();
   v.sel = X.nextEmpty(v.filled, at);
   return true;
 }

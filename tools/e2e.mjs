@@ -723,6 +723,15 @@ check((await page.$$(".boxes .cell.ok")).length === 1, "the right blank is marke
 await shot("level2-wrong");
 check(!(await page.$(".sheet .hint-btn")), "no light bulb for a sentence without translation");
 await click("#fb-next");
+// a blank takes the case of its letter: the noun's first letter shows as a capital, while filling and answered
+ex = await exerciseFor(byAnswer("Uhr").id, 2);
+check(ex.vowels.blanks.join() === "0", "the only vowel of “Uhr” is its first letter");
+await page.keyboard.press("u");
+check((await text(".boxes")).replace(/\s/g, "") === "Uhr", `“u” into the first blank shows ${await text(".boxes")}`);
+await page.keyboard.press("Enter");
+await page.waitForSelector(".sheet.good");
+check((await text(".boxes")).replace(/\s/g, "") === "Uhr", "… and once answered too");
+await click("#fb-next");
 
 /* ---------------- level 3: letters with the article question ---------------- */
 

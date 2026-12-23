@@ -131,6 +131,7 @@ Internally a word has a step `s` (`step` in code), its index on its path (6.1). 
 - The number of blanks depends on the length of the word: 2 for words up to 5 letters, 3 for 6–9 letters, 4 for 10 letters or more. A word never gets more blanks than it has vowels and never fewer than 1.
 - The buttons are the blanked vowels plus other vowels, up to 6 in all.
 - A letter button puts its letter into the selected blank, at first the first empty one, and moves the selection to the next empty blank. The buttons stay available, because a letter may be needed twice.
+- A letter put into a blank takes the case of the letter it stands for: the first letter of "Apfel" shows as a capital.
 - Tapping a filled blank clears it and selects it, so one tap changes one's mind. Tapping an empty blank selects it.
 - Nothing is judged and nothing is coloured right or wrong while the learner fills in.
 - "Проверить" is on as soon as one blank is filled. It judges the whole word once (`exercises.judgeBlanks`). The answer is right only if every blank holds its letter; a blank left empty is wrong.
