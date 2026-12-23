@@ -623,3 +623,20 @@ test("a save that fails shows its toast once per visit; the app goes on (DESIGN 
   h.app.run.cardNext();
   assert.equal(h.kv.get("da1:v2:learn"), JSON.stringify(encodeLearn(h.S.learn)), "written again once storage works");
 });
+
+test("a time save that fails draws nothing and leaves the toast to the next command whose save fails (DESIGN 21)", async () => {
+  const h = await harness();
+  h.app.time.interacted();
+  h.storage.fail = true;
+  h.clock.shifted += 5000;
+  h.app.time.interacted(); // the time added is saved: it fails
+  h.clock.shifted += 5000;
+  h.app.time.interacted(); // not saved yet
+  h.app.shell.visibility(false); // saved on the way to the background: it fails too
+  assert.equal(h.value(h.app.shell.state).toast, null);
+  h.app.run.start("learn");
+  assert.deepEqual(h.value(h.app.shell.state).toast, { code: "save.fail" });
+  h.timers.advance(5000);
+  h.app.run.cardNext();
+  assert.equal(h.value(h.app.shell.state).toast, null, "still once per visit");
+});

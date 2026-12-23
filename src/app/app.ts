@@ -54,18 +54,15 @@ export interface App {
 export function createApp(deps: AppDeps): App {
   const { store } = deps;
   const S = store.S;
-  // A command marks the parts it changed; they are written once, when it ends (its changed(), or flush). A write
-  // that fails says so once per visit (DESIGN 21).
+  // A command marks the parts it changed; they are written once, when it ends (its changed(), or flush, which says
+  // whether the write worked).
   const dirty = new Set<keyof Stored>();
-  let saveFailed = false;
   const save: Ctx["save"] = (...keys) => keys.forEach((k) => dirty.add(k));
-  function flush(): void {
-    if (!dirty.size) return;
+  function flush(): boolean {
+    if (!dirty.size) return true;
     const keys = [...dirty];
     dirty.clear();
-    if (store.save(...keys) || saveFailed) return;
-    saveFailed = true;
-    toaster.toast({ code: "save.fail" });
+    return store.save(...keys);
   }
   const state: AppState = {
     status: "loading",
@@ -101,8 +98,14 @@ export function createApp(deps: AppDeps): App {
     toast: (t) => toaster.toast(t),
     welcome: () => state.welcome,
   });
-  // Every change signal ends a command: what it changed is written before any view computes.
-  const hub = createHub(flush);
+  // Every change signal ends a command: what it changed is written before any view computes. A write that fails says so
+  // once per visit (DESIGN 21), only here: after a direct flush nothing draws the toast.
+  let saveFailed = false;
+  const hub = createHub(() => {
+    if (flush() || saveFailed) return;
+    saveFailed = true;
+    toaster.toast({ code: "save.fail" });
+  });
   const toaster = createToaster({ state, timers: deps.timers, changed: () => hub.changed() });
   // Home and the statistics show the due words awake (DESIGN 21.1): the commands that show them (a route, the page
   // shown again, a run closed) wake them and save that; a run fills the screen and shows neither.
