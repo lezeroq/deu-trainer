@@ -4874,6 +4874,44 @@ async function withAuthenticator(name, hasPrf, late = false) {
   check((await logText())[0][1], "AI log: the filter shows only the errors");
   await media(p, "dark");
   await shot("ailog-dark", true, p);
+  await media(p);
+  // a check the provider refuses leaves the text to edit: "Check" and "Try again" are on while the field has text, and
+  // "Try again" sends what it holds then
+  await p.evaluate(() => {
+    const real = window.fetch;
+    window.e2eSent = [];
+    window.fetch = (url, opts) => {
+      if (!String(url).startsWith("https://api.groq.com/")) return real(url, opts);
+      window.e2eSent.push(JSON.parse(opts.body).messages[1].content);
+      return Promise.resolve(new Response("{}", { status: 401 }));
+    };
+  });
+  await openCard(p);
+  await p.waitForSelector(".speak-in");
+  await p.type(".speak-in", "Wo du wohnst?");
+  await p.$eval('[data-act="speak-check"]', (el) => el.click());
+  await p.waitForSelector('[data-act="speak-retry"]');
+  const buttonsOff = () =>
+    p.$$eval('[data-act="speak-check"], [data-act="speak-retry"]', (els) => els.map((el) => el.disabled).join());
+  const withText = await buttonsOff();
+  await p.$eval(".speak-in", (el) => {
+    el.value = "";
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  const without = await buttonsOff();
+  check(
+    withText === "false,false" && without === "true,true",
+    `speaking: after a failed check both buttons follow the field (${withText}; ${without})`,
+  );
+  await p.type(".speak-in", "Wo wohnst du?");
+  await shot("speak-error", true, p);
+  await p.$eval('[data-act="speak-retry"]', (el) => el.click());
+  await p.waitForFunction(() => window.e2eSent.length === 2);
+  const [first, again] = await p.evaluate(() => window.e2eSent);
+  check(
+    first.includes("Wo du wohnst?") && again.includes("Wo wohnst du?") && !again.includes("Wo du wohnst?"),
+    "speaking: 'Try again' sends the edited text",
+  );
   await p.close();
 }
 

@@ -13,8 +13,8 @@ import type { AppState, Ctx } from "./context.ts";
 import type { Readable } from "./observable.ts";
 
 // A card on the screen: its topic, word and turn; the AI's question ("answer"); where it is: the learner writes, the
-// AI is asked, the result is there, or the call failed (`error`, which `retry` repeats); `mine` what was sent for the
-// check; `stop` aborts the call running.
+// AI is asked, the result is there, or the call failed (`error`: the question is asked again, or the text, edited or
+// not, sent again); `mine` what was sent for the check; `stop` aborts the call running.
 export interface CardState {
   topic: Topic;
   word: CardWord;
@@ -67,7 +67,7 @@ export interface SpeakScreen {
   random(): void;
   unlock(passphrase?: string): Promise<void>; // the vault; then a card of "You answer" gets its question
   check(text: string): Promise<void>;
-  retry(): Promise<void>;
+  retry(text: string): Promise<void>; // after a failure: the question again, or the check of the field's text
   next(): void; // "Следующая карточка": a random card
   back(): void; // the back pill: card or history to the topics, an entry to the history
   openHistory(): void;
@@ -192,6 +192,16 @@ export function createSpeak(c: Ctx): SpeakScreen {
     else hub.changed();
   }
 
+  // "Check": the field's text, also after a check that failed.
+  async function check(text: string): Promise<void> {
+    const card = state.speak.card;
+    const mine = text.trim().replace(/\s+/g, " ");
+    if (!shown() || !card || (card.step !== "write" && card.step !== "error") || !mine || !hasKey(c)) return;
+    if (card.mode === "answer" && !card.q) return;
+    card.mine = mine;
+    await checkMine(card);
+  }
+
   // the card just done: the one on the screen, else the history's newest
   function random(): void {
     const now = state.speak.card;
@@ -215,19 +225,11 @@ export function createSpeak(c: Ctx): SpeakScreen {
       const card = state.speak.card;
       if (shown() && card?.mode === "answer" && !card.q && card.step === "write" && hasKey(c)) await question(card);
     },
-    async check(text) {
-      const card = state.speak.card;
-      const mine = text.trim().replace(/\s+/g, " ");
-      if (!shown() || !card || card.step !== "write" || !mine || !hasKey(c)) return;
-      if (card.mode === "answer" && !card.q) return;
-      card.mine = mine;
-      await checkMine(card);
-    },
-    async retry() {
+    check,
+    async retry(text) {
       const card = state.speak.card;
       if (!shown() || !card || card.step !== "error") return;
-      if (card.mode === "answer" && !card.q) return question(card);
-      return checkMine(card);
+      return card.mode === "answer" && !card.q ? question(card) : check(text);
     },
     next() {
       if (shown() && state.speak.card?.step === "done") random();

@@ -118,8 +118,58 @@ test("without a key: no call, the card says so; a refused key is an error with a
   assert.equal(view(h).card?.error?.code, "ai.key");
   assert.equal(h.S.speak.history.length, 0, "nothing stored");
   h.ai.answers.push({ content: checked(true) });
-  await h.app.speak.retry();
+  await h.app.speak.retry("Wo wohnst du?");
   assert.equal(view(h).card?.step, "done");
+});
+
+test("a check that failed: 'Check' and 'Try again' both send what the field holds then (DESIGN 23.3)", async () => {
+  const h = await keyed();
+  h.app.shell.go("speak");
+  const sent = () => JSON.stringify(h.ai.calls.at(-1)!.body);
+  for (const [i, button] of (["check", "retry"] as const).entries()) {
+    const again = (text: string) => h.app.speak[button](text);
+    h.S.speak.turn = 0; // you ask
+    h.app.speak.open("wohnen", "Wohnung");
+    h.ai.answers.push({ status: 401 });
+    await h.app.speak.check("Wo du wohnst?");
+    assert.equal(view(h).card?.step, "error");
+    const n = h.ai.calls.length;
+    await again("   "); // the buttons are disabled with an empty field
+    assert.equal(h.ai.calls.length, n);
+    assert.equal(view(h).card?.step, "error");
+    h.ai.answers.push({ content: checked(true) });
+    await again(" Wo wohnst  du? ");
+    assert.equal(view(h).card?.step, "done");
+    assert.equal(view(h).card?.error, null);
+    assert.ok(sent().includes("Wo wohnst du?") && !sent().includes("Wo du wohnst?"), sent());
+    assert.equal(h.S.speak.history.length, i + 1);
+    assert.equal(h.S.speak.history[0]!.mine, "Wo wohnst du?");
+    assert.deepEqual(Object.values(h.S.speak.days), [{ n: i + 1, ok: i + 1 }], "the failed check is not counted");
+    await again("Wo wohnst du?"); // checked: neither button is there
+    assert.equal(h.ai.calls.length, n + 1);
+  }
+});
+
+test("a question that failed: 'Try again' asks it again, whatever the field held; there is nothing to check yet", async () => {
+  const h = await keyed();
+  h.S.speak.turn = 1; // the AI asks
+  h.app.shell.go("speak");
+  h.ai.answers.push({ status: 401 });
+  h.app.speak.open("wohnen", "Wohnung");
+  await settle();
+  assert.deepEqual([view(h).card?.step, view(h).card?.q], ["error", null]);
+  await h.app.speak.check("Ich wohne in Berlin.");
+  assert.equal(h.ai.calls.length, 1);
+  h.ai.answers.push({ content: { de: "Wo wohnst du?", ru: "Где ты живёшь?" } });
+  await h.app.speak.retry("");
+  assert.deepEqual([view(h).card?.step, view(h).card?.q?.de], ["write", "Wo wohnst du?"]);
+  // the question there, the check fails: the edited answer is sent with it
+  h.ai.answers.push({ status: 401 });
+  await h.app.speak.check("Ich wohnen in Berlin.");
+  h.ai.answers.push({ content: checked(true, false) });
+  await h.app.speak.retry("Ich wohne in Berlin.");
+  const e = h.S.speak.history[0]!;
+  assert.deepEqual([e.mode, e.q?.de, e.mine], ["answer", "Wo wohnst du?", "Ich wohne in Berlin."]);
 });
 
 test("leaving the screen aborts the call and stores nothing", async () => {

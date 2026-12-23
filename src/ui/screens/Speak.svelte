@@ -72,7 +72,7 @@
           type="submit"
           class="btn primary wide"
           data-act="speak-check"
-          disabled={k.step !== "write" || !text.trim()}
+          disabled={k.step === "busy" || !text.trim()}
         >
           {t("check")}
         </button>
@@ -80,7 +80,13 @@
     {#if k.step === "busy" && (k.mode === "ask" || k.q)}<p class="note" role="status">{t("speak.checking")}</p>{/if}
     {#if k.step === "error" && k.error}<div class="confirm" role="alert">
         <p>{aiErrorText(k.error.code, k.error.retryAfter)}</p>
-        <button type="button" class="btn" data-act="speak-retry" onclick={() => void app.speak.retry()}>
+        <button
+          type="button"
+          class="btn"
+          data-act="speak-retry"
+          disabled={(k.mode === "ask" || !!k.q) && (!$s.hasKey || !text.trim())}
+          onclick={() => void app.speak.retry(text)}
+        >
           {t("speak.retry")}
         </button>
       </div>{/if}
