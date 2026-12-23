@@ -4210,6 +4210,57 @@ const storageOf = (p) => p.evaluate(() => ({ ...localStorage }));
   await p.close();
 }
 
+// A key held down acts once (DESIGN 5): the browser repeats its keydown until it is let go.
+{
+  const p = await freshProfile("held key");
+  const at = () =>
+    p.evaluate(() => {
+      const ex = window.da1.current();
+      return ex && [ex.id, ex.screen, ex.sit?.i ?? ""].join(" ");
+    });
+  const start = () => p.$eval('[data-act="start"][data-mode="learn"]', (el) => el.click());
+  // Enter pressed, what the press led to, then five repeats and the key let go: where they led
+  const hold = async () => {
+    await p.keyboard.down("Enter");
+    await sleep(100);
+    const pressed = await at();
+    for (let i = 0; i < 5; i++) {
+      await p.keyboard.down("Enter");
+      await sleep(60);
+    }
+    await p.keyboard.up("Enter");
+    return { pressed, held: await at() };
+  };
+  await start();
+  await p.waitForSelector('[data-act="card-next"]');
+  const card = await at();
+  const passed = await hold();
+  check(
+    passed.pressed !== card && passed.held === passed.pressed,
+    `a held Enter passes one new card (${card} → ${passed.pressed} → ${passed.held})`,
+  );
+  await p.$eval('[data-act="close-run"]', (el) => el.click());
+  await p.evaluate((id) => window.da1.setLevel(id, 5, 1), byAnswer("kommen").id);
+  await start();
+  await p.type("#answer", "kommen");
+  const answered = await hold();
+  check(
+    answered.held === answered.pressed && !!(await p.$(".sheet.good")),
+    `a held Enter checks the answer and leaves its sheet open (${answered.pressed} → ${answered.held})`,
+  );
+  // a sitting keeps the focus in its field, whose form Enter submits: "check", then "next" from the right form
+  await p.$eval('[data-act="close-run"]', (el) => el.click());
+  await p.evaluate((id) => window.da1.setLevel(id, 6), byAnswer("sein").id);
+  await start();
+  await p.type("#answer", "x");
+  const wrong = await hold();
+  check(
+    wrong.held === wrong.pressed && !!(await p.$(".fcorr")),
+    `a held Enter leaves a sitting's right form on the screen (${wrong.pressed} → ${wrong.held})`,
+  );
+  await p.close();
+}
+
 // Sets screen: the address of each built-in set; the preset links of the owner's two sets, the lessons set added and
 // resynced with the fetch stubbed (no request leaves the test).
 {

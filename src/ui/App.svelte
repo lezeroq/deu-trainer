@@ -88,8 +88,13 @@
         : el.matches("input, textarea")
           ? "input"
           : "other";
-  // a key through the keyboard map
+  // a key through the keyboard map; held down it acts once, its repeats do nothing (DESIGN 5): in a run Enter's do not
+  // submit the answer's form either, whose field keeps the focus from "check" to "next"
   function keydown(e: KeyboardEvent): void {
+    if (e.repeat) {
+      if ($run && e.key === "Enter") e.preventDefault();
+      return;
+    }
     const press = { key: e.key, meta: e.metaKey, ctrl: e.ctrlKey, alt: e.altKey, target: targetOf(e.target) };
     const hit = keyCommand(press, $run, $peek !== null);
     if (!hit) return;

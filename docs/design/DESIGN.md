@@ -158,6 +158,7 @@ Internally a word has a step `s` (`step` in code), its index on its path (6.1). 
 - **"Наугад".** After a right answer the sheet can take it back as a "?", when the learner only guessed (section 25).
 - **Light bulb.** Every example sentence that has a translation (level 0 card, level 5 gap, feedback sheet, word card) has a light-bulb button. It shows the Russian translation under the sentence and hides it again. It is a hint: it never counts as an answer and never changes the schedule. On the exercises that put a word into a sentence its translation stays open from one exercise to the next once the learner opens it (section 18).
 - **"Уже знаю".** Every exercise screen of a word, levels 0–5a and the card included, has the "Уже знаю" button in the same place: top right, next to the level badge, until the exercise is answered. The card's bottom bar has only "Дальше". The word card in "Слова" has the same action under the same name, "Уже знаю". It marks the word learned at once (6.2), moves straight on to the next exercise and shows a toast with "Отменить", which restores the word and the day's counters.
+- **Keyboard.** A key held down acts once; its automatic repeats do nothing.
 
 ## 6. Learning rules
 
