@@ -64,6 +64,7 @@
 
   const ready = $derived($shell.status === "ready");
   const bars = $derived(ready && !$shell.focus);
+  const banner = $derived($shell.update && !$shell.focus); // a run fills the screen: the banner waits (DESIGN 19)
   const welcome = $derived($shell.welcome && !$shell.focus ? $shell.welcome : null);
 
   // A run fills the screen: no bars, the view's own spacing.
@@ -135,7 +136,8 @@
 </script>
 
 <div class="app">
-  <main id="view" class="view">
+  <UpdateBanner show={banner} />
+  <main id="view" class="view" style:--inset-top={banner ? "0px" : null}>
     {#if $shell.status === "loading"}<p class="loading">{t("loading")}</p>{:else if $shell.status === "failed"}<p
         class="empty"
       >
@@ -148,7 +150,6 @@
   <TabBar tab={$shell.tab} show={bars} />
 </div>
 <Toast toast={$shell.toast} />
-<UpdateBanner show={$shell.update} />
 <div class="modal" id="modal" hidden={!welcome}>
   {#if welcome}<Welcome sets={welcome.sets} />{/if}
 </div>

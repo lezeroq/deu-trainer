@@ -63,12 +63,12 @@
     display: flex;
     flex-direction: column;
     gap: var(--gap-xl);
-    padding: calc(env(safe-area-inset-top) + 28px) max(20px, env(safe-area-inset-right)) 6px
+    padding: calc(var(--inset-top) + 28px) max(20px, env(safe-area-inset-right)) 6px
       max(20px, env(safe-area-inset-left));
     background: var(--header);
   }
   .backed .band {
-    padding-top: calc(env(safe-area-inset-top) + 10px);
+    padding-top: calc(var(--inset-top) + 10px);
     gap: var(--gap-l);
   }
   .wave {
@@ -139,7 +139,7 @@
   /* the speak disc: sage, ringed with the band's colour, on its right edge */
   .sh-disc {
     position: absolute;
-    top: calc(env(safe-area-inset-top) + 66px);
+    top: calc(var(--inset-top) + 66px);
     right: max(20px, env(safe-area-inset-right));
   }
   .sh-disc :global(.icon-btn) {

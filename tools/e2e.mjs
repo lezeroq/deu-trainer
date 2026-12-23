@@ -5174,6 +5174,65 @@ async function withAuthenticator(name, hasPrf, late = false) {
   served.version = OTHER;
   await foreground();
   check(await until(bannerShown), "the server's other version shows the banner again");
+  // the banner is in the page, above the screen's header (DESIGN 19): it covers no button, scrolls away, and the
+  // notch is paid for once, by the banner, with the header's colour behind it; not in a run
+  const cdp = await page.createCDPSession();
+  const inset = (top) => cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: { top } });
+  const bannerPlace = () =>
+    page.evaluate(() => {
+      const box = (el) => el.getBoundingClientRect();
+      const b = box(document.querySelector("#update"));
+      const band = document.querySelector("#view .screen-head > .band");
+      const first = [...band.children].find((el) => box(el).height);
+      return {
+        covered: [...document.querySelectorAll("#view button, #tabbar button")]
+          .filter((el) => {
+            const r = box(el);
+            return r.height && r.top < b.bottom && r.bottom > b.top && r.left < b.right && r.right > b.left;
+          })
+          .map((el) => el.dataset.act),
+        top: b.top + scrollY,
+        gap: box(band).top - b.bottom,
+        text: box(document.querySelector("#update span")).top - b.top,
+        under: box(first).top - box(band).top,
+        colours: [document.querySelector("#update"), band].map((el) => getComputedStyle(el).backgroundColor),
+      };
+    });
+  const openDrills = async () => {
+    await click('[data-act="go"][data-tab="drills"]');
+    await page.waitForSelector("#view .back");
+  };
+  for (const [name, open] of [
+    ["home", () => click('[data-act="go"][data-tab="learn"]')],
+    ["drills", openDrills],
+  ]) {
+    await open();
+    const flat = await bannerPlace();
+    check(!flat.covered.length, `${name}: the update banner covers no button (${flat.covered.join(" ")})`);
+    check(
+      Math.abs(flat.top) < 1 && Math.abs(flat.gap) < 1 && flat.colours[0] === flat.colours[1],
+      `… it stands at the page's top, right above the header and in its colour (${JSON.stringify(flat)})`,
+    );
+    await inset(47);
+    const notch = await bannerPlace();
+    check(
+      Math.abs(notch.text - flat.text - 47) < 1 && Math.abs(notch.under - flat.under) < 1,
+      `… and only the banner makes room for the notch (${notch.text}, ${notch.under})`,
+    );
+    await shot(`update-banner-${name}-notch`);
+    await inset(0);
+    await shot(`update-banner-${name}`);
+    await media(page, "dark");
+    await shot(`update-banner-${name}-dark`);
+    await media(page);
+  }
+  await click('[data-act="go"][data-tab="learn"]');
+  await click('[data-act="start"][data-mode="learn"]');
+  await page.waitForSelector(".focus-top");
+  check(!(await bannerShown()), "no update banner while a run is open");
+  await click('[data-act="close-run"]');
+  check(await until(bannerShown), "… it shows once the run is closed");
+  await cdp.detach();
   served.version = null; // the server's "new" version is the build itself, so the reloaded page is up to date
   const before = await page.evaluate(async () => {
     await (await caches.open("da1-e2e-left")).put("x", new Response("x"));

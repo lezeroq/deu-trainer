@@ -27,7 +27,7 @@ export interface ShellView {
   focus: boolean; // a run fills the screen: no top bar, no tab bar
   welcome: { sets: { id: string; title: Title; count: number }[] } | null; // the default sets with their size
   toast: Toast | null;
-  update: boolean;
+  update: boolean; // a new version is there; its banner waits while a run is open (DESIGN 19)
   server: string | null; // the server's version when it is another than the app's own (About: "<own> → <server>")
   checking: boolean; // the About button's check runs: it is disabled
   voice: boolean;
@@ -290,7 +290,8 @@ export function createShell(c: Ctx, time: TimeTracker, updateCheck: UpdateCheck,
       hub.changed();
     },
     async applyUpdate() {
-      if (!state.update || state.checking) return; // the button is only on the banner (commands are total)
+      // the button is only on the banner, which waits while a run is open (commands are total)
+      if (!state.update || state.checking || state.run) return;
       if (c.deps.updates.waiting()) return c.deps.updates.apply(); // the page reloads: nothing to draw
       await busy(() => versions.take());
     },

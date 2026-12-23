@@ -166,6 +166,19 @@ test("the banner's button: the waiting service worker, else the full update, ref
   assert.deepEqual(down.updates.calls, ["reachable", "reachable", "reinstall"]);
 });
 
+test("the banner's button is not there in a run: nothing is taken until it is closed", async () => {
+  const h = await harness({ server: versionJs(NEW) });
+  await settle();
+  h.updates.waiting = true;
+  h.app.run.start("learn");
+  await h.app.shell.applyUpdate();
+  assert.deepEqual(h.updates.calls, []);
+  assert.deepEqual(view(h), { ...quiet, update: true, server: NEW }); // the new version is not forgotten
+  h.app.run.close();
+  await h.app.shell.applyUpdate();
+  assert.deepEqual(h.updates.calls, ["apply"]);
+});
+
 test("the banner tapped while the new service worker installs: it waits for it, then the normal update; the full update only when none installs in time", async () => {
   const deferred = () => {
     let done!: (ok: boolean) => void;
