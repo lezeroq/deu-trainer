@@ -149,11 +149,11 @@ Internally a word has a step `s` (`step` in code), its index on its path (6.1). 
 - It uses only sentences with exactly one `[[ ]]` mark. If the word has none, level 5 shows the level 5a screen.
 - Sentences rotate, so the same one is not shown twice in a row.
 
-**Text inputs** (levels 5 and 5a) have `autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false"`, and Enter submits. There are no helper buttons for `ä ö ü ß`, because the phone keyboard has them, and `ae/oe/ue/ss` are accepted too.
+**Text inputs** (levels 5 and 5a) have `autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false"`, and Enter submits. There are no helper buttons for `ä ö ü ß`, because the phone keyboard has them, and `ae/oe/ue/ss` are accepted too. Dots inside a phrase ("vom ... bis", also "…") count as a space, so "vom bis" is right.
 
 ### On every exercise screen
 
-- **Feedback sheet.** After every answer a sheet shows right or wrong, the full word with article and plural, the gloss, one example, the speaker button and "Дальше". After a wrong answer it also shows the learner's input against the right one.
+- **Feedback sheet.** After every answer a sheet shows right or wrong, the full word with article and plural, the gloss, one example, the speaker button and "Дальше". After a wrong answer it also shows the learner's input against the right one, on level 1 both with their article, as the options have it.
 - **"?" button.** Levels 1 to 5a have a "?" button ("не знаю"). It counts as a wrong answer and shows the feedback sheet.
 - **"Наугад".** After a right answer the sheet can take it back as a "?", when the learner only guessed (section 25).
 - **Light bulb.** Every example sentence that has a translation (level 0 card, level 5 gap, feedback sheet, word card) has a light-bulb button. It shows the Russian translation under the sentence and hides it again. It is a hint: it never counts as an answer and never changes the schedule. On the exercises that put a word into a sentence its translation stays open from one exercise to the next once the learner opens it (section 18).
@@ -1306,6 +1306,8 @@ its text.
   (10.6 "New versions"). It is one small request to the app's own server.
 - **A newer version.** When the server's hash differs from the app's own `VERSION`, the update banner shows, as if
   the service worker had found it. Settings → About then reads "Version <own> → <server's>".
+- **Where the banner is.** At the top of the page, above the screen's header, which it pushes down: it scrolls with the
+  page and never covers a button. A run fills the screen, so the banner waits until the run is closed.
 - **Taking it (the banner's button, and the button in About).** A waiting service worker takes over as before
   (`skipWaiting`). When there is none, the app does a full update: it first checks that the server answers (the page
   `./` with `no-store`); if not, a toast says there is no connection and nothing changes. Then it deletes the app's
@@ -1454,7 +1456,9 @@ What 21 does not settle, by area.
   run). So an answer and the next exercise write `learn` once. Closing a run and the done screen's Sets button write
   nothing of their own. The page going to the background writes only the time not saved yet; the days are written with
   time added, at most every 10 seconds, and an interaction that adds no time writes nothing.
-- **A save that fails.** The toast `save.fail` shows once per visit for the saves of commands. An import or a reset
+- **A save that fails.** The toast `save.fail` shows once per visit for the saves of commands. A save through
+  `c.flush()` draws nothing, so one that fails says nothing and does not use the toast up: the next command whose save
+  fails shows it. An import or a reset
   whose save fails says so each time, in place of "Прогресс загружен" or "Прогресс сброшен", since it answers the
   learner's own action.
 - **Waking due words** is not done by the change signal: the commands that show home or the statistics wake them and
@@ -1490,7 +1494,8 @@ What 21 does not settle, by area.
 **Learning, the run and exercises**
 
 - **"Уже знаю" on a word with `st`.** The easy review uses the days since `lr` (0 when `lr` is later than today). A
-  resting word's day never moves earlier: it keeps its old `due`, with `iv` the days until then. A word that dropped
+  resting word's day never moves earlier: it keeps its old `due`, with `iv` the days until then, at most `MAX_IV`
+  (more are left when the device's date went back). A word that dropped
   out of its review stage (it has `st`, `iv` 0) is graded the same way and counts as learned again.
 - **New on the day of the mark.** A word never answered and without `st` is a new word started on the day it is
   marked (`days.new`), its undo takes that back, and its first answer later is not new (new means `n` 0 and no `st`).
@@ -1512,7 +1517,9 @@ What 21 does not settle, by area.
   the learner has left the done screen before it loaded, but starts no run. An import is taken only from Settings
   with no run open; a run the learner opened while its sets were being stored ends before the progress is taken. A
   set stored or deleted while a run is open ends that run without a toast when the word on the screen is no word of
-  the sets any more (a Resync's download takes a while); otherwise the run goes on.
+  the sets any more (a Resync's download takes a while); otherwise the run goes on. A drill or a practice goes on
+  with those of its items that its topic still has (a word may be gone, or have lost its article or `conj`), and ends
+  the same way when the item on the screen is not among them.
 - **One rule for a word's path.** `forms.trackOfWord(word)` gives the path from the word alone; the catalog,
   `tools/simulate.mjs` and the tests all ask it. The simulator answers a sentence card's and a past card's exercises
   with the accuracy of the word's level they are like (a choice as 1, the word order as 2, the blanks as 3, the first
@@ -1752,6 +1759,8 @@ for Drills.
   history); the card shows which one it is.
   - *You ask*: "Задай вопрос со словом «Freunde»", a text field, "Проверить".
   - *It asks*: the AI's question (German, with the Russian under it), a text field, "Проверить".
+  - A check that failed (no network, the limit) leaves the text in the field to edit. "Проверить" and "Ещё раз" both
+    send what the field holds then.
   - The result: ✓ or ✗; the learner's own sentence on one line: all green when right; with grammar mistakes in
     plain ink, the words the corrected sentence changes struck through in red and its words in green right after
     them ("Meine ~~Lerhrerin~~ **Lehrerin** heißt Kate"; a missing word only green, an extra one only struck); with
@@ -1789,8 +1798,9 @@ ask<T>(task: { system: string; user: string; check: (v: unknown) => T | null }, 
   model (Groq's limits are per model). All of them speak OpenAI's chat format (`POST <url>/chat/completions`,
   `Authorization: Bearer`), so a new one (OpenRouter, Cerebras, Mistral, Gemini's OpenAI endpoint) is one entry.
   Groq: `https://api.groq.com/openai/v1`; models, copied by hand from console.groq.com/docs/rate-limits (they may go
-  stale): `openai/gpt-oss-120b` (the default) and `openai/gpt-oss-20b`, 1,000 requests and 200,000 tokens a day;
-  `llama-3.3-70b-versatile`, 1,000 requests and 100,000 tokens.
+  stale): `openai/gpt-oss-120b` (the default) and `openai/gpt-oss-20b`, 1,000 requests and 200,000 tokens a day.
+  Both take `reasoning_effort`, which the request always sends; a stored model that is no longer offered is read as
+  the default. (Llama 3.3 70B went: Groq shut it down for free and developer keys on 2026-08-16.)
 - Request: `response_format: { type: "json_object" }`, `temperature: 0.2`, `reasoning_effort: "low"`,
   `max_tokens` 4000 (gpt-oss counts its reasoning in it; a cap, only what is used is spent). The answer's JSON is its
   message from the first `{` to the last `}` (fences or words around it are left out); an answer with
@@ -1909,7 +1919,7 @@ most 60 characters is dropped, not a failure, and an entry stored before it has 
 
 The files:
 
-- `src/domain/ai.ts`: the providers as data (Groq only: three models with their daily limits, 23.5), the request
+- `src/domain/ai.ts`: the providers as data (Groq only: two models with their daily limits, 23.5), the request
   body, a status as a code (`ai.key` 401/403, `ai.limit` 429, `ai.server` 5xx, `ai.bad` any other) and `errorOf` (an
   error body: a 400 `json_validate_failed` is `ai.format`, the log's reason and `failed_generation`), `retry-after` in
   seconds, reading the answer, the usage by provider, model and day, the AI settings' check. `src/domain/speak.ts`: the card types, the prompts (one short English system prompt, three tasks: the AI's
