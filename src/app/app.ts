@@ -54,15 +54,16 @@ export interface App {
 export function createApp(deps: AppDeps): App {
   const { store } = deps;
   const S = store.S;
-  // A command marks the parts it changed; they are written once, when it ends (its changed(), or flush, which says
-  // whether the write worked).
+  // A command marks the parts it changed; they are written once, when it ends (its changed(), or flush). A write that
+  // fails is not tried again by itself: another copy of the app may have stored since (DESIGN 21.1).
   const dirty = new Set<keyof Stored>();
   const save: Ctx["save"] = (...keys) => keys.forEach((k) => dirty.add(k));
-  function flush(): boolean {
-    if (!dirty.size) return true;
+  let saveFailed = false;
+  function flush(): void {
+    if (!dirty.size) return;
     const keys = [...dirty];
     dirty.clear();
-    return store.save(...keys);
+    if (!store.save(...keys)) saveFailed = true;
   }
   const state: AppState = {
     status: "loading",
@@ -98,12 +99,13 @@ export function createApp(deps: AppDeps): App {
     toast: (t) => toaster.toast(t),
     welcome: () => state.welcome,
   });
-  // Every change signal ends a command: what it changed is written before any view computes. A write that fails says so
-  // once per visit (DESIGN 21), only here: after a direct flush nothing draws the toast.
-  let saveFailed = false;
+  // Every change signal ends a command: what it changed is written before any view computes. A write that failed, here
+  // or in a direct flush since the last signal, is told once per visit (DESIGN 21): after a direct flush nothing draws.
+  let saveFailTold = false;
   const hub = createHub(() => {
-    if (flush() || saveFailed) return;
-    saveFailed = true;
+    flush();
+    if (!saveFailed || saveFailTold) return;
+    saveFailTold = true;
     toaster.toast({ code: "save.fail" });
   });
   const toaster = createToaster({ state, timers: deps.timers, changed: () => hub.changed() });

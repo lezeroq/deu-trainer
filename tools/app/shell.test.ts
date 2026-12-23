@@ -278,6 +278,26 @@ test("another copy of the app stores progress: this one takes it and never write
   assert.equal(JSON.stringify(h.S), before);
 });
 
+test("a save that failed here is not tried again: another copy's newer progress stays (DESIGN 21)", async () => {
+  const h = await harness();
+  h.app.run.start("learn");
+  h.storage.fail = true;
+  h.app.run.cardNext(); // an answer: learn and days are not stored
+  h.app.run.close();
+  h.storage.fail = false;
+  const learn = JSON.stringify({ tick: 9, last: null, progress: { "kurs-herbst:wohnung": word(4) } });
+  const days = '{"2026-01-01":{"ms":5000,"ex":7,"ok":7,"new":0,"learned":0,"reviewed":0}}';
+  h.kv.set("da1:v2:learn", learn); // both are stored before this copy gets the first event
+  h.kv.set("da1:v2:days", days);
+  h.writes.length = 0;
+  h.app.shell.storageChanged("da1:v2:learn");
+  h.app.shell.storageChanged("da1:v2:days");
+  h.app.shell.visibility(false);
+  h.app.shell.visibility(true);
+  assert.deepEqual(h.writes, []);
+  assert.deepEqual([h.kv.get("da1:v2:learn"), h.kv.get("da1:v2:days")], [learn, days]);
+});
+
 test("another copy stores progress during a run: the run ends and goes home with a toast; the undo is gone (DESIGN 21)", async () => {
   const h = await harness();
   h.app.shell.route("#words");

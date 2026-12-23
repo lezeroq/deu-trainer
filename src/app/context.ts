@@ -101,7 +101,7 @@ export interface Ctx {
   deps: AppDeps;
   S: Stored;
   save(...keys: (keyof Stored)[]): void; // marks the parts changed: written when the command ends (hub.changed)
-  flush(): void; // writes the parts marked now (a command that ends without changed()); a failure is not told
+  flush(): void; // writes the parts marked now (a command that ends without changed()); a failure is told at the next one
   wake(): void; // wakes the due words when home or the statistics show, and saves that (DESIGN 21.1)
   state: AppState;
   catalog: Catalog;

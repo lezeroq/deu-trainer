@@ -626,7 +626,7 @@ test("a save that fails shows its toast once per visit; the app goes on (DESIGN 
   assert.equal(h.kv.get("da1:v2:learn"), JSON.stringify(encodeLearn(h.S.learn)), "written again once storage works");
 });
 
-test("a time save that fails draws nothing and leaves the toast to the next command whose save fails (DESIGN 21)", async () => {
+test("a time save that fails draws nothing; the next change signal shows the toast, once per visit (DESIGN 21)", async () => {
   const h = await harness();
   h.app.time.interacted();
   h.storage.fail = true;
@@ -641,4 +641,54 @@ test("a time save that fails draws nothing and leaves the toast to the next comm
   h.timers.advance(5000);
   h.app.run.cardNext();
   assert.equal(h.value(h.app.shell.state).toast, null, "still once per visit");
+});
+
+test("a time save that fails while a command waits is told when the command ends, though storage works again (DESIGN 21)", async () => {
+  const h = await harness({ storage: {} });
+  h.app.time.interacted();
+  h.storage.fail = true;
+  const chosen = h.app.shell.welcomeOn(); // marks the settings, then waits for the set
+  h.clock.shifted += 5000;
+  h.app.time.interacted(); // a tap while the set loads: its time save takes the settings with it and fails
+  h.storage.fail = false;
+  await chosen;
+  assert.deepEqual(h.value(h.app.shell.state).toast, { code: "save.fail" });
+});
+
+test("a save that fails on the way to the background is told when the page is shown again (DESIGN 21)", async () => {
+  const h = await harness();
+  h.app.time.interacted();
+  h.clock.shifted += 5000;
+  h.app.time.interacted(); // the time added is saved
+  h.clock.shifted += 5000;
+  h.app.time.interacted(); // not saved yet
+  h.storage.fail = true;
+  h.app.shell.visibility(false);
+  h.storage.fail = false;
+  assert.equal(h.value(h.app.shell.state).toast, null);
+  h.app.shell.visibility(true);
+  assert.deepEqual(h.value(h.app.shell.state).toast, { code: "save.fail" });
+});
+
+test("storage that fails all the time: the toast shows at the first change signal and never again in the visit (DESIGN 21)", async () => {
+  const h = await harness();
+  const toasts: unknown[] = [];
+  h.app.shell.state.subscribe(({ toast }) => {
+    if (toast && toast !== toasts.at(-1)) toasts.push(toast);
+  });
+  h.storage.fail = true;
+  h.app.time.interacted();
+  h.clock.shifted += 5000;
+  h.app.time.interacted();
+  h.app.shell.route("#words"); // saves nothing itself
+  assert.deepEqual(toasts, [{ code: "save.fail" }]);
+  h.timers.advance(5000); // the toast ends: a change signal that is no command
+  h.app.shell.route("#learn");
+  h.app.run.start("learn");
+  h.app.run.cardNext();
+  h.app.run.close();
+  h.app.shell.visibility(false);
+  h.app.shell.visibility(true);
+  h.app.shell.route("#words");
+  assert.equal(toasts.length, 1);
 });

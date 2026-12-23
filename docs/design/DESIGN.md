@@ -1461,8 +1461,8 @@ What 21 does not settle, by area.
   nothing of their own. The page going to the background writes only the time not saved yet; the days are written with
   time added, at most every 10 seconds, and an interaction that adds no time writes nothing.
 - **A save that fails.** The toast `save.fail` shows once per visit for the saves of commands. A save through
-  `c.flush()` draws nothing, so one that fails says nothing and does not use the toast up: the next command whose save
-  fails shows it. An import or a reset
+  `c.flush()` draws nothing, so when one fails the next change signal shows the toast. A failed save is not tried again
+  by itself, since another copy may have stored since; the next save of that part writes it whole. An import or a reset
   whose save fails says so each time, in place of "Прогресс загружен" or "Прогресс сброшен", since it answers the
   learner's own action.
 - **Waking due words** is not done by the change signal: the commands that show home or the statistics wake them and
