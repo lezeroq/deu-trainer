@@ -178,6 +178,7 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): RunInternal {
     const r = state.run;
     if (!r) return null;
     const p = r.drill?.practice;
+    const fixed = p ? [...p.right].filter((k) => p.wrong.has(k)).length : 0;
     return {
       mode: r.mode,
       seq: flow.seq(),
@@ -197,9 +198,9 @@ export function createRun(c: Ctx, go: (tab: Tab) => void): RunInternal {
       hints: new Set(state.hints),
       relearned: r.relearned,
       doneView: r.done && !p ? doneOf(c, r) : null,
-      // every item was answered right: right the first time, or after a wrong answer
-      practice:
-        r.done && p ? { topic: r.drill!.topic.id, first: p.right.size - p.wrong.size, fixed: p.wrong.size } : null,
+      // the items answered right, the first time or after a wrong answer: one answered wrong may have gone with its
+      // word (DESIGN 21) and is neither
+      practice: r.done && p ? { topic: r.drill!.topic.id, first: p.right.size - fixed, fixed } : null,
     };
   });
 

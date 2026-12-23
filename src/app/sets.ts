@@ -229,11 +229,16 @@ export function createSets(c: Ctx): SetsScreen {
 
   // A set stored or deleted (DESIGN 21): the undo on offer would put back a state from before it, so it goes; a run
   // the learner opened while the set was being written (a Resync's download takes a while) ends when its word is no
-  // word of the sets any more.
+  // word of the sets any more. A drill keeps those of its items its topic still has, and ends without the item shown.
   function afterChange(): void {
     M.dropUndo(c);
     const ex = state.run?.ex;
-    if (ex && !catalog.word(ex.id)) {
+    const d = state.run?.drill;
+    if (d) {
+      const keys = new Set(d.items.map((it) => it.key));
+      d.items = d.topic.items(catalog.enabledWords, S.learn.progress).filter((it) => keys.has(it.key));
+    }
+    if (ex && !(d ? d.items.some((it) => it.key === d.item?.key) : catalog.word(ex.id))) {
       state.run = null;
       c.wake();
     }

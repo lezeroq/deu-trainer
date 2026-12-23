@@ -8,8 +8,8 @@ import type { AppState } from "../../src/app/context.ts";
 import * as M from "../../src/app/marks.ts";
 import type { RunState } from "../../src/app/run.ts";
 import type { Backup } from "../../src/domain/types.ts";
-import { ago, storedWord, word } from "../test-helpers.ts";
-import type { SetFileJson } from "../test-helpers.ts";
+import { ago, formsSet, storedWord, TODAY, word } from "../test-helpers.ts";
+import type { SetFileJson, SetWordJson } from "../test-helpers.ts";
 import { harness, settle } from "./harness.ts";
 import type { H } from "./harness.ts";
 
@@ -165,4 +165,105 @@ test("a Resync that drops the word of an open run ends that run; one that keeps 
   h.startOne("eigene:tisch", "1", "learn");
   await again;
   assert.equal(h.value(h.app.run.state)!.ex!.id, "eigene:tisch");
+});
+
+// Eight nouns of the added set, each with its article.
+const DINGE: SetWordJson[] = ["Tisch", "Stuhl", "Schrank", "Löffel", "Teller", "Garten", "Keller", "Balkon"].map(
+  (w, i) => ({ id: `n${i}`, w, ru: `вещь ${i}`, pos: "noun", a: ["der"] }),
+);
+// The app with the added set of `words`, all learned, on the Drills screen.
+async function withSet(words: SetWordJson[]): Promise<H> {
+  const file = eigene(words);
+  const h = await harness({
+    added: [{ id: "eigene", file, source: { kind: "url", url: LINK }, added: 1, updated: 1 }],
+  });
+  for (const w of words) h.S.learn.progress[`eigene:${w.id}`] = learned();
+  h.app.shell.route("#drills");
+  return h;
+}
+// The set updated to `words` while the run is open (the file picker closes late, as a Resync's download ends late).
+const update = (h: H, words: SetWordJson[]): Promise<void> =>
+  h.app.sets.readFile(
+    { name: "eigene.json", size: 1, text: () => Promise.resolve(JSON.stringify(eigene(words))) },
+    "eigene",
+  );
+const run = (h: H) => h.value(h.app.run.state);
+// The exercise on the screen answered right (an article, a verb's form) and the next one taken; its word's id.
+function right(h: H): string {
+  const ex = run(h)!.ex!;
+  if (ex.screen === "art") h.app.run.artAnswer(ex.art!.right[0]!);
+  else if (ex.screen === "ft") h.app.run.submitSlot(ex.target);
+  assert.ok(run(h)!.fb!.correct);
+  h.app.run.next();
+  return ex.id;
+}
+
+test("a set updated under a drill: it goes on without a word that is gone or has lost its article (DESIGN 21)", async () => {
+  const h = await withSet(DINGE);
+  h.app.run.startDrill("articles");
+  const shown = run(h)!.ex!.id;
+  const [gone, bare, ...rest] = DINGE.filter((w) => `eigene:${w.id}` !== shown);
+  await update(h, [...rest, { ...bare!, a: undefined }, DINGE.find((w) => `eigene:${w.id}` === shown)!]);
+  assert.equal(run(h)!.ex!.id, shown, "the exercise on the screen stays");
+  const asked = new Set(Array.from({ length: 60 }, () => right(h)));
+  assert.deepEqual([...asked].sort(), [shown, ...rest.map((w) => `eigene:${w.id}`)].sort());
+  assert.ok(!asked.has(`eigene:${gone!.id}`));
+});
+
+test("a set updated under a drill of forms: a verb that has lost its conj is not asked again (DESIGN 21)", async () => {
+  const verbs = formsSet().words.slice(0, 3);
+  const h = await withSet(verbs);
+  h.app.run.startDrill("forms");
+  const shown = run(h)!.ex!.id;
+  const bare = verbs.find((w) => `eigene:${w.id}` !== shown)!;
+  await update(
+    h,
+    verbs.map((w) => (w === bare ? { ...w, conj: undefined } : w)),
+  );
+  const asked = new Set(Array.from({ length: 60 }, () => right(h)));
+  assert.equal(asked.size, 2);
+  assert.ok(!asked.has(`eigene:${bare.id}`));
+});
+
+test("a set changed under a drill ends it when the item on the screen is gone, its word too or not (DESIGN 21)", async () => {
+  const h = await withSet(DINGE);
+  h.app.run.startDrill("articles");
+  const shown = run(h)!.ex!.id;
+  await update(
+    h,
+    DINGE.map((w) => (`eigene:${w.id}` === shown ? { ...w, a: undefined } : w)),
+  );
+  assert.equal(run(h), null, "the word has no article to ask any more");
+  assert.equal(toast(h), null);
+  // the whole set deleted while the drill is open
+  const k = await withSet(DINGE);
+  k.app.shell.route("#sets");
+  k.app.sets.askDelete("eigene");
+  const deleting = k.app.sets.delete(true);
+  k.app.shell.route("#drills");
+  k.app.run.startDrill("articles");
+  assert.ok(run(k));
+  await deleting;
+  assert.equal(run(k), null);
+});
+
+test("a set updated under a practice: the rest is asked, the summary counts what was answered and stays (DESIGN 21)", async () => {
+  const h = await withSet(DINGE);
+  const last = Object.fromEntries(DINGE.map((w, i) => [`eigene:${w.id}`, { d: TODAY, t: i + 1, x: i < 4 ? 1 : 0 }]));
+  h.S.skills = { articles: { days: { [TODAY]: { n: 20, ok: 10 } }, last: last as never } };
+  h.sync();
+  h.app.shell.route("#learn");
+  h.app.run.practice();
+  const missed = run(h)!.ex!.id;
+  h.app.run.artAnswer("das"); // wrong: it waits to come back
+  h.app.run.next();
+  right(h);
+  assert.notEqual(run(h)!.ex!.id, missed);
+  const kept = DINGE.filter((w) => `eigene:${w.id}` !== missed);
+  await update(h, kept);
+  while (!run(h)!.done) right(h);
+  const summary = { topic: "articles", first: 3, fixed: 0 };
+  assert.deepEqual(run(h)!.practice, summary);
+  await update(h, kept.slice(3));
+  assert.deepEqual(run(h)!.practice, summary, "a finished practice stays");
 });
