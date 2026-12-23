@@ -471,27 +471,35 @@ export function judgeForm(
 }
 
 // A word whose typed forms are judged: a verb with forms or a past card (`pos` read by judge and isPast).
-type Judged = PastShape & { pos: string };
+type Judged = PastShape & { pos: string; conj?: Conj | null };
 
 // The right spellings of a slot's form: a past card's Präteritum either way where it has two (hießest, hießt; DESIGN
-// 16.3), any other form as it is.
-export const slotSpellings = (word: PastShape, slot: Slot, target: string): string[] =>
-  isPast(word) ? pretVariants(word, slot) : [target];
+// 16.3), the ich form of a verb on -eln or -ern with and without the -e- of its stem (11.2), any other form as it is.
+export function slotSpellings(word: PastShape & { conj?: Conj | null }, slot: Slot, target: string): string[] {
+  if (isPast(word)) return pretVariants(word, slot);
+  const ich = word.conj?.ich;
+  if (slot !== "ich" || !ich || !/[^e]e[lr]n$/.test(word.w)) return [target];
+  const { prefix, stem, forms } = regularForms(word.w, word.conj!);
+  const short = `${stem.slice(0, -2)}${stem.at(-1)}e ${prefix}`.trim();
+  if (same(ich, short)) return [target, forms.ich];
+  return same(ich, forms.ich) ? [target, short] : [target];
+}
 
-// A typed form of a sitting (DESIGN 11.2, 16.2), `target` the slot's form, `forms` the verb's forms: a past card's by
-// judgeForm (either spelling of its slot), a verb's by judge. Another form of the verb is "form".
+// A typed form of a sitting (DESIGN 11.2, 16.2), `target` the slot's form, `forms` the verb's forms: right in any
+// spelling of its slot. Another form of the verb is "form".
 export function judgeSlot(
   typed: string,
   q: { word: Judged; slot: Slot; target: string; forms: readonly string[] },
 ): Verdict {
-  return isPast(q.word)
-    ? judgeForm(typed, slotSpellings(q.word, q.slot, q.target), q.forms)
-    : judge(typed, { target: q.target, word: q.word, forms: q.forms });
+  const right = slotSpellings(q.word, q.slot, q.target);
+  if (isPast(q.word) || right.some((f) => same(typed, f))) return judgeForm(typed, right, q.forms);
+  return judge(typed, { target: q.target, word: q.word, forms: q.forms });
 }
 
 // The gaps of step 7's sentence typed (DESIGN 11.2, 16.2; two for a separable verb or a Perfekt), each against its
-// form. A Präteritum (`pret`) is also right in either spelling of its slot with the gaps read together. `ofThisVerb`:
-// a gap holds this verb's form (right or another); `wrongForm`: a wrong answer with another form of the verb.
+// form. A Präteritum (`pret`) or a present form is also right in any spelling of its slot with the gaps read together.
+// `ofThisVerb`: a gap holds this verb's form (right or another); `wrongForm`: a wrong answer with another form of the
+// verb.
 export function judgeGaps(
   values: readonly string[],
   q: { word: Judged; slot: Slot; targets: readonly string[]; target: string; pret: boolean; forms: readonly string[] },
@@ -499,7 +507,7 @@ export function judgeGaps(
   const verdicts = values.map((v, i) => judge(v, { target: q.targets[i]!, word: q.word, forms: q.forms }));
   const ok =
     verdicts.every((v) => v === "ok") ||
-    (q.pret && slotSpellings(q.word, q.slot, q.target).some((f) => same(values.join(" "), f)));
+    ((q.pret || !isPast(q.word)) && slotSpellings(q.word, q.slot, q.target).some((f) => same(values.join(" "), f)));
   return {
     ok,
     ofThisVerb: verdicts.some((v) => v === "ok" || v === "form"),

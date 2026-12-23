@@ -584,7 +584,7 @@ A sentence without a translation shows the infinitive on the first tap. Hints ar
 
 **Reviews, RANDOM and "Уже знаю".** A review of a forms word is one level-5 sentence. RANDOM uses these sentences for forms words. "Mark as learned" works as for other words.
 
-**Judging.** Typed forms are judged like other typed answers (`ä`/`ae`, `ß`/`ss`, case). A different form of the same verb is "right word, wrong form" and counts as wrong. Stored progress keeps its shape (11.5).
+**Judging.** Typed forms are judged like other typed answers (`ä`/`ae`, `ß`/`ss`, case). The `ich` form of a verb on -eln or -ern is right with or without the `-e-` of its stem (klingle or klingele, wandere or wandre); the table and the exercises show the one in `conj`. A different form of the same verb is "right word, wrong form" and counts as wrong. Stored progress keeps its shape (11.5).
 
 ### 11.3 The table of forms and what is irregular
 

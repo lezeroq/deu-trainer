@@ -580,6 +580,65 @@ test("the gaps: Enter moves to an empty later gap, a gap left empty is a note, a
   assert.equal(z.note, "ex.empty");
 });
 
+test("ich of a verb on -eln or -ern: either spelling is right on level 4a, in the forms drill and in a sentence (DESIGN 11.2)", async () => {
+  const present = (ich: string, wir: string) => {
+    const [stem, prefix = ""] = wir
+      .replace(/n( |$)/, " ")
+      .trim()
+      .split(" ");
+    const form = (end: string) => `${stem}${end} ${prefix}`.trim();
+    return { ich, du: form("st"), er: form("t"), wir, ihr: form("t") };
+  };
+  const v = formsSet();
+  const verb = (id: string, conj: ReturnType<typeof present>, sentence: string) =>
+    v.words.push({ ...v.words[0]!, id, w: id, ru: `по-русски ${id}`, forms: [], conj, ex: [[sentence]] });
+  verb("klingeln", present("klingle", "klingeln"), "Ich [[klingle]] zweimal.");
+  verb("wandern", present("wandere", "wandern"), "Ich [[wandere]] gern.");
+  verb("weiterfeiern", present("feiere weiter", "feiern weiter"), "Ich [[feiere]] heute [[weiter]].");
+  const start = async (id: string, step: number) => {
+    const h = await harness({ builtins: [{ file: v, default: true }], storage: SETTINGS });
+    h.S.learn.progress[`verben-test:${id}`] = word(step, step === 7 ? { intervalDays: 3, due: TODAY } : {});
+    return h;
+  };
+  // level 4a: ich is klingeln's one person that is asked
+  for (const [typed, verdict] of [
+    ["klingle", true],
+    ["klingele", true],
+    ["klingel", false],
+    ["klinglest", false],
+  ] as const) {
+    const h = await start("klingeln", 6);
+    h.startOne("verben-test:klingeln", "ft", "learn");
+    assert.deepEqual([ex(h, "ft").target, ex(h, "ft").sit.slots], ["klingle", ["ich"]]);
+    h.app.run.submitSlot(typed);
+    assert.equal(ex(h, "ft").sit.results[0]!.ok, verdict, typed);
+  }
+  // the drill asks every person; ich in the other spelling
+  const d = await start("klingeln", 7);
+  d.app.shell.route("#drills");
+  d.app.run.startDrill("forms");
+  for (let i = 0; ex(d, "ft").slot !== "ich"; i++) {
+    assert.ok(i < 10, "ich comes round");
+    d.app.run.submitSlot(ex(d, "ft").target);
+    d.app.run.next();
+  }
+  d.app.run.submitSlot("klingele");
+  assert.equal(view(d).fb!.correct, true);
+  // a sentence, one gap and two
+  for (const [id, typed, ok] of [
+    ["klingeln", ["Klingele"], true],
+    ["klingeln", ["klingel"], false],
+    ["wandern", ["wandre"], true],
+    ["weiterfeiern", ["feire", "weiter"], true],
+    ["weiterfeiern", ["feire", "wieder"], false],
+  ] as const) {
+    const h = await start(id, 7);
+    h.startOne(`verben-test:${id}`, "fs", "learn");
+    h.app.run.submitGaps(typed, 0);
+    assert.equal(view(h).fb?.correct, ok, typed.join(" … "));
+  }
+});
+
 test("the verb's bulb: the translation, then the infinitive, then the translation closes; one stage without a translation (openFormsHint, DESIGN 18)", async () => {
   const h = await open();
   h.S.learn.progress[SEIN] = word(7);

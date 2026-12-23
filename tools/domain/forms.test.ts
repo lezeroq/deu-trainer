@@ -1121,6 +1121,51 @@ test("judging a typed form: a sitting's slot, step 7's gaps, a past card's du ei
   assert.equal(gaps(["hießt"], { ...pret, pret: false }).ok, false, "a Perfekt sentence reads no Präteritum");
 });
 
+test("judging ich of a verb on -eln or -ern: right with or without the -e- of its stem (DESIGN 11.2)", () => {
+  const verb = (w: string, ...f: string[]) => ({ w, pos: "verb", conj: conjOf(...f) });
+  const klingeln = verb("klingeln", "klingle", "klingelst", "klingelt", "klingeln", "klingelt");
+  const cases: [ReturnType<typeof verb>, string, string][] = [
+    [klingeln, "klingle", "klingele"],
+    [verb("bügeln", "bügle", "bügelst", "bügelt", "bügeln", "bügelt"), "bügle", "bügele"],
+    [verb("klingeln", "klingele", "klingelst", "klingelt", "klingeln", "klingelt"), "klingele", "klingle"],
+    [verb("wandern", "wandere", "wanderst", "wandert", "wandern", "wandert"), "wandere", "wandre"],
+    [verb("feiern", "feiere", "feierst", "feiert", "feiern", "feiert"), "feiere", "feire"],
+    [
+      verb("weiterfeiern", "feiere weiter", "feierst weiter", "feiert weiter", "feiern weiter", "feiert weiter"),
+      "feiere weiter",
+      "feire weiter",
+    ],
+  ];
+  for (const [word, own, other] of cases) {
+    const forms = F.distinctForms(word.conj);
+    const slot = (typed: string) => F.judgeSlot(typed, { word, slot: "ich", target: own, forms });
+    assert.deepEqual([slot(own), slot(other)], ["ok", "ok"], own);
+    const targets = own.split(" ");
+    const gaps = (values: string[]) =>
+      F.judgeGaps(values, { word, slot: "ich", targets, target: targets.join(" … "), pret: false, forms }).ok;
+    assert.deepEqual([gaps(targets), gaps(other.split(" "))], [true, true], `${own} in a sentence`);
+    if (targets.length > 1) assert.equal(gaps([other.split(" ")[0]!, "an"]), false, "the prefix still counts");
+  }
+  const judge = (typed: string, slot: Slot = "ich") => {
+    const q = { word: klingeln, slot, target: klingeln.conj[slot]!, forms: F.distinctForms(klingeln.conj) };
+    const gap = F.judgeGaps([typed], { ...q, targets: [q.target], pret: false });
+    return [F.judgeSlot(typed, q), gap.ok];
+  };
+  assert.deepEqual(judge("klingel"), ["wrong", false]);
+  assert.deepEqual(judge("klinglest"), ["wrong", false]);
+  assert.deepEqual(judge("klinglest", "du"), ["wrong", false], "only ich drops the -e-");
+  assert.deepEqual(judge("klingele", "du"), ["wrong", false], "… and is right only for ich");
+  // no other verb gets a second spelling: a stem without the -e-, an ich form of its own, -een
+  const none: [string, string][] = [
+    ["lernen", "lerne"],
+    ["wollen", "will"],
+    ["spielen", "spiele"],
+    ["teern", "teere"],
+    ["sammeln", "sammel"],
+  ];
+  for (const [w, ich] of none) assert.deepEqual(F.slotSpellings({ w, conj: { ich, wir: w } }, "ich", ich), [ich], w);
+});
+
 test("the card's sentence: a past card's of the tense asked, another word's first marked one, none for its Perfekt", () => {
   const ex = ["Er kam gestern.", "Wir [[sind]] mit dem Zug [[gekommen]].", "Er [[kam]] gestern spät nach Hause."];
   assert.equal(F.cardSentenceIndex(ex, kommenPast(), "pret"), 2);
