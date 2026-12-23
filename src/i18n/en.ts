@@ -177,7 +177,8 @@ export const EN: Strings = {
     "Deutsch Trainer: about 2,000 German words with Russian translations and example sentences written for this app. Word frequencies from wordfreq (CC BY-SA 4.0).",
   "about.licence":
     "Code: MIT; the words with their translations and examples: CC BY-SA 4.0. By Artsiom Kaval, https://github.com/lezeroq/deu-trainer",
-  "about.privacy": "No ads, analytics or cookies. The app works offline and no data leaves the device.",
+  "about.privacy":
+    "No ads, analytics or cookies. The app works offline and your progress stays on the device. The speaking practice sends your sentences to the AI provider chosen in Settings, and a set added from a link is downloaded from that link's site.",
   "about.version": "Version {v}",
   "about.versionNew": "Version {v} → {s}",
   // the review schedule (DESIGN 14)
