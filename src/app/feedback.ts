@@ -119,7 +119,7 @@ export function sheetOf(c: Pick<Ctx, "S" | "catalog">, run: RunState): Sheet | n
 
 // The right answer the sheet compares with what was given: a sentence card's translation on its level 1 (Russian),
 // the form asked (a gap, a sitting's form, a past card's level), the noun with its article where the article was
-// asked (the article exercise too), else the word.
+// asked (the article exercise too) or level 1's options show it, else the word.
 function rightAnswer(ex: Exercise): string {
   const tense = PAST_LEVELS[ex.level];
   if (tense) return F.pastRight(ex.word, tense);
@@ -131,9 +131,9 @@ function rightAnswer(ex: Exercise): string {
     case "ft":
       return ex.target;
     case "art":
+    case "1":
       return X.withArticle(ex.word);
     case "0":
-    case "1":
     case "2":
     case "3":
     case "4":

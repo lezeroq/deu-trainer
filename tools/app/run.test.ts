@@ -484,9 +484,11 @@ test("the sheet: the comparison only after a wrong answer with something given, 
   const s3 = sheet(three, { given: "der Wonung" })!;
   assert.deepEqual(s3.compare, { given: "der Wonung", right: "die Wohnung", lang: "de" });
   assert.deepEqual(s3.sentence, cardSentence);
-  // level 1: the word alone
-  const one = exOf(WOHNUNG, "1");
-  assert.deepEqual(sheet(one, { given: "Arbeit" })!.compare, { given: "Arbeit", right: "Wohnung", lang: "de" });
+  // level 1: as its options have it, the word with its article
+  const one = exOf(WOHNUNG, "1") as Extract<Exercise, { screen: "1" }>;
+  const wrong = one.options.find((o) => !o.ok)!.text;
+  assert.deepEqual(sheet(one, { given: wrong })!.compare, { given: wrong, right: "die Wohnung", lang: "de" });
+  assert.ok(one.options.some((o) => o.ok && o.text === "die Wohnung"));
   // right, or nothing given: no comparison
   const right = sheet(one, { correct: true, given: "Wohnung" })!;
   assert.equal(right.compare, null);
