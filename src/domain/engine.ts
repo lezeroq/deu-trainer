@@ -672,8 +672,9 @@ export function randomAnswer(
 
 // "I know this" (exercise screens and the word card): the word is learned at once, without an answer, and rests
 // (DESIGN 14.3). A word without a memory state gets first("easy"); one with it keeps it, graded as an "easy" right
-// review for the days since `lastReviewDay`, and a resting word's day never comes sooner (21). No exercise is counted
-// (tick, answers, wrongAnswers unchanged).
+// review for the days since `lastReviewDay`, and a resting word's day never comes sooner (21; the rest is capped, as
+// more than MAX_IV days are left when the device's date went back). No exercise is counted (tick, answers, wrongAnswers
+// unchanged).
 // A young word of the queue (introduced, steps 0–2, never learned) marked as known gives its place to the next
 // new word in learning order at once, at step 0 and due now, when new words are left and the queue has room by
 // the rule of next() (DESIGN 6.2). `ctx.order` is needed for that; without it no word replaces.
@@ -699,7 +700,8 @@ export function markLearned(
   if (hasMemory(e)) remember(e, FS.review(memOf(e), Math.max(0, daysBetween(e.lastReviewDay, today)), "easy"), today);
   else remember(e, FS.first("easy"), today);
   rest(e, today, ctx);
-  if (prev?.due && e.due! < prev.due) Object.assign(e, { due: prev.due, intervalDays: daysBetween(today, prev.due) });
+  if (prev?.due && e.due! < prev.due)
+    Object.assign(e, { due: prev.due, intervalDays: Math.min(MAX_IV, daysBetween(today, prev.due)) });
   st.progress[id] = e;
   let added: string | null = null;
   if (ctx?.order && !!prev && isActive(prev, ctx.now) && prev.step <= 2 && prev.intervalDays === 0) {

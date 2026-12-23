@@ -12,8 +12,8 @@ import * as E from "../../src/domain/engine.ts";
 import * as SE from "../../src/domain/sets.ts";
 import type { SkillLast } from "../../src/domain/skills.ts";
 import * as SP from "../../src/domain/speak.ts";
-import { decodeLearn } from "../../src/data/stored.ts";
-import type { Backup, Settings, StoredDrillRecord, StoredLearn, StoredWordState } from "../../src/domain/types.ts";
+import { decodeLearn, encodeWord } from "../../src/data/stored.ts";
+import type { Backup, Learn, Settings, StoredDrillRecord, StoredLearn, StoredWordState } from "../../src/domain/types.ts";
 import { BUILT } from "../test-built.ts";
 import {
   fakeKv,
@@ -189,6 +189,17 @@ test("a backup with the old switch `articles` (DESIGN 20) passes the check and i
     assert.equal(mem.get("da1:v2:settings"), JSON.stringify(rest), "nor in the settings stored");
     assert.ok(!("articles" in store.exportData([], new Date(0)).settings), "nor in the next export");
   }
+});
+
+test("checkBackup accepts a word marked as known after the device's date went back a day (DESIGN 21)", () => {
+  const id = "a1-core:w0001";
+  const rest = { intervalDays: E.MAX_IV, due: E.addDays(TODAY, E.MAX_IV + 1), answers: 9 };
+  const mem = { stability: 451.2, difficulty: 5, lastReviewDay: E.addDays(TODAY, 1) };
+  const learn: Learn = { tick: 0, last: null, progress: { [id]: word(5, { ...rest, ...mem }) } };
+  E.markLearned(learn, id, TODAY);
+  const b = backup();
+  b.learn.progress[id] = encodeWord(learn.progress[id]!);
+  assert.deepEqual(checkBackup(b, BUILTIN), []);
 });
 
 test("checkBackup rejects broken backups", () => {

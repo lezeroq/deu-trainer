@@ -623,6 +623,12 @@ test("'I know this' on a word with a memory state: an easy right review, never a
     assert.ok(s2.progress.a!.due! >= E.addDays(TODAY, 20), `seed ${i}`);
     assert.equal(s2.progress.a!.intervalDays, E.daysBetween(TODAY, s2.progress.a!.due!));
   }
+  // the device's date went back a day since the longest rest was set: its day stays, the rest is MAX_IV, not 181
+  const due = E.addDays(TODAY, E.MAX_IV + 1);
+  const back = { ...memory(ago(29)), stability: 451.2, lastReviewDay: E.addDays(TODAY, 1) };
+  const s4: Learn = { tick: 0, last: null, progress: { a: word(5, { intervalDays: E.MAX_IV, due, ...back }) } };
+  E.markLearned(s4, "a", TODAY);
+  assert.deepEqual([s4.progress.a!.due, s4.progress.a!.intervalDays], [due, E.MAX_IV]);
   // a word that dropped out of its review stage keeps its memory too, and counts as learned again
   const dropped: Learn = {
     tick: 0,
