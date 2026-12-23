@@ -66,13 +66,15 @@ function sample<T>(arr: readonly T[], n: number, rng: Rng): T[] {
 const APOSTROPHES = /[\u2018\u2019\u201a\u201b\u02bc\u0060\u00b4]/g;
 const HYPHENS = /[\u2010-\u2015\u2212\u00ad]/g;
 
-// Lower case, one kind of apostrophe, hyphen and space, no trailing sentence punctuation.
+// Lower case, one kind of apostrophe, hyphen and space, the dots of a gap ("vom ... bis") a space, no trailing
+// sentence punctuation.
 export function norm(s: string | null | undefined): string {
   return String(s ?? "")
     .normalize("NFC")
     .toLowerCase()
     .replace(APOSTROPHES, "'")
     .replace(HYPHENS, "-")
+    .replace(/\.{2,}|…/g, " ")
     .replace(/[\s\u00a0\u2000-\u200b\u202f\u205f\u3000]+/g, " ")
     .replace(/\s*-\s*/g, "-")
     .trim()

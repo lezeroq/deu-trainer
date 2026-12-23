@@ -25,6 +25,21 @@ test("comparison ignores case, accepts ae/oe/ue/ss and typographic spaces, apost
   assert.ok(!X.same("schon", "schön"));
 });
 
+test("dots inside a phrase are a space, however they are typed or left out (DESIGN 5)", () => {
+  const vomBis = { w: "vom ... bis", pos: "other" }; // w0695
+  for (const typed of ["vom ... bis", "vom bis", "vom...bis", "vom … bis", "vom…bis", "Vom .. bis", "vom ... bis ..."])
+    assert.equal(X.judge(typed, { target: vomBis.w, word: vomBis }), "ok", typed);
+  for (const typed of ["vom", "bis", "vombis", "vom ... zum", "vom.bis"])
+    assert.equal(X.judge(typed, { target: vomBis.w, word: vomBis }), "wrong", typed);
+  assert.equal(X.judge("…", { target: vomBis.w, word: vomBis }), "empty");
+  assert.ok(X.same("Guten Tag …", "Guten Tag"), "at the end as before with three dots");
+  assert.ok(!X.same("z. B.", "z B"), "one dot stays");
+  // the tiles keep the dots in their places; the right letters are right, others are not
+  const t = X.buildTiles(vomBis.w, E.seeded(1), false);
+  assert.ok(X.tilesRight(t.chars, vomBis.w));
+  assert.ok(!X.tilesRight([..."mov ... bis"], vomBis.w));
+});
+
 test("judge: ok, right word in another form, synonym, wrong, empty", () => {
   const tag = { id: "w1", w: "Tag", pos: "noun", a: ["der"] };
   const sein = { id: "w2", w: "sein", pos: "verb" };
